@@ -77,11 +77,12 @@ test.describe('EET-fejloversigt', () => {
     await setFieldValueAndSettle(page.getByRole('textbox', { name: 'EET %' }).first(), '101');
     await setFieldValueAndSettle(page.getByRole('textbox', { name: 'Kapitaliseringsprocent' }).first(), '105');
 
+    const kapIssue = page.getByText('Afgørelsen af 01-06-2020, Kapitaliseringsprocent: Procent skal være mellem 0 og 100', { exact: true });
     for (const fane of ['Løbende ydelser', 'Kapitalisering', 'Differencekrav']) {
       await page.getByRole('tab', { name: fane }).click();
       await expect(page.getByText('Afgørelsen af 01-06-2020, EET %: Erhvervsevnetabet skal være mellem 5 og 100', { exact: true }))
         .toBeVisible();
-      await expect(page.getByText(/^Afgørelsen af 01-06-2020, Kap\. %: /)).toBeVisible();
+      await expect(kapIssue).toBeVisible();
     }
 
     // Linjen fører til netop sin celle, ikke kun til tabellens første række/kolonne: blinkmarkeringen lander på
@@ -98,7 +99,7 @@ test.describe('EET-fejloversigt', () => {
         }
       }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
     });
-    const kapRow = page.locator('.row--label-right-hover').filter({ has: page.getByText(/^Afgørelsen af 01-06-2020, Kap\. %: /) });
+    const kapRow = page.locator('.row--label-right-hover').filter({ has: kapIssue });
     await kapRow.getByRole('button', { name: 'Arbejdsskadesikringsloven', exact: true }).click();
     await expect(page.getByRole('tab', { name: 'EET oplysninger' })).toHaveAttribute('aria-selected', 'true');
     await expect.poll(() => page.evaluate(() => (window as unknown as { __blinkedFields: string[] }).__blinkedFields))
