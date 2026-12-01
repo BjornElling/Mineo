@@ -340,8 +340,7 @@ const Mineo = React.memo(() => {
         </Typography>
 
         <Typography className="row--text">
-          Alle konstaterede fejl rettes straks. Da udviklingen af programmet i høj grad beror på interessetimer, vil
-          nye funktionaliteter blive implementeret, når tid og mulighed tillader det.
+          Alle konstaterede fejl rettes straks.
         </Typography>
 
         <Typography className="row--text">

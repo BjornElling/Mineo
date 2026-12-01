@@ -367,11 +367,14 @@ describe('Mineo - License Modal Integration', () => {
       expect(screen.getByText(/Aktuel version:/i)).toBeInTheDocument();
     });
 
-    test('viser den aftalte tekst om fejlrettelser og nye funktionaliteter', () => {
+    test('viser statusteksten om vedligehold og fejlrettelser', () => {
       renderMineo();
 
       expect(screen.getByText(
-        'Alle konstaterede fejl rettes straks. Da udviklingen af programmet i høj grad beror på interessetimer, vil nye funktionaliteter blive implementeret, når tid og mulighed tillader det.',
+        'Programmet er færdigudviklet, men vedligeholdes løbende med fejlrettelser og afgrænsede forbedringer.',
+      )).toBeInTheDocument();
+      expect(screen.getByText(
+        'Alle konstaterede fejl rettes straks.',
       )).toBeInTheDocument();
     });
 
