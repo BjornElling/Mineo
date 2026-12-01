@@ -110,8 +110,11 @@
     "check": "npm run verify:release"
   },
   "overrides": {
-    "minimatch": "11.0.5",
-    "qs": "6.17.1"
+    "minimatch": "11.0.10",
+    "qs": "6.17.1",
+    "miniflare": {
+      "ws": "8.23.1"
+    }
   },
   "browserslist": {
     "production": [
