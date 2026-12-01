@@ -340,10 +340,6 @@ const Mineo = React.memo(() => {
         </Typography>
 
         <Typography className="row--text">
-          Alle konstaterede fejl rettes straks.
-        </Typography>
-
-        <Typography className="row--text">
           Aktuel version: {DISPLAY_VERSION}
         </Typography>
 

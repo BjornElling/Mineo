@@ -373,9 +373,7 @@ describe('Mineo - License Modal Integration', () => {
       expect(screen.getByText(
         'Programmet er færdigudviklet, men vedligeholdes løbende med fejlrettelser og afgrænsede forbedringer.',
       )).toBeInTheDocument();
-      expect(screen.getByText(
-        'Alle konstaterede fejl rettes straks.',
-      )).toBeInTheDocument();
+      expect(screen.queryByText('Alle konstaterede fejl rettes straks.')).not.toBeInTheDocument();
     });
 
     test('viser GitHub-linket i status-boksen og ikke den gamle kontaktboks', () => {
