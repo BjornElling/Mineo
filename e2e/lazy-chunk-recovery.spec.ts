@@ -29,6 +29,11 @@ test.describe('Lazy chunk recovery', { tag: BROWSER_LANE_TAG }, () => {
       hasText: 'En programdel skal genindlæses, før handlingen kan fortsætte.',
     });
     await expect(recoveryNotice).toBeVisible();
+    // Genindlæsning kan afbryde en igangværende fontdownload, som Firefox så logger som
+    // NS_BINDING_ABORTED. Lad fontindlæsningen afslutte, før testen klikker «Genindlæs nu».
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
     await expect.poll(() => page.evaluate(() => (
       performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
     )?.type ?? null))
