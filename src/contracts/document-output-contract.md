@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
 **Prioritet:** Tværgående kontrakt. Begrænser øvrige kontrakter for sit emne (dokument-output). Domænespecifikke snapshot-/projektionskontrakter må specificere egne projektioner, men må ikke svække reglerne her. Underordnet `domain-boundary-contract.md` for domænegrænser; formatvalg mellem PDF og Word reguleres normativt af `document-format-contract.md`. `page-component-contract.md` er underordnet denne kontrakt.
-**Senest verificeret mod kode:** 2026-11-22
+**Senest verificeret mod kode:** 2026-12-01
 
 ## Scope
 
@@ -39,8 +39,7 @@ Reglerne i dette afsnit er uafhængige af outputkanal. De gælder uændret for b
 1. Dokument-output er trust-kritisk output.
 2. Hvert output har én typed dokumentdefinition, der ejer dependencies, domæneprojektion og output-invariants.
 3. Dokumentdefinitionen læser gennem `InputReader` og må kun danne et `EvaluationSourceToken`-bundet
-   `PreparedDocument<T>` fra en
-   `ready` projektion.
+   `PreparedDocument` fra en `ready` projektion.
 4. Renderere og generatorer modtager kun den godkendte dokumentmodel/projektion. De må ikke læse rå canonical
    sektioner, rejected input, åben draft, UI-state eller uautoriserede domæner.
 5. Den reaktive knap-gate og click-preflight evaluerer samme dokumentdefinition.
@@ -49,8 +48,8 @@ Reglerne i dette afsnit er uafhængige af outputkanal. De gælder uændret for b
 
 Download er blokeret, hvis mindst én af følgende er sand:
 
-1. Et issue med `severity: 'error'` rammer et input, som dokumentdefinitionen afhænger af. Det omfatter `invalid`,
-   `missing`, `range`/`bounds`, `schema` og `rule`. En rød range/bounds-feltfejl blokerer dokumentet uanset
+1. Et issue med `severity: 'error'` rammer et input, som dokumentdefinitionen afhænger af. Det omfatter `format`,
+   `missing`, `bounds`, `schema` og `rule`. En rød bounds-feltfejl blokerer dokumentet uanset
    repræsentation. En canonical værdi med et afledt rødt issue kan fortsat gemmes i `.eo`; save-gaten er uafhængig af
    dokumentgaten.
 2. Den autoritative beregning/projektion kan ikke dannes. Snapshot-first-domæner bruger deres typed snapshotprojektion;
@@ -66,6 +65,8 @@ Konsekvens:
 - Ved blokering er knappen både visuelt og funktionelt disabled efter reglerne i `page-component-contract.md`.
 - Generatorer afgør ikke selv, om domænet er `fail_closed`; de modtager en godkendt model eller returnerer runtimefejl.
 - En tidligere godkendelse må ikke genbruges efter et nyt input- eller settingsrevisionstoken.
+- Gaten spærrer bredt på severity: ethvert relevant `error` blokerer. En allowlist over issue-koder, der må spærre, er
+  forbudt; listen over konkrete årsager afgør kun tooltippets tekst (§A5.1).
 
 Gate-definitionen er kanal-neutral: et dokument der er blokeret for PDF, er også blokeret for Word, og omvendt. Formatvalget ændrer ikke gaten.
 
@@ -79,13 +80,16 @@ denne definition.
 For hver dokumentdefinition skal kontrakttests særskilt bevise begge følgende fejlklasser, når de kan forekomme blandt
 definitionens dependencies:
 
-1. afsluttet rejected input med `reason: 'invalid'`, herunder et uparseligt format,
-2. canonical input med et dokumentrelevant `range`-/`bounds`-issue med `severity: 'error'`.
+1. afsluttet rejected input med `reason: 'format'`, herunder et uparseligt format,
+2. canonical input med et dokumentrelevant `bounds`-issue med `severity: 'error'`.
 
 For begge fejlklasser skal testen bevise, at den reaktive gate gør knappen visuelt og funktionelt disabled, og at en
 direkte aktivering stoppes før lazy-load, generator og fil-I/O. En generisk test med én vilkårlig blocker er ikke
 tilstrækkelig til at dække begge klasser. Arkitekturværn skal samtidig bevise, at hele outputkataloget går gennem den
-fælles preflight, så lokale gates ikke kan genindføre forskellen mellem format- og range/bounds-fejl.
+fælles preflight, så lokale gates ikke kan genindføre forskellen mellem format- og bounds-fejl.
+
+Et nyt dokumentoutput registreres i `src/__tests__/document/documentDefinitionFixtureRegistry.test.ts`, og en ny
+livscyklusfase i `src/__tests__/document/documentLifecycleMatrix.test.ts`.
 
 ### A2.1 Åben og afsluttet inputtilstand
 
@@ -101,8 +105,8 @@ fælles preflight, så lokale gates ikke kan genindføre forskellen mellem forma
   dokumentdefinition evalueres. Blokering stopper før lazy-load, generator og fil-I/O.
 - Pointerevent-rækkefølgen, hvor blur normalt når at disable knappen før click, er nyttig normaladfærd, men ikke et
   korrekthedskrav. Tastatur-, programmatisk og allerede leveret click går gennem samme preflight.
-- Hvis en aktivering når preflight efter et ugyldigt settle, stoppes den, feltet fokuseres uden scroll, og den eksisterende
-  danske advarsel vises. Dette er et sidste sikkerhedsværn.
+- Når en aktivering når preflight efter et settle, der gav et rødt felt, stoppes den tavst (§A5); kunne editoren slet ikke
+  finaliseres, fokuseres den. Dette er et sidste sikkerhedsværn.
 
 `src/document/definition/documentLifecycle.ts` er den ENE afvikling af download-livscyklussen: commit-barriere,
 frisk kildeoptagelse, token-lighed, gate, lazy-load, friskheds-recheck ved hver asynkron grænse, formatvalg,
@@ -120,7 +124,7 @@ Word-formatet eller `reportSystemIssue`.
 1. **`gateSettings`** er det ENESTE settings, en definitions `project` kan se, og er derfor typen på
    `DocumentSourceContext`. I hovedappen er den EO-rækkepolitikken og brevhoved-flagene
    (`MineoDocumentGateSettings`), fordi flaget afgør, om stamdata overhovedet er en gate-relevant
-   dokumentafhængighed.
+   dokumentafhængighed (§A2b).
 2. **`renderSettings`** er det valgte outputformat og brevhoved-flagene. Miljøet læser dem efter gaten
    har svaret `ready` for at vælge writer og tegne brevhovedet. Flaget findes i begge projektioner, men
    projiceres fra samme source-snapshot.
@@ -134,6 +138,24 @@ så gate og rendering ikke kan stamme fra to revisioner (samme atomicitetskrav s
 Alle tre settings-typer (`SourceSettings`, `EoRowPolicy`, `DocumentRenderSettings`) er NOMINELLE med
 deres projektor som eneste konstruktør, så hele `AppSettings` ikke kan flyde ind som struktur-supersæt
 og indføre en afhængighed, der ikke bumper settingsrevisionen.
+
+### A2b. Stamdata og brevhoved
+
+1. Stamdata er kun en dokumentafhængighed, når fladens brevhoved er slået til
+   (`projectStamdataForDocumentIfEnabled`). Et output uden brevhoved blokeres aldrig af en værdi i Stamdata, som det
+   hverken viser eller bruger.
+2. Blokerer en afvist Stamdata-værdi et dokument med brevhoved, siger knappens tooltip «Ret fejlen i Stamdata»
+   (`blockedProjectionForStamdata`), så brugeren ikke leder på den forkerte side.
+3. **Undtagelse: Erstatningsopgørelsen.** EO's outputs læser stamdata ubetinget, fordi skadestype, skadedato og
+   fødselsdato dér er beregningsinput. Undtagelsen må ikke ensrettes med de øvrige. Står opgørelsen til at afslutte
+   med «Underskrift-linje», blokerer et tomt «Skadelidte» download, fordi navnet trykkes under linjen; ved de øvrige
+   afslutningsformer er det kun en advarsel.
+4. Brevhovedets stamdata (`DocumentBrevhovedStamdata`) er sagens identifikation, ikke sagens fakta, og udelader
+   skadestype, skade-/anmeldelsesdato og fødselsdato. Et dokument læser disse fra sit eget beregningsgrundlag – fx
+   datoordet via `readStamdataDatoReference` og «Grundlæggende oplysninger»' skade-/anmeldelsesdato fra
+   dokumentprojektionen – så fravalgt brevhoved aldrig ændrer et dokuments indhold.
+5. Brevhovedet er et tilbud, ikke en integritetsegenskab: alle brevhoveder kan fravælges uden advarsel og uden
+   forklarende tekst (`app-settings.md`).
 
 ## A3. Toggle-guards for betingede felter
 
@@ -165,6 +187,9 @@ Det gælder både:
 
 Et visningsvalg er et visningsønske, ikke en ret til at overstyre semantisk fravalg.
 
+Omvendt er et bilagsvalg kun aktivt, når bilagets indhold faktisk ville blive trykt. Et utilgængeligt valg vises
+inaktivt og umarkeret med årsagen i tooltippet (`page-component-contract.md` §10.5).
+
 ## A5. Runtime-fejl under download
 
 1. Hvis download var korrekt gated, men selve dokument-genereringen fejler ved runtime, er det en systemteknisk fejl.
@@ -193,7 +218,7 @@ forklaring) og aldrig af den flade, der tegner knappen. `resolveDocumentGateTool
 
 | `kind` | Brugertekst | Hvornår |
 |---|---|---|
-| `page-errors` | «Opgørelse kan ikke hentes, når der er fejl ovenfor» | Blokeringen skyldes fejl, siden ALLEREDE viser i sin egen fejl-/advarselsboks |
+| `page-errors` | «Opgørelse kan ikke hentes, når der er fejl ovenfor» – et TAF-dokument nævner sig selv i stedet for «Opgørelse» (`buildDownloadBlockedByPageErrorsMessage`) | Blokeringen skyldes fejl, siden ALLEREDE viser i sin egen fejl-/advarselsboks |
 | `invalid-input` | «Fejl i indtastning» | Mindst ét rødt felt blokerer |
 | `missing-input` | «Indtastning mangler» | Tomme påkrævede felter, eller en beregning der ikke kan dannes |
 | `specific` | årsagens besked, ordret | Præcis ÉN felt-/rækkenavngiven årsag med konkret tekst |
@@ -201,7 +226,7 @@ forklaring) og aldrig af den flade, der tegner knappen. `resolveDocumentGateTool
 **Prioritet ved flere årsager:** `page-errors` → `invalid-input` → `missing-input` → `specific`.
 
 - `page-errors` vinder alt: er fejlen synlig i boksen, er henvisningen dertil det, brugeren skal læse –
-  også når en af de underliggende fejl kunne navngives (udviklerbeslutning 2026-08-13: forudsigelighed over
+  også når en af de underliggende fejl kunne navngives (udviklerens afgørelse: forudsigelighed over
   handlingsanvisning). Klassen må KUN bruges, når fejlen faktisk gengives på siden; en snapshot- eller
   invariantblokering uden garanteret fejlrække må den ikke dække.
 - `invalid-input` slår `missing-input`: noget forkert er mere akut end noget uudfyldt.
@@ -308,7 +333,7 @@ genvej.
    kilden – aldrig ved mønstergenkendelse på færdig tekst i kanalerne. Kanalerne kan ikke skelne
    en lækket programdato fra brugerens fritekst eller identifikatorer (fx journalnummeret
    `AES-2024-01-15`), så et runtime-værn, der omformaterer ISO-formede fragmenter, ville
-   forvanske brugerens data (NY-12a-1, derfor fjernet).
+   forvanske brugerens data. Et sådant værn må ikke indføres.
 5. **Sikkerhedsnettet ligger i testene:** Word-indholdsharnessen
    (`src/__tests__/docx/generators/wordContentHarness.ts`) kører alle generatorer gennem
    ISO-detektoren i `src/__tests__/document/rawIsoDateDetection.ts` og fejler på enhver rå
@@ -335,7 +360,59 @@ genvej.
    (`src/document/layout/pdfTextUtils.ts`) før den når jsPDF: tegn, standardfonten kan vise
    (Latin-1 og WinAnsi-tilføjelserne), bevares; øvrige tegn translittereres (`Ł`→`L`, `ż`→`z`)
    eller erstattes med `?`. Ét ikke-gengiveligt tegn får ellers jsPDF til at sprede hele linjen
-   i enkeltbogstaver. Word-kanalen viser tegnene som skrevet.
+   i enkeltbogstaver. Word-kanalen viser tegnene som skrevet. En indlejret font er fravalgt;
+   translittereringen er løsningen.
+
+## A10. Indholdsregler på tværs af dokumenterne
+
+1. **Nul vises.** En værdi på 0 vises både på skærmen og i dokumentet; en `> 0`-prøve på synligheden er forkert.
+   Undtagelserne er bevidste: en tillægskolonne i reguleringsbilaget udgår, når overenskomsten slet ikke har
+   tillægget, og Årsløns satsafsnit udelader en tillægssats på 0 %, fordi 0 dér betyder, at satsen ikke findes
+   (`erSatsUdeladt`). Et beløb på 0 kr. i en løn- eller ydelsestabel bevares (`amount-contract.md` §6).
+2. **Samme tal, samme form.** Skærm og dokument må ikke være uenige om form, regneled eller operatorer for samme tal.
+   En option, der lader skærm og dokument skrive samme oplysning på to måder, er selve divergensen og ikke en
+   løsning; options må kun bære forskelle med en grund. Gangetegnet er `x`, og en formellinje med resultat ender med
+   «=» foran resultatet.
+3. **Talform.** Et indtastningsfelts faste decimaler er en indtastningsform. Et dokument viser procentsatser uden
+   tvungne decimaler (fx Årsløn), medmindre domænet fastlægger en fast form – fx EO's reguleringsværdier med to
+   decimaler og KRL-satstabellens reguleringsprocent med kildens fire.
+4. **Kolonnenavne.** Et dokuments kolonnenavne må være forkortelser af skærmens af pladshensyn, når betydningen for
+   brugeren er uændret. Navne ensrettes kun, hvor det ikke giver bredere kolonner eller flere ombrydninger.
+5. **Rækkefølge.** Skærmens sortering er ren visning. Bilagenes og Årsløns tabeller trykkes altid kronologisk efter
+   periodens start og slut; rækker med samme periode beholder tabellens orden, og rækker uden fra-dato står sidst.
+6. **Navne på ansættelsesforhold.** Dokumenter, bilag og CSV bruger `resolveAnsaettelsesforholdNavn`: arbejdsstedets
+   navn, ellers «Ansættelsesforhold N», og ved ens navne kortets overskrift fra Lønindkomst.
+7. **Titler** samles af de udfyldte led, aldrig ved skabeloninterpolation af valgfrie led, så et tomt led ikke
+   efterlader dobbelte mellemrum eller tomme parenteser.
+
+## A11. Erstatningsopgørelsen og TAF-dokumenterne
+
+Reglerne supplerer `eo-snapshot-contract.md`, som ejer projektionerne.
+
+1. Indtastningsfladens sektion hedder «Eventuelle særlige bemærkninger», mens feltet og dokumentets overskrift
+   hedder «Særlige bemærkninger». «Eventuelle» signalerer valgfrihed og må ikke ensrettes væk.
+2. Dokumentet fjerner et indledende «baseret på» fra feltet «- baseret på» og ændrer aldrig store og små bogstaver,
+   fordi et egennavn ikke kan skelnes.
+3. Forbeholdene om en verserende EET-klage og om kontanthjælp/ressourceforløbsydelse står sidst i TAF-afsnittet
+   under «Forbehold», hver på sin egen linje. De trykkes kun ved TAF «Ja» og aldrig under «Øvrige krav».
+4. Kommentaren til offentlige ydelser trykkes præcis ét sted: nederst i bilaget «Offentlige ydelser», ellers i
+   opgørelsen som «Kommentarer til offentlige ydelser». Ved TAF «Nej» trykkes den ikke.
+5. Lønindkomst- og ydelsesbilagets tabeller indeholder kun deres værdier – ingen periodeoverskrifter, «I alt»- eller
+   «heraf»-linjer. En delvist medregnet række forklares med én kort linje under tabellen, kun når det er relevant.
+6. Ved forlig skriver svie/smerte-takstlinjen både forligsgraden og de tal, den giver: «Taksten udgør 50 % af (230 kr.
+   pr. sygedag, dog højst 88.500 kr.), svarende til 115 kr. pr. sygedag, dog højst 44.250 kr.». Med kun de ureducerede
+   tal skulle læseren selv gange loftet med forligsgraden.
+7. Sygeferiegodtgørelsens bilag siger «… reguleret efter lønudviklingen fra reguleringsdatoen (…)», når en manuel
+   reguleringsform regulerer derfra, og afsnittet «Regulering af referencesatsen» trykkes kun, når satsen faktisk
+   ændres.
+8. KRL-satsdokumentet viser alle fire satstabeller med den anvendte fremhævet som «(anvendt)»; datoerne står ældste
+   først som i de øvrige satsdokumenter.
+9. Knap, titel og filnavn hedder ens: «TAF fordelt på kalenderår» og «TAF opreguleret til beregningsåret». En
+   deaktiveret TAF-knaps tooltip nævner dokumentet; grafen uden indtægt siger «Der er ingen indtægter at vise i
+   grafen».
+10. Bilagsvalgene gælder også «TAF opreguleret til beregningsåret». «TAF fordelt på kalenderår» og grafen har aldrig
+    bilag. Bilagsvalgenes «Perioden» forklares ikke, og den låste «Opgørelse» har ingen tooltip – begge dele er
+    afvist som overforklarende.
 
 ---
 
@@ -563,7 +640,8 @@ højde må ikke genindføres som genvej.
 1. Egentlige tabeller skal beskrives som `TableSpec` og tilføjes via `DocumentComposer.addTable()`.
 2. Headerløse 2-kolonne-opstillinger, formler, specifikationer og simple label/værdi-linjer er ikke tabeller og skal komponeres via `DocumentComposer`.
 3. En generator må ikke vælge tabelrenderer alene for at få "nem alignment", hvis indholdet semantisk ikke er en tabel.
-4. En totalrække for beregnede beløb skal summere de afrundede værdier, som data-rækkerne viser – aldrig afrunde en råsum bagefter. Brugeren skal kunne indtaste de synlige beløb i en lommeregner og nå samme total.
+4. En totalrække for beregnede beløb skal summere de afrundede værdier, som data-rækkerne viser – aldrig afrunde en råsum bagefter. Brugeren skal kunne indtaste de synlige beløb i en lommeregner og nå samme total. Reglen gælder også skærmen (`amount-contract.md` §6).
+5. Lange tabeller gentager ikke kolonneoverskrifterne på fortsættelsessider. Det er udviklerens valg for den fælles tabelrenderer og skal ikke genforelægges.
 
 ## B8. Direkte jsPDF-brug
 
@@ -650,14 +728,14 @@ Ved review af en ny eller ændret generator er det derfor kun to ting, der kræv
 - PDF-tabelrenderer: `src/pdf/infrastructure/pdfTableRenderer.ts` og `pdfDocumentTableRenderer.ts`.
 - Word-tabelrenderer: den modulprivate `createDocxTable` i `src/docx/infrastructure/docxWriter.ts` (bevidst ikke eksporteret – kun writeren selv renderer tabeller).
 - Word-vandmærke: `src/docx/infrastructure/docxWatermark.ts`.
-- Download-entrypoint og livscyklus: `src/document/definition/documentLifecycle.ts` (ét entrypoint, håndhævet af `document/lifecycle-single-entrypoint`). `src/document/service/` rummer runtime-fejlporte og ejer ikke afviklingen (§A7.1).
+- Download-entrypoint og livscyklus: `src/document/definition/documentLifecycle.ts` (ét entrypoint, håndhævet af `document/lifecycle-single-entrypoint`). `src/document/service/` rummer runtime-fejlporte og ejer ikke afviklingen (§A7 pkt. 1).
 - Layout-konstanter: `src/document/layout/pdfConfig.ts`.
 
 ## C2. Testkobling
 
 Kontrakten er koblet i `contractCoverageMatrix.test.ts` til:
 
-- `src/__tests__/quality/architecture/architectureRules.test.ts` (download-committed-state-grænsen, AST-regel `pdf/download-committed-state`)
+- `src/__tests__/quality/architecture/architectureRules.test.ts` (download-committed-state-grænsen, AST-regel `document/download-committed-state`)
 - `src/__tests__/document/documentCatalogCompleteness.test.ts` (ét kanonisk katalog med præcis én definition pr. output, §A2a)
 - `src/__tests__/document/documentLifecycleMatrix.test.ts` (definitionsuafhængige livscyklus-cases)
 - `src/__tests__/document/documentGateMatrix.test.ts` (per-definition gate-cases, med `invalid` og `bounds` som SEPARATE klasser jf. §A2a)
@@ -667,8 +745,15 @@ Kontrakten er koblet i `contractCoverageMatrix.test.ts` til:
 - `src/__tests__/utils/pdf/pdfWriter.test.ts`
 - `src/__tests__/docx/docxWriter.test.ts` (Word-kanalens paritet mod det fælles writer-API)
 - `src/__tests__/quality/documentDateFormatGuard.test.ts` (datoreglens test-sikkerhedsnet og ordret brugertekst, §A8)
+- `src/__tests__/document/documentDefinitionFixtureRegistry.test.ts` (én fixture pr. output, herunder artefaktpariteten mellem PDF og Word)
 
 Word-kanalens indholds-paritet pr. generator er desuden dækket af `src/__tests__/docx/generators/*WordContent.test.ts` (én pr. dokument-generator, kørt gennem den rigtige generator via `wordContentHarness.ts`). Disse verificerer, at samme tekst og tal når `.docx`'en som PDF'en, og knyttes formatvalgsmæssigt til `document-format-contract.md`.
+
+Pariteten mellem PDF og Word er et værn mod drift mellem kanalerne, ikke et domænefacit. Den sammenlignes på hele den
+normaliserede tekstsekvens. Normaliseringen må kun fjerne dokumentchrome (footer – også midt i sekvensen ved
+sideskift – og vandmærke), XML-entiteter, blanktegnsvarianter og de tegn, PDF-kanalen translittererer (§A9). En
+strengfejl kan være synlig i den ene kanal og ikke i den anden – HTML og filnavnet kollapser blanktegn – så et
+dokumentfund kontrolleres i begge.
 
 ### C2.1 Residual visuel verifikation
 

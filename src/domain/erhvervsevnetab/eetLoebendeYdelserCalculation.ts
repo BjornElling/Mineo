@@ -231,8 +231,8 @@ const collectWarnings = (
   }
 
   // Samme prædikat som feltadvarslen på EET %-cellen, så boksen og cellen ikke kan drive fra
-  // hinanden. Ordlyden siger nu, at beregningen ikke er lovmæssig, i stedet for at kalde værdien
-  // «ugyldig» – programmet accepterer den, regner på den og trykker den.
+  // hinanden. Ordlyden navngiver grænsen og kalder hverken værdien «ugyldig» eller beregningen ulovlig
+  // – programmet accepterer værdien, regner på den og trykker den (`eet-snapshot-contract.md` §4).
   const firstInvalidPctAfter2024 = afgoerelser.find((row) => harEetTitrinAfvigelse(row.eetPct, skadedato));
   if (firstInvalidPctAfter2024) {
     issues.push(

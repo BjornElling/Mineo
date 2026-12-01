@@ -41,14 +41,15 @@ const AarsloenBeregningSection = React.memo(() => {
   );
 
   /**
-   * Den afsluttende "Beregnet årsløn (…)"-række, som alle tre metoder deler.
+   * Den afsluttende "Beregnet årsløn"-række, som alle tre metoder deler. Med formel (`Beregnet årsløn (…):`)
+   * ved omregning; uden, når perioderne udgør præcis et år, og summen selv er årslønnen (`aarsloen-contract.md` §2d).
    *
    * `omregnet` tages som parameter frem for at læses af `beregningsData` her: feltet findes kun på de
    * omregnende varianter, og typen skal bevare den sondring (`metode: 'ingen'` HAR ingen omregning).
    */
-  const omregnetRow = (formula: string, omregnet: number) => (
+  const omregnetRow = (formula: string | null, omregnet: number) => (
     <Box className="row--label-right-hover">
-      <Typography className="row--text">{`Beregnet årsløn (${formula}):`}</Typography>
+      <Typography className="row--text">{formula === null ? 'Beregnet årsløn:' : `Beregnet årsløn (${formula}):`}</Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <Typography className="row--text text-bold">{formatCurrency(omregnet)} kr.</Typography>
         {downloadButton}
@@ -75,6 +76,9 @@ const AarsloenBeregningSection = React.memo(() => {
           {(vm.visDownloadVedSammentaelling || vm.harFatalBeregningsFejl) && downloadButton}
         </Box>
       </Box>
+
+      {vm.omregningAktiveret && !vm.harFatalBeregningsFejl && beregningsData.metode !== 'ingen' && beregningsData.erEtAar
+        && omregnetRow(null, beregningsData.omregnetAarsloen)}
 
       {vm.omregningAktiveret && !vm.harFatalBeregningsFejl && beregningsData.metode !== 'ingen' && !beregningsData.erEtAar && (
         <>

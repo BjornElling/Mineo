@@ -92,7 +92,7 @@ const processDecryptedContainer = (args: {
 
   // Felter/sektioner, hvor gemt brugerdata IKKE kunne indlæses og derfor er sat til standardværdier.
   // Disse rapporteres til brugeren via preflight – stille datatab er uacceptabelt (AGENTS.md save/load,
-  // persistence-contract §6.3 "Rapportér tab eller strip via preflight").
+  // persistence-contract §6 pkt. 4 og 6).
   const dataLossIssues: LoadIssue[] = [];
   // Antal udfyldte felter fra filen der gik tabt (strippet, droppet sektion eller ukendt sektion).
   // Migreringer bevarer data og tæller derfor IKKE som tab.

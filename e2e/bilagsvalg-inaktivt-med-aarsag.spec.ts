@@ -18,7 +18,7 @@ const INGEN_FORHOEJELSE_DELTEKST = 'ikke forhøjet i perioden';
 const INGEN_KAPITALISERING_DELTEKST = 'Ingen kapitalisering på eller før beregningsdatoen';
 /** ÉT navn for fradrag 4 – bilagsvalg, boks, specifikation, dokumentsektion og bilagstitel. */
 const FORHOEJET_PENSIONSALDER = 'Forhøjet pensionsalder';
-const MIDLERTIDIGT_EET_FRA_EET_SIDEN_TEKST = 'Indstillingen «Midlertidigt EET indsættes fra Erhvervsevnetab-siden» er slået fra på fanen «Offentlige ydelser»';
+const MIDLERTIDIGT_EET_FRA_EET_SIDEN_TEKST = "Indstillingen 'Midlertidigt EET indsættes fra Erhvervsevnetab-siden' er slået fra på fanen 'Offentlige ydelser'";
 
 /** Datoindtastning gennem den delte, tidsrobuste totrins-helper (se `support/mineoTest.ts`). */
 const setDate = setVerbatimFieldValueAndSettle;

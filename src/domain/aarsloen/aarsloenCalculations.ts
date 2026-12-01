@@ -75,11 +75,12 @@ export const beregnOmregnetAarsloen = ({
   const datoSet = periodeData.datoSet;
   const unikkeEnheder = periodeData.unikkeEnheder;
 
-  // Tjek for 1 år data. Hvis erEtAar === true, springes mellemregningen over i UI og PDF –
-  // beregnet årsløn er da identisk med summen fra tabellen. Ingen særskilt brugeradvarsel
-  // vises, da brugeren selv har valgt at indtaste data for et fuldt år og forventes at
-  // genkende dette. erEtAar eksponeres i resultatet, så forbrugere kan tilpasse visning.
+  // Tjek for 1 år data. Udgør perioderne præcis et år, ER summen fra tabellen den beregnede årsløn:
+  // `omregnetAarsloen` sættes til summen (uanset metode), og UI og dokument viser kun linjen
+  // «Beregnet årsløn» uden mellemregning (`aarsloen-contract.md` §2d). Ingen særskilt brugeradvarsel
+  // vises, da brugeren selv har valgt at indtaste data for et fuldt år.
   const erEtAar = erPraecisEtAar(loenperiode as string, unikkeEnheder, datoSet);
+  const resultatAarsloen = (omregnet: number): number => (erEtAar ? beregnetAarsloen : omregnet);
 
   // Beregn hverdage i indtastede perioder
   const hverdageIPeriode = beregnAntalHverdage(datoSet);
@@ -150,7 +151,7 @@ export const beregnOmregnetAarsloen = ({
         return {
           metode, erEtAar, hverdageIPeriode, feriedageFraInput,
           arbejdsdageIPeriode, feriedagePaaAar, arbejdsdagePaaAar,
-          hverdagePaaAar, omregnetAarsloen,
+          hverdagePaaAar, omregnetAarsloen: resultatAarsloen(omregnetAarsloen),
           antalEnheder: unikkeEnheder,
           antalHeleKalendermaaneder: heleKalendermaaneder,
         };
@@ -177,7 +178,7 @@ export const beregnOmregnetAarsloen = ({
   return {
     metode, erEtAar, hverdageIPeriode, feriedageFraInput,
     arbejdsdageIPeriode, feriedagePaaAar, arbejdsdagePaaAar,
-    hverdagePaaAar, omregnetAarsloen,
+    hverdagePaaAar, omregnetAarsloen: resultatAarsloen(omregnetAarsloen),
     antalEnheder: unikkeEnheder,
     antalHeleKalendermaaneder: null,
   };

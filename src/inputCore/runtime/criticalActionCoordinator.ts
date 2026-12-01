@@ -17,14 +17,14 @@ import {
 // Her afsluttes kun editoren, og der leveres et frisk kildesnapshot til den efterfølgende use-case.
 
 /**
- * De kritiske handlinger, klassificeret efter `critical-action-contract.md` §1.4. `load` dækker manuel/PWA-indlæsning,
+ * De kritiske handlinger, klassificeret efter `critical-action-contract.md` §3. `load` dækker manuel/PWA-indlæsning,
  * reset OG `Slet alt`: de deler den samme no-settle-regel, fordi en gennemført handling under alle
  * omstændigheder erstatter eller sletter det input, draften kunne være blevet til (§7).
  */
 export type CriticalAction = 'save' | 'download' | 'navigate' | 'reload' | 'load' | 'undo' | 'redo';
 
 /**
- * Hvordan den åbne editor behandles for en given handling (§1.4):
+ * Hvordan den åbne editor behandles for en given handling (`critical-action-contract.md` §3):
  * - `settle`: afslut editoren gennem normal settle-sti, også ved fejlende settle
  *   (save/download/navigate/reload).
  * - `replace`: klargør uden settle; replacement-porten kasserer først draften efter vellykket apply.

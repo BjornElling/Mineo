@@ -149,6 +149,8 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/docx/docxWriter.test.ts',
       // Datoformat-værnet (§A8): rå ISO-dato må aldrig nå et dokument:
       'src/__tests__/quality/documentDateFormatGuard.test.ts',
+      // Én fixture pr. output og artefaktpariteten mellem PDF og Word (§A2a, §C2):
+      'src/__tests__/document/documentDefinitionFixtureRegistry.test.ts',
     ],
   },
   {
@@ -207,6 +209,8 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/domain/aarsloen/aarsloenValidationPolicies.test.ts',
       // Årsløns- og SH-dage-gaten ejes af domænelaget, ikke af et React-hook.
       'src/__tests__/domain/aarsloen/aarsloenDownloadGate.test.ts',
+      // §2d: et helt år med omregning slutter med «Beregnet årsløn» i både PDF og Word.
+      'src/__tests__/document/aarsloenDocumentPdfWordArtifactIndependent.test.ts',
     ],
   },
   {
@@ -331,8 +335,6 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/quality/contentBoxWidthSingleSource.test.ts',
       'e2e/minimum-viewport-shell.spec.ts',
       'e2e/content-scale.spec.ts',
-      // De tre nedenfor stod i kontraktens eget §4, men manglede her – de to autoritative lister
-      // over samme forhold var uenige, og ingen kontrol kunne se det.
       'src/__tests__/quality/pwaHeaders.test.ts',
       'src/__tests__/quality/architecture/rules/responsiveStylingRules.ts',
       'src/__tests__/quality/architecture/rules/documentRules.ts',
@@ -340,6 +342,7 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/utils/pwaLaunchQueue.test.ts',
       'src/__tests__/schemas/pwaFileOpenRequestSchema.test.ts',
       'scripts/verify-build-artifacts.mjs',
+      'src/__tests__/config/buildInfo.test.ts',
     ],
   },
   {

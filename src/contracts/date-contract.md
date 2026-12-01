@@ -3,13 +3,15 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Tværgående; supplerer `form-contract.md §8` (form/feltcodec ejer parsing/coercion frem til valideret instans, denne kontrakt ejer kalendermatematik derefter).
-**Senest verificeret mod kode:** 2026-08-19
+**Senest verificeret mod kode:** 2026-12-01
 
 ## Scope
 - Al logik der tæller kalenderdage eller udleder dag-baserede perioder.
 - Al logik der beregner rentedage, svie/smerte-dage, TAF-dage eller periodedage.
 - Persistence-/form-laget ejer `ISODateString`; denne kontrakt ejer kalendermatematikken, efter værdien er valideret eller normaliseret.
 - Parsing og coercion af `ISODateString` fra brugerinput eller persistering hører til `form-contract.md` §8. Denne kontrakt gælder fra og med en valideret UTC-dato-instans.
+- Ordlyden af datofelternes grænsetekster (§Datogrænsernes tekster). Selve grænserne erklæres efter
+  `input-field-behavior-contract.md` §2.1.
 - **Uden for scope:** instant-tidsstempler med klokkeslæt (fx logs/fejlrapport). De lagres som UTC og *præsenteres* i dansk tidszone (Europe/Copenhagen) – se `error-contract.md` §10. UTC-getter-reglerne nedenfor gælder dato-kun-matematik, ikke disse tidszone-bevidste formateringer (`formatCopenhagenTimestampSeconds` / `formatCopenhagenISODate`).
 
 ## Regler
@@ -30,7 +32,10 @@
 - `countInclusiveUtcDays` og `countExclusiveUtcDays` returnerer `null`, når `start > end`.
   - Kaldere SKAL håndtere `null` eksplicit.
   - Non-null assertion er forbudt, medmindre en nærliggende kommentar forklarer den beviste invariant.
-- Ugyldigt `Date` / NaN-input MÅ IKKE accepteres i stilhed. Kaldere SKAL validere før UTC-dag-matematik, eller helpers SKAL fejle fail-fast, hvis de ejer valideringsgrænsen.
+- Ugyldigt `Date` / NaN-input MÅ IKKE accepteres i stilhed. En ugyldig dato afvises ved feltet med rød ring,
+  tooltip og en linje i «Fejl og advarsler» og når derfor normalt ikke beregningen. `utcDayMath.ts` er det sidste
+  værn: `diffUtcDays` – og dermed alle tællingerne – kaster ved en ugyldig `Date` i stedet for at returnere `NaN`,
+  som ellers ville skjule fejlen i de afledte periodeberegninger.
 - Kalender-iteration (dag-for-dag) er KUN tilladt, når domænet kræver per-dag-logik
   (fx helligdage, ugedage, månedsbrøker). Det SKAL dokumenteres eksplicit.
 
@@ -60,6 +65,28 @@
 2. Parsing/coercion bruger branded/dato-helpers i `src/types/branded.ts` og `src/domain/dates/isoDate.ts`.
 3. Beregningslaget kan modtage valideret `ISODateString` eller UTC-normaliserede dato-instanser.
 4. Dag-tællinger bruger `src/utils/utcDayMath.ts`.
+
+## Datogrænsernes tekster
+
+`resolveDateRangeErrorMessage` (`src/utils/dateRangeErrorMessages.ts`) er den ene producent af teksten for en
+dato uden for feltets grænser. Grænsernes oprindelse er en påkrævet del af kaldet (`DateRangeBoundsOrigin`), så en
+udledt grænse ikke kan glemme at navngive sin kilde.
+
+- **Kalenderen som loft.** Er feltets øvre grænse dags dato, siger teksten det: «Datoen er efter dags dato
+  (DD-MM-ÅÅÅÅ)», og intervalteksten skriver «Dato skal være mellem DD-MM-ÅÅÅÅ og dags dato (DD-MM-ÅÅÅÅ)» – også når
+  det er den nedre grænse, der er overtrådt. Grenen genkendes på erklæringen `maxBoundKind: 'dagsDato'`, ikke på
+  grænsens værdi: et felt, hvis nedre grænse er udledt af skadedatoen, har stadig kalenderen som loft. Kun
+  felter med rene konfigurationsgrænser genkendes på, at loftet er lig dags dato. Datoen for et angivet lønbeløb og
+  «Evt. særlig fra-dato for regulering» deler loftet (`systemrammeTilDagsDatoSpec`).
+- **Et andet felt som grænse.** En grænse, der er et andet felts værdi, navngiver feltet («Datoen er efter
+  beregningsdatoen (…)») og tilskrives aldrig kalenderen, heller ikke når den tilfældigvis falder på i dag.
+- **Stamdatadatoen** omtales efter skadestypen (`error-contract.md` §3.1 pkt. 5).
+- **Umuligt interval.** Ligger den tidligst tilladte dato efter den senest tilladte, har den besked forrang, viser
+  begge grænser og navngiver de input, grænserne kommer fra.
+- **Samme dag tilladt.** Hvor samme dato er gyldig, siger teksten «på eller efter»/«på eller før», fx
+  `DATE_ORDER_ERROR_MESSAGE` «Til-dato skal være på eller efter fra-dato».
+
+Testkobling: `src/__tests__/utils/dateRangeErrorMessages.test.ts`.
 
 ## Håndhævelse
 De maskin-tjekbare forbud håndhæves af dato-reglerne i det fælles arkitekturharness (`date/no-millisecond-day-count`, `date/no-materialized-day-count` og `date/no-manual-day-loop`): ms-diff dag-optælling (`/ 86400000` m.fl.), materialisering kun for at tælle (`collect…/build…(...).length/.size`) og nye håndskrevne dag-løkker uden for `isoDateHelpers.ts`. Harnesset beviser både mønster, levende scope og allowlist-anti-rot.

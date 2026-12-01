@@ -121,6 +121,26 @@ describe('beregnOmregnetAarsloen – Metode C (maaned)', () => {
     expect(expectBeregnet(result).omregnetAarsloen).toBe(360000); // 360000 / 12 * 12
   });
 
+  it('et helt år: omregnetAarsloen er summen fra tabellen også ved metode A og B', () => {
+    // Tolv månedsrækker: dagsomregningen ville ellers give et andet tal end summen.
+    const periodeData = buildPeriodeResult('maaned', 12, build10WeekdayDates());
+    for (const loenPaaHelligdage of ['SH-udbetaling', 'Almindelig løn'] as const) {
+      const result = expectBeregnet(beregnOmregnetAarsloen({
+        periodeData,
+        loenperiode: 'maaned',
+        retTilSjetteFerieuge: false,
+        antalFeriedage: 5,
+        shDageAntal: 2,
+        fuldLoenUnderFerie: false,
+        loenPaaHelligdage,
+        beregnetAarsloen: 360000,
+      }));
+      expect(result.metode).toBe(loenPaaHelligdage === 'SH-udbetaling' ? 'A' : 'B');
+      expect(result.erEtAar).toBe(true);
+      expect(result.omregnetAarsloen).toBe(360000);
+    }
+  });
+
   it('6 måneder → omregnetAarsloen = beregnetAarsloen * 2', () => {
     const periodeData = buildPeriodeResult('maaned', 6);
     const result = beregnOmregnetAarsloen({

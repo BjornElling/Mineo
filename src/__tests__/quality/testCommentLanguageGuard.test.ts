@@ -57,7 +57,7 @@ const CLOSED_WORKSTREAM_MARKERS: readonly RegExp[] = [
 const ALLOWED: readonly Readonly<{ fragment: string; why: string }>[] = [
   {
     fragment: 'Fase 1: kun preflight-dialogen',
-    why: 'Load-apply-transaktionens to faser er en LEVENDE mekanisme (persistence-contract §10): '
+    why: 'Load-apply-transaktionens to faser er en LEVENDE mekanisme (persistence-contract §11): '
       + 'en SYNKRON fase 1 og en ASYNKRON fase 2. Ordet er det korrekte navn på det, der testes.',
   },
   {
@@ -66,11 +66,11 @@ const ALLOWED: readonly Readonly<{ fragment: string; why: string }>[] = [
   },
   {
     fragment: 'den asynkrone fase er et selvstændigt kald',
-    why: 'Beskriver load-applys fase 1/fase 2-opdeling (persistence-contract §10), ikke et projektforløb.',
+    why: 'Beskriver load-applys fase 1/fase 2-opdeling (persistence-contract §11), ikke et projektforløb.',
   },
   {
     fragment: 'Fase 1 fejler → kalderen kaster',
-    why: 'Samme load-apply-transaktion: fase 1 fejler → uændret state (persistence-contract §10).',
+    why: 'Samme load-apply-transaktion: fase 1 fejler → uændret state (persistence-contract §11).',
   },
 ];
 

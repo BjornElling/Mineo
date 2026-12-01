@@ -122,7 +122,7 @@ describe('øvrige kravs udgift uden schema-fixture', () => {
       isValid: false,
       errors: [{
         path: 'oevrigeKravPerioder[0].udgiftTil',
-        message: '«Udgift til» er ikke udfyldt',
+        message: "'Udgift til' er ikke udfyldt",
         severity: 'error',
       }],
     });

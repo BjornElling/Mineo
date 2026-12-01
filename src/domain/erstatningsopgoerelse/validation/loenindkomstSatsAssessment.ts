@@ -95,7 +95,7 @@ export const vurderEoFeriesats = (
     return fuldLoenUnderFerie === 'Nej'
       ? {
         kind: 'deviation',
-        message: `${ferieYdelseNavn(feriePct)} på ${sats} forudsætter løn under ferie, men «Fuld løn under ferie» er Nej. `
+        message: `${ferieYdelseNavn(feriePct)} på ${sats} forudsætter løn under ferie, men 'Fuld løn under ferie' er Nej. `
           + 'Uden løn under ferie angives feriegodtgørelsen: typisk 12,5 %, eller 15 % ved ret til 6. ferieuge',
       }
       : {

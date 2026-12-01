@@ -227,7 +227,8 @@ export function useAarsloenViewModel() {
     downloadError: hasPageMessage(downloadErrorMessage) ? downloadErrorMessage.text : null,
     warnings: advarsler,
   }), [advarsler, beregningsFejl, downloadErrorMessage, feriedageFieldIssues, readerProjection.fieldIssues, readerProjection.tableCellIssues, tableValidation.errors, values.tableData]);
-  const visDownloadVedSammentaelling = !omregningAktiveret || beregningsData.erEtAar;
+  // Ved aktiv omregning – også for et helt år – står knappen på den afsluttende «Beregnet årsløn»-række.
+  const visDownloadVedSammentaelling = !omregningAktiveret;
   const shouldShowFerieFields = React.useMemo(() => shouldShowAarsloenFerieFields(values), [values]);
   const shouldShowShDageFields = React.useMemo(() => shouldShowAarsloenShDageFields(values), [values]);
   const indtastetEnhedSummary = React.useMemo(

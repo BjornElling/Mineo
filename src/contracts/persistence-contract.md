@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
 **Prioritet:** Overordnet `schema-evolution.md` for save/load-invarianter.
-**Senest verificeret mod kode:** 2026-11-11
+**Senest verificeret mod kode:** 2026-12-01
 
 Denne kontrakt samler de trust-kritiske regler for runtime-persistence, `.eo`, save/load og autoritative replacements.
 Der findes ingen per-sektion-storage og ingen `invalidDrafts`: sagsinput ligger i én current-session-envelope med ét
@@ -35,16 +35,17 @@ værdier, migrering og round-trip-test. Et versionsbump eller en ny nøgle er al
 
 Hvis den planlagte ændring kan give en bruger en fejl, preflight, advarsel, ændret standardværdi, mistet værdi eller
 anden afvigelse under load af en tidligere udgivet fil, skal ændringen forelægges udvikleren før implementering med
-eksempel på filen og den oplevede load-adfærd. Den må ikke indføres tavst.
+eksempel på filen og den oplevede load-adfærd. Den må ikke indføres tavst. Godkendte load-ændringer og reglen for
+nye valideringsregler på ældre filer står i `schema-evolution.md` §3.1b.
 
-Afgrænset undtagelse: Filer fra den interne udviklingsfase kan indeholde de tidligere device-lokale felter
-`allowReguleringMedOverenskomstDerIkkeDaekkerHelePerioden` og `allowReguleringMedUdloebMedMaaneder`. De er ikke
-sagsinput og er godkendt ignoreret uden preflight. Load-migratoren fjerner dem eksplicit; undtagelsen gælder ikke
-andre ukendte felter eller fremtidige ændringer.
+Forpligtelsen gælder udgivne versioner. En `.eo`-fil fra en intern udviklingsudgave er ikke omfattet: dens struktur
+får ingen særlig indlæsning, og en preflight for en sådan fil er accepteret.
 
-Samme godkendte behandling gælder de tidligere udviklingsfelter `opsagtFraStilling` og
-`sfggSygeperioderFoer2015`. De repræsenterer ikke længere aktuelle sagsdata og fjernes derfor også eksplicit uden
-preflight. De fire navne er en lukket historisk liste, ikke en generel tilladelse til at ignorere gamle sagsværdier.
+Eneste særbehandling af udviklingsrester: Filer fra den interne udviklingsfase kan indeholde de device-lokale
+felter `allowReguleringMedOverenskomstDerIkkeDaekkerHelePerioden` og `allowReguleringMedUdloebMedMaaneder` og
+udviklingsfelterne `opsagtFraStilling` og `sfggSygeperioderFoer2015`. De er ikke aktuelle sagsdata og må ikke påvirke
+computerens indstillinger. Load-adapteren fjerner dem eksplicit uden preflight (§6). De fire navne er en lukket
+historisk liste, ikke en generel tilladelse til at ignorere gamle sagsværdier eller ukendte felter.
 
 Sagsinput har to autoritative dele:
 
@@ -88,17 +89,19 @@ udsteder typed commands; consumers får read-only `InputReader` eller godkendte 
 Aktiv sagsinput lagres under én namespace-aware Mineo-nøgle:
 
 ```ts
-// src/inputCore/runtime/currentSessionEnvelope.ts – udledt af currentInputEnvelopeSchema.
+// src/inputCore/runtime/currentSessionEnvelope.ts – valideres af currentInputEnvelopeSchema.
 type CurrentInputEnvelope = Readonly<{
   envelopeVersion: typeof CURRENT_INPUT_ENVELOPE_VERSION;   // z.literal, ikke string
-  persistedDataVersion: string;                              // autoritativ kildeversion til sektionsmigrering
+  persistedDataVersion: typeof PERSISTED_DATA_VERSION;      // skrives altid som den aktuelle version
   input: SettledInput;
 }>;
 ```
 
 `envelopeVersion` er en `z.literal(...)`: en ukendt aggregatstruktur er korruption. `persistedDataVersion` er derimod
 den konkrete kildes version og passerer til den fælles sektionsmigrering; en åben session skal kunne overleve en
-schema-opdatering på samme måde som en `.eo`-fil. Versionen må aldrig gættes ud fra payloadens form.
+schema-opdatering på samme måde som en `.eo`-fil. Ved læsning accepteres enhver version i
+`PERSISTED_DATA_VERSION_HISTORY`; en ukendt version er korruption (§4). Versionen må aldrig gættes ud fra payloadens
+form.
 
 Nøglen opslås gennem `getCurrentInputEnvelopeStorageKey()`; suffikset er `input_v2`.
 
@@ -136,8 +139,13 @@ manifestet (`SESSION_RESET_POLICY`), hvor hver UI-nøgle er klassificeret som pr
   hører til den sag, der slettes. `Slet alt` SKAL rydde dem; overlever de en bekræftet hel-sags-clear, kan de
   hydrere ind i den næste, tomme sag og påvirke den.
 - **`deviceScoped`** – uafhængig UI-præference eller devtools-tilstand, som ikke beskriver sagen. `Slet alt`
-  rydder dem bevidst IKKE: §3.7 holder dem uden for inputenvelopen, og en bruger, der sletter sin sag, har
+  rydder dem bevidst IKKE: §3 pkt. 7 holder dem uden for inputenvelopen, og en bruger, der sletter sin sag, har
   ikke bedt om at få sidemenuen foldet sammen.
+
+Sagsnære oplysninger lagres kun i et lager med sagens rækkevidde: en `caseScoped`-nøgle i fanens sessionStorage
+eller en klientafgrænset IndexedDB-post (§5). De kopieres aldrig til et lager, der deles mellem faner eller
+overlever `Slet alt`, og en identitet, der allerede findes på objektet (fx filhåndtagets `name`), bruges frem for
+en parallel kopi.
 
 Klassifikationen er udtømmende og compiler-håndhævet for manifestets STATISKE UI-nøgler: `satisfies`-
 constraintet er nøglet til `keyof typeof UI_STORAGE_KEY_SUFFIXES`, så en ny sådan nøgle ikke kan undlade at
@@ -150,13 +158,21 @@ standardfane i den nye, tomme sag. Medlemmerne udledes af `PAGE_DEFAULT_TAB`, s�
 fanevalg automatisk indgår i oprydningen. En ny dynamisk nøglefamilie skal tilsvarende have en eksplicit
 reset-policy her og i manifestet.
 
+**Ugemt arbejde.** Programmet viser ikke, om sagen er gemt, og heller ikke filnavnet; brugeren gemmer selv.
+Beskyttelsen mod tab er browserens advarsel, når fanen lukkes, genindlæses eller forlades (`beforeunload`). Den
+vises, når sagen har afsluttede ændringer siden sidste gem/hent, eller når et åbent felt bærer faktisk ændret tekst
+(`hasChangedOpenDraft`) – uden at den åbne tekst dermed går videre til beregning. Den vises også ved F5, selv om
+sagen overlever, fordi browseren ikke kan skelne lukning fra genindlæsning; der tilføjes ingen beroligende tekst om
+F5.
+
 **Markeringen af ugemt arbejde (`unsavedWork`) er caseScoped og har samme levetid som inputenvelopen.**
 `useUnsavedChangesGuard` skriver den, mens sagen har afsluttede ændringer siden sidste gem/hent, og læser den
-ved mount. Uden den behandlede exit-advarslen gendannet, aldrig gemt arbejde som sikret efter F5 (BB-394/395).
-Kun et vellykket gem/download eller en autoritativ erstatning efter mount fjerner den.
+ved mount. Ellers ville exit-advarslen behandle gendannet, aldrig gemt arbejde som sikret efter F5. Kun et
+vellykket gem/download eller en autoritativ erstatning efter mount fjerner den.
 
 Hele reset-transaktionen (inputenvelope, sagsnær sessionstate, filhåndtag) ejes af `CaseResetOperations`, som
-er det ENESTE sted der enumererer policyen. Hver oprydningsgrænses resultat skal kontrolleres, og en
+er det ENESTE sted, der rydder efter policyen (manifestets `getCaseScopedSessionStorageKeys` leverer nøglerne).
+Hver oprydningsgrænses resultat skal kontrolleres, og en
 oprydning, der ikke kunne verificeres, rapporteres som en REST i handlingens resultat. `Slet alt` må aldrig
 melde fuld succes, når en rest kan bestå.
 
@@ -190,7 +206,17 @@ property-rækkefølger, ekstra whitespace og øvrige ækvivalente JSON-varianter
 
 ## 5. `.eo` save-garantier
 
-### Eksterne filændringer (udviklerens afgørelse 2026-10-26)
+### Filvælger og filmål
+
+File System Access bruges kun, når både `showSaveFilePicker` og `showOpenFilePicker` faktisk kan kaldes
+(`isFileSystemAccessSupported`); ellers bruges den almindelige filvælger og browserdownload ved både Gem og Hent.
+En fejl i filvælgeren ved Gem må aldrig koste brugeren indtastninger.
+
+Windows' egen Gem-dialog bevares, selv om Chromium kan tømme en eksisterende fil ved overskrivning gennem dialogen,
+før Mineo får håndtaget, så en fejl efter brugerens accept kan efterlade filen tom. Når Chromium har overtaget et
+fil- eller tilladelsesvalg, eller den endelige skrivning er startet, gentager Mineo aldrig automatisk.
+
+### Eksterne filændringer
 
 Sletning, flytning og tilbagekaldt adgang er forventelige filhændelser, ikke tekniske runtimefejl.
 Et ubrugeligt tidligere gem-mål kasseres verificerbart, og brugeren vælger filplacering igen.
@@ -200,14 +226,19 @@ Før direkte overskrivning sammenlignes filens aktuelle indhold med SHA-256 af d
 blev indlæst eller sidst gemt. Afviger indholdet, vælger brugeren mellem **Overskriv**, **Gem i en anden fil**
 og **Annuller**. Mangler et gyldigt tidligere fingerprint, forklarer samme dialog, at Mineo ikke kan afgøre,
 om filen er ændret. Fingerprint er valideret, sagsnær browsermetadata og ændrer aldrig `.eo`-formatet.
-Ældre filer indlæses som hidtil; en allerede åben session uden fingerprint kræver et eksplicit valg før
-første direkte overskrivning. F5 bevarer et gyldigt fingerprint; `Slet alt` fjerner det.
+Kun indholdet er bevis for ændring – aldrig filens tidsstempel. Filens størrelse kontrolleres, før indholdet læses
+til fingerprint. En allerede åben session uden fingerprint kræver et eksplicit valg før første direkte
+overskrivning. F5 bevarer et gyldigt fingerprint; `Slet alt` fjerner det.
 
-Den accepterede filrevision kontrolleres igen efter åbning af en eksklusiv skrivestream. Ændres filen
-eller sagsrevisionen under åbningen, afbrydes uden write/close. Ved skrivefejl forsøges abort; fejlet
-oprydning må ikke maskere den oprindelige fejl. En gemning kvitteres først efter verificeret read-back.
-Der kan ikke loves en atomisk sammenlign-og-skriv-transaktion mod eksterne programmer eller cloudsync;
-en ændring efter sidste kontrol opdages ved read-back eller næste Gem, afhængigt af tidspunktet.
+Den accepterede filrevision og sagsrevisionen kontrolleres igen efter åbning af en eksklusiv skrivestream og igen
+efter skrivningen, før `close()` erstatter filen. Ændres en af dem undervejs, afbrydes uden `close()`. En fejlet
+skrivning lukkes aldrig som et commit: streamen afbrydes med `abort()`, og en fejlet oprydning må ikke maskere den
+oprindelige fejl. Fejler `close()` efter en vellykket skrivning, er gemningen fejlet. En gemning kvitteres først
+efter verificeret read-back. Der kan ikke loves en atomisk sammenlign-og-skriv-transaktion mod eksterne programmer
+eller cloudsync; en ændring efter sidste kontrol opdages ved read-back eller næste Gem, afhængigt af tidspunktet.
+
+Er læseadgangen til et gemt håndtag afvist eller ubesvaret, læses filen ikke (`getFile()` kaldes ikke), og brugeren
+får anvisningen «… Vælg filen igen via Hent.».
 
 Før en indlæst sag anvendes, fjernes den gamle filnavnsbasis verificerbart. Kan dette ikke bekræftes,
 afbrydes indlæsning med den eksisterende apply-fejl, og sagsinput bevares. Senere fejl i handle-/metadata-
@@ -221,7 +252,8 @@ og stamdata eller efter F5.
 3. Skjult canonical input gemmes, medmindre brugeren eksplicit har slettet det.
 4. Save må først læse input efter `prepare('save')=committed` fra den kritiske handlingsbarriere.
 5. Save-projektionen skal være `ready`: den kræver fravær af rejected input og et schema-gyldigt canonical snapshot,
-   men blokeres ikke af afledte issues på canonical værdier.
+   men blokeres ikke af afledte issues på canonical værdier. En sag med tomme sektioner (fx tomme Stamdata) gemmes
+   uden advarsel om manglende sektioner og uden teknisk alarm; en urørt sag svarer «Ingen data fundet at gemme».
 6. Canonical snapshot valideres med de samme Zod-schemas som load.
 7. Artefaktet bygges og verificeres før sink. In-memory download verificeres før browserdownload; en read-back-sink
    verificeres mod de faktisk skrevne bytes.
@@ -253,7 +285,8 @@ seneste request bevares og tilbydes med `Indlæs fil`/`Annuller`, når den aktiv
 
 **Et persisteret filhåndtag må kun genbruges til direkte overskrivning i den klient, der valgte
 det.** IndexedDB er fælles for browserens vinduer, så hver klient får et stabilt, lokalt session-id i
-sessionStorage og bruger det som del af handle-nøglen. To åbne faner eller PWA-vinduer kan derfor
+sessionStorage og bruger det som del af handle-nøglen. Mangler `crypto.randomUUID`, dannes id'et som
+`client-<tid>-<tilfældigt>`; en ugyldig gemt værdi erstattes. To åbne faner eller PWA-vinduer kan derfor
 aldrig se eller overskrive hinandens direkte-gem-håndtag. Klientens egen `lastSavedFilename` og
 håndtagets `name` sammenlignes fortsat som et ekstra fail-closed værn: filnavns-relevant stamdata
 skal være uændret, OG navnene skal være identiske. Er navnene forskellige, kasseres håndtaget, og
@@ -270,7 +303,8 @@ kan det kasserede håndtag ikke ryddes verificerbart, afbrydes gemningen.
 Klientscopet kræver en eksklusiv Web Lock før klientafgrænsede IndexedDB-operationer. Et optaget ID
 giver et nyt scope; den anden klients records må ikke læses eller flyttes. Nye ejerskabs-ID'er er
 markeret med `owned:`, så allerede åben kode fra en tidligere udgivelse ikke kan dele dette scope.
-Et legacy-scope giver ingen direkte-gem-handle i den nye kode; første Gem går til filvælgeren.
+Et legacy-scope giver ingen direkte-gem-handle i den nye kode; første Gem går til filvælgeren. Uden Web Locks
+bruges et `runtime-`-scope, der aldrig genbruges efter F5.
 
 `pagehide` frigiver ejerskabet, når allerede startede storage-operationer er afsluttet. Ved senere
 genoptagelse bruges nyt scope med genpersistens af dokumentets egne kendte handles og ventende
@@ -284,8 +318,7 @@ overtagelse. Kun pending-requesten læses; den gamle klients scope skrives eller
 En overtaget request har `requiresConfirmation=true` og tilbydes med **Indlæs fil**/**Annuller**,
 også når sagen ellers er tom.
 
-**Ændret filnavns-relevant stamdata giver en NY fil, ikke en dialog (normativ, udviklerens afgørelse
-2026-08-25).** Skadelidtes navn, skadestype og skadedato afgør, hvilket filnavn `Gem` foreslår. Retter
+**Ændret filnavns-relevant stamdata giver en NY fil, ikke en dialog (udviklerens afgørelse).** Skadelidtes navn, skadestype og skadedato afgør, hvilket filnavn `Gem` foreslår. Retter
 brugeren en af dem efter et gem – fx en stavefejl i navnet – kasseres håndtaget efter prøven ovenfor,
 og næste `Gem` går til filvælgeren med det NYE filnavn som forslag. Resultatet er to filer for samme
 sag, og **det er det rigtige udfald**: filnavnet følger sagens egne oplysninger, og en fil, der er
@@ -317,6 +350,14 @@ muteres ikke.
 7. Godkendt load oversætter canonical sektioner til gyldige settled felter, har ingen rejected inputs og erstatter hele
    inputaggregaten i én transaktion.
 8. Manuel og PWA-initieret load må først starte fil-I/O efter `prepare('load')=committed`.
+9. En load-fejl ændrer hverken sag, journalnummer eller URL. En fil uden `.eo`-endelse afvises med «Valgt fil er
+   ikke en .eo fil». En flyttet eller slettet fil eller en fil uden adgang giver en handlingsanvisende besked
+   («… Vælg filen igen via Hent.») uden læseforsøg. Hent skelner et annulleret filvalg (intet sker) fra en afbrudt
+   læsning (besked), og et sent svar fra en filåbning eller læsning kan aldrig anvende en sag.
+10. En indlæst, schema-gyldig værdi, som feltets codec eller katalog ikke kan fortolke, bevares uændret og bliver
+    rød – den forsvinder aldrig tavst fra beregningen. Eksempler: en ukendt ydelsestype («Ukendt ydelsestype «…» –
+    vælg en ydelsestype»), ASL-/EAL-årsløn med øre («Beløbet skal angives i hele kroner») og EO's måneds-/ugekolonner
+    med en streng som «1.5». Der vises ingen preflight, og værdien ændres ikke.
 
 Begge filåbningsveje kontrollerer dekrypteret JSON iterativt før rekursiv normalisering og migrering.
 Mere end 128 objekt-/arrayniveauer afvises med den eksisterende formatfejl. Loftet ligger langt over de faste
@@ -355,8 +396,10 @@ Den tilbyder præcis:
 - `Stop og gør intet`.
 
 `Indlæs trods fejl` erstatter hele sagen med de loadbare sektioner; fejlede sektioner bevares ikke fra den aktive sag.
-Dette skal stå tydeligt. `Send fejloplysninger` må kun bruge et lokalt, sanitiseret flow og må aldrig sende brugerdata
-ud af browseren. `Stop og gør intet` må ikke mutere noget.
+Har den aktive sag data, bekræfter brugeren derefter erstatningen i samme dialog («Erstat de aktuelle
+indtastninger?»). `Send fejloplysninger` åbner et lokalt fejlrapport-preview med feltstier og årsager, som brugeren
+gennemgår; intet sendes automatisk, og intet forlader browseren uden brugerens egen handling. Vælger brugeren «Luk» i
+previewet, lukkes både previewet og preflight-dialogen. `Stop og gør intet` må ikke mutere noget.
 
 Hvis filen ikke indeholder ét eneste meningsfuldt felt, der kan indlæses, stoppes fail-closed før preflight; en tom
 destruktiv erstatning må ikke tilbydes.

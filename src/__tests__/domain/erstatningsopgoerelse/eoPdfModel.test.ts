@@ -715,7 +715,7 @@ describe('eoPdfModel', () => {
 
     // Validatoren fanger manglende beløb før builder-laget
     expect(() => buildPdfModel(stamdata, eoValues, { dagsDatoISO: iso('2026-02-04') }))
-      .toThrow('«Beløb» er ikke udfyldt');
+      .toThrow("'Beløb' er ikke udfyldt");
   });
 
   it('trykker en øvrige krav-post uden dato uden datopræfiks', () => {

@@ -18,13 +18,13 @@ import type { FieldIssue } from '../../../inputCore/inputIssue';
  *    når rækker ellers har samme beskrivelse; hvis de stadig er identiske, også rækkens synlige rækkefølge
  *    En række med flere mangler giver kun én linje.
  *
- * Feltnavnene står i «» (bevidst valg): «Udgift til» og «Beløb» er også almindelige
- * ord, og brugeren skal kunne se, at de henviser til en kolonne på siden.
+ * Feltnavnene står i enkelte apostroffer som alle feltcitater i beskeder (`quoteFieldLabel`): «Udgift til» og
+ * «Beløb» er også almindelige ord, og brugeren skal kunne se, at de henviser til en kolonne på siden.
  */
 
-export const OEVRIGE_KRAV_UDGIFT_TIL_MANGLER_MESSAGE = '«Udgift til» er ikke udfyldt';
-export const OEVRIGE_KRAV_BELOEB_MANGLER_MESSAGE = '«Beløb» er ikke udfyldt';
-const OEVRIGE_KRAV_BEGGE_MANGLER_MESSAGE = '«Udgift til» og «Beløb» er ikke udfyldt';
+export const OEVRIGE_KRAV_UDGIFT_TIL_MANGLER_MESSAGE = "'Udgift til' er ikke udfyldt";
+export const OEVRIGE_KRAV_BELOEB_MANGLER_MESSAGE = "'Beløb' er ikke udfyldt";
+const OEVRIGE_KRAV_BEGGE_MANGLER_MESSAGE = "'Udgift til' og 'Beløb' er ikke udfyldt";
 
 /** Kolonnerne i skærmens rækkefølge; linkets mål er den første, der har en mangel. */
 export type OevrigeKravColumn = 'dato' | 'udgiftTil' | 'beloeb';

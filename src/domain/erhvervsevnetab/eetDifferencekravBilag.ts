@@ -45,7 +45,7 @@ const INGEN_BEREGNING_REASON = 'Differencekravet kan ikke beregnes for den aktue
 const INGEN_LOEBENDE_YDELSER_REASON = 'Der er ingen løbende ydelser i sagen';
 const INGEN_KAPITALISERINGER_REASON = 'Ingen kapitalisering på eller før beregningsdatoen';
 const INTET_EAL_KRAV_REASON = 'Der er intet beregnet EAL-krav i sagen';
-const LOEBENDE_YDELSER_BILAG_FRAVALGT_REASON = 'Bilaget «Løbende ydelser» er fravalgt';
+const LOEBENDE_YDELSER_BILAG_FRAVALGT_REASON = "Bilaget 'Løbende ydelser' er fravalgt";
 
 const enabled: EetDifferencekravBilagAvailabilityState = { enabled: true };
 const disabled = (disabledReason: string): EetDifferencekravBilagAvailabilityState =>

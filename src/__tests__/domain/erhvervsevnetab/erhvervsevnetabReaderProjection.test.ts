@@ -298,7 +298,7 @@ describe('buildErhvervsevnetabReaderProjection', () => {
         { kind: 'fieldAddress', address: aslAfgoerelseKapPctField.bind(rowId).address },
       ]);
       expect(aslIssues[0]?.message).toBe('Afgørelsen af 01-02-2026, EET %: Erhvervsevnetabet skal være mellem 5 og 100');
-      expect(aslIssues[1]?.message).toMatch(/^Afgørelsen af 01-02-2026, Kap\. %: /);
+      expect(aslIssues[1]?.message).toMatch(/^Afgørelsen af 01-02-2026, Kapitaliseringsprocent: /);
     }
   });
 

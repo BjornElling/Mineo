@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
 **Prioritet:** Underordnet form-, persistence- og dokument-output-kontrakterne for deres dataregler.
-**Senest verificeret mod kode:** 2026-11-11
+**Senest verificeret mod kode:** 2026-12-01
 
 ## 1. Scope
 
@@ -14,8 +14,8 @@ Kontrakten gælder handlinger, der aflæser, erstatter eller kan unmount'e autor
 - sidenavigation,
 - faneskift inden for en side,
 - global undo/redo,
-- dokument-output.
-- brugerbekræftet PWA-genindlæsning efter en opdatering.
+- dokument-output og CSV-udtrækket af EO's dagsgrundlag,
+- brugerudløst genindlæsning efter en manglende programdel («Genindlæs nu» i `LazyChunkRecoveryNotice`).
 
 ## 2. Én coordinator
 
@@ -41,7 +41,7 @@ Policyen er ens for form- og grid-editoren; korrekthed må aldrig afhænge af br
 | Dokument-output | settle først, evaluér derefter frisk input-/settingssnapshot | afvent |
 | Sidenavigation | settle og fortsæt (også ved fejlende settle) | afvent |
 | Faneskift | settle og fortsæt (også ved fejlende settle) | afvent |
-| PWA-genindlæsning | settle og fortsæt (også ved fejlende settle) | afvent |
+| Genindlæsning («Genindlæs nu») | settle og fortsæt (også ved fejlende settle) | afvent |
 | Manuel/PWA-indlæsning | gennemfør uden settle; den åbne draft må aldrig blokere handlingen | afvent |
 | Load, reset og `Slet alt` | gennemfør uden settle; den åbne draft må aldrig blokere handlingen | afvent |
 | Undo/redo | stille no-op; den åbne draft ændres ikke | afvent |
@@ -60,7 +60,7 @@ klasse ville tillade, at de to kom til at behandle den åbne editor forskelligt,
 opdagede det. Barrieren kaldes i den DELTE `PageTabs`, så ingen side kan tegne faner uden om den.
 
 Skiftet må ikke bygge på, at et museklik i sig selv blur'er det åbne felt. Den bivirkning er ægte, men
-den er browserens, ikke fanens: fanerne står bevidst uden for Tab-rækkefølgen i dag, men bliver de
+den er browserens, ikke fanens: fanerne står bevidst uden for Tab-rækkefølgen, men bliver de
 tastaturtilgængelige, eller udløser programmet selv et skift, findes bivirkningen ikke, og en
 igangværende indtastning ville gå tabt uden varsel. Klargøringen skal derfor ske FØR skiftet, uanset
 hvordan det blev udløst.
@@ -80,11 +80,12 @@ Enhver aktivering, også tastatur/programmatisk og et click der allerede er leve
 3. læs en ny `InputReader`,
 4. evaluer dokumentets typed definition,
 5. stop før lazy-load, generator og fil-I/O ved blokering,
-6. send kun et `EvaluationSourceToken`-bundet `PreparedDocument<T>` videre.
+6. send kun et `EvaluationSourceToken`-bundet `PreparedDocument` videre.
 
-Ved ugyldigt settle bliver knappen visuelt og funktionelt disabled. Hvis aktiveringen allerede nåede preflight, stoppes
-handlingen, feltet fokuseres uden scroll, og den eksisterende danske inputadvarsel vises. Dette er defense-in-depth;
-normal pointeradfærd skal allerede have opdateret gaten.
+Ved ugyldigt settle bliver knappen visuelt og funktionelt disabled. Nåede aktiveringen allerede preflight, stoppes
+handlingen tavst: det røde felt er selv signalet, og en gate-blokering svarer aldrig med tekst
+(`document-output-contract.md` §A5). Kunne editoren slet ikke finaliseres, fokuseres den. Dette er
+defense-in-depth; normal pointeradfærd skal allerede have opdateret gaten.
 
 Coordinatoren ejer kun editor-/transaktionsklargøring. Dokumentets dependencies, domæneprojektion og output-invariants
 ejes af dokumentdefinitionen efter `document-output-contract.md`.
@@ -143,4 +144,16 @@ De aktuelle irreversibilitetsgrænser er:
 
 De aktuelle reversible sletninger er sektionsreset på Renteberegning, rækkesletning af ansættelsesforhold og sletning
 af manuelle Midlertidigt EET-rækker. De er almindelige inputtransaktioner og skal derfor ikke indeholde en
-fortrydelsesbemærkning.
+fortrydelsesbemærkning. Dialogen før sletningen af de manuelle Midlertidigt EET-rækker siger desuden, når skiftet ikke
+henter noget fradrag (`MIDLERTIDIGT_EET_SKIFT_UDEN_FRADRAG_TEKST`). Det samme gælder bekræftelsen før et valg, der flytter enheden for et allerede indtastet tal
+(fraværsdagene uden løn i sygeferiegodtgørelsen, `useSfggEnhedsskiftBekraeftelse`): valget committes først ved
+bekræftelsen, og ét undo fortryder det.
+
+**Dialogens overskrift navngiver handlingen.** Overskriften gentager den knap, der åbnede dialogen, og samme ordlyd
+må aldrig betegne to forskellige handlinger: den globale `Slet alt` åbner dialogen «Slet alt», mens
+Renteberegnings «Slet alle indtastninger» åbner «Slet indtastningerne på denne side».
+
+**`Slet alt` advarer og kvitterer altid.** Dialogen viser den fulde advarsel, og handlingen kvitterer med «Alle
+indtastninger slettet», også på en urørt sag. Der findes ingen særskilt «intet at slette»-besked: handlingen
+garanterer, at alt er slettet, uanset hvad der stod. `Gem` på en urørt sag svarer derimod «Ingen data fundet at
+gemme», fordi svaret ændrer handlingen.

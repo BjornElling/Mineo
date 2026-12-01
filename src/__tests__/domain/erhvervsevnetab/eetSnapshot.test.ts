@@ -214,7 +214,7 @@ describe('computeEetSnapshot', () => {
         faellesAarsloen: {},
         aslAfgoerelser: [
           { id: 'field-asl-afgoerelser', severity: 'error', message: 'Afgørelse 1, EET %: Erhvervsevnetabet skal være mellem 5 og 100' },
-          { id: 'field-asl-afgoerelser', severity: 'error', message: 'Afgørelse 1, Kap. %: Procent skal være mellem 0 og 100' },
+          { id: 'field-asl-afgoerelser', severity: 'error', message: 'Afgørelse 1, Kapitaliseringsprocent: Procent skal være mellem 0 og 100' },
         ],
       },
     });

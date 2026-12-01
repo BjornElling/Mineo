@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Selvstændig tværgående kontrakt for det øverste runtime-lag (app-entry, bootstrap, multi-app-isolation). Ligger *over* sidekomponent-laget: `page-component-contract.md §3.1` er underordnet denne kontrakt for alt der angår app-entry, device-gate-placering og shell-ansvar. Berører ikke beregnings-, form- eller persistence-*indhold* og overlapper derfor ikke de øvrige tværgående kontrakter – men den ejer den *namespace-isolation*, der holder to app-varianters persistence adskilt (jf. `persistence-contract.md`).
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-01
 
 ## 1. Scope
 
@@ -44,19 +44,23 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 
 2. **Device-gaten ejes af app-shellen.** `isUnsupportedDevice` og `UNSUPPORTED_MAX_SHORTEST_SIDE_PX` lever kun i `bootstrapClientApp.tsx`. Rene browser-/skærmcapabilities og orienteringsstabile touch-klassifikationer (`isTouchLikeDevice`, fysisk skærmkortside, viewport-kortside, `isTouchLikeDeviceWithShortestSideAtMost`) lever i `src/utils/clientDevice.ts`, så samme aflæsninger kan genbruges uden at duplikere device-logik i sidekomponenter. Ved uunderstøttet enhed renderes `UnsupportedDevicePage` som hård stop, og App-roden monteres ikke. Gaten bruger touch-enhedens stabile kortside, så rotation ikke kan åbne en ellers blokeret tablet. Gaten er **fail-closed**: kan hverken fysisk skærm eller viewport aflæses på en touch-lignende enhed, behandles enheden som uunderstøttet. En app-variant kan eksplicit fravælge gaten via `enforceUnsupportedDeviceGate: false` (kun standalone-beregneren, der bevidst skal virke på mobil).
 
-   **«App-roden monteres ikke» er en garanti, andre flader hviler på.** Fordi hard-stoppet er en tidlig `return` FØR `renderApp`, monteres React Router aldrig på en uunderstøttet enhed. Ingen adresse på en telefon eller tablet kan derfor nå en Mineo-side – heller ikke rutetræets catch-all (404). Mobilbrugeren får udelukkende `UnsupportedDevicePage` (udviklerbeslutning 2026-08-19, BB-057). Rækkefølgen må ikke brydes: flyttes render-beslutningen op før gaten, ændrer det ikke bare opstarten, men også hvilke sider mobilen kan se. Målt af `components/system/PageNotFound.test.tsx`.
+   **«App-roden monteres ikke» er en garanti, andre flader hviler på.** Fordi hard-stoppet er en tidlig `return` FØR `renderApp`, monteres React Router aldrig på en uunderstøttet enhed. Ingen adresse på en telefon eller tablet kan derfor nå en Mineo-side – heller ikke rutetræets catch-all (404). Mobilbrugeren får udelukkende `UnsupportedDevicePage`. Rækkefølgen må ikke brydes: flyttes render-beslutningen op før gaten, ændrer det ikke bare opstarten, men også hvilke sider mobilen kan se. Målt af `components/system/PageNotFound.test.tsx`.
 
-   **Rutetræet ligger inde i auth-gaten, og catch-all'en er ingen undtagelse.** `AuthGate` monterer `App` – og dermed samtlige routes, inklusive `path="*"` – først når login-flaget er sat, så en ukendt adresse rammer login-siden præcis som en kendt gør. 404-siden er dermed ikke en genvej ind bag gaten (brugerbetingelse 2026-08-19, BB-057). En route må aldrig erklæres uden for `App`, hvor den ville ligge uden om både auth- og device-gaten.
+   **Rutetræet ligger inde i auth-gaten, og catch-all'en er ingen undtagelse.** `AuthGate` monterer `App` – og dermed samtlige routes, inklusive `path="*"` – først når login-flaget er sat, så en ukendt adresse rammer login-siden præcis som en kendt gør. 404-siden er dermed ikke en genvej ind bag gaten. En route må aldrig erklæres uden for `App`, hvor den ville ligge uden om både auth- og device-gaten.
+
+   **404-siden** ligger inde i shell-routen, så sidemenuen bliver stående og er vejen videre. Den har ingen automatisk viderestilling – en forkert adresse må ikke tavst «virke» – og ingen egen knap. Catch-all'en står bevidst ikke i `ALL_APP_PAGE_ROUTES`: den er ikke en side i kataloget, men svaret på alt, kataloget ikke dækker.
 
 3. **Multi-app-isolation – ingen krydsimport.** Standalone-laget (`src/apps/minprocesrente/**`, `src/components/pages/minprocesrente/**` og dedikerede standalone-services) må ikke importere Mineos auth-, route-, PWA-, service-worker- eller diagnose-flow (`AuthGate`, `BrowserRouter`/`App`, `pwaLaunchQueue`, `serviceWorker*`, `systemIssueReporter`/`reportSystemIssue`). Forbuddet håndhæves strukturelt af AST-reglen `layer/minprocesrente-standalone-import-boundary`.
 
-   Det delte flademateriale er derimod **ikke** begrænset til tilstandsløse moduler. Ud over de rene moduler (beregning, schemas, formatering, PDF-rendering) deler de to varianter også konkrete UI-komponenter med egen state – `RenteberegningTab.tsx`, `SiblingSitesFooter.tsx` og `StandaloneCalculatorLayout.tsx`. Det er bevidst (udviklerbeslutning 2026-08-06, jf. §5.3): en split i to varianter ville give to kopier af samme flade uden synlig gevinst. Reglen er derfor et forbud mod at dele **shell-, auth-, route-, PWA- og diagnose-flow**, ikke et krav om tilstandsløshed i det delte.
+   Det delte flademateriale er derimod **ikke** begrænset til tilstandsløse moduler. Ud over de rene moduler (beregning, schemas, formatering, PDF-rendering) deler de to varianter også konkrete UI-komponenter med egen state – `RenteberegningTab.tsx`, `SiblingSitesFooter.tsx` og `StandaloneCalculatorLayout.tsx`. Det er bevidst (jf. §5.3): en split i to varianter ville give to kopier af samme flade uden synlig gevinst. Reglen er derfor et forbud mod at dele **shell-, auth-, route-, PWA- og diagnose-flow**, ikke et krav om tilstandsløshed i det delte.
 
 4. **Storage-namespace sættes før al storage-adgang og kan ikke skifte.** Hver variant kører i sit eget sessionStorage-namespace (`mineo` eller `minprocesrente`). `setStorageNamespace(...)` kaldes præcis én gang ved bootstrap, *før* noget modul kan nå at røre sessionStorage; gentagelse med samme værdi er idempotent, mens et skift fejler hårdt. Begge entries håndhæver rækkefølgen med en **bivirknings-import** som første import (`mineoStorageNamespace.ts` henholdsvis `standaloneStorageNamespace.ts`) – før App-træets import – så ES-import-hoisting ikke kan flytte App-evalueringen foran namespace-sætningen. Namespacet må aldrig sættes inline i et entrypoint efter en App-import.
 
 5. **Install-prompt-politik er eksplicit pr. variant.** Kun den variant der reelt er en installerbar PWA (Mineo, `capturePwaInstallPrompt: true`) capturer browserens `beforeinstallprompt`. Alle øvrige tilfælde (standalone, eller uunderstøttet enhed) suppresser prompten. Capture/suppress bruger den **kanoniske** implementering i `src/utils/pwaInstallPrompt.ts` – der må ikke findes en parallel install-prompt-håndtering i shell-laget.
 
 6. **PWA-filåbning registreres før service-worker og React.** Mineos entry leverer `setupPwaFileOpenHandling` til den fælles shell. På en understøttet desktop-enhed kalder shellen den før `beforeDesktopRender` og før app-roden renderes. Callbacken registrerer først launchQueue-consumeren og hydrerer derefter den persisterede pending request. Den persisterede record valideres med `pwaFileOpenRequestSchema`; en ukendt eller fejlet IndexedDB-læsning behandles aldrig som «ingen request». En launchQueue-fil kan blive leveret efter den seneste durable kontrol, så `/open` registrerer fortsat worker og versionscache, men må aldrig aktivere en ventende worker eller genindlæse dokumentet før render. Rækkefølgen bevarer derfor `.eo`-filen, og app-shellen fortsætter load-flowet efter login. Ankommer en ny launchQueue-fil under hydrering, vinder den nye brugerhandling over den ældre persisterede request. Standalone leverer aldrig callbacken.
+
+   Har brugeren fjernet Mineo som standardprogram for `.eo` i Windows, kan Mineo ikke selv komme tilbage på Windows' forslagsliste. Det er en accepteret platformsbegrænsning, som ikke omgås.
 
 7. **Service-worker bevarer hver åbne builds immutable lazy assets.** `vite.mineo.config.ts` emitterer buildets to PWA-artefakter som ét par: `sw.js` med versionen indbagt, og `pwa-assets.json` med samme version og alle buildets hash-navngivne `/assets/*`. Workeren må kun installeres, når hele manifestet er precachet i en cache navngivet med workerens build-version; en mislykket eller ufuldstændig cache afviser installationen. En asset, som en tidligere builds cache allerede har under samme hash-navn, kopieres derfra i stedet for at hentes igen (samme navn er samme bytes); kun resten hentes fra netværket. Fetch-interception må KUN besvare præcise, same-origin `/assets/<hash>`-requests fra disse versionscacher og må falde tilbage til netværket ved cache-miss. HTML, SPA-ruter, manifest, service worker, data og vilkårlige assets må aldrig besvares fra cache. Dermed får en åben version fortsat adgang til sin PDF-/Word-writer og øvrige lazy chunks efter en deploy, mens en ny navigation altid henter den aktuelle app-shell og dens beregningslogik.
 
@@ -74,7 +78,7 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 
    **Før render** er intet brugerarbejde i fare, og hele opdateringen sker dér – som en barriere, ikke et væddeløb mod uret. `ensureLatestVersionBeforeRender` sammenligner `pwa-assets.json`'s `version` med dokumentets `VERSION`. Er de ens, udløses ingen versionsgenindlæsning. Er de forskellige, føres den nye build hele vejen frem, i denne rækkefølge: komplet precache (`installed`) → aktivering af præcis den worker (`SKIP_WAITING`) → **bekræftet `activated`** → genindlæsning.
 
-   **Venteskærmen er passiv.** Den viser »Vent venligst, opdatering indlæses« i 20 px Montserrat (vægt 500) med tre rolige, pulserende prikker i temaets primærfarve nedenunder, på programmets egen flade (`--color-surface`), så overgangen til programmet ikke skifter baggrund. Brugere med reduceret bevægelse får stillestående prikker. Skærmen viser ingen procenttal: hverken programkodens hentning eller workerens precache (`cache.addAll` er atomisk) giver en målbar fremdrift, og et beregnet tal ville påstå noget, programmet ikke ved. Montserrat hentes af HTML'ens egen `@font-face` (indsat af `vite.mineo.config.ts` med buildets egen fontfil), så skriften ikke skifter midt i visningen. HTML aflæser cache-navne før appens JavaScript: findes en tidligere Mineo-builds cache, men ikke den aktuelle builds precache, vises skærmen allerede under hentning af programkoden. En eksisterende cache skal indeholde den aktuelle hash-navngivne entry; en tom cache efter afbrudt installation er ikke tilstrækkelig. Bootstrap kan også vise skærmen ved en reel worker-installation med eksisterende controller eller et bekræftet nyere manifest. Førstegangsbesøg og normal opstart med den aktuelle cache viser ingen venteskærm og har ingen ekstra minimumsventetid. Cache-læsefejl viser ingen skærm og blokerer ikke opstart. Der skrives ingen nye browserlagrede markører.
+   **Venteskærmen er passiv.** Den viser «Vent venligst, opdatering indlæses» i 20 px Montserrat (vægt 500) med tre rolige, pulserende prikker i temaets primærfarve nedenunder, på programmets egen flade (`--color-surface`), så overgangen til programmet ikke skifter baggrund. Brugere med reduceret bevægelse får stillestående prikker. Skærmen viser ingen procenttal: hverken programkodens hentning eller workerens precache (`cache.addAll` er atomisk) giver en målbar fremdrift, og et beregnet tal ville påstå noget, programmet ikke ved. Montserrat hentes af HTML'ens egen `@font-face` (indsat af `vite.mineo.config.ts` med buildets egen fontfil), så skriften ikke skifter midt i visningen. HTML aflæser cache-navne før appens JavaScript: findes en tidligere Mineo-builds cache, men ikke den aktuelle builds precache, vises skærmen allerede under hentning af programkoden. En eksisterende cache skal indeholde den aktuelle hash-navngivne entry; en tom cache efter afbrudt installation er ikke tilstrækkelig. Bootstrap kan også vise skærmen ved en reel worker-installation med eksisterende controller eller et bekræftet nyere manifest. Førstegangsbesøg og normal opstart med den aktuelle cache viser ingen venteskærm og har ingen ekstra minimumsventetid. Cache-læsefejl viser ingen skærm og blokerer ikke opstart. Der skrives ingen nye browserlagrede markører.
 
    Når skærmen vises, bliver den stående i mindst 1.000 ms og erstattes ved første React-render. Minimumsventen før reload ligger **før** den sidste durable filkontrol. Efter et igangsat reload renderer opstarten ikke: dokumentet lever, til det nye svar er modtaget, og programmet ville ellers blinke frem under skærmen og kunne tage en ventende `.eo`-fil i brug i et dokument, der aldrig viser den. Et loft på 15 s er kun værn mod en navigation, der udebliver. Sene cache-/worker-signaler må ikke vise skærmen efter afsluttet bootstrap. Visningen hverken aktiverer workers, ændrer `.eo`-load eller løsner `/open`-værnet.
 
@@ -103,7 +107,7 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 
    Vites `vite:preloadError` er alene sidste sikkerhedsnet for fejl, der ikke burde være mulige efter en komplet versionscache. Det må aldrig kalde `location.reload()` selv. Signalet offentliggøres som en ventende recovery, og `LazyChunkRecoveryNotice` tilbyder en brugerudløst reload gennem `CriticalActionCoordinator`; dermed bliver også en åben draft enten afsluttet eller eksplicit blokeret før navigation. Linjen er **ikke** en opdateringslinje – den dækker kun manglende chunks (se Kendte Undtagelser 4). Vite-recovery installeres centralt af `bootstrapClientApp` før enhver dynamisk style-, route-, renderer- eller writer-import.
 
-   **Fejlen må kun undertrykkes for en fejlet CSS-preload.** Vites hjælper kalder sin fejlhåndtering to steder: for en afvist dep-preload (kun CSS kan afvise) og for selve modulhentningen – og den kaster kun videre, når eventet ikke er `defaultPrevented`. Undertrykkes CSS-grenen, hentes modulet stadig, og sessionen kører videre uden sit stylesheet. Undertrykkes MODUL-grenen, resolverer `await import(...)` derimod med `undefined`, og hvert kaldested rammer en TypeError ved destructuring. Den tidligere generelle `preventDefault()` gjorde derfor det modsatte af det tilsigtede: en manglende chunk blev til en uforståelig systemfejl-popup i stedet for den genindlæsning, linjen findes for at tilbyde. Modulfejlen kastes derfor videre og markeres i `src/utils/lazyChunkFailure.ts`, så kaldesteder kan genkende den på **identitet** – ikke på browserspecifikke fejltekster. Dokument-livscyklussen bruger markeringen til at afvise med `chunk-unavailable` frem for at rapportere en systemfejl (`document-output-contract.md` §A5).
+   **Fejlen må kun undertrykkes for en fejlet CSS-preload.** Vites hjælper kalder sin fejlhåndtering to steder: for en afvist dep-preload (kun CSS kan afvise) og for selve modulhentningen – og den kaster kun videre, når eventet ikke er `defaultPrevented`. Undertrykkes CSS-grenen, hentes modulet stadig, og sessionen kører videre uden sit stylesheet. Undertrykkes MODUL-grenen, resolverer `await import(...)` derimod med `undefined`, og hvert kaldested rammer en TypeError ved destructuring – en manglende chunk ville blive til en uforståelig systemfejl-popup i stedet for den genindlæsning, linjen findes for at tilbyde. Modulfejlen kastes derfor videre og markeres i `src/utils/lazyChunkFailure.ts`, så kaldesteder kan genkende den på **identitet** – ikke på browserspecifikke fejltekster. Dokument-livscyklussen bruger markeringen til at afvise med `chunk-unavailable` frem for at rapportere en systemfejl (`document-output-contract.md` §A5).
 
 9. **Top-level fejl fanges pr. variant.** Hver app-variant skal have en top-level error boundary mellem shell-render og hele variantroden. Mineo bruger `src/components/errors/ErrorBoundary` (med diagnose-rapportering via `systemIssueReporter`). Standalone bruger `StandaloneErrorBoundary` (bevidst **uden** diagnose-rapportering, jf. regel 3's isolationskrav – se Kendte Undtagelser). Boundarien skal ligge over providers, router og layout. Fejl før React-render (style-/bootstrap-fejl) fanges separat af shellen og giver en deterministisk dansk hard-stop frem for en blank side.
 
@@ -161,8 +165,8 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 
     Den dækkede smalle grænse er en **CSS-viewport** på mindst 1181×620 px ved 100 % browserzoom,
     ikke en fysisk skærmopløsning: en 1920×1200-skærm ved 150 % zoom giver 1280 CSS-px og er
-    dermed dækket. Grænsen faldt fra 1244 til 1181, da sidemenuen kom med i det skalerede regnskab:
-    en menu, der skrumper med fladen, behøver ikke fuld bredde reserveret.
+    dermed dækket. Sidemenuen indgår i det skalerede regnskab: en menu, der skrumper med fladen,
+    behøver ikke fuld bredde reserveret.
     Under 1181 CSS-px fastholdes minimumsskalaen, og arbejdsfladen skal være nåbar med den
     eksisterende vandrette `Container`-scroll frem for mindre tekst, skjult indhold eller
     responsivt reflow.
@@ -197,6 +201,19 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
     `StyledDropdown`-listen bevarer Popover'ens ankerposition og har altid en viewport-sikker
     maksimal højde; den scroller kun internt i popup'en, hvis dens valgmængde er længere.
 
+12. **Versionsvisningen har to led med hver sin rolle.** Brugeren ser «Aktuel version: 1.0 (2026.11.1234.9c0b359)»
+    på Om-siden og på siden for ikke-understøttede enheder. Udgivelsesversionen kommer fra `package.json` via
+    `VITE_APP_RELEASE` (`scripts/generate-build-info.mjs`) → `BUILD_INFO.release` → `DISPLAY_VERSION` i
+    `src/config/buildInfo.ts`; en patch på 0 udelades (`formatReleaseVersion`: `1.0.0` → `1.0`). Parentesen er
+    byggenummeret `VERSION` (år.måned.commitantal.hash7). Mangler udgivelsesversionen, vises kun byggenummeret.
+    Alt maskinelt bruger byggenummeret uændret: fejlrapporten, `.eo`-filens `appVersion`, dokumenternes bundlinje
+    og opdateringskontrollen (§2.8). Udgivelsesversionen må aldrig erstatte det dér, fordi flere builds deler
+    samme udgivelsesversion.
+
+13. **Ét navn i to sammenhænge.** Programmet hedder «Mineo» i løbende tekst og overskrifter og «minEO.dk», hvor det
+    står blandt søskendesiderne (bundlinjen, login og siden for ikke-understøttede enheder, jf. §5.5). Det er ikke en
+    inkonsistens, der skal ensrettes.
+
 ## 3. Autoritative Kilder
 
 - Device-gate-tærskel og -logik: `src/apps/shared/bootstrapClientApp.tsx` (eneste sandhed).
@@ -209,10 +226,12 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 - PWA-cachepolitik: `public/_headers`.
 - Skala-policy og sidemenuens layoutmål: `src/utils/uiScale.ts` (eneste sandhed; læses af både bootstrap og runtime).
 - Popup-lagets skala: `src/config/appTheme.ts` (`MuiTooltip`/`MuiDialog`) – ét sted for hele programmet.
+- Udgivelsesversion og byggenummer: `src/config/buildInfo.ts` (`DISPLAY_VERSION`, `VERSION`).
+- Ugemt arbejde: Mineo viser hverken gemt-status eller filnavn; reglen og exit-advarslen ejes af `persistence-contract.md` §3.8a.
 
 ## 4. Testkobling
 
-- `src/__tests__/quality/minprocesrenteStandaloneIsolation.test.ts` (storage-namespace sat via bivirknings-import før App-import). **Bemærk:** selve importforbuddet i §2.3 testes IKKE længere her – det er flyttet til AST-reglen nedenfor, og filen siger det selv.
+- `src/__tests__/quality/minprocesrenteStandaloneIsolation.test.ts` (storage-namespace sat via bivirknings-import før App-import). Importforbuddet i §2.3 håndhæves af AST-reglen nedenfor, ikke her.
 - `src/__tests__/quality/architecture/rules/documentRules.ts` (`layer/minprocesrente-standalone-import-boundary`: den strukturelle håndhævelse af §2.3's krydsimport-forbud).
 - `src/__tests__/apps/shared/bootstrapClientApp.test.tsx` (device-gate hård stop som default; standalone kan fravælge gaten).
 - `src/__tests__/apps/minprocesrente/standaloneCalculatorPage.test.tsx` (standalones opstilling følger enheden, ikke vinduet: smalt musevindue og touch-laptop får desktopopstilling, roteret telefon bliver mobil; `.eo`-sætningen udgår i standalone men bevares i Mineo; «Slet alle indtastninger» er i tastaturrækkefølgen).
@@ -234,7 +253,8 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 - `src/__tests__/components/system/UnsupportedDevicePage.test.tsx` (hard-stop-sidens brandtitel; søskendesiderne med den aktuelle side som ikke-link, `target`/`rel` på de håndsammensatte links, linkene i tastaturrækkefølgen og kontaktadressen).
 - `src/__tests__/components/system/PageNotFound.test.tsx` (404-siden oplyser, at sagen er uændret, og peger på menuen; adressen står i tilgængelighedsnavnet, ikke i brødteksten. Dertil de to strukturelle garantier fra §2.2: catch-all'en ligger inde i shell-routen, rutetræet findes kun inde i den auth-gatede `App`, og device-gatens tidlige `return` ligger før `renderApp`).
 - `e2e/shell-shortcuts-and-not-found.spec.ts` (den fulde rejse i en rigtig browser: 404-siden beholder sidemenuen og sagens indhold, en ukendt adresse rammer login-siden, og shellens globale genveje respekterer overlayet – herunder at browserens egen tekstfortrydelse virker i et åbent felt, hvad jsdom pr. konstruktion ikke kan måle).
-- `src/__tests__/utils/uiScale.test.ts` (policygrænser, hysterese, menuens skala som minimum af de to, ikonaksen, bootstrap/runtime-paritet og DOM-måling).
+- `src/__tests__/utils/uiScale.test.ts` (policygrænser, historieløs skala, det samlede pladsregnskab med sidemenuen, menuskalaens grænser, ikonaksen og DOM-måling).
+- `src/__tests__/config/buildInfo.test.ts` (`DISPLAY_VERSION` med og uden udgivelsesversion; en patch på 0 udelades).
 - `e2e/minimum-viewport-shell.spec.ts` og `e2e/content-scale.spec.ts` (menuens minimumsgeometri og loft mod arbejdsfladens skala, ens gutter hele vejen rundt, popup-lagets skala, den ubeskårne arbejdsflade ved 1280 CSS-px og resize-state).
 - `src/__tests__/quality/contentBoxWidthSingleSource.test.ts` (indholdsboksens bredde i CSS og skaleringens pladsregnskab i TypeScript kan ikke falde ud af sync).
 
@@ -246,7 +266,7 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 
 3. **Viewport-responsiv styling på begge akser er tilladt i en pinnet filliste – inkl. to filer delt med Mineo.** `AGENTS.md` ("Desktop-only gate") begrænser mobil/tablet-styling, fordi Mineo er desktop-only. Standalone MinProcesrente er en bevidst mobil-tilladt variant (jf. undtagelse 2), og undtagelsen dækker derfor:
 
-   **Standalones OPSTILLING er ikke viewport-responsiv (udviklerbeslutning 2026-08-19).** Valget mellem
+   **Standalones OPSTILLING er ikke viewport-responsiv.** Valget mellem
    telefon- og desktopopstilling følger ENHEDEN og læses én gang ved mount:
    `isTouchLikeDeviceWithShortestSideAtMost(599)` – samme aflæsning, som Mineos device-gate bruger, blot med
    en lavere tærskel. Resize, rotation og browserzoom kan derfor ikke flytte fladen mellem de to
@@ -282,7 +302,7 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 
 5. **Hard-stop-siden deler DATA med app-shellen, aldrig styling.** `UnsupportedDevicePage` renderes af `bootstrapClientApp.tsx` på en sti, der bevidst ikke indlæser app-stylesheet og ikke opretter et MUI-tema (kun to Montserrat-vægte hentes). Siden er derfor **inline-stylet i sin helhed**, og dens bundle er det eneste en mobilbruger nogensinde downloader.
 
-   Da søskendeside-boksen skulle vises begge steder, blev grænsen skåret sådan:
+   Søskendeside-boksen vises begge steder, og grænsen går sådan:
 
    | Deles | Deles ikke |
    |---|---|

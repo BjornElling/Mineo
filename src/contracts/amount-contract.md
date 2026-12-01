@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Underordnet `form-contract.md` for draft/settle-semantik; overordnet arkitekturdokumenter ved konflikt.
-**Senest verificeret mod kode:** 2026-11-11
+**Senest verificeret mod kode:** 2026-12-01
 
 Denne kontrakt samler de numeriske regler for input og beregning.
 
@@ -44,7 +44,10 @@ Regler:
 
 Et felt må erklære den snævrere edit-policy `integerOnly`, når domænet kun tillader heltal. Det er fortsat et
 `AmountValue` med 2-decimal canonical sikkerhedsgrænse, men UI, settle og visning accepterer kun heltals-subsettet.
-Det indfører hverken en anden afrundingsstrategi eller en ny canonical beløbstype.
+Det indfører hverken en anden afrundingsstrategi eller en ny canonical beløbstype. Et udtryk med øre i et
+`integerOnly`-felt («399999,5+0», «1000/3») committes som det afrundede tal (`kind: 'number'`), ligesom en tastet
+decimal; ellers ville udtrykkets genberegnede 2-decimalværdi stride mod den gemte heltalsværdi (§2 pkt. 6). Et
+udtryk, der går op i hele kroner, bevares som udtryk.
 
 Felter med en anden positiv precision end 2 må ikke bruge `AmountValue`. De kræver:
 
@@ -109,6 +112,13 @@ Regler:
 ## 5. Afrundingsregel
 
 Standard for beløb er 2 decimaler med `half away from zero`, medmindre en mere specifik domænekontrakt definerer en anden regel.
+En sådan særregel gælder kun sin egen ydelse og må ikke udbredes; Varige méns hele kroner er det eksempel, som
+`varigemen-contract.md` afgrænser.
+
+Afrundingen i `src/utils/rounding.ts` fjerner binær regnestøj, før den runder: det skalerede tal normaliseres til 15
+betydende cifre, men kun når forskellen er under en milliontedel af afrundingsenheden, så et stort tal beholder sit
+sidste ciffer. Det giver decimalt korrekt afrunding – også for floor/ceil. Ellers rundes fx 64.500 × 82 % ét trin
+forkert.
 
 Indlæste beløb skal følge samme canonical semantik som almindelig settle. Load må ikke sende
 uafrundede eller prefix-parsede beløb videre til beregningslaget. Legacy-strenge parses strengt
@@ -124,7 +134,23 @@ Infinity/NaN ved input, men ikke efter en transform).
 
 ---
 
-## 6. Testkrav
+## 6. Nul og viste beløb
+
+1. **0 kr. er et svar i løn- og ydelsestabeller.** En række med 0 kr. er en bevidst indtastning; den er gyldig og
+   gengives i dokumentet. Et felt, hvor 0 kr. ikke er et svar – fx rentekravets beløb, et øvrigt erstatningskrav, en
+   angivet måneds- eller dagsløn og grundlønnen i en manuel lønudviklingsrække – erklærer det med
+   `positiveAmountBoundsValidator` (nedre grænse 0, eksklusiv), og 0 bliver en rød bounds-fejl.
+2. **Viste beløb summeres.** Vises et beløb afrundet, indgår det med den viste værdi i den efterfølgende total – på
+   skærmen, i PDF og i Word. En total afrundes aldrig fra en råsum bagefter: brugeren skal kunne lægge de synlige
+   beløb sammen og nå samme total (fx `sumRoundedPeriodInterests` i renteberegningen,
+   `document-output-contract.md` §B7 pkt. 4).
+3. **Et fradrag på nul har intet fortegn.** En fradragslinje skriver «0 kr.», ikke «- 0 kr.». Vagten måler den
+   afrundede, viste værdi, ikke råværdien. Fradragslinjer bruger `formatDeductionKr`/`formatDeduction`, og en
+   procentsats vist som fradrag bruger `formatDeductionPercent` (`src/utils/deductionFormatting.ts`).
+
+---
+
+## 7. Testkrav
 
 Trust-kritiske numeriske ændringer skal have tests for:
 

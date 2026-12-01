@@ -4,7 +4,7 @@
 **Type:** Tværgående kontrakt  
 **Prioritet:** Underordnet `form-contract.md` og `persistence-contract.md`; overordnet
 `docs/architecture/undo-redo-architecture.md`.
-**Senest verificeret mod kode:** 2026-11-11
+**Senest verificeret mod kode:** 2026-12-01
 
 ## 1. Scope
 
@@ -29,8 +29,9 @@ Fokus-origin er en DISKRIMINERET union, så de to slags commits ikke kan forveks
   fokusere, men bærer collectionen og en obligatorisk destination (`route`/`tabKey`), så en restore navigerer til
   den tabel, ændringen kom fra.
 
-En sortering, brugeren vælger på en tabelkolonne, er en særskilt, godkendt undtagelse: den nye rækkefølge gemmes i
-den aktuelle inputtilstand og `.eo`-filen, men sorteringen opretter, fjerner eller flytter ikke et undo-/redo-frame.
+En sortering, brugeren vælger på en tabelkolonne, er en særskilt, godkendt undtagelse: den nye rækkefølge er sagens
+rækkefølge og gemmes i den aktuelle inputtilstand, sessionsenvelopen (overlever F5) og `.eo`-filen, men sorteringen
+opretter, fjerner eller flytter ikke et undo-/redo-frame. Sorteringens øvrige adfærd står i `form-contract.md` §9.
 Eksisterende `past`- og `future`-frames rebases til den valgte rækkefølge. Derfor fortryder første Ctrl+Z efter en
 indtastning og en sortering indtastningen, mens sorteringen bliver stående; en eksisterende redo-gren bevares også.
 Kun kolonne-sortering må bruge den særskilte sorteringsport. Almindelig rækkeomarrangering, fx brugerens manuelle
@@ -40,16 +41,17 @@ Unionen gør et feltcommit uden adresse og en rækkehandling uden destination ur
 
 ## 2. Keyboard-adfærd
 
-Når en tekst- eller grid-editor er åben, er Mineos globale undo/redo et stille no-op, og browserens native tekst-undo
-forhindres, så draften ikke kan ændres uden om felt-editoren.
+Når en tekst- eller grid-editor er åben, er Mineos globale undo/redo et stille no-op: history røres ikke, og tasten
+spærres ikke, så browserens egen tekstfortrydelse virker i det åbne felt (`keyboard-navigation.md` §Overlay-adfærd,
+«Globale genveje er UVIRKSOMME, mens et overlay er åbent»).
 
-Når editoren er lukket:
+Når editoren er lukket og intet overlay er åbent:
 
 - `Ctrl/Cmd+Z` udfører undo,
 - `Ctrl/Cmd+Y` og `Ctrl/Cmd+Shift+Z` udfører redo.
 
-Editorstatus og pending persistence kommer fra den registrerede kritiske handlingsbarriere, ikke DOM-scanning eller
-timing-vent.
+Om en editor er åben, læses synkront af editorregistret; history-beslutningen og pending persistence kommer fra den
+registrerede kritiske handlingsbarriere – aldrig fra DOM-scanning eller timing-vent.
 
 ## 3. Capture
 

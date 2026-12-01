@@ -763,7 +763,7 @@ describe('øvrige krav validering', () => {
         { id: '1', dato: iso('2024-01-01'), udgiftTil: '', beloeb: asAmount(100) },
       ],
     });
-    expect(hasError(values, '«Udgift til» er ikke udfyldt')).toBe(true);
+    expect(hasError(values, "'Udgift til' er ikke udfyldt")).toBe(true);
   });
 
   it('behandler en tilstedeværende, men tom tekstværdi som en delvis række', () => {
@@ -774,8 +774,8 @@ describe('øvrige krav validering', () => {
       ],
     });
 
-    expect(errorPathsForMessage(values, '«Udgift til» er ikke udfyldt')).toEqual(['oevrigeKravPerioder[0].udgiftTil']);
-    expect(errorPathsForMessage(values, '«Beløb» er ikke udfyldt')).toEqual(['oevrigeKravPerioder[0].beloeb']);
+    expect(errorPathsForMessage(values, "'Udgift til' er ikke udfyldt")).toEqual(['oevrigeKravPerioder[0].udgiftTil']);
+    expect(errorPathsForMessage(values, "'Beløb' er ikke udfyldt")).toEqual(['oevrigeKravPerioder[0].beloeb']);
   });
 
   it('bruger rækkens fælles vurdering, men bevarer én validatorfejl pr. manglende felt', () => {
@@ -789,12 +789,12 @@ describe('øvrige krav validering', () => {
     expect(oevrigeKravErrors(values)).toEqual([
       {
         path: 'oevrigeKravPerioder[0].udgiftTil',
-        message: '«Udgift til» er ikke udfyldt',
+        message: "'Udgift til' er ikke udfyldt",
         severity: 'error',
       },
       {
         path: 'oevrigeKravPerioder[0].beloeb',
-        message: '«Beløb» er ikke udfyldt',
+        message: "'Beløb' er ikke udfyldt",
         severity: 'error',
       },
     ]);
@@ -826,7 +826,7 @@ describe('øvrige krav validering', () => {
         { id: '1', dato: undefined, udgiftTil: undefined, beloeb: undefined },
       ],
     });
-    expect(hasError(values, '«Udgift til» er ikke udfyldt')).toBe(false);
+    expect(hasError(values, "'Udgift til' er ikke udfyldt")).toBe(false);
   });
 });
 
@@ -1768,7 +1768,7 @@ describe('øvrige krav – ekstra valideringscases', () => {
         { id: '1', dato: iso('2024-01-01'), udgiftTil: 'Transport', beloeb: undefined },
       ],
     });
-    expect(hasError(values, '«Beløb» er ikke udfyldt')).toBe(true);
+    expect(hasError(values, "'Beløb' er ikke udfyldt")).toBe(true);
   });
 });
 

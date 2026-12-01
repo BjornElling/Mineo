@@ -188,7 +188,7 @@ describe('årslønnens overenskomstgrundlag', () => {
     const result = project({ fuldLoenUnderFerie: true });
     expect(result.omregningGate.effectiveEnabled).toBe(false);
     const besked = 'Feriegodtgørelse på 12,5 % kan ikke kombineres med fuld løn under ferie – angiv ferietillægget '
-      + '(typisk 1 %), eller vælg Nej til «Fuld løn under ferie»';
+      + "(typisk 1 %), eller vælg Nej til 'Fuld løn under ferie'";
     expect(result.feriePctRuleIssue).toMatchObject({ kind: 'field', severity: 'error', reason: 'rule', message: besked });
     expect(result.fieldIssues).toContainEqual(result.feriePctRuleIssue);
     expect(result.calculation).toBeNull();

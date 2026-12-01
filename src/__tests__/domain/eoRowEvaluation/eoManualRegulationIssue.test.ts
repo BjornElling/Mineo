@@ -211,7 +211,7 @@ describe('resolveManualRegulationIssue', () => {
     });
 
     expect(resolveManualRegulationIssue(empty, 'Manuel procentsats', true)).toEqual({
-      message: 'Manuel procentsats mangler: angiv mindst én sats – eller vælg «Ingen»',
+      message: "Manuel procentsats mangler: angiv mindst én sats – eller vælg 'Ingen'",
       focusTarget: { kind: 'collectionField', template: eoEmploymentManual.manualPercentFields.dato.template },
     });
     expect(resolveManualRegulationIssue(complete, 'Manuel procentsats', false)).toBeUndefined();

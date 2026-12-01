@@ -22,9 +22,9 @@ test.describe('Differencekrav – resterende ydelse tæt på folkepension', () =
     await setFieldValueAndSettle(row.getByRole('textbox', { name: 'EET %', exact: true }), '60');
     await row.getByRole('combobox').first().click();
     await page.getByRole('option', { name: 'Endelig', exact: true }).click();
-    await setVerbatimFieldValueAndSettle(row.getByRole('textbox', { name: 'Hvis genopt. - tidl. kap.dato', exact: true }), '01-06-2019');
-    await setVerbatimFieldValueAndSettle(row.getByRole('textbox', { name: 'Kap.dato', exact: true }), '01-10-2021');
-    await setFieldValueAndSettle(row.getByRole('textbox', { name: 'Kap. %', exact: true }), '30');
+    await setVerbatimFieldValueAndSettle(row.getByRole('textbox', { name: 'Tidligere kapitaliseringsdato', exact: true }), '01-06-2019');
+    await setVerbatimFieldValueAndSettle(row.getByRole('textbox', { name: 'Kapitaliseringsdato', exact: true }), '01-10-2021');
+    await setFieldValueAndSettle(row.getByRole('textbox', { name: 'Kapitaliseringsprocent', exact: true }), '30');
     await page.getByRole('tab', { name: 'Kapitalisering', exact: true }).click();
     const previousDateRow = page.locator('.row--label-right-hover').filter({
       has: page.getByText('Tidligere kapitaliseringsdato', { exact: true }),
@@ -100,17 +100,17 @@ test.describe('Differencekrav – resterende ydelse tæt på folkepension', () =
     await setFieldValueAndSettle(firstRow.getByRole('textbox', { name: 'EET %', exact: true }), '60');
     await firstRow.getByRole('combobox').first().click();
     await page.getByRole('option', { name: 'Endelig', exact: true }).click();
-    const firstKapDato = firstRow.getByRole('textbox', { name: 'Kap.dato', exact: true });
+    const firstKapDato = firstRow.getByRole('textbox', { name: 'Kapitaliseringsdato', exact: true });
     await setVerbatimFieldValueAndSettle(firstKapDato, '01-06-2022');
-    await setFieldValueAndSettle(firstRow.getByRole('textbox', { name: 'Kap. %', exact: true }), '25');
+    await setFieldValueAndSettle(firstRow.getByRole('textbox', { name: 'Kapitaliseringsprocent', exact: true }), '25');
     const secondRow = rows.nth(1);
     await setVerbatimFieldValueAndSettle(secondRow.getByRole('textbox', { name: 'Afgørelsesdato', exact: true }), '01-10-2021');
     await setVerbatimFieldValueAndSettle(secondRow.getByRole('textbox', { name: 'Virkningsdato', exact: true }), '01-10-2021');
     await setFieldValueAndSettle(secondRow.getByRole('textbox', { name: 'EET %', exact: true }), '60');
     await secondRow.getByRole('combobox').first().click();
     await page.getByRole('option', { name: 'Endelig', exact: true }).click();
-    await setVerbatimFieldValueAndSettle(secondRow.getByRole('textbox', { name: 'Kap.dato', exact: true }), '01-10-2021');
-    await setFieldValueAndSettle(secondRow.getByRole('textbox', { name: 'Kap. %', exact: true }), '35');
+    await setVerbatimFieldValueAndSettle(secondRow.getByRole('textbox', { name: 'Kapitaliseringsdato', exact: true }), '01-10-2021');
+    await setFieldValueAndSettle(secondRow.getByRole('textbox', { name: 'Kapitaliseringsprocent', exact: true }), '35');
 
     await expect(firstKapDato).toHaveAttribute('aria-invalid', 'true');
     await firstKapDato.scrollIntoViewIfNeeded();
@@ -153,8 +153,8 @@ test.describe('Differencekrav – resterende ydelse tæt på folkepension', () =
     await setFieldValueAndSettle(row.getByRole('textbox', { name: 'EET %', exact: true }), '60');
     await row.getByRole('combobox').first().click();
     await page.getByRole('option', { name: 'Endelig', exact: true }).click();
-    const kapDato = row.getByRole('textbox', { name: 'Kap.dato', exact: true });
-    const kapPct = row.getByRole('textbox', { name: 'Kap. %', exact: true });
+    const kapDato = row.getByRole('textbox', { name: 'Kapitaliseringsdato', exact: true });
+    const kapPct = row.getByRole('textbox', { name: 'Kapitaliseringsprocent', exact: true });
     await expect(kapDato).not.toHaveAttribute('aria-invalid', 'true');
     await expect(kapPct).not.toHaveAttribute('aria-invalid', 'true');
     await page.getByRole('tab', { name: 'Differencekrav', exact: true }).click();
@@ -244,10 +244,10 @@ test.describe('Differencekrav – resterende ydelse tæt på folkepension', () =
     await setFieldValueAndSettle(row.getByRole('textbox', { name: 'EET %', exact: true }), '60');
     await row.getByRole('combobox').first().click();
     await page.getByRole('option', { name: 'Endelig', exact: true }).click();
-    await setVerbatimFieldValueAndSettle(row.getByRole('textbox', { name: 'Hvis genopt. - tidl. kap.dato', exact: true }), '01-06-2019');
-    const kapDato = row.getByRole('textbox', { name: 'Kap.dato', exact: true });
+    await setVerbatimFieldValueAndSettle(row.getByRole('textbox', { name: 'Tidligere kapitaliseringsdato', exact: true }), '01-06-2019');
+    const kapDato = row.getByRole('textbox', { name: 'Kapitaliseringsdato', exact: true });
     await setVerbatimFieldValueAndSettle(kapDato, '01-10-2024');
-    await setFieldValueAndSettle(row.getByRole('textbox', { name: 'Kap. %', exact: true }), '30');
+    await setFieldValueAndSettle(row.getByRole('textbox', { name: 'Kapitaliseringsprocent', exact: true }), '30');
     await expect(kapDato).not.toHaveAttribute('aria-invalid', 'true');
     await kapDato.hover();
     await expect(page.getByRole('tooltip', {

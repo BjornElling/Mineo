@@ -26,4 +26,4 @@ export const buildMissingLoenudviklingReguleringsdatoMessage = (
 export const OVERENSKOMST_SKAL_SLAAS_TIL_BESKED = 'Overenskomst skal slås til, når lønudviklingen beregnes ud fra overenskomst';
 
 /** En «Manuel procentsats» uden en eneste sats ud over den låste første række. */
-export const MANUEL_PROCENTSATS_UDEN_SATSER_BESKED = 'Manuel procentsats mangler: angiv mindst én sats – eller vælg «Ingen»';
+export const MANUEL_PROCENTSATS_UDEN_SATSER_BESKED = "Manuel procentsats mangler: angiv mindst én sats – eller vælg 'Ingen'";

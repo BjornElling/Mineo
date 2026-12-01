@@ -104,7 +104,7 @@ describe('getEetDifferencekravBilagAvailability', () => {
     expect(availability.loebendeYdelser).toEqual({ enabled: true });
     expect(availability.visUdvidetSpecifikationLoebendeYdelserBilag).toEqual({
       enabled: false,
-      disabledReason: 'Bilaget «Løbende ydelser» er fravalgt',
+      disabledReason: "Bilaget 'Løbende ydelser' er fravalgt",
     });
   });
 

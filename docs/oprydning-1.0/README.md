@@ -121,14 +121,19 @@ Instruks: `kontrakt-regler.md`. Én agent pr. gruppe, højst to ad gangen.
 - [x] Gennemse fundfilerne; flyt konflikter til §5; commit.
 
 ### Arbejdsstykke 4 – Kontrakter, gruppe G3–G5
-- [ ] G3: `document-output-contract.md`, `document-format-contract.md`, `critical-action-contract.md`,
-      `error-contract.md`, `amount-contract.md`, `date-contract.md`.
-- [ ] G4: `persistence-contract.md`, `schema-evolution.md`, `app-settings.md`, `undo-redo-contract.md`,
-      `calculation-data-contract.md`, `domain-boundary-contract.md`, `periodisering-contract.md`.
-- [ ] G5: `app-shell-contract.md` (inkl. versionsvisningen), `auth-gate-contract.md`, `page-component-contract.md`,
+- [x] G3: `document-output-contract.md`, `document-format-contract.md`, `critical-action-contract.md`,
+      `error-contract.md`, `amount-contract.md`, `date-contract.md`. Fundfil `fund-G3.md`: alle fund lukket (to
+      forelagt og afgjort, resten rettet).
+- [x] G4: `persistence-contract.md`, `schema-evolution.md`, `app-settings.md`, `undo-redo-contract.md`,
+      `calculation-data-contract.md`, `domain-boundary-contract.md`, `periodisering-contract.md`. Fundfil
+      `fund-G4.md`: alle fund lukket. Overladt til arbejdsstykke 6: udtraek-6/C3, C4, C8; udtraek-6/B5's testmetodik
+      → `src/__tests__/AGENTS.md`.
+- [x] G5: `app-shell-contract.md` (inkl. versionsvisningen), `auth-gate-contract.md`, `page-component-contract.md`,
       `aarsloen-contract.md`, `satser-contract.md`, `varigemen-contract.md`, `renteberegning-contract.md`,
-      `contract-template.md`, `contract-topology.json`.
-- [ ] Gennemse fundfilerne; flyt konflikter til §5; commit.
+      `contract-template.md`, `contract-topology.json`. Fundfil `fund-G5.md`: alle fund lukket (tre forelagt og
+      afgjort). Til arbejdsstykke 6: `AGENTS.md`-hierarkiet mangler `input-field-behavior-contract.md` og
+      `feriepenge-begreber-contract.md` blandt de tværgående kontrakter.
+- [x] Gennemse fundfilerne; flyt konflikter til §5; commit.
 
 ### Arbejdsstykke 5 – Arkitektur- og domænedokumenter
 - [ ] G6: `docs/architecture/*.md`. `input-architecture.md` omskrives fra historik til beskrivelse
@@ -182,3 +187,8 @@ Afklaret (behandl ikke igen):
 - G2 (2026-11-27), skrevet ind og gennemført: kontrolfanernes afvikling skrives ind i EOS §6 og udføres som et
   selvstændigt stykke efter 1.0; særligt ferietillæg har ingen plan (AGENTS.md, ILT §6, satser i TAF-domænedokumentet,
   memory slettet); angivet løns skjulte feriesats læses ikke (EOS §15).
+- G3–G5 (2026-12-01), skrevet ind og gennemført: fejlbeskeder bruger fulde feltnavne, korte kun hvor det fulde navn
+  gør sætningen for tung (EC §3; Kap.-felterne på Erhvervsevnetab har fået fulde labels); citerede skærmnavne i
+  beskeder står i enkelte apostroffer (EC §3); méngrad 1–4 er en gul advarsel, ikke en rød fejl (VM §2.5–2.8);
+  Årsløn viser «Beregnet årsløn: …» ved et helt år med omregning (ÅL §2d); Om-siden siger, at programmet er
+  færdigudviklet og vedligeholdes.

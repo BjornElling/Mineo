@@ -53,18 +53,18 @@ describe('uafhængigt facit for øvrige kravrækker', () => {
       {
         id: 'oevrigekrav.uden-beskrivelse',
         label: 'Øvrigt erstatningskrav',
-        displayValue: 'Fejl (Øvrigt krav (02-02-2024, 100,00 kr.): «Udgift til» er ikke udfyldt)',
+        displayValue: "Fejl (Øvrigt krav (02-02-2024, 100,00 kr.): 'Udgift til' er ikke udfyldt)",
         status: 'error',
-        message: 'Øvrigt krav (02-02-2024, 100,00 kr.): «Udgift til» er ikke udfyldt',
+        message: "Øvrigt krav (02-02-2024, 100,00 kr.): 'Udgift til' er ikke udfyldt",
         summaryDisplay: 'messageOnly',
         focusTarget: focusOf(eoOevrigeKravUdgiftTilField, 'uden-beskrivelse'),
       },
       {
         id: 'oevrigekrav.uden-beloeb',
         label: 'Medicin',
-        displayValue: 'Fejl (Medicin: «Beløb» er ikke udfyldt)',
+        displayValue: "Fejl (Medicin: 'Beløb' er ikke udfyldt)",
         status: 'error',
-        message: 'Medicin: «Beløb» er ikke udfyldt',
+        message: "Medicin: 'Beløb' er ikke udfyldt",
         summaryDisplay: 'messageOnly',
         focusTarget: focusOf(eoOevrigeKravBeloebField, 'uden-beloeb'),
       },
@@ -78,7 +78,7 @@ describe('uafhængigt facit for øvrige kravrækker', () => {
     );
 
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.message).toBe('Øvrigt krav (15-03-2024): «Udgift til» og «Beløb» er ikke udfyldt');
+    expect(rows[0]?.message).toBe("Øvrigt krav (15-03-2024): 'Udgift til' og 'Beløb' er ikke udfyldt");
     expect(rows[0]?.focusTarget).toEqual(focusOf(eoOevrigeKravUdgiftTilField, 'r1'));
   });
 
@@ -124,7 +124,7 @@ describe('uafhængigt facit for øvrige kravrækker', () => {
     const rows = buildEoOevrigeKravRows(values, issues);
 
     expect(rows.map((row) => row.message)).toEqual([
-      'Øvrigt krav: Datoen findes ikke i kalenderen; «Udgift til» og «Beløb» er ikke udfyldt',
+      "Øvrigt krav: Datoen findes ikke i kalenderen; 'Udgift til' og 'Beløb' er ikke udfyldt",
     ]);
   });
 
@@ -139,9 +139,9 @@ describe('uafhængigt facit for øvrige kravrækker', () => {
     );
 
     expect(rows.map((row) => row.message)).toEqual([
-      'Medicin (15-03-2024): «Beløb» er ikke udfyldt',
-      'Medicin (15-04-2024): «Beløb» er ikke udfyldt',
-      'Transport: «Beløb» er ikke udfyldt',
+      "Medicin (15-03-2024): 'Beløb' er ikke udfyldt",
+      "Medicin (15-04-2024): 'Beløb' er ikke udfyldt",
+      "Transport: 'Beløb' er ikke udfyldt",
     ]);
   });
 
@@ -155,8 +155,8 @@ describe('uafhængigt facit for øvrige kravrækker', () => {
     );
 
     expect(rows.map((row) => row.message)).toEqual([
-      'Øvrigt krav 1: Medicin (15-03-2024): «Beløb» er ikke udfyldt',
-      'Øvrigt krav 2: Medicin (15-03-2024): «Beløb» er ikke udfyldt',
+      "Øvrigt krav 1: Medicin (15-03-2024): 'Beløb' er ikke udfyldt",
+      "Øvrigt krav 2: Medicin (15-03-2024): 'Beløb' er ikke udfyldt",
     ]);
     expect(rows.map((row) => row.focusTarget)).toEqual([
       focusOf(eoOevrigeKravBeloebField, 'a'),
@@ -190,7 +190,7 @@ describe('uafhængigt facit for øvrige kravrækker', () => {
 
     const rows = buildEoOevrigeKravRows(values, EMPTY_FIELD_ISSUE_SET);
 
-    expect(rows.map((row) => [row.status, row.message])).toEqual([['error', 'Medicin: «Beløb» er ikke udfyldt']]);
+    expect(rows.map((row) => [row.status, row.message])).toEqual([['error', "Medicin: 'Beløb' er ikke udfyldt"]]);
   });
 
   it('advarer, når kravvalget er «Ja», men tabellen er tom', () => {

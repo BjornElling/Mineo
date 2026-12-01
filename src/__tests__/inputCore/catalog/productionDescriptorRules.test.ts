@@ -502,7 +502,7 @@ describe('produktdescriptors – dato-, periode- og relevansregler', () => {
       status: 'error',
       issue: {
         reason: 'format',
-        message: "Der er udfyldt en ugyldig værdi i feltet 'Kap.dato'",
+        message: "Der er udfyldt en ugyldig værdi i feltet 'Kapitaliseringsdato'",
       },
     });
   });
@@ -518,7 +518,7 @@ describe('produktdescriptors – dato-, periode- og relevansregler', () => {
       status: 'error',
       issue: {
         reason: 'format',
-        message: "Der er udfyldt en ugyldig værdi i feltet 'Hvis genopt. - tidl. kap.dato'",
+        message: "Der er udfyldt en ugyldig værdi i feltet 'Tidligere kapitaliseringsdato'",
       },
     });
   });

@@ -356,6 +356,39 @@ describe('Årsløn – siden og løntabellen over grid-adapteren', () => {
     expect(screen.getByRole('checkbox', { name: 'Omregning til fuldt år:' })).not.toBeChecked();
   });
 
+  describe('et helt år (tolv måneder à 30.000 kr.)', () => {
+    const tolvMaaneder = Array.from({ length: 12 }, (_, i) => ({
+      id: `m${i + 1}`, col0_maaned: String(i + 1), col1_maaned: '2024', col2: amount(30000),
+    }) as StandardLoenTableRow);
+
+    const rowOf = (label: string): HTMLElement => {
+      const row = screen.getByText(label).parentElement;
+      if (row === null) throw new Error(`Rækken «${label}» mangler sin beholder.`);
+      return row;
+    };
+
+    it('med omregning slutter Beregning med «Beregnet årsløn:» uden formel og med downloadknappen', () => {
+      hydrateAarsloen({ loenperiode: 'maaned', omregningTilFuldtAar: true, tableData: tolvMaaneder });
+      renderAarsloen();
+
+      expect(rowOf('Sammentælling af løn fra tabellen:').textContent).toContain('360.000,00 kr.');
+      expect(within(rowOf('Sammentælling af løn fra tabellen:')).queryByRole('button')).toBeNull();
+      const resultat = rowOf('Beregnet årsløn:');
+      expect(resultat.textContent).toContain('360.000,00 kr.');
+      expect(within(resultat).getByRole('button')).toBeInTheDocument();
+      expect(screen.queryByText(/^Beregnet årsløn \(/)).toBeNull();
+    });
+
+    it('uden omregning vises ingen «Beregnet årsløn»-linje; knappen står ved sammentællingen', () => {
+      hydrateAarsloen({ loenperiode: 'maaned', omregningTilFuldtAar: false, tableData: tolvMaaneder });
+      renderAarsloen();
+
+      expect(rowOf('Sammentælling af løn fra tabellen:').textContent).toContain('360.000,00 kr.');
+      expect(within(rowOf('Sammentælling af løn fra tabellen:')).getByRole('button')).toBeInTheDocument();
+      expect(screen.queryByText(/^Beregnet årsløn/)).toBeNull();
+    });
+  });
+
   it('canonical datoordensfejl i stamdata blokerer årslønsdokumentet', async () => {
     const user = userEvent.setup();
     hydrateAarsloen({

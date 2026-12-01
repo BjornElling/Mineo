@@ -6,7 +6,8 @@ import { LOEN_PAA_HELLIGDAGE, LOENPERIODE, TILLAEG_ANGIVES_SOM } from '../../typ
 import { createDate } from '../../utils/dateUtils';
 import { toISODateString } from '../../types/branded';
 import type { AarsloenBeregningResult } from '../../types/calculation';
-import type { PeriodeResult } from '../../utils/periodeBeregning';
+import { beregnMaanedPeriode, type PeriodeResult } from '../../utils/periodeBeregning';
+import { beregnOmregnetAarsloen } from '../../domain/aarsloen/aarsloenCalculations';
 import { createRealPdfDocumentSessionForTest } from '../utils/pdf/createPdfDocumentSession';
 import { extractPdfText } from '../utils/pdf/pdfTextExtractor';
 import { renderWordDocument, xmlToPlainText } from '../docx/generators/wordContentHarness';
@@ -180,5 +181,71 @@ describe('Årslønens faktiske PDF- og Word-artefakter', () => {
       expect(wordText, `Word mangler ${expected}`).toContain(expected);
     }
     expect(pdfTextWithoutFooter).toBe(wordText);
+  });
+});
+
+describe('Årslønsdokumentet for et helt år (tolv måneder à 30.000 kr.)', () => {
+  const tolvMaaneder = Array.from({ length: 12 }, (_, i) => ({
+    ...params.tableData[0]!,
+    id: `maaned-${i + 1}`,
+    col0_maaned: String(i + 1),
+    col2: { kind: 'number' as const, value: 30_000 },
+  }));
+  const satserUden = {
+    feriePct: undefined, fritvalgPct: undefined, shSoPct: undefined, storeBededagPct: undefined, pensionPct: undefined,
+  };
+
+  /** Bygger dokumentparametrene fra domænets egen beregning – dokumentet må kun vise det, domænet leverer. */
+  const helAarsParams = (omregningTilFuldtAar: boolean): Parameters<typeof generateAarsloenDocument>[1] => {
+    const helAarsPeriode = beregnMaanedPeriode(tolvMaaneder);
+    const helAarsBeregning: AarsloenBeregningResult = omregningTilFuldtAar
+      ? beregnOmregnetAarsloen({
+        periodeData: helAarsPeriode,
+        loenperiode: LOENPERIODE.MAANED,
+        retTilSjetteFerieuge: false,
+        antalFeriedage: undefined,
+        shDageAntal: null,
+        fuldLoenUnderFerie: true,
+        loenPaaHelligdage: LOEN_PAA_HELLIGDAGE.ALMINDELIG,
+        beregnetAarsloen: 360_000,
+      })
+      : { metode: 'ingen', erEtAar: false };
+    return {
+      ...params,
+      satser: satserUden,
+      tableData: tolvMaaneder,
+      beregnetAarsloen: 360_000,
+      omregningTilFuldtAar,
+      periodeData: helAarsPeriode,
+      beregningsData: helAarsBeregning,
+    };
+  };
+
+  const render = async (omregning: boolean): Promise<{ pdf: string; word: string }> => {
+    const run = (session: Parameters<typeof generateAarsloenDocument>[0]) =>
+      generateAarsloenDocument(session, helAarsParams(omregning));
+    const pdfArtifact = await withDocumentUnavailable(async () => run(await createRealPdfDocumentSessionForTest()));
+    const pdf = normalizeText(normalizeText(await extractPdfText(pdfArtifact.blob)).replace(buildDocumentFooterText(), ''));
+    const wordArtifact = await withDocumentUnavailable(() => renderWordDocument(run));
+    return { pdf, word: wordTextWithBoundaries(wordArtifact.documentXml) };
+  };
+
+  it('med omregning slutter begge kanaler med «Beregnet årsløn 360.000,00 kr.» uden formel eller mellemregning', async () => {
+    const { pdf, word } = await render(true);
+    for (const text of [pdf, word]) {
+      expect(text.endsWith('Beregning Beregnet årsløn 360.000,00 kr.')).toBe(true);
+      expect(text).not.toContain('Beregnet årsløn (');
+      expect(text).not.toContain('Sammentælling af løn fra tabellen');
+    }
+    expect(pdf).toBe(word);
+  });
+
+  it('uden omregning har dokumentet ingen «Beregnet årsløn»-linje og slutter med tabellens «I alt»', async () => {
+    const { pdf, word } = await render(false);
+    for (const text of [pdf, word]) {
+      expect(text).not.toContain('Beregnet årsløn');
+      expect(text).toMatch(/I alt .*360\.000,00$/);
+    }
+    expect(pdf).toBe(word);
   });
 });

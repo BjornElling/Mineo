@@ -56,8 +56,8 @@ const setupSag = async (page: Page): Promise<void> => {
   await setFieldValueAndSettle(cell('EET %'), '25');
   await afgoerelse.getByRole('combobox').first().click();
   await page.getByRole('option', { name: 'Endelig', exact: true }).click();
-  await setVerbatimFieldValueAndSettle(cell('Kap.dato'), '01-06-2020');
-  await setFieldValueAndSettle(cell('Kap. %'), '25');
+  await setVerbatimFieldValueAndSettle(cell('Kapitaliseringsdato'), '01-06-2020');
+  await setFieldValueAndSettle(cell('Kapitaliseringsprocent'), '25');
 };
 
 const kronerFra = (text: string): number => {

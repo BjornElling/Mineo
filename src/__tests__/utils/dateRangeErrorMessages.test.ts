@@ -277,7 +277,7 @@ describe('resolveDateRangeErrorMessage – max-grænser og direkte Fra/Til-fejl'
       maxDate: iso('2024-12-31'),
       special: { maxBoundKind: 'foerAfgoerelsesdato', maxBoundReferenceISO: iso('2025-01-02') },
       bounds: STATIC_DATE_BOUNDS,
-    })).toBe('Tidl. kap.dato skal være før afgørelsesdatoen (02-01-2025)');
+    })).toBe('Tidligere kapitaliseringsdato skal være før afgørelsesdatoen (02-01-2025)');
 
     expect(resolveDateRangeErrorMessage({
       iso: iso('2025-01-01'),

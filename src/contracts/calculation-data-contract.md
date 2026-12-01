@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Tværgående; underordnet domænespecifik beregningslogik og sideordnet med `amount-contract.md` og `date-contract.md`.
-**Senest verificeret mod kode:** 2026-11-12
+**Senest verificeret mod kode:** 2026-12-01
 
 ## 1. Scope
 
@@ -22,7 +22,9 @@ konstanter er ikke katalogdata.
 3. Provenance må kun beskrive kendte kilder. Manglende dokument-, URL- eller
    verificeringsoplysninger må ikke opfindes for at gøre metadata tilsyneladende komplet.
 4. Katalogisering må aldrig ændre tal, datoer, rækkefølge, `null`/`undefined`,
-   afrunding, opslag eller throw-adfærd. Alle payloads er låst af konkrete golden-fingerprints.
+   afrunding, opslag eller throw-adfærd. Alle payloads er låst af konkrete golden-fingerprints. Et fingerprint
+   viser kun ændring fra den låste baseline, ikke at tallene er rigtige, og et facit for en transformation beviser
+   ikke kildens proveniens.
 5. Validering sker én gang ved datakildens modul-load eller ved katalogets verifikationsgate.
    En faktisk datainvariantfejl skal stoppe fail-closed; validatoren må ikke udfylde
    manglende kildeværdier eller defaults.

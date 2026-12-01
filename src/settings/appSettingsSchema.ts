@@ -141,7 +141,7 @@ export const appSettingsSchema = z
     // Beregningstekniske regel-toggles. Bevidst device-lokale:
     // de ændrer IKKE de producerede tal, kun validerings-severity for overenskomst-/regulerings-
     // udløb før TAF-periodens slutning (warning vs. error). Nedre dækning blokerer altid. Dokumenteret undtagelse fra app-settings.md §"Beregnings-/regel-
-    // toggles"; eneste produktions-callsite er buildEoIndkomstRows. Skal flyttes til .eo-sagsdata
+    // toggles"; læses af buildEoIndkomstRows og resolveLoenudviklingFieldWarnings. Skal flyttes til .eo-sagsdata
     // hvis to brugere skal se ens validering på samme sag, eller hvis et valg begynder at ændre tal.
     allowReguleringMedOverenskomstDerIkkeDaekkerHelePerioden: z.boolean(),
     allowReguleringMedUdloebMedMaaneder: z.number().int().min(0).max(12),

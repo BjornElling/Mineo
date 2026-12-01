@@ -332,7 +332,7 @@ describe('validateKapPctByAfgoerelsestype', () => {
     });
 
     expect(validateKapPctByAfgoerelsestype(current, [previous, current])).toBe(
-      'Angivelse af Kap. % skal ske med fradrag for tidligere kapitalisering.'
+      'Angivelse af kapitaliseringsprocent skal ske med fradrag for tidligere kapitalisering.'
     );
   });
 

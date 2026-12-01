@@ -310,7 +310,7 @@ export const getEoBilagAvailability = (params: Readonly<{
     midlertidigEet: !midlertidigtEetFraEetSiden
       ? {
           enabled: false,
-          disabledReason: `Indstillingen «${EO_MIDLERTIDIGT_EET_FRA_EET_SIDEN_LABEL}» er slået fra på fanen «${EO_OFFENTLIGE_YDELSER_TAB_LABEL}»`,
+          disabledReason: `Indstillingen '${EO_MIDLERTIDIGT_EET_FRA_EET_SIDEN_LABEL}' er slået fra på fanen '${EO_OFFENTLIGE_YDELSER_TAB_LABEL}'`,
         }
       : midlertidigtEetGroups !== undefined && midlertidigtEetGroups.length === 0
         ? { enabled: false, disabledReason: 'Der hentes ingen midlertidige EET-ydelser fra Erhvervsevnetab-siden' }

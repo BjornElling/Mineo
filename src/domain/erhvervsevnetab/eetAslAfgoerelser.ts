@@ -275,7 +275,7 @@ export const validateKapPctByAfgoerelsestype = (
 
     if (eetPct !== undefined && kapPctMedTidligere > eetPct) {
       return priorKapPctSum > 0
-        ? 'Angivelse af Kap. % skal ske med fradrag for tidligere kapitalisering.'
+        ? 'Angivelse af kapitaliseringsprocent skal ske med fradrag for tidligere kapitalisering.'
         : 'Der kan ikke kapitaliseres mere end det samlede EET.';
     }
     if (eetPct !== undefined && eetPct < 50 && kapPctMedTidligere < eetPct) {
@@ -302,7 +302,7 @@ export const validateKapPctByAfgoerelsestype = (
       }
       if (kapPctMedTidligere > eetPct) {
         return priorKapPctSum > 0
-          ? 'Angivelse af Kap. % skal ske med fradrag for tidligere kapitalisering.'
+          ? 'Angivelse af kapitaliseringsprocent skal ske med fradrag for tidligere kapitalisering.'
           : 'Der kan ikke kapitaliseres mere end det samlede EET.';
       }
     }

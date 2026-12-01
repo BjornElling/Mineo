@@ -1144,7 +1144,7 @@ export const eoOffentligeYdelserYdelsestypeField = defineStructuralField<string 
     return {
       reason: 'rule',
       code: 'eo.offentligeYdelserRows.ydelsestype.ukendt',
-      message: `Ukendt ydelsestype «${trimmed}» – vælg en ydelsestype`,
+      message: `Ukendt ydelsestype '${trimmed}' – vælg en ydelsestype`,
     };
   }],
 });

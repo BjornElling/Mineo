@@ -103,7 +103,7 @@ describe('EO-felter bag et valg (descriptor-relevans)', () => {
     });
 
     expect(projection.eoValues.oevrigeKravPerioder[0]?.udgiftTil).toBe('Medicin');
-    expect(rows.errors.map((row) => row.message)).toEqual(['Medicin: «Beløb» er ikke udfyldt']);
+    expect(rows.errors.map((row) => row.message)).toEqual(["Medicin: 'Beløb' er ikke udfyldt"]);
   });
 
   it('lader et skjult «Svie/smerte opgjort i tidligere erstatningsopgørelser» være uden virkning ved 1. opgørelse', () => {

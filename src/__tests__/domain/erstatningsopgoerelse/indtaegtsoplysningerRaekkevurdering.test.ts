@@ -648,7 +648,7 @@ describe('værdier fra en .eo-fil, feltet ikke kan fortolke', () => {
       ],
     }));
 
-    expect(result.errorLinjer.some((linje) => linje?.includes('Ukendt ydelsestype «Ukendt ydelse»'))).toBe(true);
+    expect(result.errorLinjer.some((linje) => linje?.includes("Ukendt ydelsestype 'Ukendt ydelse'"))).toBe(true);
     expect(result.evaluation.issues.all.some((issue) =>
       issue.code === 'eo.offentligeYdelserRows.ydelsestype.ukendt')).toBe(true);
   });

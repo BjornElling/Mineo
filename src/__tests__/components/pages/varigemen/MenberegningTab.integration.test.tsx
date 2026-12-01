@@ -11,6 +11,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import MenberegningTab from '../../../../components/pages/varigemen/MenberegningTab';
+import { VARIGE_MEN_FEM_PROCENT_WARNING } from '../../../../domain/varigemen/varigeMenPolicy';
 import { AppSettingsProvider } from '../../../../contexts/AppSettingsContext';
 import { RoutePathnameProvider } from '../../../../contexts/RoutePathnameProvider';
 import { slimInputStore } from '../../../../inputCore/runtime/slimInputStore';
@@ -113,6 +114,21 @@ describe('MenberegningTab – reader-projektion + download-gate', () => {
     // stamdata-dependency nåede hele vejen ind i det leverede dokument.
     const artifact = mockTriggerDocumentDownload.mock.calls[0]?.[0] as { filename: string };
     expect(artifact.filename).toContain('J-2026-001');
+  });
+
+  it('méngrad 1–4 giver en gul advarsel, men beregner og kan hentes (varigemen-contract §2.8)', async () => {
+    const user = userEvent.setup();
+    hydrate({ mengrad: 3, beregningsdato: toISODateString('2020-01-01') }, validStamdata);
+    renderTab();
+
+    const input = screen.getByPlaceholderText('0');
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByText(VARIGE_MEN_FEM_PROCENT_WARNING, { exact: false }).length).toBeGreaterThan(0);
+
+    const downloadButton = screen.getByTestId('varigemen-download');
+    expect(downloadButton).toBeEnabled();
+    await user.click(downloadButton);
+    await waitFor(() => expect(mockTriggerDocumentDownload).toHaveBeenCalledTimes(1));
   });
 
   it('en canonical méngrad uden for 1..120 committes, viser rød feltfejl og blokerer download (§1.6)', async () => {
@@ -237,7 +253,7 @@ describe('MenberegningTab – gate-årsagen vises kun i tooltippet', () => {
     await waitFor(() => {
       const button = screen.getByTestId('varigemen-download');
       expect(button).toBeDisabled();
-      expect(button).toHaveAccessibleName('Værdi skal være mellem 5 og 120');
+      expect(button).toHaveAccessibleName('Værdi skal være mellem 1 og 120');
     });
     const button = screen.getByTestId('varigemen-download');
     expect(button).not.toHaveAccessibleName(DOWNLOAD_BLOCKED_MISSING_INPUT_MESSAGE);

@@ -403,7 +403,7 @@ describe('buildEoIndkomstRows alleVaerdier – manuel-form-domæneforskel (U6)',
     const procentsatsRows = buildEoIndkomstRows(procentsatsValues, iso('2023-01-01'));
     const procentsatsGate = procentsatsRows.find((r) => r.id === `loenindkomst.${afP.id}.regulering.alleVaerdier`);
     expect(procentsatsGate?.status).toBe('error');
-    expect(procentsatsGate?.message).toBe('Manuel procentsats mangler: angiv mindst én sats – eller vælg «Ingen»');
+    expect(procentsatsGate?.message).toBe("Manuel procentsats mangler: angiv mindst én sats – eller vælg 'Ingen'");
 
     const angivetValues = buildManualValues('Manuelt angivet');
     const afA = angivetValues.loenindkomstAnsaettelsesforhold[0];

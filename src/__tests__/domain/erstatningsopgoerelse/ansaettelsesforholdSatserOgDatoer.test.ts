@@ -178,7 +178,7 @@ describe('satslinjen bruger skærmens overskrift og feltets egen tekst', () => {
     const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 5, fuldLoenUnderFerie: 'Nej' })] }));
 
     expect(result.errorLinjer).toContain(
-      'Satser ved beregningsperiodens udløb (31-05-2018): Ferietillæg på 5 % forudsætter løn under ferie, men «Fuld løn under ferie» er Nej. Uden løn under ferie angives feriegodtgørelsen: typisk 12,5 %, eller 15 % ved ret til 6. ferieuge'
+      "Satser ved beregningsperiodens udløb (31-05-2018): Ferietillæg på 5 % forudsætter løn under ferie, men 'Fuld løn under ferie' er Nej. Uden løn under ferie angives feriegodtgørelsen: typisk 12,5 %, eller 15 % ved ret til 6. ferieuge"
     );
   });
 

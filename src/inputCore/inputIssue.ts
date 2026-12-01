@@ -89,7 +89,7 @@ export const compareFieldIssues = (left: FieldIssue, right: FieldIssue): number 
  * out-of-bounds-værdi er canonical og ikke rejected råtekst (§1.6).
  *
  * Labelen citeres i anførselstegn, fordi den fulde besked læses i "Fejl og advarsler" UDEN feltet foran sig, og
- * mange labels indeholder selv punktummer og bindestreger ("Hvis genopt. - tidl. kap.dato"), som ellers løber
+ * mange labels indeholder selv punktummer og bindestreger ("Evt. ferie i TAF-perioden"), som ellers løber
  * sammen med den omgivende prosa. `quoteFieldLabel` er det ene sted, citationsformen bestemmes.
  */
 export const buildFieldIssueMessage = (field: AnyFieldRef): string =>

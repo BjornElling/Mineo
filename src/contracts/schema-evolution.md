@@ -2,7 +2,7 @@
 
 **Status:** Normativ kontrakt
 **Type:** Tværgående kontrakt
-**Senest verificeret mod kode:** 2026-11-11
+**Senest verificeret mod kode:** 2026-12-01
 **Formål:** At fastlægge ufravigelige regler og EO-tjekliste for tilføjelse af nye felter til persisterede skemaer, så eksisterende `.eo`-filer fortsat kan indlæses, og ny funktionalitet kobles korrekt til alle relevante led.
 
 ---
@@ -12,7 +12,7 @@
 Dette dokument har to niveauer:
 
 1. Generelle load-/schema-regler, som gælder alle persisted sektioner.
-2. En konkret EO-tjekliste, fordi EO aktuelt er det bedst specificerede domæne.
+2. En konkret EO-tjekliste, fordi EO er det mest detaljerede domæne.
 
 Tværgående save/load-regler er normativt samlet i `src/contracts/persistence-contract.md`.
 
@@ -50,7 +50,8 @@ Et felt er et **UI-hjælpefelt**, hvis det kun understøtter et lokalt flow i UI
 Sådanne felter må **ikke** lægges i sags-skemaet alene for at overleve F5.
 
 Hvis brugeren skal kunne genindlæse siden (`F5`) uden at miste en indtastning i et UI-hjælpefelt, skal feltet i stedet persisteres som **UI-state i `sessionStorage`**:
-- via en nøgle i `UI_STORAGE_KEYS` i `src/config/storageManifest.ts`
+- via en nøgle i `UI_STORAGE_KEYS` i `src/config/storageManifest.ts` med en reset-policy
+  (`persistence-contract.md` §3.8a)
 - med separat, eksplicit læs/skriv-logik
 - uden at værdien kommer med i `.eo`
 
@@ -70,9 +71,9 @@ Kort sagt:
 
 ## Del 1: Load-kompatibilitet – hvad der kræves i skemaet
 
-### Regel 1.1: Alle nye felter efter version 1.0 skal have `.optional()` eller `.default(…)`
+### Regel 1.1: Et nyt persisteret felt skal have `.optional()` eller `.default(…)`
 
-Når et felt tilføjes efter schema-version `1.0`, og der derfor kan eksistere gemte version `1.0+` filer uden feltet, **skal** det have én af to egenskaber:
+Når et felt tilføjes, findes der gemte filer uden feltet. Feltet **skal** derfor have én af to egenskaber:
 
 **`JaNej`-toggle:**
 ```ts
@@ -123,8 +124,8 @@ Før et nyt persisteret felt implementeres, skal udvikleren udtrykkeligt vælge 
    den historiske fil ikke indeholdt feltet. Værdien indgår heller ikke i filens optælling.
 
 Valget og den konkrete værdi registreres i `MISSING_PERSISTED_FIELD_POLICIES` i
-`src/persistence/persistedLoadAdapter.ts` med de præcise kildeversioner og feltstien. Listen er tom, så længe
-ingen nuværende feltændring bruger ordningen. En ny policy må aldrig tilføjes på agentens eget skøn: udviklerens
+`src/persistence/persistedLoadAdapter.ts` med de præcise kildeversioner og feltstien. Listen rummer i dag kun
+Årsløns overenskomstfelter (§3.1b pkt. 6). En ny policy må aldrig tilføjes på agentens eget skøn: udviklerens
 valg og værdi skal foreligge først. `silentDefault` realiserer valg 1; `preflight` realiserer valg 2. Begge
 værdier indsættes af adapteren før schema-parse, mens `.eo`-loaderens optælling fortsat læser det oprindelige
 filgrundlag. Aktiv browser-session har ingen preflightflade; rammes den af en `preflight`-policy, bevares de rå
@@ -132,7 +133,7 @@ sessionbytes og hydreringen stopper fail-closed, indtil udvikleren vælger en ek
 
 ### Regel 1.3: Vælg skema-default konservativt
 
-Skema-default bestemmer hvad et felt får, når en gammel fil ikke har det. Den skal altid repræsentere den **sikre, passive** tilstand – typisk `'Nej'`, `false`, `[]` eller `undefined`. Den behøver ikke matche AppSettings-default (se Del 2, Regel 2.3).
+Skema-default bestemmer hvad et felt får, når en gammel fil ikke har det. Udgangspunktet er den **sikre, passive** tilstand – typisk `'Nej'`, `false`, `[]` eller `undefined`. Vælger udvikleren efter Regel 1.2 en aktiv standardværdi (fx differencekravets to toggles, `docs/domain/eet/differencekrav.md`), er det valget, der gælder. Default behøver ikke matche AppSettings-default (se Del 2, Regel 2.3).
 
 ### Regel 1.4: `.strict()` slår i begge retninger
 
@@ -229,7 +230,7 @@ det er grunden til, at kolonnerne skal holdes korte og konkrete frem for at voks
 
 ### 2.3 EO som referenceimplementation
 
-EO er fortsat den mest detaljeret beskrevne referenceimplementering. Ved EO-feltarbejde skal man derudover typisk kontrollere:
+EO er den mest detaljeret beskrevne referenceimplementering. Ved EO-feltarbejde skal man derudover typisk kontrollere:
 
 - `src/validators/erstatningsopgoerelseValidator.ts`
 - `src/domain/erstatningsopgoerelse/snapshot/eoSnapshot.ts`
@@ -257,7 +258,7 @@ Typiske fejlsymptomer hvis EO-opdateringer glemmes:
 
 **Konsekvens:** Et nyt `JaNej`-felt med default `'Nej'` øger `fieldCount` med 1 i alle nygemte filer. Ældre filer har ikke dette felt og rapporterer dermed et lavere `expectedCount`. Count-mismatch er ikke alene en fejlklassifikation. Brugervendt alvorlighed skal styres af issue-kategorier, ikke kun af expected/loaded tal.
 
-**Preflight-tallene skal gå op for brugeren:** `indlæst-fra-fil + sat-til-standard = felter-i-fil`. Før optællingen fjerner load-adapteren i `src/persistence/persistedLoadAdapter.ts` de fire udtrykkeligt godkendte historiske udviklingsfelter. De behandles derfor som om de aldrig fandtes i filen: de kommer ikke med i `expectedCount`, `loadedCount` eller `failedCount`, og de kan ikke skabe en preflight-issue. Derefter opgøres `loadedCount`/`failedCount` i preflight **felt-baseret** ud fra det rensede load-grundlag – IKKE som rå `countFilledFields(snapshot)`, der også tæller schema-defaults der udfylder huller i en gammel fil (et tal der ellers kan være ≥ `expectedCount` trods reelt tab). `failedCount` er antallet af udfyldte filfelter der gik tabt (strippet/droppet/ukendt sektion), opgjort via `countMeaningfulFields()`; `loadedCount = expectedCount − failedCount`. Migreringer bevarer data og tæller ikke som tab. `LoadFileResult.expectedFieldCount` bruger samme rensede optællingsgrundlag; den rå metadata-værdi er ikke en brugervendt load-optælling. (Bemærk: top-level `LoadFileResult.fieldCount` er fortsat `countFilledFields(snapshot)` til success-beskeden – det er et andet, ikke-reconcilierende tal.)
+**Preflight-tallene skal gå op for brugeren:** `indlæst-fra-fil + sat-til-standard = felter-i-fil`. Før optællingen fjerner load-adapteren i `src/persistence/persistedLoadAdapter.ts` de fire godkendte historiske udviklingsfelter (`persistence-contract.md` §1.1). De behandles derfor som om de aldrig fandtes i filen: de kommer ikke med i `expectedCount`, `loadedCount` eller `failedCount`, og de kan ikke skabe en preflight-issue. Derefter opgøres `loadedCount`/`failedCount` i preflight **felt-baseret** ud fra det rensede load-grundlag – IKKE som rå `countFilledFields(snapshot)`, der også tæller schema-defaults der udfylder huller i en gammel fil (et tal der ellers kan være ≥ `expectedCount` trods reelt tab). `failedCount` er antallet af udfyldte filfelter der gik tabt (strippet/droppet/ukendt sektion), opgjort via `countMeaningfulFields()`; `loadedCount = expectedCount − failedCount`. Migreringer bevarer data og tæller ikke som tab. `LoadFileResult.expectedFieldCount` bruger samme rensede optællingsgrundlag; den rå metadata-værdi er ikke en brugervendt load-optælling. (Bemærk: top-level `LoadFileResult.fieldCount` er fortsat `countFilledFields(snapshot)` til success-beskeden – det er et andet, ikke-reconcilierende tal.)
 
 Et isoleret ugyldigt felt tæller på samme måde som strip som et tabt filfelt; det får issue-kategorien `invalidField`.
 
@@ -265,13 +266,14 @@ Issue-kategorier (`LoadIssueKind` i `src/types/fileOperations.ts`):
 
 - `strippedUnknownField`: kendt sektion, felt findes ikke i current schema. **Surfaces i preflight** (gemt værdi kunne ikke indlæses → feltet sat til standardværdi).
 - `invalidField`: kendt felt med ugyldig værdi, som blev isoleret fra en ellers loadbar sektion. **Surfaces i preflight.**
+- `missingHistoricalField`: feltet manglede i en historisk filversion og er udfyldt af en `preflight`-policy (Regel 1.2). **Surfaces i preflight** med forklaringen om, at filen er gemt, før feltet blev indført.
 - `sectionDropped`: sektion kunne ikke parses og indlæses ikke. **Surfaces i preflight.**
 - `unknownSection`: sektionen kendes ikke i current registry. **Surfaces i preflight.**
 - `migratedField`: eksplicit migrator har flyttet eller omsat et felt. Data bevares → **vises ikke** (vellykket indlæsning, ikke et tab) og tæller ikke som fejl.
 
 **Skel mellem tavs og rapporteret:**
-- Felter der *manglede* i filen og blev udfyldt via schema-default eller optional **rapporteres tavst** – det er harmløs forward-tolerance og må aldrig udløse advarsel (AGENTS.md save/load: "Nye schema-felter der mangler i en ældre fil må aldrig blokere load eller udløse advarsel").
-- Felter der *var i filen* men ikke kunne indlæses (`strippedUnknownField`/`invalidField`/`sectionDropped`/`unknownSection`) **rapporteres via preflight**. Stille datatab er uacceptabelt (AGENTS.md save/load; persistence-contract §6.3 "Rapportér tab eller strip via preflight i stedet for at gætte"). Framingen er neutral/pædagogisk ("sat til standardværdier"), ikke en teknisk fejl, og må ikke ende som en `logWarning`/console-advarsel (den udløser DevtoolsIssueNotice – "Teknisk advarsel registreret" – hvilket er forkert kanal for forventet schema-evolution).
+- Felter der *manglede* i filen og blev udfyldt via schema-default, optional eller en `silentDefault`-policy **rapporteres tavst** – det er harmløs forward-tolerance og må aldrig udløse advarsel (AGENTS.md §Save/load).
+- Felter der *var i filen* men ikke kunne indlæses (`strippedUnknownField`/`invalidField`/`sectionDropped`/`unknownSection`) **rapporteres via preflight**. Stille datatab er uacceptabelt (`persistence-contract.md` §6 pkt. 4 og 6). Framingen er neutral ("sat til standardværdier"), ikke en teknisk fejl, og må ikke ende som en `logWarning`/console-advarsel: den udløser `DevtoolsIssueNotice` («Teknisk advarsel registreret»), som er forkert kanal for forventet schema-evolution.
 
 ### 3.1a Historiske schema-ændringer og load-kompatibilitet
 
@@ -292,9 +294,9 @@ bevises, skal arbejdet standses og forelægges udvikleren, før schemaet eller l
 `stripUnknownFieldsBySchema()` og schema-defaults må derfor ikke bruges til at håndtere et kendt historisk felt,
 som programmet selv tidligere har gemt. Strip/default er kun korrekt for reelt fremmede eller korrupte data. En
 historisk værdi, som ikke længere skal være redigerbar, skal stadig kunne læses, bevares i den kanoniske model eller
-oversættes til en eksplicit, sikker repræsentation. Den eneste godkendte undtagelse er de historiske udviklingsfelter,
-der er navngivet i `app-settings.md` og `persistence-contract.md`: de er ikke længere aktuelle sagsværdier og
-fjernes derfor af en særskilt, eksplicit migrering uden preflight.
+oversættes til en eksplicit, sikker repræsentation. Den eneste godkendte undtagelse er de fire historiske
+udviklingsfelter i `persistence-contract.md` §1.1: de er ikke aktuelle sagsværdier og fjernes derfor af en
+særskilt, eksplicit migrering uden preflight.
 
 Hvis data kan bevares sikkert, skal der bruges en eksplicit migrator pr. `PersistedSectionKey`. Migrator kører i denne rækkefølge:
 
@@ -313,14 +315,16 @@ strukturer. Det er ikke et versionsgæt, men en navngiven mapping, der testes mo
 Manglende register-entry er kun identity for en kilde, der ikke har en kendt historisk ændring; et tidligere udgivet
 felt må aldrig overlades til tilfældig strip/default. Trin 3 ligger i
 `sanitizePersistedValueForSchema()`, trin 4 hos kalderen. Denne pipeline er kun `.eo`-load; current-session-
-hydrering anvender samme inbound-kæde for hver canonical sektion, men accepterer kun de eksplicit understøttede
-persisted-data-versioner fra current-sessionens levetid. En ukendt/fremtidig version fail-closer før kæden, så den
-ikke kan blive tolket som identity og få en semantisk ukendt værdi skrevet videre.
+hydrering anvender samme inbound-kæde for hver canonical sektion, men accepterer kun versionerne i
+`PERSISTED_DATA_VERSION_HISTORY`. En ukendt/fremtidig version fail-closer før kæden, så den ikke kan blive tolket
+som identity og få en semantisk ukendt værdi skrevet videre.
 
 Migratorer må kun mappe kendte gamle strukturer til current struktur. De må ikke gætte domæneværdier. Migrator-
 registeret er den obligatoriske kompatibilitetsmekanisme ved kendte ændringer, ikke et valgfrit extension point.
 En ændring af et historisk felt er først færdig, når en fixture viser, at værdien kommer igennem load uden ny
-preflight, fejl eller tavs ændring.
+preflight, fejl eller tavs ændring. Fixturerne i `src/__tests__/fixtures/persistence/` er rekonstruerede og
+SHA-256-låste (`src/__tests__/utils/historicalEoFixtureIntegrity.test.ts`): de beviser, at load håndterer den rekonstruerede form, men
+ikke, hvad en udgivet version faktisk gemte.
 
 Fjernelse eller omdøbning af enum-værdier kræver enten:
 
@@ -330,13 +334,49 @@ Fjernelse eller omdøbning af enum-værdier kræver enten:
    kan gøre sektionen valid. Denne mulighed må ikke bruges som standardløsning på en ændring i Mineos egne udgivne
    `.eo`-data; en sådan ændring skal forelægges først.
 
-### 3.2 `.strict()` i mergede sub-skemaer
+### 3.1b Godkendte load-ændringer og nye regler på ældre filer
 
-Sub-skemaerne er defineret med `.strict()` individuelt, men det er det endelige merge-resultat, der er autoritativt ved parse. Et felt defineret i sub-skema A vil ikke blive afvist som "ukendt" af sub-skema B, fordi merge samler dem i ét objekt før strict valideres.
+En indlæst værdi ændres kun af en navngiven, testet migrering i `src/persistence/persistedLoadAdapter.ts` eller af
+en godkendt default. De gældende er:
+
+1. **Aliaser.** Omdøbte EO-felter (`EO_ROOT_FIELD_ALIASES`, `SFGG_ROW_FIELD_ALIASES`) flyttes til deres aktuelle
+   navn. I versionsløse filer flyttes `faellesPersondata.skadelidteFodselsdato` til `stamdata` og EET-årslønnerne
+   til `faellesAarsloen`. Findes både det gamle og det nye navn, bliver begge stående, så preflight viser
+   konflikten i stedet for at vælge tavst.
+2. **Afledte slots.** Ansættelsesforholdenes materialiserede `storeBededagPct` fjernes og genudledes; det
+   rapporteres ikke som tabt indtastning.
+3. **Store Bededagstillæg.** En fil uden `beregnStoreBededagstillaeg` får den værdi, programmet tidligere selv
+   udledte af «Løn på helligdage» (`resolveDefaultStoreBededagstillaeg`). En gemt værdi røres aldrig.
+4. **Kronetillæggenes enheder (filer før 3.15).** «Forhøjet grundløn ud over løntrin» får «Ansættelse»-enheden,
+   som feltet altid viste. Angivet løns `anciennitetstillaegSatsAngivesPer` blev gemt med schemaets default, men
+   hverken vist eller læst; den overskrives med den enhed, beregningen tvang (Time ved «Angivet dagsløn», Måned ved
+   «Angivet månedsløn»), fordi en gemt, aldrig vist eller læst værdi ikke er brugerens valg. Ansættelseskortets
+   synlige anciennitetsenhed migreres ikke. Den ændrede fortolkning af forhøjet grundløn gælder uden preflight eller
+   advarsel. Migreringen styres af den eksplicitte kildeversion; mangler versionen i
+   `PERSISTED_DATA_VERSION_HISTORY`, stopper modulet ved indlæsning frem for at gætte.
+5. **«Ansættelse» (`offentligLoenType`).** Feltet kan ikke være tomt. En ældre fil uden værdi eller med tom værdi
+   indlæses som «Månedsløn» – det, skærmen viste – uden advarsel.
+6. **Årsløns overenskomstfelter (filer før 3.17).** Felterne forbliver tomme (`silentDefault`), så ældre
+   årslønssager beholder tal og valg; hverken satsopslag eller Store Bededagstillæg aktiveres ved load.
+7. **Udviklingsrester.** De fire felter i `persistence-contract.md` §1.1 fjernes.
+
+Et load-alias kan også ligge i læsningen: en ydelsestype, der er gemt som sin viste label («Kontanthjælp»), forstås
+som nøglen alle steder gennem `canonicalYdelsestypeKey`; filen ændres først, når brugeren vælger en ny type.
+En værdi, som hverken migrering eller codec kan fortolke, bliver rød efter `persistence-contract.md` §6 pkt. 10.
+
+**Nye valideringsregler gælder også ældre filer.** En ny blokerende regel eller advarsel må ramme tidligere gemte
+filer – en ændring, der gælder sagerne, skal også gælde de gemte – men den er en særskilt godkendelsesgate
+(`persistence-contract.md` §1.1). Efter godkendelse indlæses filen uændret uden preflight og uden ændrede værdier,
+og fejlen eller advarslen vises bagefter i den almindelige validering. `e2e/erstatningsopgoerelse-tidligere-filer.spec.ts`
+beviser det med den låste 3.14-fil.
+
+### 3.2 `.strict()` i sammensatte skemaer
+
+Sub-skemaernes `.shape` spredes ind i ét samlet `z.object(...).strict()`, og det er det samlede objekt, der er autoritativt ved parse. Et felt fra sub-skema A afvises derfor ikke som "ukendt" på grund af sub-skema B.
 
 **Bemærk hvilket af de to skemaer der gælder hvor.** Filen eksporterer både `erstatningsopgoerelseSchema` (formens fulde værdiform, som `erstatningsopgoerelseInitialValues.ts` parser mod, jf. §3.3) og `persistedErstatningsopgoerelseSchema`. Det er sidstnævnte, der er registreret i `persistenceRegistry.ts`, og dermed dét, `.eo`-load faktisk `safeParse`r mod. Ved spørgsmål om load-adfærd er den persisterede variant den autoritative.
 
-Et felt må dog kun defineres i ét sub-skema – hvis det ved en fejl ender i to, vinder det sidst-mergede.
+Et felt må dog kun defineres i ét sub-skema – hvis det ved en fejl ender i to, vinder det sidst spredte.
 
 ### 3.3 `erstatningsopgoerelseSchema.parse({…})` fejler hårdt
 
@@ -351,17 +391,10 @@ feltmotor. Disse led er ikke dækket af schema-defaulten alene.
 
 ### 3.4a Feltadresse- og envelope-evolution
 
-Omdøbning/flytning af et redigerbart felt eller ændring af rækkeidentitet klassificeres som en schemaændring for
-canonical sektionsdata:
-
-1. `PERSISTED_DATA_VERSION` håndterer canonical sektionsdata (inkl. `.eo`-load-mapping).
-2. `CurrentInputEnvelope.envelopeVersion` håndterer den samlede sessionstruktur.
-
-Der findes ingen selvstændig `fieldAddressVersion`. Programmet deployes imidlertid også under aktive sessioner, så en
-inkompatibel feltadresseændring skal ledsages af en eksakt, testet oversættelse af aktive sessioners `rejectedInputs`.
-Kan en adresse ikke oversættes uden at gætte eller skjule rå tekst, håndteres sessionen fail-closed efter
-`persistence-contract.md` §4 med de rå bytes bevaret; releasen må ikke betragtes som kompatibel. Canonical
-sektionsdata følger fortsat `PERSISTED_DATA_VERSION`-mappingen.
+Omdøbning/flytning af et redigerbart felt eller ændring af rækkeidentitet er en schemaændring for canonical
+sektionsdata og følger `PERSISTED_DATA_VERSION`-mappingen. Der findes ingen selvstændig `fieldAddressVersion`;
+oversættelsen af aktive sessioners `rejectedInputs` og fail-closed-reglen står i `persistence-contract.md` §9. Kan en
+adresse ikke oversættes uden at gætte eller skjule rå tekst, må releasen ikke betragtes som kompatibel.
 
 ### 3.5 AppSettings
 
@@ -406,8 +439,9 @@ forkert strip eller fingerprint-drift.
 4. en ændring, der kræver en ny, dokumenteret load-mapping.
 
 Et bump ændrer ikke kompatibilitetskravet: alle tidligere værdier, som en udgivet Mineo-version kunne gemme, skal
-fortsat kunne indlæses. Hver bump skal derfor ledsages af en kompatibilitetsvurdering, relevante gamle fixtures og
-en test af save → load med bevaret brugerinput.
+fortsat kunne indlæses. Hver bump skal derfor ledsages af en kompatibilitetsvurdering, relevante gamle fixtures
+(§3.1a om deres bevisværdi), en ny post i `PERSISTED_DATA_VERSION_HISTORY` og en test af save → load med bevaret
+brugerinput.
 
 `CurrentInputEnvelope.envelopeVersion` bumpes ved ændring af sessionaggregatets serialiserede struktur og kræver en
 eksakt envelope-adapter for stadig understøttede aktive sessioner. En inkompatibel ændring af strukturelle feltadresser

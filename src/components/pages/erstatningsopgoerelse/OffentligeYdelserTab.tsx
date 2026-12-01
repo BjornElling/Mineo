@@ -578,7 +578,7 @@ const OffentligeYdelserTab = React.memo(({ values, midlertidigtEetToggleWarning,
         <Typography className="section-header">
           Kommentarer
           {/* Tooltippet siger, hvor kommentaren står; ellers kan det kun ses ved at læse papiret igennem. */}
-          <InfoTooltipIcon title="Kommentaren trykkes i bilaget «Offentlige ydelser». Trykkes bilaget ikke, står den i opgørelsen under «Indtægter i erstatningsperioden»." />
+          <InfoTooltipIcon title="Kommentaren trykkes i bilaget 'Offentlige ydelser'. Trykkes bilaget ikke, står den i opgørelsen under 'Indtægter i erstatningsperioden'." />
         </Typography>
         <MultilineTextField
           field={eoOffentligeYdelserKommentarerField.bind()}

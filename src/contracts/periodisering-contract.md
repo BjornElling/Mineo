@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md` og relevante domænekontrakter.  
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-01
 
 Dette dokument fastlægger den bindende taksonomi for periodisering, dagtælling og fradragsregler i Mineo.
 
@@ -113,7 +113,13 @@ Bindende regel:
    grundlaget, TAF-indtægter, sygeferiegodtgørelsens referenceløn og EO-dagsgrundlaget
    skal alle fange beløbet på samme fald-tilbage-dage (så "vist = beregnet"-invarianten holder).
 4. Situationen er ikke en fejl. Den udløser derfor **ingen** blokerende fejl og spærrer ikke for
-   download – kun en ikke-blokerende advarsel.
+   download – kun en ikke-blokerende advarsel: gul ring på rækkens periodeceller og en linje i «Fejl og
+   advarsler» i TAF-perioderne, Lønindkomst og Offentlige ydelser.
+5. Tabellernes visning følger beregningen: rækkens dagkolonner og «Samlet løn» bruger fald-tilbage-dagene,
+   så rækken ikke vises som 0,00 kr., mens grundlaget regner dens løn med.
+
+Bevidst forskel: har selve beregningsperioden eller sygeferiegodtgørelsens referenceperiode ingen arbejdsdage, er
+det en rød feltfejl (fx «Beregningsperioden indeholder ingen arbejdsdage»), fordi der da ikke kan dannes en dagsats.
 
 For sygeferiegodtgørelse gælder særligt: fald-tilbage-dagene indgår i referencelønnen (per-dag-
 satsens tæller), men da de er feriedage, indgår de aldrig i den dag-baserede feriepengeudbetaling
@@ -173,10 +179,11 @@ Ferie-/fraværsfradrag skal følge den konkrete domænesemantik, ikke UI-bekvemm
 For EO gælder:
 
 - `ferieperioder` og `fravaerPerioder` indgår i lønsporets arbejdsdagsberegning – hver kun i sin egen periode:
-  `fravaerPerioder` («Ferie i beregningsperioden») i beregningsperioden og `ferieperioder` (TAF-afsnittets ferie) i
-  TAF-perioderne (`resolveIndkomstFerieperioder`, udviklerafgørelse 2026-10-02). Ellers kunne en TAF-ferie ændre
-  fordelingen af beregningsperiodens løn uden at ændre nævneren
-- `øvrige fraværsdage uden løn` reducerer beregningsgrundlaget, men ikke selve TAF-kravet
+  `fravaerPerioder` («Ferie i beregningsperioden») i beregningsperioden og `ferieperioder` («Evt. ferie i
+  TAF-perioden») i TAF-perioderne (`resolveIndkomstFerieperioder`, udviklerens afgørelse). Ellers kunne en
+  TAF-ferie ændre fordelingen af beregningsperiodens løn uden at ændre nævneren
+- «Antal fraværsdage (mandag-fredag)» under «Øvrigt fravær uden løn» (`oevrigeFravaersdage`) reducerer
+  beregningsgrundlaget, men ikke selve TAF-kravet
 - hvis fraværsdage skal udgå af TAF-kravet, skal de udelades af de angivne TAF-perioder
 
 Hvis en beregning bevidst afviger fra de normale løn-/TAF-regler, skal afvigelsen være dokumenteret som domæneregel ved callsite eller i en mere specifik kontrakt.
@@ -191,7 +198,7 @@ Følgende er ikke tilladt:
 - parallelle arbejdsdagsdefinitioner for samme domæne
 - lokale SH-regler udenom den centrale motor
 - særskilt fradrag for ferie/SH i UI-komponenter eller PDF-renderere
-- forskellig dagtælling mellem beregning, kontrol og PDF for samme semantik
+- forskellig dagtælling mellem beregning, CSV-dagsgrundlaget og dokumenter for samme semantik
 
 ---
 

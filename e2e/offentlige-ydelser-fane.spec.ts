@@ -83,7 +83,7 @@ test.describe('Erstatningsopgørelse – Offentlige ydelser', () => {
 
     // «Tillæg» bærer samme forklaring som «Løn (2)», og kommentaren oplyser sin placering.
     await expect(page.getByRole('img', { name: 'Opdelingen af ydelser er rent visuel – værdierne lægges sammen i beregningen' })).toBeVisible();
-    await expect(page.getByRole('img', { name: /^Kommentaren trykkes i bilaget «Offentlige ydelser»/ })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^Kommentaren trykkes i bilaget 'Offentlige ydelser'/ })).toBeVisible();
 
     // En feriepengerække i en weekend viser fald-tilbage-dagene og får gul ring på datoerne.
     const row = page.locator('table').filter({ hasText: 'Ydelsestype' }).first()

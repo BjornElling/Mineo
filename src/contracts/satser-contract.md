@@ -3,13 +3,13 @@
 **Status:** Normativ og gældende
 **Type:** Domæne-/sagsglobal kontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md` og `persistence-contract.md`.  
-**Senest verificeret mod kode:** 2026-11-11
+**Senest verificeret mod kode:** 2026-12-01
 
 ---
 
 ## 1. Scope
 
-`satser` er en sags-global persisted sektion og skrives kun fra siden `Satser`. Den persisterede sektion indeholder aktuelt udelukkende det valgte **satsår** (`aargang`, jf. `src/schemas/formSchemas/sections/satserSchemas.ts`); selve sats- og rentetabellerne er programdata og gemmes ikke.
+`satser` er en sags-global persisted sektion og skrives kun fra siden `Satser`. Den persisterede sektion indeholder udelukkende det valgte **satsår** (`aargang`, jf. `src/schemas/formSchemas/sections/satserSchemas.ts`); selve sats- og rentetabellerne er programdata og gemmes ikke. Satsåret læses kun af Satser-siden og dens dokument (`projectSatser`); ingen beregning læser det.
 
 Satser-domænet kan samtidig læse lovbestemte reference-data fra `src/data/lovbestemteRates.ts`. Denne kontrakt adskiller derfor brugerens sagsspecifikke satsgrundlag (det valgte satsår) fra reference-data.
 Reference-dataenes katalogmetadata og integritetskrav følger desuden `calculation-data-contract.md`.
@@ -40,8 +40,9 @@ fordi året er repræsenteret af de særskilte før/fra 1. juli-serier.
 
 1. Lovbestemte reference-tabeller er statiske programdata og gemmes ikke som brugerinput.
 2. Persisted `satser` er brugerens sagsspecifikke satsgrundlag og gemmes i `.eo`.
-3. Andre domæner må læse `satser` som autoritativt sagsinput, når deres domænekontrakt tillader det.
-4. PDF-output for satser skal bruge samme kildehierarki og må ikke blande reference-data og brugerinput implicit.
+3. Andre domæner læser ikke `satser`. Skal et domæne en dag læse satsåret, kræver det en udtrykkelig regel i dets
+   domænekontrakt og en autoriseret projektion.
+4. Satser-dokumentet (PDF og Word) skal bruge samme kildehierarki og må ikke blande reference-data og brugerinput implicit.
 5. Satsår og øvrige sagsspecifikke dependencies læses gennem en `EvaluationSourceToken`-bundet inputprojektion. Rejected input,
    manglende valg, range/bounds og domænefejl med fejlseverity blokerer dokumentdefinitionen; direkte sektionslæsning
    og lokale feltbooleans er ikke gyldige dokumentgates.
@@ -56,13 +57,34 @@ Reference-data må ikke injiceres under load blot for at gøre en gammel fil kom
 
 ---
 
+## 3a. Satsfladerne er opslagsværker
+
+Gælder Satser-siden i sidemenuen og satsfanerne på Varige mén og Renteberegning.
+
+1. **Ingen kobling til sagen.** En satstabel markerer, fremhæver eller filtrerer aldrig efter sagens værdier. Siden
+   siger ikke, at satsåret ikke påvirker beregningerne, og advarer ikke om et satsår langt fra skadedatoen.
+2. **Delvis dækning.** Et år vises med de satser, der findes; der bruges aldrig et tidligere års tal som fallback.
+   Skærm og specifikation siger konkret, hvilke kategorier der mangler (`describeMissingSatserCoverage`), og en helt
+   tom sektion udelades (`hasAnyEalSats`). En sats på 0 er en oplysning og vises begge steder; en række skjules kun,
+   når satsen mangler (`hasRateValue` i dokumentet), og fri proces filtreres pr. linje.
+3. **Afviste forbedringer**, som ikke genforeslås:
+   - Satsårets dækkede interval annonceres ikke på forhånd; det oplyses først, når grænsen rammes.
+   - «Satser» må gerne være navn på flere forskellige visningsformer.
+   - Velkendte lovhenvisninger og etiketter (fx «(fra 2024)», «skader før/fra 1.7.2024») får ingen forklarende tooltip.
+   - En tooltips uddybende indhold (fri proces' indkomstgrundlag) kommer ikke med i dokumentet.
+   - Méngodtgørelsessatsen er fælles for erstatningsansvarsloven og arbejdsskadesikringsloven; den står under
+     arbejdsskadesikringsloven på Satser-siden, og Varige méns satsfane henviser til begge love.
+   - Varige méns kolonne «Beregningsår» forklares ikke.
+
+---
+
 ## 4. Minimumstestflade
 
 Tests skal dække:
 
 1. hvad der gemmes i `.eo`,
 2. hvad der kommer fra reference-data,
-3. at andre domæner læser satser via en autoriseret, `EvaluationSourceToken`-bundet inputprojektion,
-4. at satser-PDF følger samme kildehierarki,
+3. at satsåret kun læses gennem den autoriserede, `EvaluationSourceToken`-bundne projektion (`projectSatser`),
+4. at Satser-dokumentet følger samme kildehierarki,
 5. at rejected og øvrige dokumentrelevante fejlissues blokerer samme definition i reaktiv gate og click-preflight,
 6. at begge opregulerings-motorer fail-closer med ikke-tom `manglendeAar` ved manglende indeks/sats – herunder at akkumuleret reguleringssats kræver dækning for start-, slut- og mellemår (`src/__tests__/domain/satser/opreguleringsmotorer.test.ts`).

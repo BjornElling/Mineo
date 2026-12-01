@@ -88,7 +88,7 @@ describe('ToggleField – unavailableReason (§10.5 betinget kontakt)', () => {
     dispatchInput(store, catalog, settleField(field, 'true'));
     const revisionBefore = store.getState().revision;
 
-    render(renderToggle('Bilaget «Løbende ydelser» er fravalgt'));
+    render(renderToggle("Bilaget 'Løbende ydelser' er fravalgt"));
 
     expect(toggle()).toBeDisabled();
     expect(toggle().checked).toBe(false);
@@ -98,7 +98,7 @@ describe('ToggleField – unavailableReason (§10.5 betinget kontakt)', () => {
 
   it('viser den bevarede værdi igen, når forudsætningen bliver opfyldt', () => {
     dispatchInput(store, catalog, settleField(field, 'true'));
-    const view = render(renderToggle('Bilaget «Løbende ydelser» er fravalgt'));
+    const view = render(renderToggle("Bilaget 'Løbende ydelser' er fravalgt"));
     expect(toggle().checked).toBe(false);
 
     view.rerender(renderToggle(null));

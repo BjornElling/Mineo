@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Domænekontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md`, `date-contract.md` og `amount-contract.md`.  
-**Senest verificeret mod kode:** 2026-11-11
+**Senest verificeret mod kode:** 2026-12-01
 
 ---
 
@@ -11,7 +11,7 @@
 
 Renteberegning er et persisted domæne med sektionen `renteberegning`.
 
-**Autoritativ beregningskilde:** `src/domain/renteberegning/renteberegningEngine.ts` (`computeRenteberegning`, `computeRentekravRow`) og `src/domain/renteberegning/procesrenteCalculator.ts` (`calculateProcessInterestWithRates`, `calculateProcessInterestBreakdownWithRates`) er de kanoniske beregningskilder; renteprincipper ejes af `renteCalculationPrinciples.ts`. Domænet har aktuelt et tabel-/context-drevet flow oven på disse motorer. Det er den bindende nuværende model: rente-PDF må ikke afhænge af implicit tabelcontext uden eksplicit gate, og ingen anden rente-beregningssti må indføres.
+**Autoritativ beregningskilde:** `src/domain/renteberegning/renteberegningEngine.ts` (`computeRenteberegning`, `computeRentekravRow`) og `src/domain/renteberegning/procesrenteCalculator.ts` (`calculateProcessInterestWithRates`, `calculateProcessInterestBreakdownWithRates`) er de kanoniske beregningskilder; renteprincipper ejes af `renteCalculationPrinciples.ts`. Domænet har et tabel-/context-drevet flow oven på disse motorer. Det er den bindende nuværende model: rente-PDF må ikke afhænge af implicit tabelcontext uden eksplicit gate, og ingen anden rente-beregningssti må indføres.
 
 ---
 
@@ -52,7 +52,9 @@ Renteberegning er et persisted domæne med sektionen `renteberegning`.
    en tydelig advarsel med denne halvårsudgang. Datoen for satsens ikrafttræden er ikke i sig selv en
    advarselsgrænse. Denne fail-soft-regel er den autoritative beregningsmetode; fremtidige satser må ikke
    gættes eller indføres som en skjult særregel, og beregningen må ikke blokeres alene fordi datoen ligger
-   fremme i tid.
+   fremme i tid. Forbeholdet «Der er kun fastsat procesrente frem til …» står kun i dokumentet – hverken ved
+   resultatet på skærmen eller som dækningslinje på satsfanen; dækningen kan læses af tabellens halvårsrækker.
+   Det genovervejes kun, hvis referencesatstabellen afkortes eller kollapses i visningen.
 9. **Terminologi (bindende, brugervendt).** Domænet har præcis to datobegreber pr. rentekrav:
    **«Forfaldsdato»** er kravets forfaldsdato, som brugeren indtaster, og **«Rentedato»** er
    forfaldsdato + eventuel tillægstid. Er der ingen tillægstid, er de to datoer ens. Rentedatoen er
@@ -61,7 +63,8 @@ Renteberegning er et persisted domæne med sektionen `renteberegning`.
    ikke bruges om andet end kravets egen forfaldsdato: en sats' ikrafttræden heder **«Gælder fra»**,
    og ordet «Rentedato» må ikke bruges som overskrift over en sats' ikrafttræden. Reglen gælder
    labels, kolonneoverskrifter, tooltips, fejlbeskeder, beregningsforudsætninger og
-   dokumentkolonner – både i Mineo og i standalone MinProcesrente.
+   dokumentkolonner – både i Mineo og i standalone MinProcesrente. Oversigtsdokumentets datokolonne hedder
+   «Rentedato», og rentedokumenterne skriver datoer som `dd-mm-åååå` ligesom skærmen.
 10. **Satsvalg (bindende beregningsregel).** Den samlede rentesats er referencesats + tillægssats, og
     de to satser vælges på hver sin måde:
     - **Referencesatsen er periodisk.** Den læses på hvert halvårs første dag inde i beregningen, så
@@ -73,16 +76,15 @@ Renteberegning er et persisted domæne med sektionen `renteberegning`.
     Al brugervendt tekst, der navngiver en dato som grundlag for en sats, skal navngive den dato,
     reglen ovenfor faktisk bruger. En sammenlagt «procesrente»-visning pr. dato er derfor ikke
     tilladt: den ville være forkert for krav med rentedato før `01-03-2013` og periode efter.
-11. **Lovhenvisninger for de to satser (udviklerens afgørelse 2026-08-25).** Begge satser har hjemmel i
+11. **Lovhenvisninger for de to satser.** Begge satser har hjemmel i
     rentelovens **§ 5, stk. 1**, som lyder: «Renten efter forfaldsdagen fastsættes til en årlig rente,
     der svarer til den fastsatte referencesats med et tillæg på 8 pct. Som referencesats anses i denne
     lov den officielle udlånsrente, som Nationalbanken har fastsat henholdsvis pr. den 1. januar og den
     1. juli det pågældende år.» Tillægget på 8 pct. står i **stk. 1** (1. pkt.), og definitionen af
     referencesatsen i **stk. 1, 2. pkt.** Satsfanens to sætninger skal henvise dertil – ikke til
     stk. 2, som er hjemlen til at ændre satsen og hverken fastsætter tillægget eller referencesatsen.
-12. **Fire bevidste afgrænsninger af fladens omfang (udviklerens afgørelser 2026-08-25).** Alle fire er
-    afgjort som «uændret» og står her, fordi hver af dem ellers ser ud som en oplagt forbedring.
-    Ændr dem ikke uden en ny afgørelse:
+12. **Bevidste afgrænsninger af fladens omfang.** De står her, fordi hver af dem ellers ser ud som en oplagt
+    forbedring. Ændr dem ikke uden en ny afgørelse:
     - **Beregningsdato forudfyldes ikke.** Feltet er tomt, når fladen åbnes – i både Mineo og
       standalone MinProcesrente; brugeren udfylder selv eller bruger «Indsæt dags dato». En urørt sag
       må ikke bære en værdi, brugeren ikke selv har skrevet: ellers er «Slet alle indtastninger» aktiv
@@ -99,6 +101,13 @@ Renteberegning er et persisted domæne med sektionen `renteberegning`.
       heller ikke vandret. På telefon lægges forfaldsdatoen derfor direkte til grund for renten
       (rentedato = forfaldsdato). Enhedslåsen gør opstillingen fast, så en skjult tillægstid ikke kan
       regne med i det viste tal.
+    - **Telefonopstillingens specifikationsboks er bevidst større.** `SpecifikationDownloadBox` vises kun i
+      telefonopstillingen og har en større knap med beskrivende tekst (større trykfelt, ingen hover-tooltip på
+      mobil). Den må ikke ensrettes med Mineos ikonknap.
+    - **«Samlet rentebeløb»** vises på skærmen, når mindst to krav er beregningsklare, i almindelig skrift (ikke
+      fed). En delvis eller fejlende række skjuler summen, fordi en delsum ville være mere misvisende end ingen.
+    - **Negative referencesatser** vises bevidst som `- 0,45 %` (med mellemrum) i satstabellerne
+      (`InterestRatesTable`). Formen må ikke udbredes til `formatPercent` og må ikke «ryddes op».
 
 ---
 
@@ -116,7 +125,7 @@ Ved dokumentklik kører critical-action-preflight først. Derefter bygges projek
 ready-grenens `EvaluationSourceToken` må nå dokumentservicen. Servicen kontrollerer hele tokenet efter lazy-load og
 umiddelbart før generatoren og afviser fail-closed ved input- eller settingsdrift.
 
-Beslutningen er truffet endeligt og er ikke et udestående. Snapshot-first er forbeholdt de tre tunge domæner (EO/EET/forsørgertab), jf. `snapshot-contract.md §6`.
+Beslutningen er endelig. Snapshot-first er forbeholdt de tre tunge domæner (EO/EET/forsørgertab), jf. `snapshot-contract.md §6`.
 
 ---
 

@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående komponent-/adapterkontrakt  
 **Prioritet:** Supplement til `form-contract.md`; ejer feltdescriptors, codecs, felt-editor og surface-adaptere.
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-01
 
 Denne kontrakt fastlægger ét fælles feltmønster for formularfelter og tabelceller. Mønstret ER den
 implementerede arkitektur; der findes ingen parallel inputmodel ved siden af den – se §10 og
@@ -52,6 +52,11 @@ fem Ja/Nej-toggles med en sætning som tekst, fx «Truffet afgørelse om varige 
 descriptor bærer et kort navn («Varige mén-afgørelse», «Midlertidigt EET-afgørelse», «Endeligt EET-afgørelse»,
 «Verserende klage (mén)», «Verserende klage (EET)»), som fejltekster bruger. Det tilgængelige navn kommer fra skærmteksten
 gennem `labelledBy`, så skærmlæseren siger det samme som skærmen. Ret ikke de korte navne til sætningerne.
+
+**Undtagelse (udviklerens afgørelse): forkortede tabeloverskrifter.** Står en kolonneoverskrift forkortet af
+pladshensyn, bærer descriptoren det fulde navn, som beskeder og det tilgængelige navn bruger
+(`error-contract.md` §3 «Beskedernes ordvalg»). Erhvervsevnetabs afgørelsestabel: «Kap.dato» → «Kapitaliseringsdato»,
+«Kap. %» → «Kapitaliseringsprocent», «Hvis genopt. - tidl. kap.dato» → «Tidligere kapitaliseringsdato».
 
 ### Lag B – fælles felt-editor
 

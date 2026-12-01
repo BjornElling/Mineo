@@ -339,7 +339,7 @@ const aslDateBoundsValidator = (role: AslDateRole): FieldValidator<ISODateString
               ? { minBoundKind: 'skadedato' as const, minBoundReferenceISO: skadedato }
               : {}),
             ...(afgoerelsesDato === undefined
-              ? { maxBoundKind: 'dataCoverageMax' as const, maxBoundFieldLabel: 'Tidl. kap.dato' }
+              ? { maxBoundKind: 'dataCoverageMax' as const, maxBoundFieldLabel: 'Tidligere kapitaliseringsdato' }
               : { maxBoundKind: 'foerAfgoerelsesdato' as const, maxBoundReferenceISO: afgoerelsesDato }),
           };
     const special = withStamdataDatoReference({ view, field }, rawSpecial) ?? rawSpecial;
@@ -469,9 +469,9 @@ const aslPct = (field: 'eetPct' | 'kapPct', label: string): FieldDescriptor<numb
 export const aslAfgoerelseAfgoerelsesDatoField = aslDate('afgoerelsesDato', 'Afgørelsesdato');
 export const aslAfgoerelseVirkningsDatoField = aslDate('virkningsDato', 'Virkningsdato');
 export const aslAfgoerelseEetPctField = aslPct('eetPct', 'EET %');
-export const aslAfgoerelseKapDatoField = aslDate('kapDato', 'Kap.dato');
-export const aslAfgoerelseKapPctField = aslPct('kapPct', 'Kap. %');
-export const aslAfgoerelseTidlKapDatoField = aslDate('tidlKapDato', 'Hvis genopt. - tidl. kap.dato');
+export const aslAfgoerelseKapDatoField = aslDate('kapDato', 'Kapitaliseringsdato');
+export const aslAfgoerelseKapPctField = aslPct('kapPct', 'Kapitaliseringsprocent');
+export const aslAfgoerelseTidlKapDatoField = aslDate('tidlKapDato', 'Tidligere kapitaliseringsdato');
 
 export const aslAfgoerelseAfgoerelseTypeField = defineStructuralField<AfgoerelseType | undefined>({
   id: 'erhvervsevnetab.aslAfgoerelser.afgoerelseType',

@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Selvstændig tværgående kontrakt. Underordner ikke andre kontrakter og er ikke underordnet `page-component-contract.md` (login-gaten ligger uden for sidekomponent-laget; den wrappes om hele `App` i app-shell-laget, før sider monteres). Berører ikke beregnings-, form- eller persistence-concerns og overlapper derfor ikke de øvrige tværgående kontrakter.
-**Senest verificeret mod kode:** 2026-11-11
+**Senest verificeret mod kode:** 2026-12-01
 
 ## 1. Scope
 
@@ -18,6 +18,8 @@ Den informative uddybning (trusselsmodel, migrations-triggere) ligger i `docs/ar
 ## 2. Normative Regler
 
 1. **Auth-gaten er en permanent UX-barriere, ikke en sikkerhedsgrænse.** Den beskytter mod utilsigtet "klik-ind"-adgang på en delt enhed uden kendskab til den delte adgangskode. Den beskytter ikke mod DevTools, `localStorage`-manipulation eller reverse engineering – og må aldrig behandles eller beskrives som om den gør.
+
+   «Delt enhed» betyder en kollegas maskine, ikke en offentlig terminal: brugerne logger kun ind på egen eller en kollegas maskine. Der findes derfor ingen «Log ud», og formålet er intet løfte om at kunne fjerne adgangen igen.
 2. **Kommunikationsreglen (bindende):** Al kode, JSDoc og dokumentation skal omtale mekanismen som en *UX-gate* og **ikke** som sikkerhed, og **ikke** som midlertidig. Den svage styrke er et bevidst, permanent designvalg.
 3. **100 % client-side (jf. `AGENTS.md`).** Auth-flowet må aldrig indføre serverkald, eksterne API'er, telemetri eller ekstern logging. Adgangskode-verifikation sker lokalt via Web Crypto (`crypto.subtle.digest('SHA-256', …)`) efter normalisering; kun hex-hashes sammenlignes, og kun mod de hardcodede `SHARED_PASSWORD_HASHES`.
 

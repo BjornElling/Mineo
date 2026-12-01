@@ -219,7 +219,7 @@ export const resolveMidlertidigtEetUdenAfgoerelseIssue = (args: Readonly<{
  * transient ind i `offentligeYdelserRows` (som om de var indtastet i tabellen).
  *
  * Eksisterende manuelle `midlertidigt_eet`-rækker filtreres defensivt væk, så invarianten – togglen
- * erstatter de manuelle rækker helt (`domain-boundary-contract.md` §10) – ikke kan brydes ved fx en bug i UI'et.
+ * erstatter de manuelle rækker helt (`domain-boundary-contract.md` §9 pkt. 10) – ikke kan brydes ved fx en bug i UI'et.
  *
  * Når togglen er `'Nej'`, returneres EO-værdierne uændret.
  */

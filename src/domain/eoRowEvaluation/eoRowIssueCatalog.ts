@@ -634,7 +634,7 @@ const CATALOG: readonly EoIssueCatalogEntry[] = [
     match: { kind: 'prefix', prefix: 'oevrigekrav.' },
     when: 'Et øvrigt erstatningskrav mangler «Udgift til» eller «Beløb», har en rød celle, er dateret uden for opgørelsens periode, eller «Ja» står uden en eneste post.',
     // Builderen leverer én selvstændig linje pr. række med rækkens navn og alle dens mangler (fx
-    // «Medicin: «Beløb» er ikke udfyldt»); den vises uændret. Det højrestillede link angiver placeringen.
+    // «Medicin: 'Beløb' er ikke udfyldt»); den vises uændret. Det højrestillede link angiver placeringen.
     summaryText: (_row, message) => message || undefined,
   },
   {

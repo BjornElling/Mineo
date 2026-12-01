@@ -233,7 +233,7 @@ describe('getEoBilagAvailability', () => {
     });
 
     expect(result.midlertidigEet.enabled).toBe(false);
-    expect(disabledReasonOf(result.midlertidigEet)).toBe('Indstillingen «Midlertidigt EET indsættes fra Erhvervsevnetab-siden» er slået fra på fanen «Offentlige ydelser»');
+    expect(disabledReasonOf(result.midlertidigEet)).toBe("Indstillingen 'Midlertidigt EET indsættes fra Erhvervsevnetab-siden' er slået fra på fanen 'Offentlige ydelser'");
   });
 
   it('aktiverer midlertidig EET når togglen "Midlertidigt EET indsættes fra Erhvervsevnetab-siden" er aktiveret', () => {

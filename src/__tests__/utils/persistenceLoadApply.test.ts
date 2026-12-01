@@ -187,7 +187,7 @@ describe('applyAuthoritativeLoadSnapshot – den synkrone, autoritative fase', (
 
   it('kaster med "Ingen data blev anvendt", når apply af data kaster', () => {
     // Fase 1 fejler → kalderen kaster inde i replacement-barrieren, så den åbne draft bevares og
-    // den asynkrone halvdel aldrig nås (persistence-contract §10: fejler den synkrone fase, er state uændret).
+    // den asynkrone halvdel aldrig nås (persistence-contract §11: fejler den synkrone fase, er state uændret).
     const applySnapshot = vi.fn(() => {
       throw new Error('Zod-validering fejlede under apply');
     });

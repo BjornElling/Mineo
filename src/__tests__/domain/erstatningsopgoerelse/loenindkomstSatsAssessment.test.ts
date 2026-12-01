@@ -105,7 +105,7 @@ describe('assessLoenindkomstSatser', () => {
     expect(findings).toEqual([expect.objectContaining({
       kind: 'deviation',
       severity: 'error',
-      message: 'Ferietillæg på 1 % forudsætter løn under ferie, men «Fuld løn under ferie» er Nej. '
+      message: "Ferietillæg på 1 % forudsætter løn under ferie, men 'Fuld løn under ferie' er Nej. "
         + 'Uden løn under ferie angives feriegodtgørelsen: typisk 12,5 %, eller 15 % ved ret til 6. ferieuge',
     })]);
   });

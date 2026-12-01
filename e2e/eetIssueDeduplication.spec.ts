@@ -44,8 +44,8 @@ test.describe('EET-fejloversigt', () => {
     await afgoerelsestype.click();
     await page.getByRole('option', { name: 'Endelig', exact: true }).click();
     await expect(afgoerelsestype).toHaveValue('Endelig');
-    await setVerbatimFieldValueAndSettle(page.getByRole('textbox', { name: 'Kap.dato' }).first(), '01-06-2012');
-    await setFieldValueAndSettle(page.getByRole('textbox', { name: 'Kap. %' }).first(), '25');
+    await setVerbatimFieldValueAndSettle(page.getByRole('textbox', { name: 'Kapitaliseringsdato' }).first(), '01-06-2012');
+    await setFieldValueAndSettle(page.getByRole('textbox', { name: 'Kapitaliseringsprocent' }).first(), '25');
 
     await page.getByRole('tab', { name: 'Differencekrav' }).click();
     const issueRows = page.locator('.row--label-right-hover').filter({
@@ -73,9 +73,9 @@ test.describe('EET-fejloversigt', () => {
     const afgoerelsestype = page.getByRole('combobox', { name: 'Afgørelsestype' }).first();
     await afgoerelsestype.click();
     await page.getByRole('option', { name: 'Endelig', exact: true }).click();
-    await setVerbatimFieldValueAndSettle(page.getByRole('textbox', { name: 'Kap.dato' }).first(), '01-06-2020');
+    await setVerbatimFieldValueAndSettle(page.getByRole('textbox', { name: 'Kapitaliseringsdato' }).first(), '01-06-2020');
     await setFieldValueAndSettle(page.getByRole('textbox', { name: 'EET %' }).first(), '101');
-    await setFieldValueAndSettle(page.getByRole('textbox', { name: 'Kap. %' }).first(), '105');
+    await setFieldValueAndSettle(page.getByRole('textbox', { name: 'Kapitaliseringsprocent' }).first(), '105');
 
     for (const fane of ['Løbende ydelser', 'Kapitalisering', 'Differencekrav']) {
       await page.getByRole('tab', { name: fane }).click();

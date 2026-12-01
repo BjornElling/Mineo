@@ -49,7 +49,7 @@ describe('assessOevrigeKravRow', () => {
   it('samler begge påkrævede mangler og fokuserer på Udgift til', () => {
     expect(assessOevrigeKravRow(row({ dato: iso('2024-01-10') }), {}, periode)).toEqual({
       kind: 'error',
-      message: 'Øvrigt krav (10-01-2024): «Udgift til» og «Beløb» er ikke udfyldt',
+      message: "Øvrigt krav (10-01-2024): 'Udgift til' og 'Beløb' er ikke udfyldt",
       focusColumn: 'udgiftTil',
       missingColumns: ['udgiftTil', 'beloeb'],
     });
@@ -58,13 +58,13 @@ describe('assessOevrigeKravRow', () => {
   it('skelner mellem manglende beskrivelse og manglende beløb', () => {
     expect(assessOevrigeKravRow(row({ udgiftTil: 'Apotek' }), {}, periode)).toEqual({
       kind: 'error',
-      message: 'Apotek: «Beløb» er ikke udfyldt',
+      message: "Apotek: 'Beløb' er ikke udfyldt",
       focusColumn: 'beloeb',
       missingColumns: ['beloeb'],
     });
     expect(assessOevrigeKravRow(row({ dato: iso('2024-01-10'), beloeb: amount(1234) }), {}, periode)).toEqual({
       kind: 'error',
-      message: 'Øvrigt krav (10-01-2024, 1.234,00 kr.): «Udgift til» er ikke udfyldt',
+      message: "Øvrigt krav (10-01-2024, 1.234,00 kr.): 'Udgift til' er ikke udfyldt",
       focusColumn: 'udgiftTil',
       missingColumns: ['udgiftTil'],
     });

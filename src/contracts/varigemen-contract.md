@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Domænekontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md`, `date-contract.md` og `amount-contract.md`.  
-**Senest verificeret mod kode:** 2026-11-11
+**Senest verificeret mod kode:** 2026-12-01
 
 ---
 
@@ -27,8 +27,9 @@ Varige mén er et persisted domæne med sektionen `varigemen`.
 6. **Bevidst valideringsbeslutning:** En parsebar heltals-méngrad uden for 1..120 committes canonical og giver et
    afledt **rødt** range-issue. Værdien bevares canonical (den maskeres ikke), men den røde feltfejl blokerer efter den
    dependency-specifikke gate (`form-contract.md` §8): den må hverken nå beregningsmotoren eller passere PDF-gaten,
-   men den må gemmes i `.eo`. Persistence-schemaet validerer heltalssyntaks; feltdescriptor, projektion og engine deler
-   domænegrænsen `VARIGE_MEN_MAX_MENGRAD`, som ejes af `src/domain/varigemen/varigeMenPolicy.ts`.
+   men den må gemmes i `.eo`. Persistence-schemaet validerer heltalssyntaks. Grænserne håndhæves af feltdescriptorens
+   bounds-validator (`varigeMenMengradField` i `src/inputCore/catalog/varigeMenDescriptors.ts`); motoren afviser
+   desuden selv en méngrad over `VARIGE_MEN_MAX_MENGRAD` (`src/domain/varigemen/varigeMenPolicy.ts`).
 7. Beregningsdato skal ligge på eller efter skadedatoen. Grænsen er et canonical bounds-issue med konkret
    tooltip og blokerer engine/dokument, men ikke `.eo`-save.
 8. Méngrad **1–4** giver den ikke-blokerende feltadvarsel `Der kan ikke tilkendes varige mén under 5 %` – altså
@@ -45,21 +46,26 @@ Varige mén er et persisted domæne med sektionen `varigemen`.
    afstemmer stadig nøjagtigt, også hvis en fremtidig sats får ører: `aldersreduktionBeloeb` er defineret som
    `grundbeloebUdenReduktion − beregnetGodtgoerelse`, så de to uafrundede beløb har samme decimaldel og
    forskydes ens af visningens afrunding.
-10. **Beregningsdato forudfyldes ikke (udviklerens afgørelse 2026-08-25).** Feltet er tomt, når fanen åbnes;
+
+   En aldersreduktion på 0 % bevares som række og vises uden fortegn: «Aldersreduktion, 25 år = 0 %» → «0 kr.»
+   (`amount-contract.md` §6 pkt. 3).
+10. **Beregningsdato forudfyldes ikke.** Feltet er tomt, når fanen åbnes;
     brugeren udfylder selv eller bruger «Indsæt dags dato». Det gælder, selv om beregningsdatoen i
     praksis næsten altid er «i dag»: en urørt sag må ikke bære en værdi, brugeren ikke selv har
     skrevet, for så er «Slet alle indtastninger» aktiv fra begyndelsen, og `Gem` har noget at gemme,
     som ikke er brugerens indtastning. `VARIGE_MEN_INITIAL_VALUES` sætter derfor
-    `beregningsdato: undefined`. Afgørelsen blev truffet på tværs af de tre flader med samme felt
-    (Varige mén, Renteberegning og standalone MinProcesrente) og er den samme dér.
-11. **Afstanden mellem skadedato og beregningsdato udløser ingen advarsel (udviklerens afgørelse
-    2026-08-25).** En sag med skadedato i 2006 og beregningsdato i 2026 beregnes med 2026-satsen uden
+    `beregningsdato: undefined`. Afgørelsen gælder de tre flader med samme felt (Varige mén,
+    Renteberegning og standalone MinProcesrente).
+11. **Afstanden mellem skadedato og beregningsdato udløser ingen advarsel.** En sag med skadedato i 2006 og beregningsdato i 2026 beregnes med 2026-satsen uden
     en indvending, og det er den rigtige adfærd. Tyve år mellem de to datoer er lovligt, forekommer i
     praksis, og målgruppen er professionelle brugere, der ved, hvilken dato der styrer satsopslaget.
     Fanen må derfor ikke få en gul feltadvarsel, en forklarende linje eller anden markering af «stor
-    afstand», og en sådan grænse må ikke opfindes i domænet. Reglen afgrænser `M-05` (advarsel ved en værdi, der er usandsynlig i sagens egen
-    sammenhæng): afstanden mellem de to datoer er ikke i sig selv usandsynlig, og en advarsel her ville
-    ramme almindelige, korrekte sager.
+    afstand», og en sådan grænse må ikke opfindes i domænet. Reglen afgrænser princippet om advarsel ved
+    en værdi, der er usandsynlig i sagens egen sammenhæng (`input-field-behavior-contract.md` §1.3): afstanden
+    mellem de to datoer er ikke i sig selv usandsynlig, og en advarsel her ville ramme almindelige, korrekte sager.
+12. **Terminologi.** Satsen hedder «Sats pr. méngrad i beregningsår {år}» på skærm og i dokument, og satsfanens
+    kolonne hedder «Beregningsår» (ikke «per» og ikke «Opgørelsesår»). Fanerne hedder «Beregning» og «Satser»
+    (`page-component-contract.md` §10.6).
 
 ---
 
@@ -70,7 +76,7 @@ mellemtrin mod et snapshot.
 
 Begrundelse: snapshot-first findes for at eliminere parallelle, inkonsistente beregningsveje mellem UI, tab og PDF (jf. `snapshot-contract.md §1`). Det problem findes ikke her. Engine-resultatet (`computeVarigeMenEngine`) beregnes ét sted (`varigeMenReaderProjection`), og både `MenberegningTab` og PDF-stien **genbruger** det allerede beregnede `beregningsResultat` – de genberegner ikke. Domænet er en enkelt beregning uden tabber eller selvstændige delberegninger, et snapshot skulle samle. Et snapshot-lag ville her tilføje vægt uden at fjerne en risiko, hvilket strider mod konvergensreglen i `AGENTS.md`.
 
-Beslutningen er truffet endeligt og er ikke et udestående. Snapshot-first er forbeholdt de tre tunge domæner (EO/EET/forsørgertab), jf. `snapshot-contract.md §6`.
+Beslutningen er endelig. Snapshot-first er forbeholdt de tre tunge domæner (EO/EET/forsørgertab), jf. `snapshot-contract.md §6`.
 
 ---
 

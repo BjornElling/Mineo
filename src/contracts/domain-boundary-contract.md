@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Tværgående; constrainer `page-component-contract.md`.
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-01
 
 Dette dokument fastlægger bindende grænser mellem persisted sektioner, sideejerskab og tværdomæne-afhængigheder.
 
@@ -146,6 +146,9 @@ Tværside-afhængigheder må kun etableres ved kontraktændring i denne fil.
 6. Ingen page-local default, hydration eller initialValues-materialisering må overskrive en eksisterende afsluttet
    `faellesAarsloen`-værdi uden en eksplicit brugercommand.
 7. Begge sider skal bruge samme schema, initial values og valideringsregler for sektionen.
+8. Der findes én kanonisk årsløn efter ASL og én efter EAL: «Skadelidtes årsløn (efter ASL)» og «Skadelidtes årsløn
+   efter EAL (hvis forskellig fra ASL)». At Erhvervsevnetab og Forsørgertab viser samme felt, er tilsigtet og
+   forklares ikke på skærmen.
 
 ---
 
@@ -172,7 +175,7 @@ Tværside-afhængigheder må kun etableres ved kontraktændring i denne fil.
    - `erhvervsevnetab`
    - `faellesAarsloen`
    - `stamdata`
-2. Undtagelsen gælder togglen "Midlertidigt EET indsættes fra Erhvervsevnetab-siden" på *Offentlige ydelser*-fanen, samt den virtuelle injection denne toggle aktiverer i EO-beregning og PDF-bilag "Midlertidig EET". Den eneste læsning uden for togglen er pkt. 11.
+2. Undtagelsen gælder togglen «Midlertidigt EET indsættes fra Erhvervsevnetab-siden» på *Offentlige ydelser*-fanen, samt den virtuelle injection denne toggle aktiverer i EO-beregningen og bilaget «Midlertidigt EET». Den eneste læsning uden for togglen er pkt. 11.
 3. EET-domænet eksponerer en typed, read-only og Zod-valideret importport, der bygger på samme
    canonical beregningskerne som EET-snapshottet. EO modtager portens import-context som eksplicit snapshot-input og må ikke læse
    EET-engines eller deres interne resultatformer direkte.
@@ -196,7 +199,7 @@ Tværside-afhængigheder må kun etableres ved kontraktændring i denne fil.
 11. **Kapitaliseringsdatoen for en delvist endelig afgørelse (advarsel alene).** Som eneste læsning uden for
     togglen må EO gennem EET-portens `resolveDelvistEndeligeKapitaliseringsdatoer` læse kapitaliseringsdatoerne for
     afgørelser af typen `Delvist endelig`. De må KUN bruges til den gule, ikke-blokerende advarsel om TAF efter
-    kapitaliseringen (`eo-snapshot-contract.md` §2.2a, BB-187) – aldrig til en afskæring, clamping, beregning,
+    kapitaliseringen (`eo-snapshot-contract.md` §2.2a) – aldrig til en afskæring, clamping, beregning,
     blokering eller dokumenttekst. Læsningen bruger samme committed rækkeprojektion som importen og skriver intet
     tilbage. En udvidelse til beregningsvirkning kræver en ny kontraktændring og udviklerens specifikation.
 12. **Afgørelsernes datoer (advarsel alene, kun under togglen).** Mens togglen er aktiv, må EO gennem EET-portens
@@ -207,17 +210,18 @@ Tværside-afhængigheder må kun etableres ved kontraktændring i denne fil.
 
 ---
 
-## 10. Delt forligsgrad mellem EO og differencekrav
+## 10. Delt forligsgrad mellem EO og Erhvervsevnetab
 
 1. Felterne `forligAnsvarsgradProcent`, `forligAnsvarsgradBroek` og `forligDato` bor i
    `erstatningsopgoerelse`-sektionen, men er som eksplicit undtagelse **delt kilde** med
-   `Erhvervsevnetab -> Differencekrav`-fanen.
-2. `Erhvervsevnetab`-siden (og dens differencekrav-fane) må derfor både **læse og skrive**
-   `erstatningsopgoerelse`-sektionen – men kun for disse tre forligs-felter. Bindingen sker via
-   samme globale store-slice, så ændringer slår igennem begge steder.
+   fanen `Erhvervsevnetab -> EET oplysninger`. Forliget reducerer dér både EAL-kravet og
+   differencekravet, og felterne står derfor på oplysningsfanen, hvor begge krav kan ses at hvile på dem.
+2. `Erhvervsevnetab`-siden må derfor både **læse og skrive** `erstatningsopgoerelse`-sektionen – men kun
+   for disse tre forligs-felter. Begge sider redigerer samme felter i det ene inputaggregat, så ændringer
+   slår igennem begge steder.
 3. Undtagelsen er bevidst bidirektionel (til forskel fra §9, der er read-only): forligsgraden
-   redigeres ligeværdigt fra begge faner. Settings-afledte initialværdier på `Erhvervsevnetab`-siden
-   skal matche EO-sidens egne, så en command herfra ikke materialiserer afvigende EO-defaults.
+   redigeres ligeværdigt fra begge sider. `Erhvervsevnetab`-siden materialiserer ingen egne
+   startværdier for felterne; de kommer fra EO-sektionen.
 4. Undtagelsen giver **ikke** adgang til øvrige EO-felter eller EO-beregnet output. Al læsning og alle refs
    krydser den navngivne port `domain/erstatningsopgoerelse/forligInputPort.ts`; EET må ikke importere EO's
    descriptor-katalog direkte. `domain/cross-domain-descriptor-port` håndhæver porten alias-sikkert, mens
@@ -235,7 +239,7 @@ Tværside-afhængigheder må kun etableres ved kontraktændring i denne fil.
    - autoritative inputsektioner
    - autoritative forbrugere
    - status-/issue-model
-   - PDF/kontrol-projektioner
+   - dokumentprojektioner
    - runtime fail-closed-semantik
 5. Page-boundary quality-tests er et sikkerhedsnet, ikke fuld statisk sikkerhed. Aliasering, dynamiske imports og nye facade-hooks kræver stadig manuel review mod denne kontrakt.
 

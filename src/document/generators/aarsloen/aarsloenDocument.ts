@@ -347,6 +347,19 @@ const addBeregningSection = (
     rightFontStyle?: 'normal' | 'bold';
   }> = [];
 
+  // Et helt år: summen ER årslønnen, så beregningen er kun den afsluttende linje uden formel
+  // (`aarsloen-contract.md` §2d) – samme værdi og rækkeform som skærmens «Beregnet årsløn:».
+  if (beregningsData.metode !== 'ingen' && beregningsData.erEtAar) {
+    rows.push({
+      label: 'Beregnet årsløn',
+      value: `${formatDanishAmount(beregningsData.omregnetAarsloen)} kr.`,
+      rightFontStyle: 'bold',
+    });
+    writer.writeBoldSubheader('Beregning');
+    writeLabelValueRows(writer, rows);
+    return;
+  }
+
   // Første data-række: Sammentælling af løn fra tabellen
   rows.push({
     label: 'Sammentælling af løn fra tabellen',
@@ -570,8 +583,8 @@ export const generateAarsloenDocument = defineDocument<GenerateAarsloenDocumentP
       shDageAntal
     });
 
-    // Tilføj beregning-sektion (kun hvis der er mellemregning)
-    if (beregningsData.metode !== 'ingen' && !beregningsData.erEtAar) {
+    // Tilføj beregning-sektion: mellemregningen, eller for et helt år kun «Beregnet årsløn»
+    if (beregningsData.metode !== 'ingen') {
       addBeregningSection(writer, {
         beregningsData,
         beregnetAarsloen,

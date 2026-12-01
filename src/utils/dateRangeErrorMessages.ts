@@ -182,7 +182,7 @@ export const resolveDateRangeErrorMessage = (args: {
 
   if (special?.maxBoundKind === 'foerAfgoerelsesdato' && maxDate && iso > maxDate) {
     const reference = special.maxBoundReferenceISO ?? maxDate;
-    return `Tidl. kap.dato skal være før afgørelsesdatoen (${formatISOForTooltip(reference)})`;
+    return `Tidligere kapitaliseringsdato skal være før afgørelsesdatoen (${formatISOForTooltip(reference)})`;
   }
 
   if (special?.maxBoundKind === 'foerFoersteTafFraDato' && maxDate && iso > maxDate) {

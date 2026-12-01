@@ -40,7 +40,7 @@ const afgoerelseRow = (page: Page, index: number) =>
 
 /**
  * Cellerne adresseres ved deres accessible name og ikke positionelt: rækken har otte kolonner,
- * hvoraf «Hvis genopt. - tidl. kap.dato» ligger mellem dem, så et indeks forskyder sig lydløst,
+ * hvoraf «Tidligere kapitaliseringsdato» ligger mellem dem, så et indeks forskyder sig lydløst,
  * hvis tabellen ændrer kolonneorden. Rækkens eget id dannes først ved indtastning og kan derfor
  * ikke skrives i testen.
  */
@@ -65,10 +65,10 @@ const fillAfgoerelse = async (
   await row.getByRole('combobox').first().click();
   await page.getByRole('option', { name: values.type, exact: true }).click();
   if (values.kapDato !== undefined) {
-    await setVerbatimFieldValueAndSettle(cell('Kap.dato'), values.kapDato);
+    await setVerbatimFieldValueAndSettle(cell('Kapitaliseringsdato'), values.kapDato);
   }
   if (values.kapPct !== undefined) {
-    await setFieldValueAndSettle(cell('Kap. %'), values.kapPct);
+    await setFieldValueAndSettle(cell('Kapitaliseringsprocent'), values.kapPct);
   }
 };
 

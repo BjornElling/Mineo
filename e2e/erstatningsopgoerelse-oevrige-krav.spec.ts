@@ -54,8 +54,8 @@ test.describe('Erstatningsopgørelse – øvrige krav', () => {
     }
 
     await page.getByRole('tab', { name: 'Beregning', exact: true }).click();
-    await expect(errorBox(page)).toContainText('Øvrigt krav 1: Medicin (15-03-2024): «Beløb» er ikke udfyldt');
-    await expect(errorBox(page)).toContainText('Øvrigt krav 2: Medicin (15-03-2024): «Beløb» er ikke udfyldt');
+    await expect(errorBox(page)).toContainText("Øvrigt krav 1: Medicin (15-03-2024): 'Beløb' er ikke udfyldt");
+    await expect(errorBox(page)).toContainText("Øvrigt krav 2: Medicin (15-03-2024): 'Beløb' er ikke udfyldt");
     await expect(errorBox(page).getByRole('button', { name: 'Øvrige erstatningskrav', exact: true })).toHaveCount(2);
     await errorBox(page).screenshot({ path: testInfo.outputPath('ens-delvise-kravraekker.png') });
 
@@ -74,7 +74,7 @@ test.describe('Erstatningsopgørelse – øvrige krav', () => {
     await setFieldValueAndSettle(oevrigeKravRow(page, 1).nth(1), 'Transport');
 
     await page.getByRole('tab', { name: 'Beregning', exact: true }).click();
-    await expect(errorBox(page)).toContainText('Transport: «Beløb» er ikke udfyldt');
+    await expect(errorBox(page)).toContainText("Transport: 'Beløb' er ikke udfyldt");
     await expect(errorBox(page)).not.toContainText('Medicin');
     await expect(errorBox(page)).not.toContainText('Dato');
     await expect(summaryRow(page)).toContainText('Fejl');
@@ -84,7 +84,7 @@ test.describe('Erstatningsopgørelse – øvrige krav', () => {
     await page.locator("input[name='kravPaaOevrigeErstatningskrav'][value='Skjul']").check();
     await page.getByRole('tab', { name: 'Beregning', exact: true }).click();
     await expect(summaryRow(page)).toContainText('Ikke rejst (skjult)');
-    await expect(page.getByText('«Beløb» er ikke udfyldt')).toHaveCount(0);
+    await expect(page.getByText("'Beløb' er ikke udfyldt")).toHaveCount(0);
 
     // Tilbage til «Ja»: rækkerne og deres fejl kommer igen.
     await page.getByRole('tab', { name: 'EO oplysninger', exact: true }).click();

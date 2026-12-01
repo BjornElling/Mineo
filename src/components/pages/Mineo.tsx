@@ -336,7 +336,7 @@ const Mineo = React.memo(() => {
         <Typography className="section-header">Status</Typography>
 
         <Typography className="row--text">
-          Programmet er fortsat under udvikling og vil løbende blive opdateret og få nye funktioner.
+          Programmet er færdigudviklet, men vedligeholdes løbende med fejlrettelser og afgrænsede forbedringer.
         </Typography>
 
         <Typography className="row--text">

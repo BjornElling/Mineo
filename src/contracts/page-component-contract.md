@@ -1,9 +1,8 @@
 # Mineo – Side-komponent-kontrakt
 
-**Version:** 0.3
 **Status:** Normativ og gældende
 **Prioritet:** Underordnet samtlige tværgående kontrakter jf. `contract-topology.json` (`subordinateContracts`), som alle går forud ved konflikt. App-entry/-shell-laget (§3.1) er specifikt underordnet `app-shell-contract.md`.
-**Senest verificeret mod kode:** 2026-11-20
+**Senest verificeret mod kode:** 2026-12-01
 
 Dette dokument er **normativt**.
 Kode, der afviger fra denne kontrakt, betragtes som **arkitektonisk fejl**.
@@ -46,7 +45,10 @@ En komponent er kun en "side", hvis den er routet fra `App.tsx` eller renderes s
 
 ## 2. Sidekategorier
 
-Ikke alle sider i Mineo er af samme type. Kontrakten skelner mellem disse kategorier:
+Ikke alle sider i Mineo er af samme type. Kontrakten skelner mellem disse kategorier.
+
+Fagsiderne er en samling selvstændige værktøjer, og brugeren forventes at vide det. En side forklarer ikke, at den
+ikke er koblet til en anden; kun en faktisk kobling, der virker anderledes, end den ser ud, er et problem.
 
 ### 2.1 Persisted fagsider
 
@@ -77,7 +79,23 @@ Sider der primært viser statisk eller let interaktiv information.
 
 Aktuelt eksempel:
 
-- `Mineo`
+- `Mineo` (Om-siden, «Om» i sidemenuen)
+
+Om-siden er standard-startside, fordi licensvilkårene står der, og visningen er garantien for, at brugeren har set
+dem. Den er ikke en «kom i gang»-side og peger ikke ind i programmet. Bevidste valg på siden:
+
+- Startside-kontakten står kun her, under «Teknisk» – den er modstykket til den påtvungne visning (indstillingen ejes
+  af `app-settings.md`).
+- Siden viser ikke på forhånd, om hjælpeprogrammet er installeret; svaret kommer først som dialog ved klik på
+  «Installér hjælpeprogram», og dialogoverskriften «Installationsdialogen kunne ikke åbnes» bevares. Handlingen hedder
+  «installere» overalt. Browserikonerne i sætningen om Chrome/Edge er en genkendelsesnøgle og har bevidst intet
+  tekstalternativ.
+- Persondata-teksten lover kun, at der ikke indsamles persondata eller brugsstatistik, og at ingen oplysninger om
+  bruger eller sag forlader computeren. Serverkontakt nævnes positivt (indlæsning, installation, opdateringer).
+  Teksten må ikke påstå, at intet gemmes (indstillinger gemmes lokalt), og den skal sige, at indtastningerne
+  forsvinder med fanen, og at kun Gem bevarer dem.
+- Søskendesiderne åbner i ny fane, og rul-op-knappens overlap med indholdet accepteres.
+- Versionslinjen følger `app-shell-contract.md` §2.12.
 
 ### 2.4 Hjælpe-/systemruter
 
@@ -242,7 +260,7 @@ Initial values registreres ved domænets inputdefinition og materialiseres genne
 inputinfrastrukturen. Page-laget må ikke skrive defaults ind ved mount eller resync.
 
 Inline initial values er kun acceptable, når værdien er afledt af settings ved oprettelse af ny sag. Alle otte
-persisterede fagsider har i dag et navngivet initial-values-modul, så en inline default er en bevidst undtagelse
+persisterede fagsider har et navngivet initial-values-modul, så en inline default er en bevidst undtagelse
 med begrundelse – aldrig standardmålet.
 
 ### 5.3 Read-only adgang til andre sektioner
@@ -266,7 +284,7 @@ En tab kan være:
 
 - input-tab
 - beregnings-/resultat-tab
-- kontrol-/hjælpetab
+- satstab (opslagsværk, jf. `satser-contract.md` §3a)
 - ren informationssektion
 
 Kontrakten må ikke antage, at alle tabs passer i kun to kategorier.
@@ -374,7 +392,7 @@ Sider skal bruge de etablerede layout-byggesten, hvor de passer til sidetypen:
 - `ContentBox` til indholdsbokse
 - `page-title`
 - etablerede række-klasser og input-komponenter
-- etablerede tabeltyper; nye ad hoc-tabelformater i pages og kontrolvisninger kræver eksplicit kontraktændring
+- etablerede tabeltyper; nye ad hoc-tabelformater i pages kræver eksplicit kontraktændring
 - for `StandardDisplayTable` er samlet tabelbredde centralt styret til 100 %; callsites må gerne lade kolonnebredder være automatiske eller sætte dem manuelt pr. kolonne, men må ikke selv overstyre den samlede tabelbredde
 
 Kontrakten er konsistens i brugeroplevelse og struktur, ikke pixel-identisk kopi af én referencefil.
@@ -413,7 +431,7 @@ tilpasning. Et langt sammenhængende token må nødombrydes, så det ikke oversk
 Individuelle afkrydsningsfelter og deres tilhørende tekst skjules aldrig, så længe den omgivende sektion
 vises. Det gælder både almindelige og betingede valg. Hvis et felt ikke er aktuelt, vises det **inaktivt
 og umarkeret** med årsagen i tooltippet. Det samme gælder en betinget kontakt (`ToggleField`/`MappedToggleField` med
-`unavailableReason`): den vises slået fra, mens den er inaktiv (BB-422). Reglen ligger i `StyledToggleSwitch`
+`unavailableReason`): den vises slået fra, mens den er inaktiv. Reglen ligger i `StyledToggleSwitch`
 og `StyledCheckbox` selv, og AST-reglen `a11y/conditional-choice-has-unavailable-reason` forbyder en tavs
 `disabled` på valgkontroller under `src/components/pages`. Den afsluttede værdi bevares i inputkernen og vises igen, når
 forudsætningen bliver opfyldt. Hele sektionen må fortsat skjules efter sidens overordnede flow.
@@ -435,8 +453,7 @@ Regler:
 3. **Årsagen er kort og præcis:** ÉN kort sætning på brugerens sprog, der navngiver den manglende
    forudsætning – fx «Pensionsalderen er ikke forhøjet i perioden» eller «Mer-erstatning er fravalgt
    nedenfor». Ingen udbygget begrundelse, ingen gentagelse af feltets egen label, og ingen redegørelse for
-   regelgrundlaget eller for hvad brugeren så skal gøre; et tooltip læses i forbifarten (udviklerbeslutning
-   2026-08-14). Men den skal stadig navngive forudsætningen – ikke et indholdsløst "ikke tilgængelig".
+   regelgrundlaget eller for hvad brugeren så skal gøre; et tooltip læses i forbifarten. Men den skal stadig navngive forudsætningen – ikke et indholdsløst "ikke tilgængelig".
 4. **Rangorden når flere forudsætninger mangler:** brugerens eget fravalg forklares FØR en beregningsårsag.
    Har brugeren fravalgt indholdet, er beregningen ikke udført, og en beregningsårsag ville da være en påstand
    om et regnestykke, programmet ikke har lavet.
@@ -453,6 +470,31 @@ skjulningen selve formularens forgrening, og felterne er dækket af
 `input-field-behavior-contract.md`'s regler om skjulte værdier. Et element, der pr. definition ALTID indgår,
 bruger `lockedOn` (altid markeret), ikke `disabled` (altid umarkeret).
 
+### 10.6 Fælles præsentationsregler
+
+1. **Rækketekstens farve** sættes med en to-klasse-modifikator på `row--*`-typografien (fx `row--text row--text-error`),
+   aldrig med MUI-`color`/`sx`, som altid taber til klassen. Fejl- og mangellinjer nedtones ikke
+   (`error-contract.md` §4).
+2. **Pladsholdere bruges bredt**, også `0` i et felt, hvor 0 er ugyldig (fx «Méngrad»).
+3. **Info-ikoner vurderes felt for felt**, ikke som generel regel. En enhed, der afgør, hvad brugeren skal taste,
+   står som synlig tekst, ikke i et info-ikon.
+4. **Fanepar.** En side med et beregning/sats-fanepar navngiver fanerne «Beregning» og «Satser», fordi sidetitlen
+   bærer emnet (Varige mén, Renteberegning).
+5. **Tekstknappers fokusmarkering.** Tekstbaserede knapper uden for MUI's ikonknapper får tastaturfokus via
+   `.text-action-button` (`src/styles/layout.css`): en udfyldt, afrundet flade i `--color-active-bg-hover`, ingen
+   ring og kun ved `:focus-visible`. Hover og fokus skal se forskellige ud. En primærfarvet ring og en neutral grå
+   flade er afprøvet og forkastet (ringen virker påklistret, og grå forsvinder i en række, der selv toner grå ved
+   hover).
+6. **Kortlister** (ansættelsesforhold på Lønindkomst): «Tilføj» sker uden dialog, ruller det nye kort frem og
+   fortrydes med Ctrl+Z. Kortenes knapper flytter sig, når de virker, så andet klik i samme dobbeltklik udløser
+   ingen handling (`FloatingActionButton`); tastaturaktivering virker altid. Sletedialogen navngiver kortet med
+   dets overskrift.
+7. **Overenskomstvælgeren** (`OverenskomstVaelger`) er fælles for Lønindkomst, Årsløn og angivet løn med
+   lønudvikling. Giver organisationsfiltrene ingen match, viser listen den ikke-valgbare linje «Ingen overenskomster
+   matcher de valgte filtre» og bevarer valget. Filtrene har tooltippene «Lønmodtagerorganisation» og
+   «Arbejdsgiverorganisation», og en låst sats har tooltippen «Fastsat af overenskomsten på <dato>». Låste satser
+   skal være læsbare i begge temaer.
+
 ---
 
 ## 11. Download-, dialog- og hjælpeflows
@@ -461,8 +503,7 @@ bruger `lockedOn` (altid markeret), ikke `disabled` (altid umarkeret).
 
 En side må eje page-lokale hjælpeflows som:
 
-- dokument-download
-- kontrol-view
+- dokument- og CSV-download
 - lokale modal-dialoger
 - sideinterne søge-/hjælpeværktøjer
 
@@ -474,7 +515,8 @@ Sådanne flows skal dog fortsat respektere:
 
 Downloadflows der kan hente både PDF og Word, skal følge `document-format-contract.md`.
 Hvis en knap eller ikonhandling henter det aktive dokumentformat, skal brugeren kunne se
-formatet i tekst, tooltip eller aria-label.
+formatet i tekst, tooltip eller aria-label. Har en side flere dokumentknapper med samme form, navngiver tooltippen
+dokumentet (`DocumentDownloadButton` `documentName`, fx «Download årsløn som …» og «Download SH-dage som …»).
 
 Hvert downloadflow bruger én typed dokumentdefinition efter `document-output-contract.md`. Den samme definition driver
 den reaktive gate og click-preflight. Aktivering finaliserer eventuel åben editor før et frisk
@@ -492,7 +534,7 @@ konsistent og tilladt. Undtagelse: tabelceller med en etableret "ingen værdi"-m
 
 **Gate-årsagen har ÉN visningskanal: tooltippet – og kun ved hover.** En deaktiveret download-knap
 giver brugeren INGEN besked, hverken under knappen eller i rækken. Reglen er universel for hele
-programmet (udviklerbeslutning 2026-07-31) og gælder uanset, hvornår blokeringen opdages:
+programmet og gælder uanset, hvornår blokeringen opdages:
 
 - Ingen flade må rendere `disabledReason` (eller en gate-`reason.message`) som en tekstknude.
 - Et KLIK på en inaktiv knap besvares ikke med tekst. Det gælder også, når blokeringen først
@@ -504,9 +546,11 @@ programmet (udviklerbeslutning 2026-07-31) og gælder uanset, hvornår blokering
   uden at lægge egen politik oven på det.
 - Et visuelt svar er stadig tilladt og ønsket, hvor det findes – men det skal PEGE et sted hen:
   fokus på det første blokerende felt, eller et flash af den fejlende celle. Det er ikke en besked,
-  men en henvisning til dét, brugeren skal rette.
-- **Knapper ryster ikke.** En knap må ikke ryste ved en blokeret aktivering (udviklerbeslutning
-  2026-08-15). En rystelse siger kun «noget er galt» – hvilket tooltippet allerede har sagt mere
+  men en henvisning til dét, brugeren skal rette. Svaret afgøres af udfaldet efter settle, ikke af
+  knappens tilstand før klikket, og fokus må ikke ende på sidens `body`-element. Varige méns aktive downloadknap bruger
+  lokalt `onMouseDown` + `preventDefault()`, så klikket ikke tabes, når en åben, ugyldig draft blurrer og
+  gør knappen inaktiv før click; det er bevidst ikke gjort globalt for `DownloadIconButton`.
+- **Knapper ryster ikke.** En knap må ikke ryste ved en blokeret aktivering. En rystelse siger kun «noget er galt» – hvilket tooltippet allerede har sagt mere
   præcist – og den forvekslede to ting: en knap, der ryster, fremstår aktiv, selv om den er
   spærret. En knap har ÉN afvisningsmåde: den er synligt og reelt inaktiv med årsagen i tooltippet.
   Toggles er den ene bevidste undtagelse – se §11.1b.
@@ -527,7 +571,7 @@ hvad brugeren læser:
 
 | `kind` | Brugertekst |
 |---|---|
-| `page-errors` | `DOWNLOAD_BLOCKED_BY_PAGE_ERRORS_MESSAGE` ("Opgørelse kan ikke hentes, når der er fejl ovenfor") – når siden selv viser fejlen i sin fejl-/advarselsboks |
+| `page-errors` | `buildDownloadBlockedByPageErrorsMessage` («<dokument> kan ikke hentes, når der er fejl ovenfor»; uden dokumentnavn «Opgørelse») – når siden selv viser fejlen i sin fejl-/advarselsboks |
 | `invalid-input` | den universelle `DOWNLOAD_BLOCKED_INVALID_INPUT_MESSAGE` ("Fejl i indtastning") |
 | `missing-input` | den universelle `DOWNLOAD_BLOCKED_MISSING_INPUT_MESSAGE` ("Indtastning mangler") |
 | `specific` | citeres ordret; reserveret til PRÆCIS ÉN felt-/rækkenavngiven fejl (se `error-contract.md` §4) |
@@ -540,8 +584,8 @@ oversat, eller `resolveBlockedGateTooltip(gate.reasons)` for en per-række-gate.
 
 #### 11.1a Reglen gælder ENHVER grå knap – ikke kun download
 
-Alt ovenfor er formuleret om downloadknapper, fordi de var den første flade, der fik reglen. Den er
-**universel for enhver deaktiveret handling i programmet** (udviklerbeslutning 2026-08-15): en grå knap
+Alt ovenfor er formuleret om downloadknapper, men reglen er **universel for enhver deaktiveret handling i
+programmet**: en grå knap
 bliver stående, forklarer sig KUN i tooltippet, og svarer tavst på et klik.
 
 Det indebærer, at en grå knap gerne må nøjes med en **generisk** årsag. Det er en bevidst afvejning:
@@ -583,17 +627,16 @@ stabilt – det må ikke skifte til blokeringsårsagen, når knappen bliver grå
 `a11y/interactive-control-has-accessible-name`.
 
 Grænsen er håndhævet af `document/download-tooltip-from-gate` i AST-manifestet: `.message` på et
-`reasons`-/`blockedReasons`-udtryk i `src/components/**` gør harnesset rødt. Værnet blev tilføjet, fordi
-Renteberegnings rækkeknapper viste gate-interne strenge ("Rentelinjen findes ikke længere") direkte til
-brugeren – kontrakten forbød det i forvejen, men intet målte det.
+`reasons`-/`blockedReasons`-udtryk i `src/components/**` gør harnesset rødt. Ellers kan gate-interne strenge
+(fx «Rentelinjen findes ikke længere») nå brugeren direkte.
 
-En flade må heller ikke lægge sin egen `??`-fallback eller ternary oven på gatens svar. EO's fire knapper
-gjorde netop det og kastede gatens årsag væk for en hardkodet streng; den beslutning hører i gaten (klassen
-`page-errors`), ikke i den flade der tegner knappen.
+En flade må heller ikke lægge sin egen `??`-fallback eller ternary oven på gatens svar; den kaster gatens årsag
+væk for en hardkodet streng. Den beslutning hører i gaten (klassen `page-errors`), ikke i den flade der tegner
+knappen.
 
 #### 11.1b Toggles ryster, når de afviser et klik
 
-En toggle, der ikke vil flytte sig, ryster (udviklerbeslutning 2026-10-28). Det gælder begge måder,
+En toggle, der ikke vil flytte sig, ryster. Det gælder begge måder,
 en toggle kan afvise et klik på:
 
 - **Gate-afvisning** – togglen ser aktiv ud, men dens afslutning afviser ændringen
@@ -610,9 +653,8 @@ og dens tooltip forklarer allerede blokeringen.
 Regler:
 
 - **Togglen ejer rystelsen.** `StyledToggleSwitch` ryster selv på enhver afvisning – ingen callsite
-  kalder den, og der findes ingen `shake`-prop eller imperativt handle. Det tidligere
-  `StyledToggleSwitchHandle` og `useShakeFlag` genindføres ikke: de krævede, at hver gate huskede at
-  ryste. Animationen (0,5 s, ±4 px) bor i `sharedApp.css` og udløses af `shakeRefusedToggle` som en ren
+  kalder den, og der findes ingen `shake`-prop eller imperativt handle. `StyledToggleSwitchHandle` og
+  `useShakeFlag` findes ikke og genindføres ikke: de ville kræve, at hver gate huskede at ryste. Animationen (0,5 s, ±4 px) bor i `sharedApp.css` og udløses af `shakeRefusedToggle` som en ren
   DOM-effekt, så et gentaget klik altid genstarter den. Ved `prefers-reduced-motion` bliver den en kort
   rød kant om sporet.
 - **Henvisning til årsagen blinker på stedet.** Kender gaten en konkret årsag i samme visning (fx den
@@ -687,5 +729,5 @@ Hvis disse svar ikke er tydelige i koden, er arkitekturen for uklar.
 
 ## 15. Ændringer af kontrakten
 
-Ændringer skal være eksplicitte, begrundede og versionsstyrede.
+Ændringer skal være eksplicitte og begrundede.
 Kode må aldrig stiltiende afvige fra kontrakten.

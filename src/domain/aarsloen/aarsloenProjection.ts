@@ -182,7 +182,7 @@ export const resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue = (
     field: toAnyFieldRef(scalarRefs.feriePct),
     reason: 'rule' as const,
     message: `${ferieYdelseNavn(values.feriePct)} på ${formatPercent(values.feriePct)} kan ikke kombineres med fuld løn `
-      + 'under ferie – angiv ferietillægget (typisk 1 %), eller vælg Nej til «Fuld løn under ferie»',
+      + "under ferie – angiv ferietillægget (typisk 1 %), eller vælg Nej til 'Fuld løn under ferie'",
   });
 };
 
