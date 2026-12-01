@@ -19,6 +19,13 @@ Programmet er funktionelt færdigt; fremover kommer kun fejlrettelser og afgræn
 med opdatering af dette dokument og en commit, før det næste påbegyndes. Start højst 3–4 subagenter ad gangen:
 13 samtidige agenter opbrugte 5-timers-kvoten tre gange og efterlod halvfærdigt arbejde.
 
+**Token-økonomi (2026-12-01):** En agents forbrug er domineret af, at hele konteksten læses igen ved hver tur;
+G2–G4 nåede 216–262 ture og 350–390k kontekst. Derfor:
+- højst 2–4 dokumenter (ca. 60–80 KB) pr. agent – to små agenter bruger mindre end én stor og arbejder i kortere
+  kontekst;
+- agenterne læser kun deres egne punkter i `restliste.md`, ikke alle udtræk;
+- agenterne forbliver `general-purpose` på hovedmodellen: efterprøvning mod koden og ordrette citater kræver det.
+
 **Fund rettes straks (udvikleren, 2026-11-26):** Hovedagenten har ansvaret for, at ethvert fund – fra fundfilerne
 og fra eget arbejde – behandles i det arbejdsstykke, hvor det opstår, og ikke udskydes til senere stykker.
 - Egentlige fejl (forældede kommentarer, døde markører, manglende tests, kode der strider mod en klar afgørelse uden
@@ -59,16 +66,12 @@ en-dash ` – ` som tankestreg.
 | Fil | Indhold |
 |---|---|
 | `udtraek-1` … `udtraek-7` | Varigt indhold udtrukket af procesdokumenterne, før de slettes. Afsnit A = udviklerafgørelser, der mangler i kontrakterne; B = varige regler; C = åbne punkter. Hvert punkt har et foreslået hjem. `udtraek-6` blev afbrudt under skrivningen – kontrollér, at den er komplet, før `docs/testing/testdaekningsgennemgang*` slettes. |
-| `kommentar-regler.md`, `kontrakt-regler.md` | Instrukser til fase 3 og fase 2. |
-| `fund-<gruppe>.md` | Skrives af kontraktfasen: behandlede rapportpunkter og konflikter, der skal forelægges. |
+| `restliste.md` | De udtrækspunkter, G1–G5 ikke har behandlet, fordelt på G6, G7 og arbejdsstykke 6. Agenterne læser kun deres egne punkter i udtrækkene. |
+| `kommentar-regler.md`, `kontrakt-regler.md` | Instrukser til kommentarfasen (afsluttet) og dokumentfasen. |
+| `fund-<gruppe>.md` | Skrives af dokumentfasen: behandlede rapportpunkter og konflikter, der skal forelægges. |
 
-Kendte drift-kandidater fra udtrækket, som kontraktfasen skal efterprøve (koden synes at have ret):
-`varigemen-contract.md` §2.5–2.8 (méngrad 1–4 er nu rød fejl, `MENGRAD_MIN = 5`); `input-field-behavior-contract.md`
-§1.0a (dropdown-valg og «udfyldt række») og §4.6 («Indsæt dags dato» uden for grænsen bliver inaktiv med tooltip);
-`eo-snapshot-contract.md` §2.2 (ferie uden for sit vindue giver rød celle) og «udviklerbeslutning 1 (2026-07-25)»
-nær linje 349; `aarsloen-contract.md` §2a (tre standardværdier fra Indstillinger); `docs/domain/forsoergertab/`
-§5.3 (dagbaseret optælling). Må IKKE indarbejdes: den gamle afvisning af «Handlingen kan ikke fortrydes» –
-`critical-action-contract.md` §8 kræver linjen nu.
+Kendt drift-kandidat til G7: `forsoergertab-beregning.md` §5.3 (dagbaseret optælling, restliste `2/A1`). Må IKKE
+indarbejdes: den gamle afvisning af «Handlingen kan ikke fortrydes» – `critical-action-contract.md` §8 kræver linjen.
 
 ## 4. Tjekliste
 
@@ -136,12 +139,19 @@ Instruks: `kontrakt-regler.md`. Én agent pr. gruppe, højst to ad gangen.
 - [x] Gennemse fundfilerne; flyt konflikter til §5; commit.
 
 ### Arbejdsstykke 5 – Arkitektur- og domænedokumenter
-- [ ] G6: `docs/architecture/*.md`. `input-architecture.md` omskrives fra historik til beskrivelse
-      (`acceptanceMatrix.test.ts` læser §5); `contract-topology-procedure.md` renses for historik.
-- [ ] G7: `docs/domain/**`; `docs/tilfoej-*.md` → `docs/vejledninger/` (opdatér henvisninger);
-      `docs/implementation/README.md` omskrives til kun reglen; afklar om planen for særligt ferietillæg findes
-      (AGENTS.md påstår det).
-- [ ] Commit.
+Instruks: `kontrakt-regler.md` (gælder også for `docs/`; stempel kun på `src/contracts/`). Punkter: `restliste.md`
+(G6- og G7-tabellen; hver agent tager rækkerne, hvis hjem er dens dokumenter). Højst tre agenter ad gangen.
+- [ ] G6a: `input-architecture.md` (omskrives fra historik til beskrivelse; `acceptanceMatrix.test.ts` læser §5),
+      `contract-topology-procedure.md` (renses for historik), `auth-gate-architecture.md`, `undo-redo-architecture.md`.
+- [ ] G6b: `calculation-architecture.md`, `date-interval-performance-architecture.md`,
+      `document-output-architecture.md`, `eo-clamping-pipeline-architecture.md`, `eo-row-evaluation-architecture.md`.
+- [ ] G7a: `docs/domain/eet/{differencekrav,fejlkatalog,loebende-eet,kapitaliseret-eet}.md`.
+- [ ] G7b: `docs/domain/eet/{eal-beregning,mer-erstatning-pensionsalder,under-to-aar-til-fp}.md`,
+      `docs/domain/forsoergertab/forsoergertab-beregning.md` (§5.3).
+- [ ] G7c: `docs/domain/taf/*.md`, `docs/domain/sygeferiegodtgoerelse/sygeferiegodtgoerelse.md`.
+- [ ] G7d: `docs/domain/renteberegning/renter.md`, `docs/domain/varigemen/varige-men.md`; `docs/tilfoej-*.md` →
+      `docs/vejledninger/` (opdatér henvisninger); `docs/implementation/README.md` omskrives til kun reglen.
+- [ ] Gennemse fundfilerne; flyt konflikter til §5; commit.
 
 ### Efter oprydningen (ikke en del af 1.0-oprydningen)
 - [x] Kontrolfanerne afviklet. Beregning har CSV-download af dagsgrundlaget. Se `eo-snapshot-contract.md` §6.
@@ -153,14 +163,14 @@ Instruks: `kontrakt-regler.md`. Én agent pr. gruppe, højst to ad gangen.
 - [ ] Skills (`.claude/skills/brugerblik`, `.claude/skills/fix-it`, `.agents/skills/jette-interaktionsaudit`,
       `.agents/skills/playwright-cli`): ret stier; indfør reglen, at en skills arbejdsmateriale under `docs/testing/`
       er midlertidigt og skal foldes ind i kontrakterne og slettes, når runden er afsluttet.
-- [ ] Indarbejd udtrækkenes C-punkter (åbne punkter): enten i §5 her (til udvikleren) eller som kendte huller i
-      den relevante kontrakt.
+- [ ] Indarbejd restlistens punkter for arbejdsstykke 6 (`AGENTS.md`, `src/__tests__/AGENTS.md`, skills) og de
+      åbne C-punkter: enten i §5 her (til udvikleren) eller som kendte huller i den relevante kontrakt.
 - [ ] Slet `docs/review/`, `docs/testing/`, `docs/brugerfund-der-skal-rettes.md`,
       `docs/dependency-update-2026-11-07.md`. Kontrollér med `git grep` at intet henviser til dem (inkl.
       `src/__tests__/quality/`, skills, `e2e/`).
 - [ ] Skriv `docs/README.md`: dokumentationens struktur (hvad ligger hvor) og vedligeholdelsesregler
       (procesmateriale er midlertidigt; varige afgørelser i kontrakter; stempler).
-- [ ] Claude-memory (`C:\Users\bjell\.claude\projects\c--Users-bjell-Mineo\memory\`): slet forældede proces- og
+- [ ] Claude-memory (`C:\Users\BEL\.claude\projects\c--Users-BEL-mineo\memory\`): slet forældede proces- og
       statusminder (reviewstatus, greenfield-forløb, HISTORIK-linjer), opdatér `MEMORY.md`.
 - [ ] Fuld gate: `typecheck`, `typecheck:test`, `typecheck:e2e`, `typecheck:node`, `lint`, fuld `npm run test`
       (≥ 20 min timeout), `check:contract-verification`, `check:mojibake`.

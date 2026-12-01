@@ -1,6 +1,6 @@
 # Regler for fase 2: kontrakter og dokumentation
 
-Repo: `c:\Users\bjell\Mineo`. Læs først `docs/oprydning-1.0/README.md` (§2) og `AGENTS.md` (§Normative kontrakter,
+Repo: `c:\Users\BEL\mineo`. Læs først `docs/oprydning-1.0/README.md` (§2) og `AGENTS.md` (§Normative kontrakter,
 §Sprogpolitik, §Mandat). `docs/architecture/contract-topology-procedure.md` beskriver kontraktværnene.
 
 Programmet går i version 1.0. Hvert dokument, der er tilbage efter oprydningen, skal være et bevidst,
@@ -17,12 +17,11 @@ velstruktureret og SANDT dokument om programmet, som det er nu.
      at afgørelsen er ændret siden, så ret IKKE noget – skriv det i din fundfil (se nedenfor).
    - Er det uklart, hvem der har ret, så skriv det i fundfilen; lad teksten stå med den mest sandsynlige
      korrekte formulering og markér intet i selve dokumentet.
-3. **Indarbejd udtrukne afgørelser.** Rapporterne i
-   `docs/oprydning-1.0/`
-   (`udtraek-1` … `udtraek-7`; nr. 6 kommer muligvis senere – tjek ved slutningen af dit arbejde) indeholder
-   varige afgørelser og regler fra procesdokumenter, der slettes. Gennemgå ALLE rapporter og tag hvert punkt,
-   hvis foreslåede hjem er et af DINE dokumenter – eller som emnemæssigt tydeligt hører til et af dem.
-   Efterprøv punktet mod koden, før du skriver det ind (rapporterne er skrevet ud fra procesdokumenter og kan
+3. **Indarbejd udtrukne afgørelser.** Rapporterne `udtraek-1` … `udtraek-7` i `docs/oprydning-1.0/` indeholder
+   varige afgørelser og regler fra procesdokumenter, der slettes. Læs dem IKKE i deres helhed: `restliste.md`
+   lister de punkter, der endnu ikke er behandlet, fordelt på grupper. Tag din gruppes punkter og læs kun dem
+   (og deres nabolinjer) i udtrækket. Skim de øvrige gruppers emnelinjer, og tag også et punkt, der emnemæssigt
+   tydeligt hører til et af dine dokumenter. Efterprøv punktet mod koden, før du skriver det ind (rapporterne er skrevet ud fra procesdokumenter og kan
    være forældede – fx er en afvisning måske senere omgjort). Formulér det som en normativ regel i nutid på
    det rette sted i dokumentets struktur, ikke som et tillæg nederst. Ingen fund-ID'er.
    Skriv i din fundfil en linje pr. rapportpunkt, du har behandlet: «<rapport>/<punkt>: indarbejdet i <fil §>»
@@ -39,8 +38,8 @@ velstruktureret og SANDT dokument om programmet, som det er nu.
    Uændrede kontrakter, du har efterprøvet fuldt og fundet sande, får også stemplet opdateret.
 
 ## Grænser
-- Rør KUN dine tildelte dokumenter. Ingen kodeændringer (andre agenter redigerer kommentarer i koden samtidig).
-  Kræver et værn i `src/__tests__/quality/` en ændring som følge af din dokumentændring (fx en
+- Rør KUN dine tildelte dokumenter. Ingen kodeændringer: fund i koden skrives i fundfilen, og hovedagenten
+  retter dem eller forelægger dem for udvikleren (README §1 «Fund rettes straks»). Kræver et værn i `src/__tests__/quality/` en ændring som følge af din dokumentændring (fx en
   `REFERENCE_EXCEPTIONS`-post eller `COVERAGE_MATRIX`), må du foretage netop den ændring.
 - Ændr ikke normativt indhold, der beskriver gældende UI/UX- eller beregningsregler, medmindre koden beviser, at
   dokumentet er forældet.
