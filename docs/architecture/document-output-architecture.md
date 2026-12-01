@@ -108,8 +108,20 @@ ikke dækning**. Et forsøg på at læse `documentDownloadFormat` i en gate komp
 projiceres fra ét `captureSource`-læs, så de ikke kan stamme fra to revisioner. Normativt i
 `document-output-contract.md` §A2.1.
 
+Der findes intet globalt download-register: hvert output har sin egen typed definition, og livscyklussen
+afvikler den.
+
 Generatorerne under `src/document/generators/` ejer dokumentets semantiske struktur og danske tekst. De modtager
 godkendt input og defineres med `defineDocument(...)`.
+
+En forudsætningsrække – en dato eller værdi, beregningen hviler på – må ikke ligge i en sektion, som en kalder kan
+slå fra med et `include*Header`-flag. Differencekravet trykker fx EET efter EAL-kroppen som bilag med
+`includeBeregningsdatoHeader: false`; derfor står sagens skade-/anmeldelsesdato i Specifikationen og ikke i
+Beregning-sektionen. En sådan rettelse søges på computation-typen, så alle generatorer, der trykker den, rettes
+samtidig.
+
+Filtrerer en aggregator et issue væk, efterprøves issuets bivirkninger. En delberegning med
+`computation: null` fjerner fx et bilag, også når issuet, der forklarer det, ikke længere vises.
 
 ## Dokumentmodel og kanaler
 
@@ -122,6 +134,9 @@ format, sidecursor, dokumentbredde, jsPDF eller Word-objekter.
 - `createDocxWriter`.
 
 `DocumentWriter` er intern adaptermekanik mellem modelrenderer og kanaler og må ikke importeres af generatorer.
+
+`DocumentComposer` er grænsen mellem generator og model. EO's sektioner omskrives ikke til bogstavelige
+`Block[]`-lister.
 
 ## Tabeller og billeder
 
@@ -153,4 +168,8 @@ Testfladen omfatter:
 - kanalparitet, spacing, sidebrud, billeder og metadata,
 - quality guards mod `DocumentWriter`-/cursorimport i generatorer.
 
-Synlige ændringer i dokumentindhold eller layout kræver fortsat godkendelse før goldens opdateres.
+Fysisk rendering kontrolleres ikke automatisk: klipning, sideskift og sidehoved/-fod i PDF og Word kræver en
+renderer (fx LibreOffice eller pdf2image), og projektet har hverken den eller en PDF-/Word-parser som
+afhængighed. En ny afhængighed til formålet skal begrundes særskilt.
+
+Synlige ændringer i dokumentindhold eller layout kræver godkendelse, før goldens opdateres.

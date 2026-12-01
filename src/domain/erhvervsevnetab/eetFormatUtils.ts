@@ -128,7 +128,6 @@ const GRUNDLAEGGENDE_IDS = new Set([
   'proforma-kapitaliseringstabel-missing',
   'proforma-kapitaliseringsalder-under-minimum',
   'proforma-kapitaliseringsfaktor-unresolved',
-  'proforma-reguleringssats-missing',
   // Blindgyde-beskeden («beregningsgrundlaget er ufuldstændigt») kan ikke navngive ét felt, fordi den
   // netop er reserven for de tilfælde, hvor ingen anden fejl har meldt sig. Sektionen er dog en ægte
   // anvisning: alle dens forudsætninger – beregningsdato, skadedato, fødselsdato – rettes her eller

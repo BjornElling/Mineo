@@ -45,15 +45,15 @@ Grundlønnen omregner den faktiske årsløn til et fast niveau, så årsydelsen 
 
 **Skade før 01-07-2024 (2003-niveau):**
 ```
-grundløn = round0(min(årsløn_afrundet_1000, aarsloenMax[skadesår]) × (367.000 / aarsloenMax[skadesår]))
+grundløn = round0(årsløn_afrundet_1000 × 367.000 / aarsloenMax[skadesår])
 ```
 
 **Skade fra 01-07-2024 (2024-niveau):**
 ```
-grundløn = round0(min(årsløn_afrundet_1000, aarsloenMax[skadesår]) × (608.000 / aarsloenMax[skadesår]))
+grundløn = round0(årsløn_afrundet_1000 × 608.000 / aarsloenMax[skadesår])
 ```
 
-Årslønnens maks-loft (`aarsloenMax[skadesår]`) er det gældende maksimum for det kalenderår skaden sker i. En årsløn over loftet bevares som canonical brugerinput, men får et afledt bounds-issue, og beregningsgaten blokerer derfor output. Beregningsmotoren gentager samme regel som et fail-closed-værn for direkte kald og producerer intet resultat, hvis reader-gaten ikke har været anvendt.
+`aarsloenMax[skadesår]` er ASL-maksimum for skadesåret. En årsløn over maksimum afskæres ikke: den bevares som brugerinput, men er en rød feltfejl, der blokerer beregningen. Motoren gentager reglen for direkte kald (`aarsloen-over-max`) og giver da intet resultat.
 
 #### Trin 2 – Grundydelse per afgørelse
 
@@ -82,10 +82,10 @@ Denne regulering svarer til den kumulerede opjustering til 2024-niveau (65,7 %).
 
 **Ved delvis kapitalisering** beregnes to grundydelser per afgørelse:
 ```
-eet_pct_før_aktuel_kap = afgørelsens_eet_pct − sum(kapitaliseringsprocenter fra tidligere afgørelser)
+eet_pct_før_aktuel_kap = afgørelsens_eet_pct − andre afgørelsers kapitaliseringsprocenter, der gælder på kapitaliseringsdatoen
 grundydelse_fuld    = round2(grundløn × eet_pct_før_aktuel_kap × erstatningsniveau × amFaktor)
 rest_eet_pct        = eet_pct_før_aktuel_kap − aktuel_kapitaliseringsprocent
-grundydelse_rest    = round2(grundydelse_fuld × (rest_eet_pct / eet_pct_før_aktuel_kap))
+grundydelse_rest    = round2(grundløn × rest_eet_pct × erstatningsniveau × amFaktor)
 ```
 
 En ny afgørelses EET-procent erstatter altid den forrige i sin helhed – procenter lægges ikke oven på hinanden. Kapitaliseringsprocenter fra tidligere afgørelser fratrækkes dog kumulativt, fordi de procentpoint allerede er udbetalt som engangsbeløb.
@@ -184,6 +184,11 @@ Satsen for den første periode i en afgørelses fuld-sektion bestemmes af:
 2. Dagen før næste afgørelses afløsningsdato
 3. Dagen før kapitaliseringsdatoen (kun når afgørelsen faktisk kapitaliseres)
 4. Dagen før folkepensionsdatoen
+5. Dagen før 2-årsgrænsen ved en endelig afgørelse omfattet af toårsreglen (se nedenfor)
+
+Kun beregningsdatoen medregner selve dagen. En løbende ydelse regnes altid kun til og med dagen før en
+kapitalisering – også differencekravets proformakapitalisering på beregningsdatoen, hvorfor differencekravet opgør
+løbende ydelser til og med dagen før beregningsdatoen. En beregning, der medtager kapitaliseringsdagen, er en fejl.
 
 Folkepensionsdatoen beregnes centralt i `src/data/folkepensionAlderRates.ts` ud fra skadelidtes fødselsdato og afgørelsens kontroltidspunkt. Løbende EET må ikke udlede folkepensionsalder fra kapitaliseringstabelfilerne.
 
@@ -195,12 +200,12 @@ Næste afgørelses afløsningsdato er:
 **Særreglen ved ≤ 2 år til folkepension gælder kun for `Endelig` og skader fra 1. juli 2007:**
 - Hvis en endelig afgørelse træffes mere end 2 år før folkepensionsalderen, sker der ingen tvungen kapitalisering. Løbende ydelser fortsætter til og med dagen før folkepensionsdatoen.
 - Hvis en endelig afgørelse træffes inden for eller præcis 2 år før folkepensionsalderen, skal hele det resterende erhvervsevnetab kapitaliseres, som udgangspunkt på afgørelsesdatoen. En senere indtastet kapitaliseringsdato er tilladt med gul advarsel.
-- Hvis virkningsdatoen i dette tilfælde ligger før 2-årsgrænsen, løber ydelserne fra virkningsdatoen til og med dagen før 2-årsgrænsen. Der er ingen løbende ydelser i toårsvinduet, heller ikke ved en senere kapitaliseringsdato (udviklerafklaring 2026-11-13).
+- Hvis virkningsdatoen i dette tilfælde ligger før 2-årsgrænsen, løber ydelserne fra virkningsdatoen til og med dagen før 2-årsgrænsen. Der er ingen løbende ydelser i toårsvinduet, heller ikke ved en senere kapitaliseringsdato.
 - Hvis virkningsdatoen ligger på eller efter 2-årsgrænsen, tilkendes ingen løbende ydelser.
 
 For skader før 1. juli 2007 sker ingen tvungen kapitalisering, heller ikke ved en endelig afgørelse på eller efter folkepensionsdatoen. Løbende ydelser opgøres frem til og med dagen før folkepensionsdatoen; tomme kapitaliseringsfelter er i denne situation også tilladt under 50 % EET.
 
-Ved genoptagelse med afgørelsesdato før 1. juli 2024 vurderes 2-årsreglen på den tidligere kapitaliseringsdato; fra 1. juli 2024 på den nye afgørelsesdato (udviklerafgørelse 2026-11-13). Ligger denne mere end to år før folkepension, fortsætter den ikke-kapitaliserede rest efter de almindelige regler, også selv om den nye afgørelse træffes i 2-årsvinduet. Den tidligere afgørelses kapitalisering må ikke ligge efter en senere tvungen fuldkapitalisering; en sådan dato markeres rød og blokerer beregningen. Se [den samlede særregel](./under-to-aar-til-fp.md).
+Ved genoptagelse med afgørelsesdato før 1. juli 2024 vurderes 2-årsreglen på den tidligere kapitaliseringsdato; fra 1. juli 2024 på den nye afgørelsesdato. Ligger denne mere end to år før folkepension, fortsætter den ikke-kapitaliserede rest efter de almindelige regler, også selv om den nye afgørelse træffes i 2-årsvinduet. Den tidligere afgørelses kapitalisering må ikke ligge efter en senere tvungen fuldkapitalisering; en sådan dato markeres rød og blokerer beregningen. Se [den samlede særregel](./under-to-aar-til-fp.md).
 
 `Delvist endelig` og `Midlertidig` følger ikke denne tvungne fuldkapitalisering. De løbende ydelser fortsætter derfor til og med dagen før folkepensionsdatoen, medmindre afgørelsen ophører tidligere på grund af næste afgørelse eller en faktisk kapitalisering.
 
@@ -232,6 +237,15 @@ decimaltal bruges i beregningen.
 
 I alt per afgørelse: summen af alle rækker (fuld + rest sektion). Der er ingen samlet total på tværs af afgørelser.
 
+### Visning på fanen og i dokumentet
+
+- Over tabellen står ophøret som «Løbende ydelse ophører» ved en ægte ophørsårsag og som «Løbende ydelse opgjort
+  til og med», når beregningsdatoen afgrænser (`eet-snapshot-contract.md` §4.4). Dokumentet nævner ikke
+  beregningsdatoen som sådan; det er nok, at opgørelsens slutdato fremgår.
+- Ved 2003-grundløn og rækker både før og fra 2024 står noten «Frem til 1. januar 2024 beregnes grundydelsen i
+  2003-niveau og derefter i 2024-niveau.» (`visGrundydelseNiveauSkift`). Den er tilstrækkelig forklaring på
+  «Regulering»-kolonnens skift.
+
 ### Afrundingsregler (oversigt)
 
 | Situation | Metode |
@@ -256,6 +270,8 @@ bruger planens komplette delperioder, også når de er udeladt som nulkrav i pen
 
 ### Interne hjælpefunktioner
 
+`collectResolvedAfgoerelser` ligger i beregningsfilen, resten i `eetLoebendePerioder.ts`.
+
 | Funktion | Beskrivelse |
 |---|---|
 | `collectResolvedAfgoerelser()` | Filtrerer og sorterer afgørelser |
@@ -267,18 +283,9 @@ bruger planens komplette delperioder, også når de er udeladt som nulkrav i pen
 | `buildKapitaliseringEvents()` | Opløser globale kapitaliseringer og deres datoer |
 | `resolveFolkepensionsDagFoer()` | Beregner dagen før folkepensionsdatoen som ophørskandidat via `src/data/folkepensionAlderRates.ts` |
 
-### Implementeringsstatus
-
-Dokumentationen ovenfor beskriver den fastlagte forretningslogik. Hvis dokumentation og kode afviger, er denne fil den normative beskrivelse af løbende ydelser.
-
 ### Tests
 
 `src/__tests__/domain/erhvervsevnetab/eetLoebendeYdelserCalculation.test.ts`
 
 Dækker beregningen af løbende ydelser, herunder særreglen for `Endelig` ved `≤ 2 år` til folkepension.
 
----
-
-## Status
-
-Dokumentationen afspejler den fastlagte forretningslogik for løbende ydelser.

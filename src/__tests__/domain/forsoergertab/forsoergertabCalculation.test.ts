@@ -362,11 +362,12 @@ describe('computeForsoergertabAslYdelser', () => {
 
   it('tæller allerede udbetalte måneder dagbaseret – én dag er 1/31 måned, ikke en hel måned', () => {
     // TÆLLEMETODE (bevidst valg): de udbetalte måneder er tabellens egen dagbaserede sum.
-    // Virkningsdato = beregningsdato = 1. marts er ÉN dag af martsʼ 31, altså 0,0323 måneder – ikke
-    // en hel kalendermåned.
+    // Virkningsdato 1. marts og beregningsdato 2. marts: de løbende ydelser regnes til og med dagen
+    // før beregningsdatoen, altså kun 1. marts – ÉN dag af martsʼ 31, 0,0323 måneder – ikke en hel
+    // kalendermåned.
     const result = computeForsoergertabAslYdelser({
       skadedato: toISODateString('2020-05-01'),
-      beregningsdato: toISODateString('2026-03-01'),
+      beregningsdato: toISODateString('2026-03-02'),
       virkningsdato: toISODateString('2026-03-01'),
       efterladteFodselsdato: toISODateString('1976-01-01'),
       koen: undefined,
@@ -375,6 +376,9 @@ describe('computeForsoergertabAslYdelser', () => {
     });
 
     expect(result.computation).not.toBeNull();
+    expect(result.computation?.lobendeYdelser.map((r) => [r.fraDato, r.tilDato])).toEqual([
+      [toISODateString('2026-03-01'), toISODateString('2026-03-01')],
+    ]);
     // Uafrundet månedsbrøk (bevidst valg).
     expect(result.computation?.alleredeUdbetaltMaaneder).toBeCloseTo(1 / 31, 10);
     expect(result.computation?.resterendeMaanederTotal).toBeCloseTo(12 - 1 / 31, 10);
@@ -385,7 +389,7 @@ describe('computeForsoergertabAslYdelser', () => {
     // kalendermåneder). Denne test låser, at der kun er ÉN kilde til tallet.
     const result = computeForsoergertabAslYdelser({
       skadedato: toISODateString('2020-06-10'),
-      beregningsdato: toISODateString('2025-07-01'),
+      beregningsdato: toISODateString('2025-07-02'),
       virkningsdato: toISODateString('2020-06-10'),
       efterladteFodselsdato: toISODateString('1978-08-20'),
       koen: undefined,
@@ -398,10 +402,14 @@ describe('computeForsoergertabAslYdelser', () => {
     const tabelSum = computation.lobendeYdelser.reduce((sum, r) => sum + r.maaneder, 0);
 
     expect(computation.alleredeUdbetaltMaaneder).toBeCloseTo(tabelSum, 10);
-    // En konkret målt sag: 60,7323 udbetalt, 59,2677 tilbage – ikke 62/58.
-    expect(computation.alleredeUdbetaltMaaneder).toBeCloseTo(60.7323, 4);
-    expect(computation.resterendeMaanederTotal).toBeCloseTo(59.2677, 4);
-    // Tabelopslaget afkorter til hele år og måneder: 4 år og 11 måneder.
+    // Håndfacit: ydelserne løber 10.06.2020 til og med 01.07.2025 (dagen før beregningsdatoen
+    // 02.07.2025): juni 2020 er 21/30 = 0,7 måned, juli 2020–juni 2025 er 60 hele måneder, og
+    // 1. juli 2025 er 1/31 = 0,0323 måned – i alt 60,7323 udbetalt og 120 − 60,7323 = 59,2677
+    // tilbage. Hele kalendermåneder inklusive begge ender (juni 2020–juli 2025) ville give 62/58.
+    expect(computation.lobendeYdelser.at(-1)?.tilDato).toBe(toISODateString('2025-07-01'));
+    expect(computation.alleredeUdbetaltMaaneder).toBeCloseTo(60.7 + 1 / 31, 10);
+    expect(computation.resterendeMaanederTotal).toBeCloseTo(59.3 - 1 / 31, 10);
+    // Tabelopslaget afkorter til hele år og måneder: 59,2677 → 59 = 4 år og 11 måneder (ikke 4 år og 10).
     expect(computation.resterendeAar).toBe(4);
     expect(computation.resterendeMaaneder).toBe(11);
   });
@@ -449,11 +457,12 @@ describe('computeForsoergertabAslYdelser', () => {
   });
 
   it('beregner korrekt delvis første måned når virkningsdato er midt i måneden', () => {
-    // virkningsdato 2025-03-15: 17 dage ud af 31 i marts = 17/31 måneder (afrundet til 4 decimaler)
-    // beregningsdato 2025-03-31 (samme måned): 17 dage ud af 31
+    // virkningsdato 2025-03-15, beregningsdato 2025-04-01: ydelserne løber til og med dagen før
+    // beregningsdatoen, 2025-03-31 – 15.–31. marts er 17 dage ud af 31 = 17/31 måned (uafrundet).
+    // Tester samtidig at tilDato er dagen før beregningsdatoen (og ikke beregningsdatoen selv).
     const result = computeForsoergertabAslYdelser({
       skadedato: toISODateString('2020-05-01'),
-      beregningsdato: toISODateString('2025-03-31'),
+      beregningsdato: toISODateString('2025-04-01'),
       virkningsdato: toISODateString('2025-03-15'),
       efterladteFodselsdato: toISODateString('1976-01-01'),
       koen: undefined,
@@ -474,7 +483,7 @@ describe('computeForsoergertabAslYdelser', () => {
   it('fører skuddagen korrekt gennem den håndberegnede ASL-dagbrøk', () => {
     const result = computeForsoergertabAslYdelser({
       skadedato: toISODateString('2024-01-01'),
-      beregningsdato: toISODateString('2024-03-01'),
+      beregningsdato: toISODateString('2024-03-02'),
       virkningsdato: toISODateString('2024-02-29'),
       efterladteFodselsdato: toISODateString('1980-01-01'),
       koen: undefined,
@@ -485,7 +494,8 @@ describe('computeForsoergertabAslYdelser', () => {
     expect(result.computation).not.toBeNull();
     const computation = result.computation!;
 
-    // Håndfacit: 29. februar–1. marts 2024 er 1/29 + 1/31 = 0,0667408...
+    // Håndfacit: ydelserne løber til og med dagen før beregningsdatoen 2. marts, altså
+    // 29. februar–1. marts 2024 = 1/29 + 1/31 = 0,0667408...
     // måned (uafrundet). 30 % af 400.000 kr. giver 120.000 kr.
     // årligt og 10.000 kr. pr. måned; rækken bliver derfor 667 kr. i alt.
     expect(computation.opreguleringsfaktor).toBe(1);

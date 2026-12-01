@@ -5,7 +5,7 @@
 
 ---
 
-Dette dokument beskriver **målarkitekturens behandlingsrækkefølge** for afsluttede canonical TAF- og
+Dette dokument beskriver **behandlingsrækkefølgen** for afsluttede canonical TAF- og
 svie/smerte-perioder i `computeEoSnapshot`. Det er en informativ pipeline-beskrivelse, der
 udfolder rækkefølgen og trinene bag de normative invarianter i `eo-snapshot-contract.md`.
 
@@ -24,7 +24,7 @@ forstå implementeringen, ikke som selvstændig kilde til sandhed.
 
 2. **Semantisk validering (fejlgivende bounds):** Efter settle undersøges de afsluttede canonical
    datoer mod fejlgivende bounds (kontrakt §2.2). Violation giver et afledt issue (rød kant + tooltip) og
-   blokerer relevante dokumentdefinitioner via EOBeregningTab. Disse checks inkluderer: fra-dato mod 2005-grænse,
+   blokerer relevante dokumentdefinitioner gennem downloadgaten. Disse checks inkluderer: fra-dato mod 2005-grænse,
    skadedato/anmeldelsesdato-grænse, fra > til, til < fra, til >= differencekravDato,
    til >= EET-virkningsdato (ikke påklaget), overlap mellem rækker.
 
@@ -34,8 +34,9 @@ forstå implementeringen, ikke som selvstændig kilde til sandhed.
    beregningsinterval.
 
 3. **Clamping mod fejlgivende øvre grænser:** Til-dato clampes mod strengeste af:
-   `differencekravDato − 1`, `endelig EET-virkningsdato − 1`, og (ved skadedato < 2011-06-16)
-   `midlertidig EET-virkningsdato − 1`. Alle tre EET-grænser ophæves hvis `verserendeKlageEet = 'Ja'`.
+   `differencekravDato − 1`, den endelige EET-afgørelses dato − 1 og (ved skadedato < 2011-06-16) den
+   midlertidige EET-afgørelses dato − 1. En EET-afgørelses dato er virkningsdatoen, ellers afgørelsesdatoen
+   (`tafPeriodConstraints.ts`). Begge EET-grænser ophæves, hvis `verserendeKlageEet = 'Ja'`.
    Validator rapporterer violation som issue, der blokerer relevante dokumenter. Rækkefølge: FØR
    EO-periode-clamping, så issuet ikke skjules af at EO-perioden forinden har afkortet perioden.
 
@@ -53,8 +54,8 @@ forstå implementeringen, ikke som selvstændig kilde til sandhed.
    `vedroererPeriodeFra`. Til-dato `> vedroererPeriodeTil` clampes til `vedroererPeriodeTil`.
    Ingen fejlindikation. Sker EFTER fejlgivende clamping.
 
-7. De resulterende ranges lægges til grund for beregning på Beregning, i CSV-filen og i
-   EOBeregning. Dokumenter er blokeret, hvis deres dependencies rammes af fejlissues fra trin 1 eller 2.
+7. De resulterende ranges lægges til grund for beregningen på Beregning, i dagsgrundlagets CSV-fil og i
+   dokumenterne. Dokumenter er blokeret, hvis deres dependencies rammes af fejlissues fra trin 1 eller 2.
 
 Bemærk om projektioner: EO-domænet kan have flere tekniske TAF-forbrugere, fx en
 per-række/merged-output-sti og en snapshot-baseret aggregationssti. Det er ikke i sig selv
@@ -70,7 +71,7 @@ beregningsgrundlag, pre-merge placering af løse feriedage og ingen parallelle f
 
 2. **Semantisk validering (fejlgivende bounds):** Efter settle undersøges de afsluttede canonical
    datoer mod fejlgivende bounds (kontrakt §2.2). Violation giver et afledt issue (rød kant + tooltip) og
-   blokerer relevante dokumentdefinitioner via EOBeregningTab. Disse checks inkluderer: fra-dato mod 2005-grænse,
+   blokerer relevante dokumentdefinitioner gennem downloadgaten. Disse checks inkluderer: fra-dato mod 2005-grænse,
    skadedato/anmeldelsesdato-grænse, fra > til, til < fra, til >= ménafgørelsesdato
    (ikke påklaget), overlap mellem rækker.
 
@@ -89,18 +90,18 @@ beregningsgrundlag, pre-merge placering af løse feriedage og ingen parallelle f
    `vedroererPeriodeFra`. Til-dato `> vedroererPeriodeTil` clampes til `vedroererPeriodeTil`.
    Ingen fejlindikation. Sker EFTER fejlgivende clamping.
 
-6. De resulterende ranges lægges til grund for beregning på Beregning, i CSV-filen og i
-   EOBeregning. Dokumenter er blokeret, hvis deres dependencies rammes af fejlissues fra trin 1 eller 2.
+6. De resulterende ranges lægges til grund for beregningen på Beregning, i dagsgrundlagets CSV-fil og i
+   dokumenterne. Dokumenter er blokeret, hvis deres dependencies rammes af fejlissues fra trin 1 eller 2.
 
 De domænespecifikke constraint-resolvers (`SvieSmerteConstraintBounds`,
-`resolveSvieSmerteFejlgivendeBounds`, `resolveSvieSmerteEoPeriodeBounds`) kan fortsat ligge samlet i
+`resolveSvieSmerteFejlgivendeBounds`, `resolveSvieSmerteEoPeriodeBounds`) ligger samlet i
 `svieSmerteConstraints.ts`; issueprojektionen er den fælles consumergrænse.
 
 > **Bemærk om overlap (svie/smerte):** Ethvert overlap mellem svie/smerte-perioder afvises –
 > også overlap mellem perioder med samme tilstand. Validator og `svieSmerteEngine` afviser
 > ethvert overlap (engine returnerer `null` ved `overlap.size > 0`), og tabel-/kontrollaget
-> markerer ethvert overlap rødt, så fejlen er synlig før gem. Der findes ikke længere en
-> "samme tilstand er tilladt"-undtagelse.
+> markerer ethvert overlap rødt, så fejlen er synlig før gem. Der findes ingen
+> «samme tilstand er tilladt»-undtagelse.
 
 ---
 

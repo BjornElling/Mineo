@@ -134,8 +134,8 @@ export const buildNedsatSaerfaktorForklaring = (args: Readonly<{
 /**
  * Forklaringen for en konkret proformakapitalisering, eller `null` når faktoren er slået op i
  * alderstabellen (mere end 2 år til folkepension). Formaterer med EET's kanoniske decimaler
- * (faktor 3, måneder 4, procent 4) direkte fra `utils`, så domænemodulet ikke trækker
- * EET-facaden og dens descriptor-katalog med.
+ * (faktor 3, måneder op til fem, procent 4) fra `utils` og `eetFormatUtils`, så domænemodulet ikke
+ * trækker EET-facaden og dens descriptor-katalog med.
  */
 export const resolveNedsatSaerfaktorForklaring = (
   pk: Pick<

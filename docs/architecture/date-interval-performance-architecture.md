@@ -9,7 +9,7 @@ Bindende regler ligger i `src/contracts/date-contract.md` og, for EO-periodiseri
 
 Dato- og intervalkode må ikke skjule dyrt arbejde i ellers små beregninger.
 
-Tre mønstre har tidligere været særligt risikable:
+Tre mønstre er særligt risikable:
 
 - at bygge alle datoer i et interval for derefter kun at tælle dem
 - at genberegne samme dag-/arbejdsdage-grundlag inde i en løkke
@@ -64,7 +64,7 @@ Dette er ikke kun performance. Det reducerer også risikoen for divergens, fordi
 
 ## 5. Bevidst ikke-optimering
 
-`countTafArbejdsdageInRange` scanner i dag et allerede bygget sæt pr. segment.
+`countTafArbejdsdageInRange` scanner et allerede bygget sæt pr. segment.
 
 Det er accepteret, fordi:
 

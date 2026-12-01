@@ -1,11 +1,10 @@
 # Forsørgertab
 
-**Sidst opdateret:** 2026-09-03
-**Status:** Implementeret
-
 ## 1. Formål
 
-Dette dokument fastlægger den normative beregningslogik for forsørgertab i Mineo.
+Dette dokument fastlægger den normative beregningslogik for forsørgertab i Mineo. Snapshot, dokumentgate,
+feltvisning, tællemetoden for allerede udbetalte måneder og visningen af forsørgertabserstatningen står i
+`src/contracts/forsoergertab-snapshot-contract.md` og gentages ikke her.
 
 Forsørgertab beregnes som:
 
@@ -22,11 +21,11 @@ Persisted data fra `erhvervsevnetab` bruges ikke.
 
 | Felt | Type | Betydning |
 |---|---|---|
-| `efterladteFodselsdato` | `ISODateString` | Den efterladte ægtefælle/samlevers fødselsdato. Senest virkningsdatoen (samme dag tilladt), jf. BB-403 |
+| `efterladteFodselsdato` | `ISODateString` | Den efterladte ægtefælle/samlevers fødselsdato. Senest virkningsdatoen (samme dag tilladt) |
 | `beregningsdato` | `ISODateString` | Omsætningstidspunktet |
-| `virkningsdato` | `ISODateString` | Startdato for de løbende ASL-ydelser |
+| `virkningsdato` | `ISODateString` | Virkningsdatoen for de løbende ASL-ydelser. Feltet hedder «Virkningsdato» overalt |
 | `tilkendtForPeriodeAar` | `number` | Tilkendt periode i hele år, 1-10 |
-| `koen` | `Koen` \| `undefined` | Skadelidtes køn (udviklerens afgørelse 2026-08-27, BB-134). Vises og kræves kun ved påbegyndt ASL-ydelse med beregningsdato før 2015-03-01. Tæller ikke selv som påbegyndt ASL-ydelse (BB-404) |
+| `koen` | `Koen` \| `undefined` | Skadelidtes køn («Skadelidtes køn»). Bruges kun til tabelopslag ved beregningsdato før 2015-03-01; synlighed og krav står i kontrakten §4 |
 
 ### `faellesAarsloen`
 
@@ -39,30 +38,25 @@ Persisted data fra `erhvervsevnetab` bruges ikke.
 
 | Felt | Type | Betydning |
 |---|---|---|
-| `skadedato` | `ISODateString` | Skadedato |
+| `skadedato` | `ISODateString` | Skadedato (anmeldelsesdato ved erhvervssygdom) |
 | `skadelidteFodselsdato` | `ISODateString` | Skadelidtes fødselsdato. Bruges kun til EAL-aldersreduktion |
 
 ## 3. Overordnede valideringsregler
 
-Disse forhold er blokerende fejl og skal forhindre download af specifikation:
+Disse forhold er blokerende fejl og forhindrer download af specifikationen:
 
-- `beregningsdato` mangler
-- `virkningsdato` mangler
-- `tilkendtForPeriodeAar` mangler
-- `skadedato` mangler
-- `efterladteFodselsdato` mangler
-- EAL-årsløn kan ikke fastlægges
-- ASL-årsløn kan ikke fastlægges
-- `beregningsdato < virkningsdato`
+- `beregningsdato`, `virkningsdato`, `tilkendtForPeriodeAar`, `skadedato` eller `efterladteFodselsdato` mangler
+- EAL-årsløn eller ASL-årsløn kan ikke fastlægges, er 0 eller negativ
+- ASL-årslønnen overstiger årslønsmaksimum for skadesåret (§5.1)
+- `tilkendtForPeriodeAar` er ikke et heltal mellem 1 og 10
+- `beregningsdato < virkningsdato`; begge felter markeres med fejl, og EAL-delen vises fortsat
 - `efterladteFodselsdato > virkningsdato` (feltet markeres rødt; EAL-delen vises fortsat)
 - Årslønsmaksimum mangler for skadesåret, beregningsåret eller et mellemliggende år i ydelsesperioden
-- Kapitaliseringstabeldata mangler for den relevante bekendtgørelse
-- Der kan ikke findes relevant kapitaliseringsbekendtgørelse
-- Der kan ikke findes relevant forsørgertabstabel
-- Der kan ikke findes eksakt aldersrække for den efterladtes fyldte alder
+- Forsørgertabets minimumsbeløb mangler for beregningsåret (§4.4)
+- Der kan ikke findes relevant kapitaliseringsbekendtgørelse, eller dens tabeldata mangler
+- Folkepensionsalderen eller den efterladtes alder kan ikke fastlægges
+- Der kan ikke findes relevant forsørgertabstabel eller aldersrække (§7.2)
 - Der kræves køn til tabelopslag, men køn er ikke valgt
-
-Når `beregningsdato < virkningsdato`, skal begge felter markeres med fejl.
 
 ## 4. EAL-krav
 
@@ -72,7 +66,8 @@ Forsørgertabet udgør 30 % af det erhvervsevnetab, afdøde ville have haft ved 
 erhvervsevnen. Det er altså ikke et erhvervsevnetab på 30 %, der beregnes, men 30 % af et
 erhvervsevnetab på 100 %.
 
-EAL-kravet beregnes ved at genbruge EET efter EAL-logikken med disse faste regler:
+EAL-kravet beregnes ved at genbruge EET efter EAL-logikken (`docs/domain/eet/eal-beregning.md`) med disse faste
+regler:
 
 - EET-procenten er fast `100`
 - `beregningsdato` kommer fra `forsoergertab.beregningsdato`
@@ -80,6 +75,7 @@ EAL-kravet beregnes ved at genbruge EET efter EAL-logikken med disse faste regle
 - skadelidtes fødselsdato kommer fra `stamdata.skadelidteFodselsdato`
 - `ealAarsloen` prioriteres
 - `aslAarsloen` bruges som fallback, hvis `ealAarsloen` ikke findes
+- der sendes intet forlig om ansvarsgrad; Forsørgertab har ingen forligsfelter
 
 Beregningen er en selvstændig wrapperfunktion, `computeForsoergertabEalKrav` i
 `src/domain/forsoergertab/forsoergertabEalKrav.ts`, som kalder den fælles EAL-beregning
@@ -103,9 +99,10 @@ ealKrav               = max(0, forsoergertabAnvendt - aldersreduktionBeloeb)
 ```
 
 - **Maksimumsbeløbet** for erhvervsevnetab efter EAL rammer det fulde erhvervsevnetab, altså **før**
-  andelen på 30 % tages.
+  andelen på 30 % tages. EAL-årslønnen har intet loft; loftet ligger på det beregnede beløb.
 - **Mindstebeløbet** for forsørgertab rammer den færdige andelsberegning, altså **efter** at de 30 %
   er taget.
+- Aldersreduktionsprocenten er EAL-beregningens, opgjort på skadelidtes alder på skadedatoen.
 
 ### 4.3 Afrunding
 
@@ -113,10 +110,10 @@ ealKrav               = max(0, forsoergertabAnvendt - aldersreduktionBeloeb)
 
 ### 4.4 Eksponering til UI og dokument
 
-- `eetPct`, `eetBeregnet`, `eetMaks`, `eetAnvendt`, `eetReduceretTilMaks`: det fulde erhvervsevnetab
+- `eetPct`, `eetBeregnetOre`, `eetMaksOre`, `eetAnvendtOre`, `eetReduceretTilMaks`: det fulde erhvervsevnetab
   og maksimumsgrænsens virkning
-- `forsoergertabPct`, `forsoergertabBeregnet`, `forsoergertabAnvendt`: andelen og mindstebeløbets virkning
-- `foersoergertabEalMinSats`: minimumssatsen for beregningsåret (eller `null` hvis data mangler)
+- `forsoergertabPct`, `forsoergertabBeregnetOre`, `forsoergertabAnvendtOre`: andelen og mindstebeløbets virkning
+- `foersoergertabEalMinSatsOre`: minimumssatsen for beregningsåret (eller `null` hvis data mangler)
 - `foersoergertabForhoejtetTilMin`: `true` hvis forhøjelse er sket, ellers `false`
 
 Mangler minimumssatsen for beregningsåret, fejler beregningen lukket med
@@ -157,49 +154,31 @@ Normativ præcisering:
 - Der sker alene afrunding til 2 decimaler på den opregulerede årlige ydelse.
 - `opreguleretAarligYdelse` bruges **udelukkende** som grundlag for kapitalisering (§8). De løbende ydelsers månedlige beløb beregnes efter en separat formel i §5a.4, som bruger `ceilNearest12` i stedet for `round2`.
 
-### 5.3 Resterende periode (hele år og måneder)
+### 5.3 Resterende periode
 
-Ydelserne behandles som månedsvise ydelser betalt forud.
-
-Allerede udbetalte måneder beregnes som antallet af kalendermåneder fra og med virkningsdatoens måned til og med beregningsdatoens måned. Opgørelsen er kalendermånedsbaseret – dagspræcision inden for måneden er ikke relevant, fordi ydelserne anses for forfaldne pr. hel kalendermåned:
-
-```text
-alleredeUdbetaltMaaneder =
-  (beregningsaar - virkningsaar) * 12
-  + (beregningsmaaned - virkningsmaaned)
-  + 1
-```
-
-Eksempel:
-
-- virkningsdato: 2023-05-15 (eller 2023-05-01 – resultatet er det samme)
-- beregningsdato: 2025-08-15
-- allerede udbetalt: 28 måneder
-
-Samlet tilkendt periode:
+Ydelserne behandles som månedsvise ydelser. De allerede udbetalte måneder er summen af de løbende ydelsers
+månedstal (§5a.5) og tælles dermed dagbaseret; reglen og begrundelsen står i kontrakten §4A.
 
 ```text
-samletMaaneder = tilkendtForPeriodeAar * 12
+alleredeUdbetaltMaaneder = sum af lobendeYdelser[].maaneder
+samletMaaneder           = tilkendtForPeriodeAar * 12
+resterendeMaanederTotal  = max(0, samletMaaneder - alleredeUdbetaltMaaneder)
 ```
 
-Resterende periode i hele måneder:
+`resterendeMaanederTotal` bevarer decimalerne. Først ved opslaget i kapitaliseringstabellen afkortes resten til
+hele år og måneder:
 
 ```text
-resterendeMaanederTotal = max(0, samletMaaneder - alleredeUdbetaltMaaneder)
+resterendeAar      = floor(resterendeMaanederTotal / 12)
+resterendeMaaneder = floor(resterendeMaanederTotal % 12)
 ```
 
-Omskrevet til år og måneder:
+Eksempel: virkningsdato 29-02-2024, beregningsdato 01-03-2024 og tilkendt periode 1 år giver
+1/29 ≈ 0,03448 udbetalte måneder (kun 29-02-2024), en rest på ≈ 11,96552 måneder og opslagsnøglen 0 år og
+11 måneder.
 
-```text
-resterendeAar = floor(resterendeMaanederTotal / 12)
-resterendeMaaneder = resterendeMaanederTotal % 12
-```
-
-Brugerfladen og dokumentet viser derfor perioden som **hele år og måneder** – for eksempel «4 år og 10 måneder» –
-og bruger teksten «Resterende periode (hele år og måneder)». Det er en bevidst præcisering af, hvad mellemregningen
-viser. Kapitaliseringstabellen slås op med `resterendeAar` og `resterendeMaaneder`, så opslaget skal ske ud fra denne
-opdeling og ikke ud fra et samlet decimalmåneder-tal. Præciseringen ændrer ikke beregningen eller valget af, hvordan
-allerede udbetalte måneder skal opgøres.
+Brugerfladen og dokumentet viser opslagsnøglen som hele år og måneder («0 år og 11 måneder») under etiketten
+«Resterende periode (hele år og måneder)».
 
 Hvis `resterendeMaanederTotal === 0`, er `aslKapitalbelob = 0`, og der skal ikke foretages tabelopslag.
 
@@ -207,13 +186,15 @@ Hvis `resterendeMaanederTotal === 0`, er `aslKapitalbelob = 0`, og der skal ikke
 
 ### 5a.1 Formål
 
-Ud over kapitaliseringen af den fremtidige resterende periode fradrages de løbende ydelser, der allerede er forfaldne i perioden fra virkningsdatoen til og med dagen før beregningsdatoen.
+Ud over kapitaliseringen af den fremtidige resterende periode fradrages de løbende ydelser, der allerede er
+forfaldne i perioden fra virkningsdatoen til og med dagen før beregningsdatoen. Fra beregningsdatoen dækker
+kapitaliseringen (udviklerens afgørelse, som på Erhvervsevnetab).
 
 ### 5a.2 Afgrænsning
 
 - Fra-dato: `virkningsdato` (inklusiv)
 - Til-dato: den mindste af `beregningsdato - 1 dag` og `virkningsdato + tilkendtForPeriodeAar - 1 dag` (inklusiv)
-- Perioden afkortes altså af periodens naturlige slutdato, hvis den falder før beregningsdatoen.
+- Perioden afkortes altså af periodens naturlige slutdato, hvis den falder før dagen før beregningsdatoen.
 - Hvis til-dato beregnet som ovenfor er tidligere end `virkningsdato`, er tabellen tom og `aslLobendeYdelserTotal = 0`.
 
 ### 5a.3 Opdeling i kalenderårsrækker
@@ -229,7 +210,7 @@ aarligYdelseSkadesaar = ceilNearest12(0,30 × benyttetAarsloen)
 maanedligYdelse = aarligYdelseSkadesaar / 12
 ```
 
-**Efterfølgende år:**
+**Øvrige år** (også år før skadesåret, hvor faktoren er under 1):
 
 ```text
 aarligYdelseForAar = ceilNearest12(0,30 × benyttetAarsloen × (aarsloenMax[år] / aarsloenMax[skadesaar]))
@@ -255,7 +236,7 @@ Særtilfælde: hvis start- og slutdato er i samme måned:
 maaneder = (slutDag - startDag + 1) / daysInMonth(maaned)
 ```
 
-`maaneder` afrundes ikke; den vises med fem decimaler (udviklerens afgørelse 2026-11-19).
+`maaneder` afrundes ikke; den vises med fem decimaler.
 
 ### 5a.6 Ydelse i alt pr. række
 
@@ -270,12 +251,6 @@ aslLobendeYdelserTotal = sum af alle rækkers ydelseIAlt
 ```
 
 Da hvert `ydelseIAlt` allerede er afrundet til 0 decimaler med `round0`, er summen altid et heltal. Der foretages ingen yderligere afrunding på summationsniveauet.
-
-### 5a.8 Indregning i nettokrav
-
-```text
-nettokrav = max(0, ealKrav - aslLobendeYdelserTotal - aslKapitalbelob)
-```
 
 ## 6. Kapitaliseringsbekendtgørelse og tabelvalg
 
@@ -318,11 +293,11 @@ eksponerer derfor pr. bekendtgørelse:
 - `forsoergertabTabellerMaend`
 - `forsoergertabTabellerKvinder`
 
-### 6.3 Afgrænsning mod legacy-afløsningsbeløb
+### 6.3 Afgrænsning mod afløsningsbeløb efter ældre love
 
-Kapitaliseringsvejledningerne kan desuden indeholde særskilte tabeller med »Værdi af afløsningsbeløb ved det fyldte 65./67. år«. De bruges efter de ældre arbejdsskadelove til at forhøje kapitalbeløbet for efterladte, som særskilt er berettiget til et afløsningsbeløb. De må ikke forveksles med de ovenstående restperiodetabeller.
+Kapitaliseringsvejledningerne kan desuden indeholde særskilte tabeller med «Værdi af afløsningsbeløb ved det fyldte 65./67. år». De bruges efter de ældre arbejdsskadelove til at forhøje kapitalbeløbet for efterladte, som særskilt er berettiget til et afløsningsbeløb. De må ikke forveksles med de ovenstående restperiodetabeller.
 
-Mineo accepterer skader/anmeldelser fra 1. januar 2005. De ældre ordninger med afløsningsbeløb ligger derfor uden for den understøttede sagsflade. Forsørgertab-beregningen anvender alene restperiodetabellerne og tilføjer ikke et legacy-afløsningsbeløb.
+Mineo accepterer skader/anmeldelser fra 1. januar 2005. De ældre ordninger med afløsningsbeløb ligger derfor uden for den understøttede sagsflade. Forsørgertab-beregningen anvender alene restperiodetabellerne og tilføjer ikke et afløsningsbeløb.
 
 ## 7. Kapitalfaktor
 
@@ -386,24 +361,16 @@ Hvis der mangler en nødvendig faktor i tabellen for interpolation, er det en bl
 
 ### 8.1 Folkepensionsalder nået på beregningsdatoen
 
-Hvis den efterladte på beregningsdatoen har nået folkepensionsalderen, fastlagt centralt i `src/data/folkepensionAlderRates.ts`, skal der ikke beregnes kapitalværdi af resterende løbende ydelser.
+Hvis den efterladte på beregningsdatoen har nået folkepensionsalderen, fastlagt centralt i `src/data/folkepensionAlderRates.ts` med efterladtes fødselsdato og beregningsdatoen, beregnes der ikke kapitalværdi af resterende løbende ydelser:
 
-Normative regler:
-
-- folkepensionsalderen fastlægges ved opslag i `src/data/folkepensionAlderRates.ts` med efterladtes fødselsdato og beregningsdatoen
-- hvis den efterladte på beregningsdatoen har nået folkepensionsalderen, udføres intet opslag i forsørgertabstabel
-- hvis den efterladte på beregningsdatoen har nået folkepensionsalderen, sættes `kapitalbelob = 0`
+- der udføres intet opslag i forsørgertabstabel
+- `kapitalbelob = 0`
 - dette er ikke en fejltilstand
 
-UI i ASL-boxen skal i denne situation udtrykkeligt vise, at:
-
-- værdien af løbende ydelser efter folkepensionsalderen udgør `0 kr.`
-
-Visningen skal være simpel og uden mellemregning for kapitalfaktor eller kapitaliseringstabel i denne situation.
+ASL-boksen viser i denne situation rækken «Værdien af løbende ydelser efter folkepensionsalderen udgør» med 0 kr.,
+uden mellemregning for kapitalfaktor eller kapitaliseringstabel.
 
 ### 8.2 Kapitalbeløb i øvrige tilfælde
-
-Kapitalbeløb:
 
 ```text
 kapitalbelob = ceil0(opreguleretAarligYdelse * kapitalfaktor)
@@ -421,117 +388,76 @@ Normative regler:
 nettokrav = max(0, ealKrav - aslLobendeYdelserTotal - aslKapitalbelob)
 ```
 
-Alle fire outputtal vises som hele kronebeløb:
-
-- EAL-krav
-- ASL løbende ydelser
-- ASL-kapitalbeløb
-- Forsørgertabserstatning
+Alle fire outputtal vises som hele kronebeløb i boksen «Beregnet forsørgertab»: «EAL-krav», «Løbende ydelser
+(efter ASL)», «Kapitalbeløb (efter ASL)» og «Forsørgertabserstatning». Visningen af et negativt regnestykke står i
+kontrakten §4B.
 
 ## 10. UI
 
-Øverste contentbox viser inputfelter:
+Siden består af disse bokse i rækkefølge:
 
-- Efterladte ægtefælle/samlevers fødselsdato
-- Beregningsdato
-- Startdato for ASL-ydelse
-- Tilkendt for periode
-- Køn, når beregningsdato er før 2015-03-01
-- Skadelidtes årsløn (efter ASL)
-- Skadelidtes årsløn efter EAL (hvis forskellig fra ASL)
-- Download specifikation
+1. **Beregning:** «Beregningsdato» og «Download specifikation».
+2. **Grundlæggende oplysninger:** skadelidtes fødselsdato og skadedato vist read-only fra Stamdata med link til
+   feltet (kontrakten §4), «Skadelidtes køn» når det er relevant, «Skadelidtes årsløn (efter ASL)», «Virkningsdato»,
+   «Tilkendt for periode», «Efterladte ægtefælle/samlevers fødselsdato» og «Skadelidtes årsløn efter EAL (hvis
+   forskellig fra ASL)».
+3. **Beregnet forsørgertab** (§9).
+4. **EAL-krav.**
+5. **ASL-ydelser.**
 
-Hvis `skadelidteFodselsdato` mangler eller er ugyldig, skal siden vise blokkerende fejlmeddelelse og henvise brugeren til `Stamdata`, hvor feltet vedligeholdes.
-
-Derudover vises, i denne rækkefølge:
-
-- en contentbox for beregnet forsørgertab
-- en contentbox for EAL-krav
-- en contentbox for ASL-ydelser
-
-EAL-kravets contentbox indledes med den pædagogiske linje «Forsørgertabserstatning beregnes som 30 % af
-skadelidtes fulde erhvervsevnetab (jf. EAL § 13)» og viser derefter mellemregningen i to trin med hver sin
-underoverskrift: «Fuldt erhvervsevnetab» (det fulde tab og maksimumsgrænsen) og «Forsørgertab» (andelen
-på 30 % og mindstebeløbet).
+EAL-kravets boks indledes med den pædagogiske linje «Forsørgertabserstatning beregnes som 30 % af skadelidtes fulde
+erhvervsevnetab (jf. EAL § 13)» og viser derefter mellemregningen med underoverskrifterne «Årsløn», «Fuldt
+erhvervsevnetab» (det fulde tab og maksimumsgrænsen), «Forsørgertab» (andelen på 30 % og mindstebeløbet),
+«Aldersreduktion» og «Beregnet EAL-krav». Grænserne vises som «Maksimalt erhvervsevnetab i beregningsåret ÅÅÅÅ» og
+«Mindste erstatningsniveau i beregningsåret ÅÅÅÅ»; sætningen efter hver grænse siger, om den har ændret beløbet
+(«Skadelidtes erhvervsevnetab reduceres til det lovbestemte maksimum» / «… skal ikke reduceres, dvs. udgør» og «Det
+beregnede forsørgertab skal forhøjes til minimum, dvs. udgør» / «… skal ikke forhøjes, dvs. udgør»). Afrundede led
+bærer kun «(afrundet)»; ved 0 % aldersreduktion vises ingen formel (`eal-beregning.md` trin 3).
 
 ## 11. Domænesnit
 
 Beregningen er skåret op i disse moduler under `src/domain/forsoergertab/`:
 
-- `forsoergertabTypes.ts`
-- `forsoergertabEalKrav.ts`
-- `forsoergertabAslYdelser.ts`
-- `forsoergertabCalculation.ts`
+- `forsoergertabEalKrav.ts`, `forsoergertabAslYdelser.ts`, `forsoergertabCalculation.ts` – beregningen
+- `forsoergertabTypes.ts` – typerne
+- `forsoergertabSnapshot.ts`, `forsoergertabReaderProjection.ts`, `forsoergertabIssueFields.ts`,
+  `forsoergertabDownloadGate.ts`, `forsoergertabDocumentDefinition.ts` – snapshot, feltfejl og dokumentgate
+  (kontrakten)
+- `forsoergertabLabels.ts`, `forsoergertabEalTekster.ts` – delte tekster for skærm og dokument
 
 ### `computeForsoergertabEalKrav`
-
-Ansvar:
 
 - bygge syntetisk input til EAL-beregningen
 - tvinge EET-procent til 100
 - tage forsørgertabets andel på 30 % af det maksimumsreducerede erhvervsevnetab (§4.2)
-- forhøje til minimumssatsen og eksponere `foersoergertabEalMinSats`/`foersoergertabForhoejtetTilMin` (§4.4)
+- forhøje til minimumssatsen og eksponere `foersoergertabEalMinSatsOre`/`foersoergertabForhoejtetTilMin` (§4.4)
 - beregne aldersreduktion og EAL-krav af den færdige andelsberegning
 - returnere EAL-computation og issues
 
 ### `computeForsoergertabAslYdelser`
 
-Ansvar:
-
 - validere ASL-input
 - beregne opreguleret årlig ydelse
 - beregne de løbende ydelsers rækker og samlede fradrag (§5a)
-- beregne restperiode
-- vælge bekendtgørelse og tabel
-- vælge korrekt kønsopdelt eller kønsneutral tabel
-- slå eksakt aldersrække op
+- beregne restperiode af rækkernes sum (§5.3)
+- vælge bekendtgørelse og kønsopdelt eller kønsneutral tabel
+- finde aldersrækken (eksakt eller interpoleret, §7.2)
 - afkorte kapitalisering helt, når folkepensionsalderen er nået på beregningsdatoen
 - interpolere kapitalfaktor
 - beregne kapitalbeløb
 
+`FORSOERGERTAB_MISSING_INPUT_ISSUE_IDS` i samme fil er sættet af issues, der alene betyder «ikke udfyldt endnu»;
+dokumentgaten læser det for at skelne en mangel fra en afvist beregning.
+
 ### `computeForsoergertabCalculation`
 
-Ansvar:
-
-- kalde EAL- og ASL-delen, hver kun når dens egen dependency-gruppe er ready (`ealBlocked`/`aslBlocked`)
+- kalde EAL- og ASL-delen, hver kun når dens egen dependency-gruppe ikke er blokeret (`ealBlocked`/`aslBlocked`)
 - aggregere issues
 - beregne nettokrav, når begge led er gyldige
 
-## 12. Testdækning
+## 12. Tests
 
-Testfladen ligger i `src/__tests__/domain/forsoergertab/` fordelt på
-`forsoergertabCalculation.test.ts` (domæneberegningen), `forsoergertabSnapshot.test.ts`,
-`forsoergertabReaderProjection.test.ts`, `forsoergertabEngineGate.test.ts` og
-`forsoergertabDownloadGate.test.ts`.
-
-Følgende regler er dækket:
-
-- `beregningsdato < virkningsdato` giver det blokerende ordens-issue, og snapshottet blokerer
-  download og ASL-visningen, mens EAL-visningen bevares
-- beregningsdato før 2015-03-01 kræver køn
-- korrekt opslag i kønsafhængige tabeller før 2015-03-01
-- korrekt opslag i kønsneutral tabel fra og med 2015-03-01
-- når folkepensionsalderen er nået på beregningsdatoen, bliver ASL-kapitalbeløb `0 kr.`
-- eksakt aldersmatch kræves, og manglende aldersrække giver fejl og ingen beregning
-- restperiode 0 måneder giver `aslKapitalbelob = 0`
-- interpolation for `0 år og X måneder`
-- interpolation for `X år og Y måneder`
-- den opregulerede årlige ydelse (§5.2) beregnes med `round2` uden 12-delelig oprunding, mens de
-  løbende ydelsers årsbeløb (§5a.4) bruger `ceilNearest12`
-- kapitalbeløb afrundes opad til hele kroner
-- nettokrav bliver aldrig negativt (clamp til 0)
-- erhvervsevnetabets maksimum rammer det fulde tab FØR andelen på 30 % (§4.2), og andelen tages af
-  det maksimumsreducerede beløb
-- mindstebeløbet holdes op mod den færdige andelsberegning, ikke mod det fulde erhvervsevnetab
-
-Derudover er dækket: EAL-kravets forhøjelse til minimumssatsen (§4.4), de-regulering af løbende
-ydelser for år før skadeåret, afkortning af de løbende ydelser ved periodens naturlige slutdato,
-delvis første måned, samt de fail-closed inputgrænser (årsløn `0`/negativ/manglende, tilkendt
-periode uden for 1-10 og ikke-heltallig, manglende ASL-årslønsmaksimum for skades-, beregnings-
-eller et mellemliggende år).
-
-Ikke dækket af en dedikeret test:
-
-- at `beregningsdato < virkningsdato` markerer **begge** felter. Domænelaget rapporterer ét issue,
-  som snapshottet fordeler til både `beregningsdato` og `virkningsdato`; feltfordelingen i sig selv
-  er ikke asserteret.
+Testfladen ligger i `src/__tests__/domain/forsoergertab/`: `forsoergertabCalculation.test.ts` (domæneberegningen),
+`forsoergertabIndependentOracle.test.ts` (uafhængigt håndregnet facit), `forsoergertabKapitaliseringstabelvalg.test.ts`
+(tabelvalg fra kilden) samt `forsoergertabSnapshot.test.ts`, `forsoergertabReaderProjection.test.ts`,
+`forsoergertabIssueFields.test.ts`, `forsoergertabEngineGate.test.ts` og `forsoergertabDownloadGate.test.ts`.

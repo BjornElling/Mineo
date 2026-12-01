@@ -21,13 +21,12 @@ rødt – kriterierne skal derfor ændres sammen med testen, ikke i den ene ende
 | §3 | Coverage-registrene, der holder katalog og schema i sync. |
 | §4 | Testmodellen. |
 | §5 | Acceptkriterierne. **Maskinelt bundet** – se ovenfor. |
-| §6 | Ikke-mål. Gældende afgrænsning. |
+| §6 | Ikke-mål og fravalgte retninger. |
 
 ---
 ## 1. Godkendt produktadfærd
 
-Dette afsnit er resultatet af kravgennemgangen. Det må ikke genfortolkes som tekniske valgmuligheder under
-implementeringen.
+Afsnittet beskriver den godkendte produktadfærd. Den må ikke genfortolkes som tekniske valgmuligheder.
 
 ### 1.1 De tre semantiske niveauer
 
@@ -163,26 +162,26 @@ rejected input blokerer, mens Zod-valideret canonical input kan gemmes.
   findes, og navngiver de inputs, der skabte grænserne.
 - Fejl og warnings afledes fra afsluttet input. Mounted komponenter rapporterer dem ikke til en store.
 
-**Den delte «peg på dette felt»-blinkmarkering** (BF-020/BF-021). Programmet har tre veje, der fører brugeren hen
+**Den delte «peg på dette felt»-blinkmarkering.** Programmet har tre veje, der fører brugeren hen
 til en indtastning, som kræver opmærksomhed: undo/redo-fokusrestoren, save-blokeringens fokus og de interne
-fejl-/advarselslinks. Når et issue har ét ansvarligt input, lokaliserer alle tre målet gennem den ENE
-feltidentitet i DOM (`data-mineo-field-address`, §3.2); et bevidst fælles række-/sektionsanker bruges kun
-når flere input kan være årsagen. Begge veje afslutter med den samme visuelle markering:
+fejl-/advarselslinks. Når et issue har ét ansvarligt input, lokaliserer alle tre målet gennem den ene
+feltidentitet i DOM (`data-mineo-field-address`); et bevidst fælles række-/sektionsanker bruges kun,
+når flere input kan være årsagen. Alle tre veje afslutter med den samme visuelle markering:
 `blinkFieldAttention` i `src/inputCore/react/fieldAttentionBlink.ts`.
 
 - Markeringen er en **ren DOM-effekt** (en CSS-klasse sat på det fundne element), ikke React-state. Det er netop
   dét valg, der gør den generelt tilgængelig: den kan lægges på ethvert element, en feltadresse peger på, uden at
   feltkomponenten kender til den, holder state eller opter ind. Et nyt felt eller en ny tabel arver markeringen
   alene ved at bære feltadressen, som surfacen allerede sætter.
-- Animationen bor ét sted (`sharedApp.css`). Den tidligere tabel-lokale `errorFlash` – privat for Årslønssidens
-  løntabel og nøglet på et cellekoordinat, ingen anden flade kunne tale – er væk.
+- Animationen bor ét sted (`sharedApp.css`). En flade må ikke få sin egen lokale blink- eller
+  fejlblinkanimation nøglet på et cellekoordinat.
 - Markeringen er **rent visuel**: den ændrer ingen værdi, sætter ingen feltfejl (§1.7) og blokerer intet. Den
   siger «her», ikke «dette er forkert», og bruges derfor både til ægte fejl og til en manglende indtastning, der
   endnu ikke er en fejl.
 - Har en fejl intet enkelt ansvarligt felt (fx et overlap mellem to rækker), markeres rækkeankeret – det grovere,
   men stadig sande mål.
 
-**Hvor en regel skal bo, for at feltet kan blive rødt** (BF-028/BF-031). Rød ring og tooltip kan kun tegnes af et
+**Hvor en regel skal bo, for at feltet kan blive rødt.** Rød ring og tooltip kan kun tegnes af et
 `FieldIssue`, og det bærer en strukturel `FieldRef`. En regel, der udtrykker sit mål som noget ANDET end en
 feltadresse – et tekst-path (`"svieSmertePerioder[0].fra"`) eller et kolonne-hint (`'fra' | 'til'`) – kan derfor
 aldrig markere feltet, uanset hvor korrekt den er. Den kan stadig vise sin tekst i "Fejl og advarsler" og endda
@@ -194,12 +193,17 @@ Placeringen følger, om fejlen entydigt tilhører ét felt:
   (fx kronologien i et dato-par, hvor modparten står i samme række). Dette er standardvalget.
 - **Projekteret `FieldIssue` fra et domænemodul**, leveret via `crossFieldIssue`/`collectionRuleIssue` – når reglen
   kræver BEREGNEDE værdier, som ikke er canonical input. Modulet binder selv den rigtige adresse
-  (`manualRegulationDateIssues` og `tafCutoffDateIssues` er mønstret). Alternativet ville trække beregning ind i
+  (`manualRegulationIssues.ts` og `tafCutoffDateIssues.ts` i `src/domain/erstatningsopgoerelse/` er mønstret). Alternativet ville trække beregning ind i
   valideringslaget. Et sådant modul skal hente sit grundlag fra SAMME resolver som beregningen – `tafCutoffDateIssues`
   bruger `resolveTafCutoffDates`, netop den kilde motorens clamping læser – så fejlen aldrig kan navngive en anden
   grænse end den, der faktisk anvendes.
 - **Række-/consumerissue uden ring** – når fejlen ikke har ét ansvarligt felt (overlap mellem rækker), eller når
   den er tomhed (`missing`, §1.7). At farve den ene af to lovlige datoer ville udpege et vilkårligt offer.
+
+En motorafvisning, som feltmodellen ikke kender, rettes i feltmodellen som en `rule`-validator på det felt,
+brugeren skal ændre – ikke ved at differentiere gatens besked. Ellers kan brugeren læse årsagen i "Fejl og
+advarsler" uden at kunne se, hvilket felt der skal rettes. En ren mangel i en halvfærdig række forbliver
+derimod gate-feedback uden rød ring (§1.7).
 
 Der bygges **ikke** en oversætter fra tekst-path til feltadresse. En sådan bro ville gøre strengen til en de facto
 feltidentitet ved siden af `data-mineo-field-address` og genindføre præcis den drift, den ene identitet fjernede.
@@ -210,22 +214,24 @@ rækkefølgereglen, beskeden skifter til en intervaltekst, og hvad brugeren ser 
 fra/til-parret dannes som ÉN enhed, så en kollektion ikke kan registreres med kun den halve markering.
 
 **Maskeringens bagside.** Readeren skjuler en værdi bag en rød feltfejl (§1.5). Det er rigtigt over for
-motorerne, men enhver ANDEN læser af de samme værdier – herunder legacy-validatoren – ser da et TOMT felt og kan
-konkludere, at værdien mangler. Resultatet er en dublet: den sande feltfejl plus en usand «mangler»-besked om et
-felt, brugeren tydeligvis har udfyldt. `suppressMaskedMissingInvariants` fjerner den usande halvdel, og den
-ligger dér, hvor de to lister mødes, fordi kriteriet er en egenskab ved PARRET: en validator kan ikke selv vide,
-om en tom værdi er brugerens tomhed eller readerens maskering. For rækkefelter matches den konkrete legacy-sti
-via den stabile entity-id; feltnavnet alene må ikke skjule en ægte mangel i en anden række. Tilføjes en ny regel,
+motorerne, men enhver ANDEN læser af de samme værdier – herunder erstatningsopgørelsens sti-baserede validator –
+ser da et TOMT felt og kan konkludere, at værdien mangler. Resultatet er en dublet: den sande feltfejl plus en
+usand «mangler»-besked om et felt, brugeren tydeligvis har udfyldt. `suppressMaskedMissingInvariants`
+(`eoSnapshotInvariants.ts`) fjerner den usande halvdel, og den ligger dér, hvor de to lister mødes, fordi
+kriteriet er en egenskab ved PARRET: en validator kan ikke selv vide, om en tom værdi er brugerens tomhed eller
+readerens maskering. For rækkefelter matches den konkrete sti via den stabile entity-id; feltnavnet alene må ikke skjule en ægte mangel i en anden række. Tilføjes en ny regel,
 der maskerer et felt, skal det efterprøves, om en anden læser derved begynder at melde feltet tomt.
 
 ### 1.9 Skjulte og irrelevante felter
 
-Et input, som bliver skjult eller irrelevant ved et eksplicit styrende valg, behandles sådan i samme undo-trin som
-valget:
+Et input, som bliver irrelevant (skjult) ved en ændring – et valg, en indtastning, en rydning eller en ny eller
+slettet række – behandles sådan i samme undo-trin som ændringen (de bindende regler står i `form-contract.md` §7):
 
 - Har inputtet en aktiv rød feltfejl, ryddes det. Dette gælder ens for format-, range-, bounds- og øvrige røde fejl.
 - Er inputtet gyldigt, bevares det uændret og vises igen, hvis feltet senere bliver relevant.
+- Er relevansen ubestemt, fordi den bygger på et felt med afvist råtekst, bevares feltets afviste råtekst.
 - En skjult fejl må aldrig blokere `.eo`, beregning eller dokument.
+- En indlæst `.eo` og en ny sag ryddes aldrig: de har ingen før-tilstand at sammenligne med.
 
 Universel dataintegritetsregel: Programmet må aldrig automatisk slette eller overskrive gyldigt brugerinput på grund af
 navigation, visibility, defaults, rerender eller intern synkronisering. Kun en eksplicit brugerhandling, som faktisk
@@ -306,8 +312,8 @@ Inputschemaet håndhæver for hvert rejected felt:
 
 Kun deterministisk, inputdrevet strukturel eksistens og relevans er envelope-invarianter. AppSettings må påvirke validering,
 beregning og visning af ikke-persisterede flader til udvikleren og inspektionsflader, men må ikke styre synlighed/relevans for et
-persisteret inputfelt. Hvis inventaret mod forventning finder en sådan kobling, er det et fase-0-stop, der forelægges
-som en konkret UI/UX-beslutning; den må ikke løses med implicit sletning eller en svagere save-gate.
+persisteret inputfelt. Kræver en ændring en sådan kobling, er det en UI/UX-beslutning, der forelægges udvikleren; den
+må ikke løses med implicit sletning eller en svagere save-gate.
 
 Afledte issues, gates, beregninger, UI-tabs og åbne drafts er ikke del af inputtilstanden.
 
@@ -335,23 +341,27 @@ en global standardlokation på `FieldRef`.
 
 ### 2.3 Fælles codecs
 
-Codec-semantikken konsolideres med en skarp grænse mellem format/repræsenterbarhed og feltbounds:
+Codec-semantikken har en skarp grænse mellem format/repræsenterbarhed og feltbounds. Kernen af
+`FieldCodec` (`src/inputCore/fieldCodec.ts`; typen har desuden familie, fortegns-, decimal- og længdepolitik og
+valgmængde):
 
 ```ts
 type FieldCodec<T> = Readonly<{
-  parseForSettle(raw: string): FieldResolution<T>;
-  format(value: T): string;
-  formatForEdit(value: T): string;
-  acceptsInitialKey(key: string): boolean;
-  normalizePaste?(raw: string): string;
+  family: FieldCodecFamily;
+  options?: readonly unknown[];
+  parseForSettle: (raw: string) => FieldResolution<T>;
+  format: (value: T) => string;
+  formatForEdit: (value: T) => string;
+  acceptsInitialKey: (key: string) => boolean;
+  normalizePaste?: (raw: string) => string;
 }>;
 ```
 
 `FieldResolution` bærer en maskinlæsbar årsag og nødvendige detaljer ved fejl. UI må ikke reparse råteksten for at
 finde tooltipteksten.
 
-Dato, beløb, procent, heltal, brøk, uge, år og tekst har hver ét codec på tværs af form og grid. Eksisterende godkendte
-normaliserings-, infer-, præcisions- og paste-regler ændres ikke af denne arkitektur. Et codec afviser ugyldigt format
+Dato, beløb, procent, heltal, brøk, uge, år og tekst har hver ét codec på tværs af form og grid. Codec-familierne
+(`FieldCodecFamily`) er opregnelige, så den fælles feltkontrakt (§4.1) kan kræve en case pr. familie. Et codec afviser ugyldigt format
 og værdier, som ikke kan repræsenteres sikkert i feltets persisted schema. Det afviser ikke en ellers repræsenterbar
 værdi alene på grund af feltets aktive min/max; disse grænser vurderes på den committed canonical værdi.
 
@@ -373,28 +383,38 @@ Validering og consumerlæsning har to forskellige, snævre grænser i fast rækk
 
 Dermed opstår ingen cirkel, hvor readeren behøver et issue, som validatoren først skal bruge readeren til at udlede.
 
-Issue-modellen skelner mellem:
+Kernens issue-model (`src/inputCore/inputIssue.ts`) skelner mellem:
 
-- **feltfejl:** vises rødt og blokerer afhængige consumers,
-- **consumerfejl:** fx `missing`; vises i contentbox og blokerer kun den konkrete consumer,
-- **warning:** vises, men blokerer intet.
+- **feltfejl** (`FieldIssue`): vises rødt og blokerer afhængige consumers,
+- **consumerfejl** (`ConsumerIssue`, fx `missing`): vises i contentbox og blokerer kun den konkrete consumer.
+
+Kernen har ingen warning-variant. Advarsler dannes i domænernes egne typer (fx `EetIssue.severity`,
+`EoRowStatus`), og dér håndhæves reglen om, at en warning aldrig blokerer (§1.7). En warning-kanal i kernen
+genindføres kun sammen med både en producent og en læser.
 
 Der lagres ingen `blocksSave`- eller `blocksProjection`-booleans. Placering, severity og consumerens faktiske reads
 afgør consumerkonsekvensen; `.eo`-save blokeres strukturelt af `rejectedInputs`, ikke af issueobjekter.
 
-Den offentlige reader eksponerer ikke en værdi fra et felt med aktiv feltfejl:
+Den offentlige reader eksponerer ikke en værdi fra et felt med aktiv feltfejl (uddrag af `src/inputCore/inputReader.ts`):
 
 ```ts
 type ReadFieldResult<T> =
-  | Readonly<{ status: 'usable'; value: T }>
+  | Readonly<{ status: 'usable'; value: T; issue?: FieldIssue }>
   | Readonly<{ status: 'error'; issue: FieldIssue }>;
 
 type InputReader = Readonly<{
   sourceToken: EvaluationSourceToken;
-  read<T>(field: FieldRef<T>): ReadFieldResult<T>;
-  listEntities(collection: CollectionRef): readonly EntityRef[];
+  read: <T>(field: FieldRef<T>) => ReadFieldResult<T>;
+  listEntities: (collection: CollectionRef) => readonly EntityRef[];
+  hasEntityInput: (collection: CollectionRef, entityId: string) => boolean;
+  labelOf: <T>(field: FieldRef<T>) => string;
 }>;
 ```
+
+`read` udleverer feltets tomværdi, når feltet er irrelevant. En kontekstfejl (`priority: 'context'`) returneres
+som `usable` med issuet, fordi værdien er canonical; den relevante domæneprojektion viser issuet og gater sin egen
+beregning. Readeren har bevidst intet frit issue-snapshot: en consumer skal kun kunne blokere på de felter, den
+faktisk læser.
 
 `EvaluationSourceToken` indeholder mindst inputrevision og settingsrevision. Issue-snapshots, consumerprojektioner og
 `PreparedDocument` bindes til dette token. Ved enhver async-grænse genlæses og sammenlignes hele tokenet; en ændring i
@@ -432,57 +452,46 @@ inputarkitekturen.
 
 ### 2.6 Én command-runner
 
-Alle autoritative ændringer går gennem én `dispatchInput(command, origin)`:
+Alle autoritative ændringer går gennem én `dispatchInput(command, origin)` i
+`src/inputCore/runtime/dispatchInput.ts`. Reducerens commands (`src/inputCore/inputReducer.ts`):
 
-- `settleField`,
-- `setImmediateField`,
-- `clearField`,
-- atomisk styrende valg + oprydning af nye skjulte feltfejl,
-- `insertRow`, `deleteRow`, `reorderRows`,
-- `settleFieldInNewRow`,
+- `settleField`, `setImmediateField`, `clearField`,
+- `insertRow`, `deleteRow`, `reorderRows`, `settleFieldInNewRow`,
+- `transaction` og `structuralTransaction` (flere trin som én command),
 - `resetSection`, `replaceCase`, `clearCase`,
 - `undo`, `redo`.
+
+Strukturelle rækkecommands kræver en origin, så undo/redo har et restore-anker (håndhævet både på typeniveau og
+på runtime). Tabelsortering går gennem den samme validerede write-port (`dispatchPersistedSortOrder`), men uden
+history-trin (se `undo-redo-architecture.md`).
 
 For hver command:
 
 1. Læs ét før-snapshot.
-2. Byg kandidat med en ren reducer.
-3. Validér canonical sektioner, feltadresser, entities og XOR-invarianten.
-4. Materialisér katalogets afledte skrivninger i kandidaten og validér den igen.
-5. Afvis semantisk no-op.
-6. Serialisér den ene aktuelle session-envelope.
-7. Skriv og verificér én `sessionStorage`-værdi.
-8. Opdatér input, revision og history i ét Zustand-write.
-9. Rul storage og runtime tilbage til før-snapshottet ved uventet fejl.
+2. Byg kandidat med en ren reducer, inklusive oprydningen af felter, der skjules med en rød fejl (nedenfor).
+3. Validér canonical sektioner, feltadresser, entities, relevans og XOR-invarianten.
+4. Afvis semantisk no-op.
+5. Serialisér den ene aktuelle session-envelope.
+6. Skriv og verificér én `sessionStorage`-værdi ved read-back.
+7. Opdatér input, revision og history i ét store-write.
+8. Rul storage og runtime tilbage til før-snapshottet ved uventet fejl.
 
-**Afledte felter.** Et felt, hvis kanoniske værdi er en funktion af andre afsluttede felter, er ikke brugerinput
-men en konsekvens af det. Sådanne felter erklæres som `DerivedInputWrite` på kataloget – id, den ene sektion
-reglen må skrive i, og en ren, idempotent `materialize` – og materialiseres i trin 4, altså inde i samme
-kandidat som årsagen. Årsag og konsekvens hører dermed til samme revision og samme history-trin.
+**Afledte værdier er ikke input.** En værdi, der er en funktion af andre afsluttede felter, udledes i consumerens
+typed domæneprojektion og skrives aldrig som sagsinput. En React-effect må i særdeleshed ikke dispatche en
+afledt værdi: den ville gøre konsekvensen til en selvstændig autoritativ handling med sit eget undo-trin, og et
+undo kunne straks blive skrevet tilbage af den samme effect. Grænsen håndhæves af AST-reglen
+`input/derived-values-are-not-input-writes`; den eneste tilladte effect-dispatch er hel-sags-erstatningen efter
+load i `useFileSaveLoad`.
 
-En React-effect må aldrig skrive en afledt værdi. Den ville gøre konsekvensen til en selvstændig autoritativ
-handling med sit eget undo-trin, og et undo kunne straks blive skrevet tilbage af den samme effect, fordi det
-styrende valg stadig var aktivt. Grænsen håndhæves af AST-reglen
-`input/derived-writes-materialize-in-reduction`.
+**Oprydning af felter, der skjules med en rød fejl.** Reduceren (`clearFieldsHiddenWhileRed`) kører på enhver
+command undtagen `replaceCase` og `clearCase`:
 
-Kataloget afviser ved commit en regel, der skriver uden for sin erklærede sektion, og en regel, der ikke er
-idempotent. Idempotenskravet er load-bearing: en svingende regel ville skrive noget nyt ved næste command uden
-nogen brugerhandling.
-
-Fordi reglerne kører på hver command – også `replaceCase` fra en indlæst `.eo` – kan et afledt felt ikke stå
-ude af trit med sin kilde i nogen tilstand, en consumer kan observere. Det er en STRUKTUREL garanti, ikke en
-konvention, og en separat "afviger værdien?"-validering af et afledt felt er derfor en gren, ingen tilstand kan
-nå.
-
-Et eksplicit styrende valg bruger en fast før/efter-procedure i samme transaktion:
-
-1. Fasthold før-snapshottets aktive feltissues og inputdrevne relevans.
-2. Anvend valget på kandidaten.
-3. Beregn før/efter-relevans fra det kanoniske relevansregister.
-4. Find kun felter med overgangen `relevant → irrelevant`.
-5. Ryd feltet, hvis og kun hvis det havde en aktiv rød feltfejl i før-snapshottet; både rejected raw og en eventuel
+1. Fasthold før-snapshottets inputdrevne relevans for felter med en relevansregel.
+2. Beregn efter-relevansen på kandidaten og find felter, der er blevet `irrelevant`.
+3. Ryd feltet, hvis og kun hvis det havde en aktiv rød feltfejl i før-snapshottet; både rejected raw og en eventuel
    canonical range-/bounds-værdi ryddes.
-6. Bevar alle øvrige værdier og validér/skrive kandidaten som én command og ét history-trin.
+4. Gentag til fast punkt, fordi en rydning selv kan gøre et andet felt irrelevant.
+5. Bevar alle øvrige værdier og validér/skriv kandidaten som én command og ét history-trin.
 
 UI må ikke levere en oprydningsliste. En settingsændring er ikke et styrende inputvalg og må aldrig i sig selv slette
 input; den kan efter §3.1 heller ikke skjule et persisteret felt. Dens øvrige issues og beregningsvirkning genafledes
@@ -494,8 +503,8 @@ under et nyt `EvaluationSourceToken`.
 
 Sessionen har én current-only envelopeversion. Den har ingen `fieldAddressVersion`-bro, sentinel-adresser eller
 permanent legacy-migrator for gamle interne runtime-modeller. En ændring af den serialiserede envelope eller af
-  feltadresser kræver dog en eksakt, testet adapter, så aktivt afsluttet input og rejected input ikke mistes ved en
-  opdatering. Denne afgrænsede inbound-adapter er ikke en parallel inputmodel.
+feltadresser kræver dog en eksakt, testet adapter, så aktivt afsluttet input og rejected input ikke mistes ved en
+opdatering. Denne afgrænsede inbound-adapter er ikke en parallel inputmodel.
 
 History snapshotter kun afsluttet input og fokus-origin. Issues, beregninger, gates og åbne drafts genafledes eller
 ignoreres. Restore skriver sessionen først, erstatter derefter input og skaber altid en ny monoton revision.
@@ -524,30 +533,35 @@ Beregningsmotorer modtager kun data fra en `ready` projektion.
 Hvert af de 18 dokumentoutputs har én typed definition, som ejer projektion og output-invariants. Samme definition
 bruges af reaktiv gate og click-preflight. Generatoren modtager kun et kilde-tokenbundet `PreparedDocument<T>`.
 
-### 2.10 Små systemporte efter `FormPersistenceContext`
+### 2.10 Små systemporte
 
-`FormPersistenceContext` erstattes ikke af en ny altomfattende facade. Dets øvrige ansvar fordeles eksplicit:
+Der findes ingen altomfattende input-facade (den slettede `FormPersistenceContext` må ikke genopstå). Ansvaret er
+fordelt på små porte:
 
 - `initializeInputRuntime` hydraterer før React-render og returnerer current-session-/startupstatus.
-- `InputCommandPort` eksponerer kun typed commands; ingen raw sections eller rejected maps.
-- `CaseFileOperations` ejer `.eo`-savens INPUT-side over reader-/replacement-grænserne: `evaluateSave`,
-  token-friskhed (`isSaveSourceStillCurrent`), `applyLoadedSnapshot` og `hasAnyData`. Den ejer bevidst IKKE
-  fil-I/O, codec, preflight-dialog, overwrite-gate eller PWA-samtidighed: de er UI-flow og bevarede
-  fil-primitiver (§4.1), som shell-use-casen (`useFileSaveLoad`) orkestrerer. Porten er en runtime-adapter, ikke
-  en ny altomfattende facade.
-- `CaseResetOperations` ejer `Slet alt` (hel-sags-reset til en NY sag, §2.11) inklusive sikker kassation af åben
-  draft ved succes og recovery fra blokeret current-session. Sektionsreset går gennem bindingens
-  `resetSection`-command, fordi den er en sidelokal handling uden hel-sags-semantik.
-- den eksisterende centrale systemfejl-/noticeoverflade viser startupfejl og brugerrettede operationsfejl.
+- Runtime-bindingen (`src/inputCore/react/inputRuntimeContext.tsx`) er en komposition af capabilities, ikke ét
+  fladt objekt: `InputReadPort` er rent læsende og tokenbundet; `InputEditPort` udsteder felt- og rækkecommands
+  og tabelsortering; en intern systemport ejer `resetSection`, hel-sags-replacement (`replaceCase`/`clearCase`),
+  undo/redo og kritiske handlinger og er forbeholdt composition roots. Ingen port eksponerer raw sections eller
+  rejected maps, og en celle kan aldrig formulere en hel-sagsmutation.
+- `CaseFileOperations` (`src/persistence/caseFileOperations.ts`) ejer `.eo`-savens INPUT-side over
+  reader-/replacement-grænserne: `evaluateSave`, token-friskhed (`isSaveSourceStillCurrent`), `applyLoadedSnapshot`
+  og `hasAnyData`. Den ejer bevidst IKKE fil-I/O, codec, preflight-dialog, overwrite-gate eller PWA-samtidighed:
+  de er UI-flow og fil-primitiver, som shell-use-casen (`useFileSaveLoad`) orkestrerer.
+- `CaseResetOperations` (`src/persistence/caseResetOperations.ts`) ejer `Slet alt` (hel-sags-reset til en NY sag,
+  §2.11) inklusive sikker kassation af åben draft ved succes og recovery fra blokeret current-session.
+  Sektionsreset går gennem systemportens `resetSection`, fordi den er en sidelokal handling uden
+  hel-sags-semantik.
+- den centrale systemfejl-/noticeoverflade viser startupfejl og brugerrettede operationsfejl.
 
 Ingen af portene må både eksponere reads, raw writes, UI-notices og persistence. En port læser ALTID gennem
-bindingens READ-ONLY kildeport `captureStableSource(): { input, token }` – aldrig produktions-singletonen direkte
+bindingens read-only kilde `captureStableSource(): { input, token }` – aldrig produktions-singletonen direkte
 (ellers kunne en alternativ binding vise én sag, mens porten læste og gemte en anden), og aldrig gennem den rå
 store: en `StoreApi` på bindingen ville give enhver adapter `setState` og dermed en generel bypass af typed
 commands, history og storage-grænsen.
 
 Hver app-variant initialiserer sin ene aktive runtime før render; provider-remount må aldrig rehydrere eller
-overskrive input. Der findes efter Fase 4 kun ÉN runtime at initialisere: legacy-provideren er slettet.
+overskrive input.
 
 ### 2.11 Én sandhed om "en ny sag"
 
@@ -583,18 +597,15 @@ Fire regler følger, og alle fire er håndhævet:
    giver en ny sag, og kører hele domænets læsesti på resultatet. Valgmængden hentes fra feltets eget codec
    (`FieldCodec.options`), så nye felter og nye enum-værdier dækkes uden at nogen husker det.
 3. **En testfixture må ikke være rigere end produktionens sag.** `newCaseFixtureParity.test.ts` kræver, at de
-   ældre `create<Sektion>InitialValues`-fabrikker kun afviger fra den levende sag på erklærede punkter. Efter
-   at ny-sags-defaults har fået ét sandt sted, er den eneste erklærede afvigelse tabellernes pladsholderrækker.
+   ældre `create<Sektion>InitialValues`-fabrikker kun afviger fra den levende sag på erklærede punkter. Den
+   eneste erklærede afvigelse er tabellernes pladsholderrækker.
 4. **En indstilling, der lover en standardværdi, skal ændre noget.** `newCaseSettingsDefaults.test.ts` måler
    virkningen – ikke koblingen: for hver nøgle i `NEW_CASE_DEFAULT_SETTINGS_KEYS` skal en ændret værdi ændre
    enten den nye sags indhold eller en nytilføjet rækkes indhold. Listen er samtidig fuldstændighedstjekket, så
    en ny `default*`-indstilling ikke kan tilføjes uden enten at blive koblet på eller erklæret som ikke-sagsdata.
 
-Baggrunden er BF-025: `eoAngivetLoenLoenudvikling.loenPaaHelligdage` var valgfri i schemaet, havde ingen editor
-og fik derfor aldrig en værdi – mens EO-motoren erklærede `undefined` umulig og fail-closede med en systemfejl.
-Fejlen ramte enhver ny sag ved første valg i "Beregnes ud fra", og ingen test kunne se den, fordi suitens fixture
-kom fra en fabrik, produktionen ikke bruger. Samme fabrik-uden-kaldere var årsagen til, at AppSettings' kategori
-"standardværdier til ny sagsdata" aldrig slog igennem på en ny sag: den var kun koblet i fabrikken.
+Reglerne findes, fordi en fixture fra en fabrik, produktionen ikke bruger, kan skjule både et felt, der aldrig får
+en værdi på en ny sag, og en standardværdi-indstilling, der kun er koblet i fabrikken.
 
 ## 3. Coverage-registrene (`src/inputCore/ledger/`)
 
@@ -764,9 +775,9 @@ Integrationstests dækker form og grid ens for:
     gemt input.
 30. Kontrakter, kode, tests, ledger og arkitekturværn beskriver samme model.
 
-## 6. Ikke-mål
+## 6. Ikke-mål og fravalgte retninger
 
-Designet indfører ikke:
+Arkitekturen indfører ikke:
 
 - nye beregningstyper, features eller dokumenter,
 - ændringer af beregningsregler, satser, afrunding, clamping eller dokumentindhold,
@@ -780,3 +791,14 @@ Designet indfører ikke:
 
 Målet er den mindste auditerbare arkitektur, som gør den godkendte adfærd deterministisk og gør stale input,
 mount-afhængige fejl og parallelle write-/readveje urepræsenterbare.
+
+**Fravalgte retninger.** Følgende er overvejet og fravalgt. De genåbnes kun ved et konkret problem, som den
+nuværende form ikke kan løse:
+
+- ingen generisk headless dropdown-kerne – filstørrelse alene er ikke grund nok;
+- ingen fælles EO/EET-forligseditor: EET bruger `forligInputPort`; højst en neutral præsentationsprimitiv deles;
+- intet generisk feature-view-model-lag og ingen deklarativ `GridSpec`;
+- intet deklarativt settings-register;
+- `src/config/dateRanges.ts` forbliver ét auditerbart katalog;
+- IndexedDB-databaserne (filhåndtag, app-settings og den append-only log) forbliver adskilte databaser over den
+  fælles transportprimitiv `src/utils/indexedDbStore.ts`.

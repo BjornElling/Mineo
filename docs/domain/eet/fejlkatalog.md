@@ -1,574 +1,193 @@
 # EET – Fejlkatalog
 
-Denne fil er den autoritative kilde til alle fejl og advarsler i EET-beregningerne. Den erstatter fejlbeskrivelserne der tidligere var spredt på tværs af implementeringsfilerne.
+Fejl og advarsler i «Fejl og advarsler»-boksen på Erhvervsevnetabs resultatfaner. Normative regler for
+blokering, feltfejl og fanernes afhængigheder står i `src/contracts/eet-snapshot-contract.md` og
+`src/contracts/error-contract.md`; dette katalog beskriver de enkelte issues.
 
 **Forkortelser:** F2 = Løbende ydelser, F3 = Kapitalisering, F4 = EET efter EAL, F5 = Differencekrav.
+**Type:** F = fejl (rødt ikon, blokerer fanens beregning og download), A = advarsel (gult ikon, blokerer ikke).
 
 ---
 
-## Del 1 – For dig
+## 1. Principper
 
-### Terminologi
-
-| Begreb | Forklaring |
-|---|---|
-| **Fejl** | Rød ikon (`ErrorOutline`). Blokerer beregning og download på den pågældende fane. |
-| **Advarsel** | Orange ikon (`WarningAmber`). Blokerer ikke beregning. |
-| **Felt-fejl** | Afledt rent fra `InputReader`, feltdescriptors og domænevalidatorer (jf. `src/contracts/error-contract.md`). Vises både inline på fane 1 og i fejlboksen på beregningsfanerne. |
-| **Beregningsfejl** | Produceret af `computeXxx`-funktionen. Vises kun i fejlboksen. |
-
-### Principper
-
-- Alle fejl og advarsler med ét entydigt årsagsfelt har et navigationslink til netop det felt. Regler med flere mulige årsagsfelter (fx flere afgørelsesrækker) bruger i stedet deres fælles sektion som ærligt anker. Begge mål blinkmarkeres efter navigationen. Fejl der udelukkende skyldes manglende systemdata (satser mv.), peger ikke på et brugerfelt.
-- `alder-unresolved` undertrykkes hvis `skadelidte-fodselsdato-missing` eller `skadedato-missing` allerede er aktiv – den afledte fejl er redundant.
-- `warn-eal-aarsloen-empty-for-2024-07-01` undertrykkes ikke af `aarsloen-missing` eller `eal-aarsloen-missing` – de kan vises samtidigt.
-- `eet-pct-missing` undertrykkes på F5 hvis `asl-afgoerelser-empty` er aktiv.
-- På F5 filtreres `no-endelig-afgoerelser` altid fra. `warn-ingen-kap-input` kan også vises på F5,
-  fordi differencekravet fortsat skal kunne opgøres uden kapitalisering.
-
----
-
-## Del 2 – Fejl
-
-### Stamdata
-
-#### `skadedato-missing` – "Skadedato er ikke udfyldt."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F4, F5 |
-| Navigationslink | Stamdata → Skadelidte |
-| Betingelse | `skadedato` fra stamdata er ikke udfyldt |
-
-#### `skadelidte-fodselsdato-missing` – "Fødselsdato er ikke udfyldt."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F4, F5 |
-| Navigationslink | Stamdata → Skadelidte |
-| Betingelse | `fodselsdato` fra stamdata-sektionen er ikke udfyldt |
-
-#### `alder-unresolved` – "Alder på skadestidspunkt kan ikke beregnes."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F4, F5 |
-| Navigationslink | Stamdata → Skadelidte |
-| Betingelse | Afledt fejl: fødselsdato og skadedato begge udfyldt men alder kan alligevel ikke beregnes (datoparse-fejl). Undertrykkes hvis `skadelidte-fodselsdato-missing` eller `skadedato-missing` er aktiv. F2 og F3 bruger ikke alder og emitterer ikke denne fejl. |
-
-#### `stamdata-date-order:skadedato` og `stamdata-date-order:skadelidteFodselsdato` – "Skadedato er før fødselsdato."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F4, F5 |
-| Navigationslink | Det konkrete felt på Stamdata → Skadelidte |
-| Betingelse | Både skadedato og fødselsdato er udfyldt, men skadedatoen ligger før fødselsdatoen. Samme regel afspejles som afledt feltfejl på begge felter. |
+- **Teksterne er ordrette.** Beskederne vises, som motoren skriver dem; de fleste har intet afsluttende punktum.
+  `{Skadedato|Anmeldelsesdato}` følger skadestypen (`resolveStamdataDatoReference`).
+- **Differencekravet samler de øvrige faner.** F5 kører F2 (til og med dagen før beregningsdatoen), F3 og F4 på
+  afgørelser med virkning på eller før beregningsdatoen og viser deres issues. Kolonnen «Faner» nævner derfor kun F5,
+  hvor F5 afviger. Undtaget fra samlingen er:
+  - `no-endelig-afgoerelser` og `warn-ingen-kap-input` – differencekravet kan opgøres uden kapitalisering;
+  - `asl-afgoerelser-empty` og `warn-dato-after-beregningsdato` fra underberegningerne, som F5 i stedet udleder af
+    hele afgørelsestabellen;
+  - `eal-aarsloen-missing`, når `aarsloen-missing` er aktiv – differencekravet kræver ASL-årslønnen;
+  - `eet-pct-missing`, når afgørelsestabellen er tom, en række mangler sin EET %, eller en række har en EET %.
+- **Advarsler kræver en beregning.** F2's og F4's advarsler og `warn-kap-pct-under-15` dannes først, når fanens
+  fejl er væk. Derfor vises fx `warn-eal-aarsloen-empty-for-2024-07-01` aldrig sammen med en manglende årsløn.
+- **Link.** Hver linje fører til sektionen i tabellernes overskrift (`resolveEetIssueNavigation`). Har issuet ét
+  ansvarligt felt, en celle eller en række, følger den med som fokusmål og blinkmarkeres
+  (`resolveEetIssueFocusTarget`); ellers blinkmarkeres sektionen.
+- **Dubletter** samles på id, alvor og tekst; et afsluttende punktum tæller ikke (`dedupeIssuesByIdentity`).
 
 ---
 
-### Grundlæggende oplysninger (fane 1)
+## 2. Stamdata → Skadelidte
 
-#### `beregningsdato-missing` – "Beregningsdato er ikke udfyldt."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F4, F5 |
-| Navigationslink | EET oplysninger → Grundlæggende oplysninger |
-| Betingelse | `!beregningsdato`. F3 bruger ikke beregningsdato. Når F2-kernen bruges gennem EET-importportens eksplicitte `eo_import`-context, er TAF-slutdatoen opgørelsesdato, og EET-sidens beregningsdato læses ikke; fejlen kan derfor aldrig opstå i Erstatningsopgørelsen. Uden en clampet TAF-periode er der intet at hente, og importen melder intet. Se `eo-snapshot-contract.md` §13. |
-
-#### `beregningsdato-invalid` – "Beregningsdato er ugyldig."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F5 |
-| Navigationslink | EET oplysninger → Grundlæggende oplysninger |
-| Betingelse | Beregningsdato er udfyldt men kan ikke parses. Opstår på F5 som fallback når `dagFørBeregningsdato` ikke kan beregnes. |
+| ID | Type | Tekst | Faner | Betingelse |
+|---|---|---|---|---|
+| `skadedato-missing` | F | «{Skadedato\|Anmeldelsesdato} er ikke udfyldt» | F2, F3, F4 | Stamdatas skade-/anmeldelsesdato er tom. |
+| `skadelidte-fodselsdato-missing` | F | «Fødselsdato er ikke udfyldt» | F2, F3, F4 | Fødselsdatoen er tom. |
+| `alder-unresolved` | F | «Alder på {skadestidspunkt\|anmeldelsestidspunkt} kan ikke beregnes» | F4 | Begge datoer er udfyldt, men alderen kan ikke beregnes. Opstår ikke ved en manglende dato, fordi fanen da stopper før. |
+| `stamdata-date-order:skadedato` | F | «Der er angivet en {skadedato\|anmeldelsesdato} før skadelidtes fødselsdato ({dato})» | alle | Skade-/anmeldelsesdatoen ligger før fødselsdatoen. |
+| `stamdata-date-order:skadelidteFodselsdato` | F | «Fødselsdatoen ligger efter den angivne {skadedato\|anmeldelsesdato} ({dato})» | alle | Samme regel, ved fødselsdatofeltet. |
 
 ---
 
-### Arbejdsskadesikringsloven
+## 3. EET oplysninger → Grundlæggende oplysninger
 
-#### `aarsloen-missing` – "Skadelidtes årsløn (efter ASL) er ikke udfyldt"
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | `!Number.isFinite(aslAarsloenRaw)`. På F5 kommer den fra ASL-grenene, fordi differencekravet kræver ASL-årslønnen. |
+| ID | Type | Tekst | Faner | Betingelse |
+|---|---|---|---|---|
+| `beregningsdato-missing` | F | «Beregningsdato er ikke udfyldt» | F2, F4 | Beregningsdatoen er tom. F3 læser den ikke. I EO-importen er TAF-slutdatoen opgørelsesdato, så fejlen opstår aldrig dér (`eo-snapshot-contract.md` §13). |
+| `beregningsdato-invalid` | F | «Beregningsdato er ugyldig.» | F5 | Dagen før beregningsdatoen kan ikke beregnes. |
+| `differencekrav-beregningsgrundlag-missing` | F | «Differencekravet kan ikke beregnes, fordi beregningsgrundlaget er ufuldstændigt.» | F5 | Reserve: en forudsætning (EAL-beregning, beregningsdato, skadedato, fødselsdato) mangler, uden at nogen anden fejl er meldt. |
+| `missing-koen` | F | «Køn skal angives, når kapitaliseringen sker før 1. marts 2015» | F3, F5 | F3: en kapitalisering slås op i en kønsopdelt tabel (faktordato før 1. marts 2015), og særfaktoren bruges ikke direkte. F5: proformakapitaliseringen eller mer-erstatningen kræver en kønsopdelt tabel. Særfaktoren ved ≤ 2 år til folkepension er kønsneutral og kræver ikke køn. |
+| `eet-max-missing` | F | «Maksimum for erhvervsevnetab mangler for år {år}» | F4 | Satsdata mangler `erhvervsevnetabMax` for beregningsåret. |
+| `warn-beregningsdato-foer-skadedato` | A | «Beregningsdatoen ligger før {skadedatoen\|anmeldelsesdatoen}. Kravet opreguleres ikke – kontrollér datoerne» | F4 | Beregningsdatoen ligger før skadedatoen; kravet beregnes uden opregulering. |
+| `warn-dato-after-beregningsdato` | A | «En eller flere datoer i ASL-afgørelserne ligger efter beregningsdatoen ({dato}).» | F2, F5 | En afgørelsesdato, virkningsdato eller udfyldt kapitaliseringsdato ligger efter beregningsdatoen. De berørte datoceller får hver sin gule feltadvarsel. Undertrykkes i EO-importen (`eo-snapshot-contract.md` §13). |
 
-#### `eal-aarsloen-missing` – "Årslønnen mangler: angiv årslønnen efter EAL eller efter ASL"
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F4 (på F5 kun uden `aarsloen-missing`) |
-| Navigationslink | EET oplysninger → Erstatningsansvarsloven |
-| Betingelse | `aarsloen.value === null` – hverken EAL-årsløn > 0 eller ASL-årsløn > 0. Nævner begge veje, fordi en ren EAL-sag ikke har en ASL-årsløn (BB-418). |
+### Proformakapitalisering af rest-EET (fradrag 3)
 
-#### `aarsloen-zero` – "Skadelidtes årsløn (efter ASL) skal være større end 0 kr"
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F4, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse F2, F3 | `aslAarsloenRaw === 0` |
-| Betingelse F4, F5 | `ealAarsloenRaw === undefined` og `aslAarsloenRaw <= 0`. Hvis EAL-årslønnen er udfyldt med 0 eller negativ, emitteres i stedet `eal-aarsloen-zero`. |
+Opstår kun på F5, når rest-EET proformakapitaliseres på beregningsdatoen – også ved ≤ 2 år til folkepension, hvor
+særfaktoren bruges.
 
-#### `aarsloen-max-missing` – "Maksimum årsløn mangler for år {år}."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3 |
-| Navigationslink | – (systemfejl) |
-| Betingelse | Maks. årsløn for skadesåret mangler i datakonstanterne |
+| ID | Tekst | Betingelse |
+|---|---|---|
+| `proforma-kapitaliseringsbekendtgoerelse-missing` | «Der findes ingen gyldig kapitaliseringsbekendtgørelse for beregningsdatoen {dato}.» / «Kapitaliseringsdata mangler for {id}.» | Ingen bekendtgørelse eller dens data for skadedato × beregningsdato. |
+| `proforma-kapitaliseringstabel-missing` | «Ingen kapitaliseringstabel matcher {skadedatoen\|anmeldelsesdatoen} og fødselsdato på beregningsdatoen» / «Ingen kapitaliseringsfaktorer for tabel {tabel}.» | Intet tabelvalg, eller tabellen har ingen faktorer. |
+| `proforma-kapitaliseringsalder-under-minimum` | «Ingen kapitaliseringsfaktor for alder ({år} år, {mdr} mdr.) – tabellen starter ved {min} år.» | Alderen ligger under tabellens første alder. |
+| `proforma-kapitaliseringsfaktor-unresolved` | Varierer, fx «Alder kan ikke beregnes på beregningsdatoen» eller «Særfaktor mangler for proformakapitalisering under 2 år til folkepension» | Faktoren kan ikke bestemmes. |
 
-#### `aarsloen-over-max` – "Skadelidtes årsløn (efter ASL) kan ikke overstige maks årslønnen i skadesåret ({beløb} kr.)"
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | En direkte beregningskaldssti modtager en ASL-årsløn over maksimum for skadesåret. Den normale reader-sti viser samme regel som en rød feltfejl, før motoren kaldes. |
-
-#### `asl-afgoerelser-empty` – "Ingen ASL-afgørelser er indtastet."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Alle rækker i afgørelsestabellen er tomme. På F5 også, når ingen påbegyndt række kan beregnes og ingen af dem har fået en konkret rækkemangel (fx en række med kun en procent); har en påbegyndt række sin egen mangel, udgår denne linje (BB-423). På F5 undertrykker denne – og rækkens egen `missing-eet-pct` – `eet-pct-missing`. |
-
-#### `no-asl-afgoerelser-known-at-beregningsdato` – "Der er ingen ASL-afgørelser med virkningsdato på eller før beregningsdatoen."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Alle ASL-afgørelser har virkningsdato efter beregningsdatoen. F5 kan derfor ikke fastlægge den relevante afgørelse på beregningsdatoen. |
-
-#### `missing-afgoerelsesdato` – "Der er en afgørelse uden afgørelsesdato."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én påbegyndt række mangler afgørelsesdato |
-
-#### `missing-eet-pct` – "Der er en afgørelse uden EET %."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én påbegyndt række mangler EET % (tom eller 0) |
-
-#### `missing-afgoerelseType` – "Der er en afgørelse uden afgørelsestype."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én påbegyndt række mangler afgørelsestype |
-
-#### `asl-identiske-afgoerelser` – "Der er angivet to identiske afgørelser med samme afgørelsesdato og virkningsdato."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse F2, F3 | To rækker har identisk afgørelsesdato **og** virkningsdato. Afgørelsestype indgår ikke. |
-| Betingelse F5 | Samme som F2/F3, men kun når `ealEetPct` ikke er udfyldt eller er 0, fordi EAL ellers ikke bruger afgørelsestabellen. |
-
-#### `no-endelig-afgoerelser` – "Ingen endelig eller delvist endelig afgørelser indtastet."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F3 (filtreres fra F5) |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Rækker med EET % findes, men ingen er `Endelig` eller `Delvist endelig`. F5 filtrerer altid denne fejl fra – fane 5 kan opgøre rest-EET som fradrag 3 uafhængigt af om der tidligere er foretaget kapitalisering. |
-
-#### `endelig-under-50-missing-kapitalisering` – "Endelig afgørelse under 50 % mangler oplysninger om kapitalisering."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én Endelig afgørelse med EET % < 50 har hverken kap.dato eller kap.% udfyldt. Vises ikke ved tvungen kapitalisering efter toårsreglen, hvor `missing-kap-dato` / `missing-kap-pct` beskriver manglerne præcist. Vises heller ikke ved skader før 1. juli 2007 omfattet af undtagelsen uden kapitalisering. Vises ikke hvis kun ét felt mangler – det fanges af `kap-dato-without-kap-pct` / `kap-pct-without-kap-dato`. |
-
-#### `delvist-endelig-missing-kapitalisering` – "Der er angivet en delvist endelig afgørelse uden kapitalisering."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én `Delvist endelig` afgørelse har hverken kap.dato eller kap.% udfyldt. |
-
-#### `kap-dato-without-kap-pct` – "Der er indtastet kapitaliseringsdato men ikke -procent."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én påbegyndt række (`Endelig` eller `Delvist endelig`) har kap.dato men ikke kap.%. Undertrykkes hvis `delvist-endelig-missing-kapitalisering` eller `endelig-under-50-missing-kapitalisering` er aktiv. |
-
-#### `kap-pct-without-kap-dato` – "Der er indtastet kapitaliseringsprocent men ikke -dato."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én påbegyndt række (`Endelig` eller `Delvist endelig`) har kap.% men ikke kap.dato. Undertrykkes som ovenfor. |
-
-#### `missing-kap-dato` / `missing-kap-pct` – "Der mangler indtastning af kapitaliseringsdato." / "...kapitaliseringsprocent."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 samt EO-import ved tvungen kapitalisering; ellers F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven → den konkrete manglende Kap.dato / Kap. % |
-| Betingelse | Ved tvungen kapitalisering efter toårsreglen mangler et eller begge kapitaliseringsfelter, og der er rest-EET at kapitalisere. Manglerne vises med hver sin handlingsanvisning uden rød ring på tomme felter. Ellers: der er `Endelig`/`Delvist endelig` afgørelser og noget kap.-input, men ingen rækker resulterer i en komplet kapitalisering, og ingen af de mere specifikke fejl er aktive. |
-
-#### `invalid-kap-dato` / `invalid-kap-pct` – udfyldte kapitaliseringsfelter bryder en feltregel
-
-| Felt | Værdi |
-|---|---|
-| Type | Feltfejl |
-| Vises på | F2, F3, F5 samt EO-import |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven → den konkrete Kap.dato / Kap. % |
-| Betingelse | En udfyldt værdi bryder den samme eksisterende feltregel som i afgørelsestabellen, fx en kapitaliseringsdato før virkningsdatoen eller en procent, der ikke svarer til hele den resterende tvungne kapitalisering. Direkte beregninger og EO-import afviser værdien frem for at udlede andre tal bag den røde celle. |
-
-#### `missing-koen` – "Ved kapitalisering før 1. marts 2015 skal køn angives." (F3) / "Ved beregning før 1. marts 2015 skal køn angives." (F5)
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse F3 | Mindst én afgørelses kap.dato er < 2015-03-01 og `koen` er ikke udfyldt |
-| Betingelse F5 | `koen` mangler og `beregningsdato < '2015-03-01'` (proformaberegning) |
-| Bemærkning | Samme issue-ID, forskellig beskedtekst på de to faner. |
-
-#### `virkningsdato-after-tidlkap-dato` – "Ved genoptagelse af en tidligere afgørelse skal den oprindelige virkningsdato angives."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én påbegyndt række har `tidlKapDato` udfyldt og `virkningsdato > tidlKapDato` |
-
-#### `kap-dato-not-after-tidlkap-dato` – "Ved genoptagne afgørelser skal den nye kapitaliseringsdato angives."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én påbegyndt række har `tidlKapDato` udfyldt og `kap.dato ≤ tidlKapDato` |
+Alle er fejl.
 
 ---
 
-#### `kap-dato-after-later-forced-kapitalisering` – "Kapitaliseringsdatoen skal være senest {dato}, hvor en senere endelig afgørelse kapitaliserer hele det resterende erhvervsevnetab."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 samt rød markering og tooltip på den tidligere rækkes Kap.dato |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven → den tidligere rækkes Kap.dato |
-| Betingelse | En tidligere afgørelses positive delkapitalisering ligger efter en senere endelig afgørelses tvungne fuldkapitalisering. Samme afgørelsesdag ordnes efter virkningsdato. Kapitalisering før eller på fuldkapitaliseringens dato er tilladt. |
+## 4. EET oplysninger → Arbejdsskadesikringsloven
 
-### Regulering og satser
+### Årsløn og satser
 
-#### `reguleringssats-missing` – "Reguleringssats mangler for år {år}" (F3, F4, F5) / `reguleringssats-missing-{år}` (F2, F5)
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F4, F5 |
-| Navigationslink | – (systemfejl) |
-| Betingelse | En påkrævet ASL-reguleringssats mangler. F2 og F5's restydelsesvariant bruger per-år-ID (fx `reguleringssats-missing-2024`), mens F3, F4 og F5's proformavariant bruger det generiske ID. |
+| ID | Type | Tekst | Faner | Betingelse |
+|---|---|---|---|---|
+| `aarsloen-missing` | F | «Skadelidtes årsløn (efter ASL) er ikke udfyldt» | F2, F3 | ASL-årslønnen er tom. |
+| `aarsloen-zero` | F | «Skadelidtes årsløn (efter ASL) skal være større end 0 kr» | F2, F3, F4 | ASL-årslønnen er 0 eller negativ. På F4 kun, når EAL-årslønnen er tom, så ASL-årslønnen bruges. |
+| `aarsloen-max-missing` | F | «ASL-maks-sats mangler for år {år} (satser findes kun for {fra}–{til}).» | F2, F3 | Satsdata mangler ASL-maksimum for skadesåret. |
+| `aarsloen-over-max` | F | «Skadelidtes årsløn (efter ASL) kan ikke overstige maks årslønnen i {skadesåret\|anmeldelsesåret} ({beløb} kr.)» | F2, F3 | Kun ved et direkte motorkald; den normale vej viser samme regel som feltfejl på årslønnen. |
+| `reguleringssats-missing` | F | «Reguleringssats mangler for år {år}» | F3, F4 | F3 og F5's proforma: ASL-reguleringssatsen for kapitaliseringsåret mangler. F4: EAL-reguleringssatsen mangler for et eller flere år (årene listes). |
+| `reguleringssats-missing-{år}` | F | «Reguleringssats mangler for år {år}» | F2 | ASL-reguleringssatsen for et satsår mangler; ét issue pr. år. F5's rest-EET bruger `reguleringssats-missing-2024`. |
+| `warn-asl-aarsloen-is-max` | A | «Skadelidtes årsløn efter EAL skal udfyldes med den fulde årsløn – ikke maks. årslønnen efter ASL» | F4 | EAL-årslønnen er tom, og ASL-årslønnen er præcis skadesårets maksimum. |
 
-#### `eet-max-missing` – "Maksimum for erhvervsevnetab mangler for år {år}."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Grundlæggende oplysninger |
-| Betingelse | `erhvervsevnetabMax` for beregningsåret mangler i datakonstanterne |
+### Afgørelsestabellen
 
----
+| ID | Type | Tekst | Faner | Betingelse |
+|---|---|---|---|---|
+| `asl-afgoerelser-empty` | F | «Ingen ASL-afgørelser er indtastet» | F2, F3, F5 | F2/F3: alle rækker er tomme. F5: ingen påbegyndt række kan beregnes, og ingen række har sin egen mangel (fx en række med kun en procent). |
+| `no-asl-afgoerelser-known-at-beregningsdato` | F | «Der er ingen ASL-afgørelser med virkningsdato på eller før beregningsdatoen» | F5 | Alle beregnelige afgørelser har virkning efter beregningsdatoen. |
+| `no-endelig-afgoerelser` | F | «Ingen endelig eller delvist endelig afgørelser indtastet» | F3 | Der er afgørelser med EET %, men ingen påbegyndt række er endelig eller delvist endelig. |
+| `missing-afgoerelsesdato` | F | «Der er en afgørelse uden afgørelsesdato» | F2, F3 | En påbegyndt række mangler afgørelsesdato. |
+| `missing-eet-pct` | F | «Der er en afgørelse uden EET %» | F2, F3, F4 | En påbegyndt række mangler EET % (tom eller 0). F4 bruger den i stedet for `eet-pct-missing`, når den manglende procent skyldes rækken. |
+| `missing-afgoerelseType` | F | «Der er en afgørelse uden afgørelsestype» | F2, F3 | En påbegyndt række mangler type. |
+| `invalid-eet-pct` | F | Feltreglens besked, fx «EET % skal være deleligt med 5.» | F2, F3 | En påbegyndt række har en EET % uden for 0–100, med decimaler eller ikke delelig med 5. |
+| `invalid-afgoerelse-type` | F | «En afgørelse har en ukendt afgørelsestype og kan derfor ikke beregnes sikkert.» | F2 | Kun ved et direkte motorkald; formularen afviser værdien tidligere. |
+| `asl-identiske-afgoerelser` | F | «Der er angivet to identiske afgørelser med samme afgørelsesdato og virkningsdato» | F2, F4 | To rækker har samme afgørelsesdato og virkningsdato; typen indgår ikke. F4 kun, når EET % efter EAL er tom eller 0. Begge rækker er desuden røde (`eet-snapshot-contract.md` §4). |
+| `asl-selected-eet-pct-invalid` | F | Feltreglens besked, fx «EET % skal være deleligt med 5.» | F4 | Den ASL-afgørelse, F4 vælger, har en ugyldig EET %. |
+| `warn-asl-eet-under-15` | A | «Der kan ikke tilkendes erhvervsevnetab under 15 %» | F2, F4 | F2: en afgørelse har EET % under 15. F4: EET % efter EAL er tom, og den valgte ASL-procent er under 15. |
+| `warn-invalid-eet-pct-after-2024-07-01` | A | «Erhvervsevnetab fastsættes i trin af 10 % for skader fra 1. juli 2024 (indtastet {x} %).» | F2 | Skadedato fra 1. juli 2024, og en afgørelse har EET % over 15, der ikke er delelig med 10. Gul, så en teoretisk beregning er mulig. |
+| `warn-non-endelig-after-endelig` | A | «Der er angivet en {midlertidig\|delvist endelig\|midlertidig og delvist endelig} afgørelse efter en endelig afgørelse.» | F2, F4 | En midlertidig eller delvist endelig afgørelse har senere afgørelsesdato end en endelig – eller samme afgørelsesdato og senere virkningsdato. F4 kun, når procenten hentes fra afgørelsestabellen. |
 
 ### Kapitalisering
 
-#### `kapitaliseringsbekendtgoerelse-missing-control-date` – "Kapitaliseringsbekendtgørelse mangler for {dato}." (kontroldato)
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Ingen bekendtgørelse dækker kombinationen skadedato × kontroldato (afgørelsesdato eller tidligere kap.dato) |
+| ID | Type | Tekst | Faner | Betingelse |
+|---|---|---|---|---|
+| `endelig-under-50-missing-kapitalisering` | F | «Endelig afgørelse under 50 % mangler oplysninger om kapitalisering» | F3 | En endelig afgørelse under 50 % har hverken kapitaliseringsdato eller -procent. Ikke ved tvungen kapitalisering efter toårsreglen (der gælder `missing-kap-dato`/`missing-kap-pct`) og ikke ved skader før 1. juli 2007 i toårsvinduet, hvor der ikke kapitaliseres. F2 beregner løbende ydelser uden kapitaliseringen og melder den ikke. |
+| `delvist-endelig-missing-kapitalisering` | F | «Der er angivet en delvist endelig afgørelse uden kapitalisering» | F2, F3 | En delvist endelig afgørelse har hverken kapitaliseringsdato eller -procent. |
+| `kap-dato-without-kap-pct` | F | «Der er indtastet kapitaliseringsdato men ikke -procent» | F2, F3 | En endelig eller delvist endelig række har kapitaliseringsdato uden procent (ikke ved tvungen kapitalisering). |
+| `kap-pct-without-kap-dato` | F | «Der er indtastet kapitaliseringsprocent men ikke -dato» | F2, F3 | Omvendt. |
+| `missing-kap-dato` / `missing-kap-pct` | F | Ved tvungen kapitalisering: «Angiv afgørelsesdatoen eller en senere dato som kapitaliseringsdato: …» / «Angiv hele det resterende EET % som kapitaliseringsprocent: …». Ellers: «Der mangler indtastning af kapitaliseringsdato.» / «… kapitaliseringsprocent.» | F2, F3 samt EO-import (tvungen); F3 (ellers) | Tvungen kapitalisering efter toårsreglen mangler et felt; tomme felter får ingen rød ring. Ellers på F3: der er kapitaliseringsinput, men ingen række giver en hel kapitalisering, og ingen mere præcis fejl er aktiv. |
+| `invalid-kap-dato` | F | Feltreglens besked, fx «Kapitaliseringsdato er før virkningsdato.» | F2, F3 samt EO-import | En udfyldt kapitaliseringsdato bryder tabellens feltregel. Motoren afviser værdien frem for at regne bag den røde celle. |
+| `invalid-kap-pct` | F | Feltreglens besked, fx «Kapitaliseringsprocent kan ikke overstige 50 % (inkl. tidligere kapitaliseringsprocenter).» | F2, F3 samt EO-import | En udfyldt kapitaliseringsprocent bryder tabellens feltregel (0, decimaler, ikke delelig med 5, afgørelsestypens grænser, ikke hele resten ved tvungen kapitalisering). |
+| `virkningsdato-after-tidlkap-dato` | F | «Ved genoptagelse af en tidligere afgørelse skal den oprindelige virkningsdato angives» | F2, F3 | Tidligere kapitaliseringsdato er udfyldt, og virkningsdatoen ligger efter den. |
+| `kap-dato-not-after-tidlkap-dato` | F | «Ved genoptagne afgørelser skal den nye kapitaliseringsdato angives» | F2, F3 | Kapitaliseringsdatoen ligger på eller før den tidligere kapitaliseringsdato. |
+| `kap-dato-after-later-forced-kapitalisering` | F | «Kapitaliseringsdatoen skal være senest {dato}, hvor en senere endelig afgørelse kapitaliserer hele det resterende erhvervsevnetab.» | F2, F3 | En tidligere afgørelses delkapitalisering ligger efter en senere endelig afgørelses tvungne fuldkapitalisering. Samme afgørelsesdag ordnes efter virkningsdato; en kapitalisering på eller før fuldkapitaliseringens dato er tilladt. Cellen er rød med samme besked. |
+| `kapitaliseringsbekendtgoerelse-missing-control-date` | F | «Kapitaliseringsbekendtgørelse mangler for {dato}.» / «Kapitaliseringsdata mangler for {id}.» | F3 | Ingen bekendtgørelse for skadedato × kontroldato (afgørelsesdato eller tidligere kapitaliseringsdato). |
+| `kapitaliseringsbekendtgoerelse-missing-effective-date` | F | Som ovenfor | F3 | Som ovenfor, for faktordatoen. |
+| `kapitaliseringstabel-missing` | F | «Ingen kapitaliseringstabel i {id} matcher {skadedatoen\|anmeldelsesdatoen} og fødselsdato på {kontroltidspunktet\|kapitaliseringstidspunktet}.» / «Ingen kapitaliseringsfaktorer indtastet for tabel {tabel}.» | F3 | Intet tabelvalg, eller tabellen har ingen faktorer. |
+| `kapitaliseringsalder-under-minimum` | F | «Ingen kapitaliseringsfaktor indtastet for alder ({år} år, {mdr} måneder) – tabellen starter ved {min} år.» | F3 | Alderen ligger under tabellens første alder. |
+| `kapitaliseringsfaktor-unresolved` | F | Varierer, fx «Kapitaliseringsfaktor kan ikke beregnes, fordi særfaktor mangler» | F3 | Alder, særfaktor eller faktor kan ikke bestemmes. |
+| `warn-ingen-kap-input` | A | «Der er ikke angivet kapitaliseringsdato eller -procent for nogen afgørelse» | F3 | Der er påbegyndte rækker, ingen kapitaliseringsfelter er udfyldt, og ingen endelig afgørelse er omfattet af toårsreglen. |
+| `warn-kap-pct-under-15` | A | «Der er angivet kapitalisering med mindre end 15 %» | F3 | Den første eller den samlede kapitalisering er under 15 % (`eet-snapshot-contract.md` §4). |
+| `warn-kap-dato-efter-afgoerelsesdato` | A | «Ved ≤ 2 år til folkepension sker kapitalisering som udgangspunkt på afgørelsesdatoen» / «Ved genoptagelse fra 1. juli 2024 sker kapitalisering som udgangspunkt på afgørelsesdatoen» | F3 | Kapitaliseringsdatoen ligger efter afgørelsesdatoen ved en endelig afgørelse omfattet af toårsreglen eller ved en (delvist) endelig genoptagelse med afgørelsesdato fra 1. juli 2024. Datoen lægges til grund. Gul ring på Kap.dato. |
+| `warn-kap-dato-inden-for-to-aar-til-fp` | A | «Kapitalisering inden for de sidste to år før folkepensionsalderen er som udgangspunkt udelukket» | F3 | En (delvist) endelig afgørelse kapitaliseres på eller efter toårsgrænsen, uden at toårsreglen kræver det. Kræver kendt skade- og fødselsdato. Cellens gule ring nævner grænsedatoen og viger for advarslen ovenfor. |
 
-#### `kapitaliseringsbekendtgoerelse-missing-effective-date` – "Kapitaliseringsbekendtgørelse mangler for {dato}." (effektiv dato)
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Som ovenfor, men for den effektive kapitaliseringsdato |
+### Feltbeskeder i afgørelsestabellen
 
-#### `kapitaliseringstabel-missing` – "Ingen kapitaliseringstabel i {id} matcher…"
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Bekendtgørelsen eksisterer, men ingen tabel matcher skadedato × fødselsdato, eller tabellen har ingen faktorer |
-
-#### `kapitaliseringsalder-under-minimum` – "Ingen kapitaliseringsfaktor indtastet for alder ({alder}) – tabellen starter ved {min} år."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Skadelidtes alder er lavere end tabellens mindste alder |
-
-#### `kapitaliseringsfaktor-unresolved` – "Kapitaliseringsfaktor kan ikke beregnes…" (varierende tekst)
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Faktoren kan ikke bestemmes: alder kan ikke beregnes, særfaktor mangler, ingen faktor i tabellen, interpolation fejler |
+Cellernes egne røde beskeder går ind som `field-asl-afgoerelser` (afsnit 6). «Hvis genopt. - tidl. kap.dato» uden
+en kapitaliseringsdato viser alene «Kun relevant ved tidligere kapitalisering.», også når datoen samtidig ligger uden
+for sin datogrænse; én besked er nok.
 
 ---
 
-### Erstatningsansvarsloven
+## 5. EET oplysninger → Erstatningsansvarsloven
 
-#### `eet-pct-missing` – "Erhvervsevnetabsprocent er ikke udfyldt."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Erstatningsansvarsloven |
-| Betingelse | `ealEetPct` ikke udfyldt, og seneste ASL-afgørelses EET % er tom eller 0. Undertrykkes på F5 hvis `asl-afgoerelser-empty` er aktiv. |
-
-#### `eal-aarsloen-zero` – "EAL-årsløn må ikke være 0 kr."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Erstatningsansvarsloven |
-| Betingelse | `ealAarsloenRaw === 0`. Har forrang over `aarsloen-zero`. |
-
-#### `eal-eet-pct-invalid` – "EET % skal være deleligt med 5." (EAL)
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Erstatningsansvarsloven |
-| Betingelse | `ealEetPct` udfyldt men ikke deleligt med 5 (eller ikke heltal) |
-
-#### `asl-selected-eet-pct-invalid` – "EET % skal være deleligt med 5." (ASL-afgørelse)
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Den valgte ASL-fallback-afgørelses EET % er ikke deleligt med 5 |
-
-#### `invalid-eet-pct` – "EET % er ugyldig."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | En påbegyndt ASL-afgørelsesrække har en EET-procent uden for 0–100, med decimaler eller uden delelighed med 5. |
-
-#### `invalid-kap-pct` – "Kapitaliseringsprocenten er ugyldig."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | En ASL-afgørelsesrække har en kapitaliseringsprocent uden for 0–100, med decimaler eller uden delelighed med 5. |
-
-#### `invalid-afgoerelse-type` – "En afgørelse har en ukendt afgørelsestype og kan derfor ikke beregnes sikkert."
-| Felt | Værdi |
-|---|---|
-| Type | Fejl |
-| Vises på | F2 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | En direkte domænekaldssti modtager en afgørelsestype uden for det tilladte schema. Normal formularvalidering afviser værdien tidligere. |
+| ID | Type | Tekst | Faner | Betingelse |
+|---|---|---|---|---|
+| `eal-aarsloen-missing` | F | «Årslønnen mangler: angiv årslønnen efter EAL eller efter ASL» | F4 | Hverken EAL- eller ASL-årslønnen kan bruges. Nævner begge veje, fordi en ren EAL-sag ingen ASL-årsløn har. |
+| `eal-aarsloen-zero` | F | «Skadelidtes årsløn efter EAL skal være større end 0 kr» | F4 | EAL-årslønnen er 0 eller negativ. Har forrang for `aarsloen-zero`. |
+| `eet-pct-missing` | F | «Erhvervsevnetabsprocenten mangler: angiv EET % efter EAL, eller udfyld EET % på en afgørelse» | F4 | Ingen EET % efter EAL og ingen brugbar ASL-procent, uden at en afgørelsesrække selv mangler sin procent. |
+| `eal-eet-pct-invalid` | F | Feltreglens besked, fx «EET % skal være deleligt med 5.» | F4 | EET % efter EAL er uden for 0–100, har decimaler eller er ikke delelig med 5. |
+| `forlig-ansvarsgrad-invalid` | F | «Forlig om ansvarsgrad: {feltets besked}» / «Forlig om ansvarsgrad indeholder en ugyldig værdi» | F4, F5 | Forliget er ugyldigt; blokerer begge forligsfaner (`eet-snapshot-contract.md` §4.1). |
+| `field-forlig-dato` | F | Feltets besked | F4, F5 | Forligsdatoen er ugyldig. |
+| `warn-eal-eet-under-15` | A | «Der kan ikke tilkendes erhvervsevnetab under 15 %» | F4 | EET % efter EAL er over 0 og under 15. |
+| `warn-eal-aarsloen-empty-for-2024-07-01` | A | «For skader fra 1. juli 2024 og frem beregnes årsløn forskelligt efter EAL og ASL.» | F4 | Skadedato fra 1. juli 2024, og EAL-årslønnen er tom. |
+| `warn-eal-aarsloen-is-max` | A | «Skadelidtes årsløn efter EAL skal udfyldes med den fulde årsløn – ikke maks. årslønnen efter ASL» | F4 | EAL-årslønnen er præcis skadesårets ASL-maksimum. |
 
 ---
 
-### Fradrag 3-fejl (F5-specifikke)
+## 6. Feltfejl
 
-Produceres af fradrag 3-beregningen i `computeEetDifferencekravCalculation`. Proforma-fejlene nedenfor opstår kun når rest-EET proformakapitaliseres, dvs. når beregningsdatoen ligger mere end 2 år før folkepension.
+En rød feltfejl på et felt, fanen læser, blokerer fanen og vises i boksen med feltets egen besked
+(`eet-snapshot-contract.md` §2 «Hver fanes afhængigheder»). Linket fører til feltet eller cellen.
 
-| Issue-ID | Meddelelse | Navigationslink |
+| ID | Felt | Faner |
 |---|---|---|
-| `proforma-kapitaliseringsbekendtgoerelse-missing` | "Der findes ingen gyldig kapitaliseringsbekendtgørelse for beregningsdatoen {dato}." / "Kapitaliseringsdata mangler for {id}." | EET oplysninger → Grundlæggende oplysninger |
-| `proforma-kapitaliseringstabel-missing` | "Ingen kapitaliseringstabel matcher skadedato og fødselsdato på beregningsdatoen." / "Ingen kapitaliseringsfaktorer for tabel {tabel}." | EET oplysninger → Grundlæggende oplysninger |
-| `proforma-kapitaliseringsalder-under-minimum` | "Ingen kapitaliseringsfaktor for alder ({alder}) – tabellen starter ved {min} år." | EET oplysninger → Grundlæggende oplysninger |
-| `proforma-kapitaliseringsfaktor-unresolved` | Varierer | EET oplysninger → Grundlæggende oplysninger |
+| `field-skadedato` | Skadedato (Stamdata) | alle |
+| `field-skadelidte-fodselsdato` | Fødselsdato (Stamdata) | alle |
+| `field-beregningsdato` | Beregningsdato | F2, F4, F5 |
+| `field-aarsloen-asl` | Skadelidtes årsløn (efter ASL) | F2, F3, F5; F4 kun, når EAL-årslønnen er tom |
+| `field-asl-afgoerelser` | En celle i afgørelsestabellen – én linje pr. rød celle | F2, F3, F5; F4 kun, når EET % efter EAL er tom, og kun for afgørelsesdato, virkningsdato, EET % og type |
+| `field-aarsloen-eal` | Skadelidtes årsløn efter EAL | F4, F5 |
+| `field-eal-eet-pct` | EET % (hvis afviger fra ASL) | F4, F5 |
 
 ---
 
-### Felt-fejl (afledt fra inputprojektionen)
+## 7. Uden link
 
-Afledes af den fælles issueprojektion og vises foruden inline ved feltet på fane 1.
+- **Mer-erstatning (fradrag 4, F5):** `mer-erstatning-gammel-*` og `mer-erstatning-ny-*` med endelserne
+  `-bekendtgoerelse-missing`, `-tabel-missing` og `-faktor-unresolved`, når et opslag ved den gamle eller nye
+  folkepensionsalder fejler. Fradraget udgår, og fejlen blokerer, så differencekravet ikke tavst bliver for højt
+  (`mer-erstatning-pensionsalder.md`).
+- **`runtime-exception`:** en intern beregningsfejl eller et ugyldigt canonical output (`eet-snapshot-contract.md` §3).
 
-| Issue-ID | Felt | Vises på | Navigationslink |
-|---|---|---|---|
-| `field-skadelidte-fodselsdato` | Fødselsdato | F2, F3, F4, F5 | Stamdata → Skadelidte |
-| `field-skadedato` | Skadedato | F2, F3, F4, F5 | Stamdata → Skadelidte |
-| `field-beregningsdato` | Beregningsdato | F2, F4, F5 | EET oplysninger → Grundlæggende oplysninger |
-| `field-aarsloen-asl` | ASL årsløn | F2, F3, F5 | EET oplysninger → Arbejdsskadesikringsloven |
-| `field-asl-afgoerelser` | Afgørelsestabel | F2, F3, F5 | EET oplysninger → Arbejdsskadesikringsloven |
-| `field-aarsloen-eal` | EAL årsløn | F4 | EET oplysninger → Erstatningsansvarsloven |
-| `field-eal-eet-pct` | EET % (EAL) | F4 | EET oplysninger → Erstatningsansvarsloven |
+EO-importens egne issues (`midlertidigt-eet-*`) står i `eo-snapshot-contract.md` §13.
 
 ---
 
-## Del 3 – Advarsler
+## 8. Teknisk reference
 
-#### `warn-beregningsdato-foer-skadedato` – "Beregningsdatoen ligger før skadedatoen. Kravet opreguleres ikke – kontrollér datoerne."
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Grundlæggende oplysninger |
-| Betingelse | `beregningsdato < skadedato`. Beregningen fortsætter uden opregulering. |
-
-#### `warn-asl-eet-under-15` – "Der er indtastet en afgørelse med < 15 % erhvervsevnetab."
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F2, F3, F4, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse F2, F3, F5 | Mindst én afgørelse med EET % > 0 har EET % < 15 |
-| Betingelse F4 | `ealEetPct` ikke udfyldt og seneste ASL-afgørelse har EET % < 15. Hvis `ealEetPct` er udfyldt bruges `warn-eal-eet-under-15` i stedet. |
-
-#### `warn-eal-eet-under-15` – "Der kan ikke tilkendes erhvervsevnetab under 15 %."
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Erstatningsansvarsloven |
-| Betingelse | `ealEetPct` udfyldt med værdi > 0 og < 15 |
-
-#### `warn-invalid-eet-pct-after-2024-07-01` – "Der er indtastet en ugyldig EET-procent ({x} %) for skader fra 1. juli 2024."
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | `skadedato ≥ 2024-07-01` og mindst én afgørelse har EET % > 15 der ikke er deleligt med 10. Advarsel (ikke fejl) – 'hvad nu hvis'-beregninger kan have behov for det. |
-
-#### `warn-non-endelig-after-endelig` – "Der er angivet en midlertidig eller delvist endelig afgørelse efter en endelig afgørelse."
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F2, F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én `Midlertidig` eller `Delvist endelig` afgørelse har afgørelsesdato efter den tidligste `Endelig` afgørelses dato |
-
-#### `warn-dato-after-beregningsdato` – "En eller flere datoer i ASL-afgørelserne ligger efter beregningsdatoen ({dato})."
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F2 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én afgørelsesdato, virkningsdato eller udfyldt kapitaliseringsdato er efter beregningsdato. De tre datofelter får desuden hver sin gule feltadvarsel med den konkrete dato og beregningsdatoen. Advarslen undertrykkes i erstatningsopgørelsens midlertidigt EET-import, hvor TAF-slutdatoen er beregningsdato – se `eo-snapshot-contract.md` §13. |
-
-#### `warn-ingen-kap-input` – "Der er ikke angivet kapitaliseringsdato eller -procent for nogen afgørelse."
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Der er påbegyndte rækker, men ingen har kap.dato eller kap.% udfyldt. ID: `WARN_NO_KAP_INPUT_ID` exporteret fra `eetKapitaliseringCalculation.ts`. |
-
-#### `warn-kap-dato-efter-afgoerelsesdato` – "Ved ≤ 2 år til folkepension sker kapitalisering som udgangspunkt på afgørelsesdatoen" / "Ved genoptagelse fra 1. juli 2024 sker kapitalisering som udgangspunkt på afgørelsesdatoen"
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F3, F5 samt gul ring på Kap.dato |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven → den første berørte Kap.dato |
-| Betingelse | Kapitaliseringsdatoen ligger efter afgørelsesdatoen ved en endelig afgørelse omfattet af toårsreglen eller ved en (delvist) endelig genoptagelse med afgørelsesdato fra 1. juli 2024. Datoen er tilladt og lægges til grund. |
-
-#### `warn-kap-dato-inden-for-to-aar-til-fp` – "Kapitalisering inden for de sidste to år før folkepensionsalderen er som udgangspunkt udelukket"
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F3, F5 samt gul ring på Kap.dato (celleteksten nævner 2-årsgrænsens dato) |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven → den første berørte Kap.dato |
-| Betingelse | En endelig eller delvist endelig afgørelse har kapitaliseringsdato på eller efter 2-årsgrænsen, uden at kapitaliseringen er påkrævet efter toårsreglen. Kræver kendt skadedato og fødselsdato. Viger i cellen for `warn-kap-dato-efter-afgoerelsesdato`. |
-
-#### `warn-kap-pct-under-15` – "Der er angivet kapitalisering med mindre end 15 %."
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F3, F5 |
-| Navigationslink | EET oplysninger → Arbejdsskadesikringsloven |
-| Betingelse | Mindst én kapitaliseret afgørelse har kap.% > 0 og < 15 |
-
-#### `warn-eal-aarsloen-empty-for-2024-07-01` – "For skader fra 1. juli 2024 og frem beregnes årsløn forskelligt efter EAL og ASL."
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Erstatningsansvarsloven |
-| Betingelse | `skadedato ≥ 2024-07-01` og `ealAarsloen` ikke udfyldt. Undertrykkes ikke af `aarsloen-missing`. |
-
-#### `warn-eal-aarsloen-is-max` – "Skadelidtes årsløn efter EAL skal udfyldes med den fulde årsløn – ikke maks. årslønnen efter ASL"
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Erstatningsansvarsloven |
-| Betingelse | `ealAarsloen` er udfyldt og er præcis lig maks. årsløn for skadesåret |
-
-#### `warn-asl-aarsloen-is-max` – "Skadelidtes årsløn efter EAL skal udfyldes med den fulde årsløn – ikke maks. årslønnen efter ASL" (ASL-fallback)
-| Felt | Værdi |
-|---|---|
-| Type | Advarsel |
-| Vises på | F4, F5 |
-| Navigationslink | EET oplysninger → Erstatningsansvarsloven |
-| Betingelse | `ealAarsloen` ikke udfyldt og `aslAarsloen` er præcis lig maks. årsløn for skadesåret |
-
----
-
-## Del 4 – AI-agent: teknisk reference
-
-### Deduplication
-
-Issues deduplikeres på `severity + message` via `dedupeIssuesBySeverityAndMessage()` fra `src/utils/issueUtils.ts`. To issues med samme tekst men forskellig severity bevares begge.
-
-### `EetIssue`-typen
-
-```typescript
-// src/domain/erhvervsevnetab/eetTypes.ts – Zod-udledt, ikke håndskrevet
-export const eetIssueSchema = z.object({
-  id: z.string().min(1),
-  severity: z.enum(['error', 'warning']),
-  message: z.string().min(1),
-}).strict().readonly();
-
-export type EetIssue = z.infer<typeof eetIssueSchema>;
-```
-
-### Produktion af issues
-
-Alle `toIssue()` og `toWarning()` helper-funktioner er defineret lokalt i de respektive calculation-filer (ikke en delt helper) – de er identiske i struktur men ikke importeret fra en fælles kilde.
-
-### Navigation
-
-Navigation fra fejl-linje styres centralt af `resolveEetIssueNavigation(issueId)` i
-`src/domain/erhvervsevnetab/eetFormatUtils.ts`. Den returnerer route, sektion og – når issuet har ét
-ansvarligt input – `focusFieldAddress`, den kanoniske feltadresse. `EetIssuesBox` venter derefter på det
-synlige felt og blinkmarkerer det; uden en entydig adresse blinkmarkeres det fælles sektionsanker i stedet.
-
-### Tests
-
-`src/__tests__/domain/erhvervsevnetab/eetAslAfgoerelser.test.ts` dækker felt-validering og row-niveau-validering.
-
----
-
-## Status
-
-*Filen er synkroniseret med koden.*
+- `EetIssue` er Zod-udledt i `eetTypes.ts`: `id`, `severity` (`error`/`warning`), `message` og et valgfrit
+  `focusTarget`.
+- `toIssue`/`toWarning` er defineret lokalt i hver beregningsfil. Delte beskeder og id'er bor i
+  `eetIssueCatalog.ts`, `eetFieldWarnings.ts` og `eetAslAfgoerelser.ts` (`INCOMPLETE_ROW_ISSUE_IDS`,
+  `collectIncompleteRowIssues`).
+- Sektion: `resolveEetIssueNavigation` i `eetFormatUtils.ts`. Fokusmål: `resolveEetIssueFocusTarget` i
+  `eetIssueFocusTargets.ts`. EO's visning af importerede EET-issues navigerer med
+  `resolveMidlertidigtEetIssueNavigation` i `eetIssueNavigation.ts`.
+- Tests: `eetAslAfgoerelser.test.ts`, `eetFormatUtils.test.ts`, `eetIssueFocusTargets.test.ts` og fanernes
+  beregningstests i `src/__tests__/domain/erhvervsevnetab/`.

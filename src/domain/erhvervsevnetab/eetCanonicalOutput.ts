@@ -182,7 +182,7 @@ export const eetDifferencekravProformaKapitaliseringSchema = z.object({
   alderMaaneder: integer,
   kapitaliseretPgaUnderToAarTilFp: z.boolean(),
   // Kun ved ≤ 2 år til folkepension: månederne fra beregningsdatoen til og med dagen før
-  // folkepensionsdatoen (4 decimaler), som nedsætter særfaktoren forholdsmæssigt (x/24).
+  // folkepensionsdatoen (uafrundet), som nedsætter særfaktoren forholdsmæssigt (x/24).
   maanederTilFolkepension: finite.nullable(),
   faktorMaanedsAfhaengig: z.boolean(),
   saerfaktor: finite.nullable(),

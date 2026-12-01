@@ -413,6 +413,11 @@ Reglerne supplerer `eo-snapshot-contract.md`, som ejer projektionerne.
 10. Bilagsvalgene gælder også «TAF opreguleret til beregningsåret». «TAF fordelt på kalenderår» og grafen har aldrig
     bilag. Bilagsvalgenes «Perioden» forklares ikke, og den låste «Opgørelse» har ingen tooltip – begge dele er
     afvist som overforklarende.
+11. Sygeferiegodtgørelsens ophørslinjer har låst ordlyd (udviklerens afgørelse), med datoen i højre kolonne:
+    «Retten bortfaldt ved ansættelsesforholdets ophør» (passeret dato) eller «Retten bortfalder ved
+    ansættelsesforholdets ophør» (fremtidig dato), og ved skader før 2015 «Skaden er før 01-01-2015 og retten er
+    begrænset til 4 måneder, som ophørte» – ved en erhvervssygdom «Skaden er anmeldt før 01-01-2015 …»
+    (`formatSfggAfkortningPdfLine`, låst af `sfggEngine.test.ts`).
 
 ---
 

@@ -27,16 +27,14 @@ Mer-erstatningen indregnes som et fradrag i differencekravet, fordi den udgør e
 har modtaget (eller har krav på at modtage) i ASL-sporet, og som derfor skal modregnes i det
 EAL-baserede differencekrav.
 
-Indregningen styres af valgmuligheden **"Indregn forhøjet pensionsalder"** på differencekrav-fanen
-(sektion "Valgmuligheder"). Valget er sagsdata på erhvervsevnetab-sektionen, gemmes i `.eo` og følger
-med sagen. Default for nye sager er `true`; ældre `.eo`-filer uden feltet får `true` ved load.
+Indregningen styres af valgmuligheden «Indregn forhøjet pensionsalder» på differencekrav-fanen
+(`indregnMerErstatningVedForhoejetPensionsalder`). Valget er sagsdata på erhvervsevnetab-sektionen, gemmes i `.eo`
+og følger med sagen. Default for nye sager er `true`; ældre `.eo`-filer uden feltet får `true` ved load.
 
-**Navnet er ÉT for hele størrelsen: «Forhøjet pensionsalder»** (udviklerens afgørelse 2026-09-09,
-BB-191). Det bruges i bilagsvalget, i boksens overskrift, i specifikationens underoverskrift, i
-dokumentets sektion og i bilagstitlen, og togglen dannes af det. Konstanten er
-`FORHOEJET_PENSIONSALDER_LABEL` i `src/domain/erhvervsevnetab/eetLabels.ts`. Baggrunden var, at
-størrelsen hed fire forskellige ting i samme sag, og at brugeren selv skulle koble dem til én
-størrelse på tværs af to bokse og et papir.
+**Navnet er ét for hele størrelsen: «Forhøjet pensionsalder»** (`FORHOEJET_PENSIONSALDER_LABEL` i
+`src/domain/erhvervsevnetab/eetLabels.ts`). Det bruges i bilagsvalget, i boksens overskrift, i specifikationens
+underoverskrift, i dokumentets sektion og i bilagstitlen («Forhøjet pensionsalder (ASL)»), og togglen dannes af det.
+Ellers skal brugeren selv koble flere navne til én størrelse på tværs af to bokse og et papir.
 
 ### Hvornår udløses mer-erstatning?
 
@@ -49,7 +47,9 @@ udløser mer-erstatning for den pågældende kapitalisering, når **alle** følg
 3. Forhøjelsen hæver den folkepensionsalder, kapitaliseringstabellerne regner med (den gamle
    kapitalværdi er lavere end den nye).
 
-Er valgmuligheden slået fra, beregnes og vises ingen mer-erstatning.
+Er valgmuligheden slået fra, beregnes og vises ingen mer-erstatning. En kapitalisering på 0 % giver ingen
+mer-erstatning og ingen issues, og en forhøjelse, hvis forskel i kapitalværdi afrundet er 0 kr. eller derunder,
+udelades stille.
 
 ### Hvordan beregnes beløbet?
 
@@ -69,6 +69,10 @@ Begge kapitalværdier beregnes:
 
 Den løbende ydelse (årsydelsen) reguleres til satsåret, der er **kalenderåret 1 måned efter
 forhøjelsesdatoen**. For forhøjelsen pr. 29-12-2015 er satsåret derfor 2016 (29-01-2016).
+
+Boksen og bilaget skriver reguleringen som «Reguleringsprocent (ÅÅÅÅ)» med satsåret, ikke en dato. Naboboksen for
+proformakapitaliseringen skriver «Reguleringsprocent (dd-mm-åååå)» med kapitaliseringsdatoen; forskellen er
+tilsigtet og ikke en fejl.
 
 Rammer flere forhøjelser den samme kapitalisering (fordi der er gået flere forhøjelser mellem
 kapitalisering og beregningsdato), beregnes hver forhøjelse for sig, og beløbene summeres.
@@ -129,15 +133,16 @@ forkert.
 |---|---|
 | `src/data/kapitalisering/forhoejetPensionsalderEvents.ts` | Eksplicit datatabel over forhøjelser: forhøjelsesdato, opslagsdato for gammel/ny bekendtgørelse, alderslabels. |
 | `src/domain/erhvervsevnetab/eetMerErstatningPensionsalderCalculation.ts` | `computeMerErstatningPensionsalder()` – beregner mer-erstatningen pr. kapitalisering pr. forhøjelse. |
-| `src/domain/erhvervsevnetab/eetCalculationGraph.ts` | `computeEetDifferencekravCalculation` – orkestrerer fradrag 4 og trækker `samletMerErstatning` fra differencekravet. |
-| `src/domain/erhvervsevnetab/eetDifferencekravCalculation.ts` | `composeEetDifferencekravCalculation` – selve sammensætningen af differencekravet. |
-| `src/document/generators/differencekrav/differencekravDocument.ts` | Hoved-side-fradragslinje og valgfrit bilag. |
-| `src/components/pages/erhvervsevnetab/EetDifferencekravTab.tsx` | Specifikationssektion, bilagsvalg og detaljeret visningsboks. |
+| `src/domain/erhvervsevnetab/eetCalculationGraph.ts` | `computeEetDifferencekravCalculation` – kører fane 3's kapitalisering og giver resultatet videre. |
+| `src/domain/erhvervsevnetab/eetDifferencekravCalculation.ts` | `composeEetDifferencekravCalculation` – vælger kapitaliseringerne, kalder fradrag 4 og trækker `samletMerErstatningOre` fra differencekravet. |
+| `src/document/generators/differencekrav/differencekravDocument.ts` | Fradragslinje på forsiden og valgfrit bilag. |
+| `src/components/pages/erhvervsevnetab/EetDifferencekravTab.tsx`, `differencekrav/EetMerErstatningPensionsalderBox.tsx` | Specifikationssektion, bilagsvalg og detaljeret visningsboks. |
 
 ### Internt flow
 
-1. `computeEetDifferencekravCalculation` kører fane 3 (kapitalisering) og samler de faktisk
-   kapitaliserede afgørelser med kapitaliseringsdato ≤ beregningsdato.
+1. `computeEetDifferencekravCalculation` kører fane 3 (kapitalisering);
+   `composeEetDifferencekravCalculation` samler de faktisk kapitaliserede afgørelser med
+   kapitaliseringsdato ≤ beregningsdato og kapitaliseringsprocent > 0.
 2. Hvis valgmuligheden er slået til, kaldes `computeMerErstatningPensionsalder` med disse
    kapitaliseringer (rowId, afgørelsesdato, kapitaliseringsdato, kapitaliseringspct, grundløn,
    erstatningsniveau, AM-bidrag – alle hentet fra fane 3's computation).
@@ -149,8 +154,8 @@ forkert.
    - betingelse 3 (ny faktor > gammel faktor) tjekkes,
    - årsydelsen beregnes via `resolveKapitaliseringAarsydelseBreakdown` med satsår = året
      1 måned efter forhøjelsesdatoen,
-   - kapitalværdier og mer-erstatning beregnes og lægges i `events`.
-4. `samletMerErstatning` trækkes fra differencekravet sammen med de øvrige fradrag.
+   - kapitalværdier og mer-erstatning beregnes og lægges i `events`; en mer-erstatning ≤ 0 udelades.
+4. `samletMerErstatningOre` trækkes fra differencekravet sammen med de øvrige fradrag.
 
 ### Robusthed – fail-closed
 
@@ -158,17 +163,15 @@ Mer-erstatningen genbruger allerede validerede stamdata. Skulle et bekendtgørel
 faktoropslag alligevel fejle, udelades den pågældende forhøjelse, så et forkert (for lavt) fradrag
 aldrig anvendes.
 
-**Opslagsfejlen blokerer samtidig downloaden** (udviklerens afgørelse 2026-09-09, BB-189). Issues fra
-`computeMerErstatningPensionsalder` merges ind FØR blocking-evalueringen i
-`composeEetDifferencekravCalculation` og rapporteres derfor med deres konkrete årsag i «Fejl og
-advarsler». Tidligere blev de skrevet i en lokal liste, der aldrig blev merget: fradraget udgik tavst,
-og differencekravet blev tilsvarende for HØJT, uden at noget sagde det. Begrundelsen – at et forkert
-fradrag er værre end intet fradrag – er fastholdt; det manglende var den tredje mulighed: at sige det.
+**Opslagsfejlen blokerer samtidig downloaden.** Issues fra `computeMerErstatningPensionsalder` merges ind
+før blocking-evalueringen i `composeEetDifferencekravCalculation` og rapporteres med deres konkrete årsag i «Fejl og
+advarsler». Ellers udgår fradraget tavst, og differencekravet bliver tilsvarende for højt, uden at noget siger det.
+Et forkert fradrag er værre end intet fradrag, men bortfaldet skal siges.
 
-### Implementeringsstatus
+### Nye forhøjelser
 
-Dokumentationen beskriver den implementerede forretningslogik. Hvis dokumentation og kode afviger,
-er denne fil den normative beskrivelse af forretningslogikken.
+Fremtidige folkepensionsalder-forhøjelser tilføjes som nye poster i `forhoejetPensionsalderEvents.ts`; filens
+kommentar beskriver fremgangsmåden.
 
 ### Tests
 
@@ -176,10 +179,3 @@ er denne fil den normative beskrivelse af forretningslogikken.
 
 Dækker det autoritative 4.431 kr.-eksempel (inkl. delresultaterne 69.234,82 / 649.976,49 /
 654.407,52 og faktorerne 9,388 / 9,452) samt betingelserne for hvornår en forhøjelse medtages.
-
----
-
-## Status
-
-Dokumentationen afspejler den fastlagte forretningslogik. Fremtidige folkepensionsalder-forhøjelser
-tilføjes som nye poster i `forhoejetPensionsalderEvents.ts`.

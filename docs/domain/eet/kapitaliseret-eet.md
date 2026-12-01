@@ -22,9 +22,9 @@ Kun `Endelig` og `Delvist endelig` kan kapitaliseres. `Midlertidig` kan ikke.
 Særreglen med tvungen kapitalisering ved ≤ 2 år til folkepensionsalderen gælder kun for `Endelig` og skader fra 1. juli 2007:
 - Ved `Endelig` og afgørelsesdato inden for eller præcis 2 år før folkepension skal hele erhvervsevnetabet kapitaliseres.
 - Ved `Endelig` og afgørelsesdato mere end 2 år før folkepension gælder de almindelige kapitaliseringsregler fortsat.
+- Ved `Delvist endelig` kapitaliseres kun den indtastede andel. Den skal være mindre end det fulde EET og højst 50 % (inkl. tidligere kapitaliseringer).
 
-For skader før 1. juli 2007 beregnes ingen tvungen 2-årskapitalværdi. En endelig afgørelse i 2-årsvinduet eller på/efter folkepensionsdatoen medregnes alene som løbende ydelse frem til og med dagen før folkepensionsdatoen, også under 50 % EET. Ved genoptagelse med afgørelsesdato før 1. juli 2024 afgør den tidligere kapitaliseringsdato, om 2-årsreglen gælder, og faktoren bevares fra denne dato; årsydelsen reguleres til den nye kapitaliseringsdatos år. Ved genoptagelse med afgørelsesdato fra 1. juli 2024 styrer den nye afgørelsesdato i stedet (udviklerafgørelse 2026-11-13). Se [den samlede særregel](./under-to-aar-til-fp.md).
-- Ved `Delvist endelig` kapitaliseres kun den indtastede andel. Den skal være mindre end det fulde EET og højst 50 %.
+For skader før 1. juli 2007 beregnes ingen tvungen 2-årskapitalværdi. En endelig afgørelse i 2-årsvinduet eller på/efter folkepensionsdatoen medregnes alene som løbende ydelse frem til og med dagen før folkepensionsdatoen, også under 50 % EET. Ved genoptagelse med afgørelsesdato før 1. juli 2024 afgør den tidligere kapitaliseringsdato, om 2-årsreglen gælder, og faktoren bevares fra denne dato; årsydelsen reguleres til den nye kapitaliseringsdatos år. Ved genoptagelse med afgørelsesdato fra 1. juli 2024 styrer den nye afgørelsesdato i stedet. Se [den samlede særregel](./under-to-aar-til-fp.md).
 
 ### Statiske datakilder
 
@@ -49,7 +49,7 @@ Single point of truth for folkepensionsalder. Kapitaliseringsberegningen henter 
 Inden det ordinære tabelopslag vurderes om skadelidte er ≤ 2 år fra sin folkepensionsalder på kontroltidspunktet:
 - normalt: afgørelsesdatoen
 - ved genoptagelse med afgørelsesdato før 1. juli 2024: den tidligere kapitaliseringsdato
-- ved genoptagelse med afgørelsesdato fra 1. juli 2024: afgørelsesdatoen (udviklerafgørelse 2026-11-13)
+- ved genoptagelse med afgørelsesdato fra 1. juli 2024: afgørelsesdatoen
 
 Kontroltidspunktet ejes ét sted (`resolveKapitaliseringKontroldato` i `eetKapitaliseringOpslag.ts`) og bruges af validering, kapitalisering, løbende ydelser og differencekrav.
 
@@ -62,7 +62,7 @@ Fremgangsmåde:
 
 Hvis særfaktoren bruges direkte, er kapitaliseringsfaktoren lig særfaktoren afrundet til 3 decimaler. Skadelidte der allerede har nået folkepensionsalderen falder også ind under særfaktoren.
 
-Særfaktoren er registreret pr. bekendtgørelse og skadesinterval i `saerfaktorUnderToAarTilFpPerSkadesinterval`. Alle bekendtgørelser fra 678/2007 og frem fastsætter den for skader fra 1. juli 2007 (fra 1220/2010 også særskilt for skader fra 1. januar 2011). For skader før 1. juli 2007 fastsætter ingen bekendtgørelse en særfaktor; de ældre tabeller er i stedet «uden omsætningsmulighed» de sidste 2 år. Bkg. 1202/2013 angiver faktoren med fire decimaler (1,2514); den registreres som skrevet og afrundes ved brug til 1,251 (udviklerens afgørelse 2026-11-12).
+Særfaktoren er registreret pr. bekendtgørelse og skadesinterval i `saerfaktorUnderToAarTilFpPerSkadesinterval`. Alle bekendtgørelser fra 678/2007 og frem fastsætter den for skader fra 1. juli 2007 (fra 1220/2010 også særskilt for skader fra 1. januar 2011). For skader før 1. juli 2007 fastsætter ingen bekendtgørelse en særfaktor; de ældre tabeller er i stedet «uden omsætningsmulighed» de sidste 2 år. Bkg. 1202/2013 angiver faktoren med fire decimaler (1,2514); den registreres som skrevet og afrundes ved brug til 1,251 (udviklerens afgørelse).
 
 Denne vurdering siger kun noget om faktoren. Om der overhovedet skal ske kapitalisering, afhænger af afgørelsestypen og hovedreglen:
 - `Endelig` inden for eller præcis 2 år før folkepension: hele EET kapitaliseres.
@@ -101,6 +101,10 @@ Regulering til kapitaliseringstidspunktet er et direkte tabelopslag:
 årsydelse = round2(effektiv_grundydelse × reguleringsfaktor[kapitaliseringsår])
 ```
 
+Ved skader før 1. juli 2024 og kapitaliseringsår fra 2024 er den effektive grundydelse først opreguleret til
+2024-niveau (`round2(grundydelse × (1 + 65,7 %))`, jf. [loebende-eet.md](./loebende-eet.md) Trin 2); 2024 er da
+referenceår med regulering 0.
+
 Årsydelsen afrundes til 2 decimaler. Der sker ikke `ceil12`-oprunding som ved løbende ydelser.
 
 #### Trin 4 – Kapitaliseringsfaktor
@@ -128,9 +132,21 @@ Afrunding: op til nærmeste hele krone.
 
 Når en `Endelig` afgørelse er inden for eller præcis 2 år før folkepension, skal brugeren angive kapitaliseringsdato og hele den resterende kapitaliseringsprocent. Datoen er som udgangspunkt afgørelsesdatoen, men en senere dato accepteres med gul, ikke-blokerende advarsel og lægges til grund for kapitalbeløbet. Tomme felter blokerer de afhængige beregninger med fejl og feltlink uden rød ring. Se [den samlede særregel](./under-to-aar-til-fp.md).
 
-Ved genoptagelse fra 1. juli 2024 er afgørelsesdatoen ligeledes udgangspunktet, men en senere kapitaliseringsdato er tilladt med gul advarsel, også uden for toårsvinduet (udviklerafklaring 2026-11-13).
+Ved genoptagelse fra 1. juli 2024 er afgørelsesdatoen ligeledes udgangspunktet, men en senere kapitaliseringsdato er tilladt med gul advarsel, også uden for toårsvinduet.
 
-En kapitaliseringsdato inden for de sidste to år før folkepensionsalderen giver en gul, ikke-blokerende advarsel om, at kapitalisering her som udgangspunkt er udelukket – undtagen når kapitaliseringen netop er påkrævet efter særreglen (udviklerafgørelse 2026-11-13). Se [den samlede særregel](./under-to-aar-til-fp.md).
+En kapitaliseringsdato inden for de sidste to år før folkepensionsalderen giver en gul, ikke-blokerende advarsel om, at kapitalisering her som udgangspunkt er udelukket – undtagen når kapitaliseringen netop er påkrævet efter særreglen. Se [den samlede særregel](./under-to-aar-til-fp.md).
+
+### Visning på fanen og i dokumentet
+
+Fanen gengiver myndighedernes kapitaliseringsafgørelser og er uafhængig af beregningsdatoen: den viser også
+kapitaliseringer efter datoen og har ingen beregningsdato-række (`eet-snapshot-contract.md` §4.3). Derfor er
+efterregningskravet lempet her:
+
+- ingen forudsætningsblok med årsløn og skadedato – grundlønnen står som tal i grundydelsens formel;
+- ingen «I alt» og ingen samlet kapitaliseringsprocent på tværs af afgørelser;
+- ingen forklaring af, hvilket tidspunkt folkepensionsalderen er slået op på (kontrol- eller kapitaliseringstidspunktet).
+
+Lempelsen gælder kun denne fane.
 
 ---
 
@@ -146,19 +162,9 @@ En kapitaliseringsdato inden for de sidste to år før folkepensionsalderen give
 2. For hver række beregnes kontroltidspunkt, tabelvalg, alder og eventuel særfaktor.
 3. Regulering, årsydelse og kapitalbeløb beregnes.
 
-### Implementeringsstatus
-
-Dokumentationen ovenfor beskriver den fastlagte forretningslogik.
-Dokumentationen beskriver den implementerede forretningslogik. Hvis dokumentation og kode afviger, er denne fil den normative beskrivelse af forretningslogikken.
-
 ### Tests
 
 `src/__tests__/domain/erhvervsevnetab/eetKapitaliseringCalculation.test.ts`
 
 Dækker kapitaliseringsberegningen, herunder særreglen for `Endelig` ved `≤ 2 år` til folkepension.
 
----
-
-## Status
-
-Dokumentationen afspejler den fastlagte forretningslogik for kapitalisering.

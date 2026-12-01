@@ -26,7 +26,7 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
   {
     contractPath: 'src/contracts/form-contract.md',
     requiredTestPaths: [
-      // Effect-write-grænsen håndhæves af AST-reglen `input/derived-writes-materialize-in-reduction`
+      // Effect-write-grænsen håndhæves af AST-reglen `input/derived-values-are-not-input-writes`
       // i arkitektur-harnesset – ikke af et tekstbaseret værn her, som bliver grønt af tomhed, så
       // snart de navne, det leder efter, forsvinder fra kildegrafen.
       'src/__tests__/quality/architecture/architectureRules.test.ts',

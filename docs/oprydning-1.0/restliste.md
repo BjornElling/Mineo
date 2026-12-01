@@ -108,6 +108,7 @@ det og skriv det i din fundfil. Behandlede punkter skrives i fundfilen som hidti
 | 6/B25 | Kendte, ikke-blokerende Vite-advarsler. Advarslerne om `configLoader: 'native'` og … |  |
 | 7/B7 | Bevidst tilbageholdte afhængighedsversioner (grund og løftebetingelse). - jsdom 30.x: … |  |
 | 7/B8 | Øvrige vedligeholdsregler. Cloudflares `compatibility_date` er en adfærdsaftale og … |  |
+| 7/B9 | (se udtrækket) | kun build-asset-fravalget (fælles `public/`, standalone-efterbehandling); fra G6 |
 | 7/B10 | E2E kan ikke styre native platformdialoger. Native File System Access-dialoger (`showSaveFilePicker`/`showOpen |  |
 
 ## Stykke 6 – `src/__tests__/AGENTS.md`
@@ -126,6 +127,7 @@ det og skriv det i din fundfil. Behandlede punkter skrives i fundfilen som hidti
 | 6/B8 | DEV og produktion. Moduler, der kaster under `import.meta.env.DEV` men falder tilbage … |  |
 | 6/B9 | Platformscases holdes adskilt. Cases for IndexedDB og File API ligger adskilt fra … |  |
 | 6/B19 | Vedligeholdelse af testdækningen. - Nye features, beregningsregler, persisterede … |  |
+| 6/C5 | (se udtrækket) | kun delpunktet om den fulde EET-kæde for alle kombinationer (kendt dækningshul); fra G6 |
 | 6/C6 | Ikke-forklaret flakiness. `Loenindkomst.nestedLoentabel.integration.test.tsx` timede … |  |
 | 6/C7 | Smalle coverage- og mutationsgrænser. - Coverage instrumenterer ikke `inputCore`, … |  |
 | 6/C9 | Øvrige dækningshuller. - Validatorfixtures genbruger stadig delvist produktionsdefaults. … |  |

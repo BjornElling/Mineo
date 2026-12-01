@@ -1,32 +1,20 @@
-# Arbejdsværktøj: Udtræk af kapitaliseringsbekendtgørelser
+# Tilføj en kapitaliseringsbekendtgørelse eller -vejledning
 
-Dette dokument er en intern arbejdsinstruks til konsekvent udtræk af kapitaliseringsdata fra tekst, så output altid kan bruges direkte i programmet uden manuel omstrukturering.
+Arbejdsinstruks til udtræk af kapitaliseringsdata fra en bekendtgørelse eller vejledning, så filen kan bruges
+direkte i programmet uden manuel omstrukturering.
 
-## Vurdering af fremgangsmåde
+## Grundstruktur
 
-Fremgangsmåden er god og bør fastholdes:
-
-- Én fil pr. bekendtgørelse/vejledning.
-- Filnavn som `xxxx-yyyy.ts` (fx `10029-2024.ts`).
-- Filer samlet i en dedikeret mappe under `src/data/kapitalisering/`.
-- Samme datastruktur og feltnavne i alle filer.
+- Én fil pr. bekendtgørelse/vejledning i `src/data/kapitalisering/kapitaliseringsTabeller/`.
+- Filnavn `nummer-år.ts` (fx `10029-2024.ts`).
+- Samme datastruktur og eksportnavne i alle filer (se «Fast kodekontrakt» nedenfor).
 - Tabellignende kodeopsætning med tydeligt visuelt overblik.
-
-Anbefalet placering:
-
-- `src/data/kapitalisering/kapitaliseringsTabeller/xxxx-yyyy.ts`
-
-Dette matcher implementeringsretningen i:
-
-- `docs/domain/eet/kapitaliseret-eet.md`
-- `docs/domain/eet/loebende-eet.md`
-- `src/data/kapitalisering/kapitaliseringsbekendtgoerelser.ts`
 
 ## Bindende principper ved udtræk
 
 - **Ubrydelig 1:1-regel:** Tabelindhold skal altid indlægges 1-til-1 fra den konkrete kildevejledning/-bekendtgørelse.
-- Der må aldrig indføjes, udfyldes, estimeres eller \"genbruges\" værdier fra andre kapitaliseringsbekendtgørelser.
-- **Tidsafgrænsning:** Mineo understøtter kun sager med skadedato fra og med 1. januar 2005. For hver tabel skal anvendelsesområdet derfor fastslås eksplicit i PDF’en eller kildeteksten. Indlæs kun tabeller, der vedrører mindst én understøttet sag fra og med 1. januar 2005; tabeller, der udelukkende vedrører skader frem til og med 31. december 2004, må ikke indlæses. En tabel med blandet anvendelsesområde skal bevares, hvis kilden udtrykkeligt viser, at den også vedrører sager fra og med 1. januar 2005. Der må ikke gættes ved uklart anvendelsesområde.
+- Der må aldrig indføjes, udfyldes, estimeres eller «genbruges» værdier fra andre kapitaliseringsbekendtgørelser.
+- **Tidsafgrænsning:** Mineo understøtter kun sager med skadedato fra og med 1. januar 2005. For hver tabel skal anvendelsesområdet derfor fastslås eksplicit i PDF'en eller kildeteksten. Indlæs kun tabeller, der vedrører mindst én understøttet sag fra og med 1. januar 2005; tabeller, der udelukkende vedrører skader frem til og med 31. december 2004, må ikke indlæses. En tabel med blandet anvendelsesområde skal bevares, hvis kilden udtrykkeligt viser, at den også vedrører sager fra og med 1. januar 2005. Der må ikke gættes ved uklart anvendelsesområde.
 - Hvis en værdi/tabellerække mangler i kilden, skal den forblive manglende i outputtet (ingen fallback-data).
 - Ingen normalisering må ændre tabelindholdets faktiske værdier eller struktur; kun formatkonvertering er tilladt (fx komma -> punktum i decimaltal).
 - For ældre kilder med kønsopdelte tabeller skal kønsopdelingen bevares fuldt 1:1 i separate exports (ingen sammensmeltning, gennemsnit eller afledte tabeller).
@@ -49,13 +37,13 @@ Dette matcher implementeringsretningen i:
   - tabelvalg sorteret med nyeste `skadedatoFra` først, derefter nyeste `foedselsdatoFra` først
 - Udtræk kun tabeller for `erhvervsevnetab` og `forsørgertabserstatning`.
 - Tabeller for `varige mén` og `behandlingsudgifter` må ikke medtages.
+- **Forsørgertabstabeller for restperioden** – tabellerne med efterladtes alder × resterende erstatningsperiode er en obligatorisk del af Forsørgertab-sidens kapitalisering og skal altid udtrækkes.
 - Hvis tabeltype ikke kan afgøres entydigt fra kilden, stoppes udtrækket og brugeren skal spørges.
 
 ## Forbudt i tabelfiler
 
 - **Folkepensionsalder** – brug ikke `folkepensionsalderAar`, `ophoersalderAarLabel` eller tilsvarende felter i tabelfiler. Folkepensionsalder er tværdomæne og håndteres udelukkende via `src/data/folkepensionAlderRates.ts` (`getFolkepensionAlder`, `getFolkepensionsdato`, `getDagenFoerFolkepensionsdato`). Filen ligger bevidst i `src/data/` og ikke under `src/data/kapitalisering/` – den er ikke kapitaliseringsspecifik.
 - **Afledte aldersbegreber** – ophoersalder, pensionsdato og lign. må ikke udledes eller hardkodes i tabelfiler. Disse beregnes altid dynamisk via ovenstående centrale kilde.
-- **Forsørgertabstabeller for restperioden** – tabellerne med efterladtes alder × resterende erstatningsperiode er en obligatorisk del af Forsørgertab-sidens kapitalisering og skal altid udtrækkes.
 - **Legacy-tabeller for afløsningsbeløb** – særskilte tabeller med »Værdi af afløsningsbeløb ved det fyldte 65./67. år« er tillæg for bestemte afgørelser efter ældre arbejdsskadelove. De er ikke de tabeller, der omsætter den almindelige resterende ASL-ydelse. Mineo accepterer sager fra 1. januar 2005, mens disse tillæg vedrører ældre ordninger, og de indgår derfor ikke i programmets understøttede sagsflade. Dataene bevares i original-PDF'en, men udtrækkes ikke som ubrugte TypeScript-exports.
 
 ## Kendte undtagelser der skal dokumenteres i filerne
@@ -109,9 +97,9 @@ Folkepensionsalder ved tabelvalg:
 - Tabelrækker er sorteret stigende på `alder`.
 - Tabelvalg følger den bindende sorteringsregel defineret ovenfor.
 
-## Når kilden er CSV som "Erhvervsevnetab 5.1.2026.csv"
+## Når kilden er en CSV-fil
 
-Typisk struktur i denne type fil:
+Typisk struktur (fx «Erhvervsevnetab 5.1.2026.csv»):
 
 - Semikolon-separeret (`;`).
 - Metadata øverst (fx `VEJ nr 10056 af 30/10/2025`).
@@ -237,7 +225,7 @@ Brug denne arbejdsprompt internt når du får ny tekst:
 Opgave: Udtræk kapitaliseringsdata fra vedlagte tekst og lever en compile-klar TypeScript-fil i formatet `xxxx-yyyy.ts`.
 
 Krav:
-- Brug præcis den faste kodekontrakt fra `docs/tilfoej-kapitaliseringsbekendtgoerelse.md`.
+- Brug præcis den faste kodekontrakt fra `docs/vejledninger/tilfoej-kapitaliseringsbekendtgoerelse.md`.
 - Indlæs kun tabeller, der ifølge kilden vedrører sager fra og med 1. januar 2005; udelad tabeller, der kun vedrører skader frem til og med 31. december 2004.
 - Ingen antagelser ved tvivl; markér i stedet manglende/uklare felter.
 - Folkepensionsalder/ophørsalder skal håndteres via `src/data/folkepensionAlderRates.ts`; kapitaliseringstabelfilen må kun indeholde tabelvalg og faktortabeller.
@@ -248,4 +236,5 @@ Krav:
 
 ## Afgrænsning
 
-Dette dokument beskriver udtræk og strukturering af tabelfiler pr. bekendtgørelse/vejledning. Det ændrer ikke de gældende beregningsregler for EET, som fortsat er defineret i implementeringsdokumenterne.
+Instruksen beskriver udtræk og strukturering af tabelfilerne. De bindende regler for beregningsdata står i
+`src/contracts/calculation-data-contract.md`; brugen i beregningen i `docs/domain/eet/kapitaliseret-eet.md`.

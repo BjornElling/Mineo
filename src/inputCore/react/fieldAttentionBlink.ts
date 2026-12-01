@@ -3,13 +3,11 @@
  *
  * Programmet har tre veje, der fører brugeren hen til en indtastning, som kræver opmærksomhed:
  * undo/redo-fokusrestoren, save-blokeringens fokus og de interne fejl-/advarselslinks. Alle tre
- * lokaliserer målet gennem den ENE feltidentitet i DOM (`data-mineo-field-address`, §2.2) – men kun
- * Årslønssidens løntabel havde en visuel markering, og den var privat for netop den tabel: en lokal
- * `flashCell`-state, et lokalt `@keyframes errorFlash` og et cellekoordinat (`rowId` + `colIdx`), som
- * ingen anden flade kan tale.
+ * lokaliserer målet gennem den ENE feltidentitet i DOM (`data-mineo-field-address`, §2.2) og deler
+ * denne ene markering.
  *
- * Her er markeringen løftet ud til ét sted, og den er gjort til en ren DOM-effekt frem for React-state.
- * Det er DET valg, der gør den generelt tilgængelig: markeringen kan lægges på ethvert element, en
+ * Markeringen er en ren DOM-effekt frem for React-state. Det er DET valg, der gør den generelt
+ * tilgængelig: markeringen kan lægges på ethvert element, en
  * feltadresse peger på, uden at feltkomponenten skal kende til den, holde state eller opte ind. Et nyt
  * felt eller en ny tabel arver blinkmarkeringen alene ved at bære feltadressen, som surfacen allerede
  * sætter.

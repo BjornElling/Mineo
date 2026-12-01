@@ -36,21 +36,31 @@ differencekrav = forligsgrad × differencekrav_før_forlig
 [Forlig om ansvarsgrad](#forlig-om-ansvarsgrad) nedenfor; forveksling med fane 4's grundlag er en
 alvorlig beregningsfejl.
 
-Fradrag 4 (mer-erstatning ved forhøjet folkepensionsalder) er beskrevet i sin egen normative fil:
-[mer-erstatning-pensionsalder.md](./mer-erstatning-pensionsalder.md). Det indregnes kun når
-valgmuligheden "Indregn mer-erstatning ved forhøjet pensionsalder" er slået til.
+Fradrag 4 (mer-erstatning ved forhøjet folkepensionsalder) er beskrevet i
+[mer-erstatning-pensionsalder.md](./mer-erstatning-pensionsalder.md). Det indregnes kun, når
+valgmuligheden «Indregn forhøjet pensionsalder» er slået til.
 
 Fane 5 beregner ikke nye ASL- eller EAL-typer. Den trækker de øvrige faners resultater ind, men fradrag 1 og 3 har deres egen særlogik.
 
 ### Dataflow
 
+Beregningsgrafen i `eetCalculationGraph.ts` kører de tre underberegninger på de afgørelser, der har virkning på
+eller før beregningsdatoen, og giver resultaterne til `composeEetDifferencekravCalculation`:
+
 | Kilde | Særlighed |
 |---|---|
-| **EAL-krav (fane 4)** | Kørsel af `computeEetEalCalculation` |
-| **Kapitaliseret EET (fane 3)** | Kørsel af `computeEetKapitaliseringCalculation` |
-| **Løbende ydelser (fane 2)** | Kørsel af `computeEetLoebendeYdelser` med `beregningsdato = dagFørBeregningsdato` |
+| **EAL-krav (fane 4)** | `computeEetEalCalculation` med `forlig: null` – kravet er ureduceret |
+| **Kapitaliseret EET (fane 3)** | `computeEetKapitaliseringCalculation` |
+| **Løbende ydelser (fane 2)** | `computeEetLoebendeYdelser` med dagen før beregningsdatoen som beregningsdato |
 
-Begge indgangspunkter i `eetLoebendeYdelserCalculation.ts` kalder den samme kerne (`computeEetLoebendeYdelserForContext`) og adskiller sig kun ved konteksten: fane 5 bruger `computeEetLoebendeYdelser` (kontekst `eet_page`), mens `computeEetLoebendeYdelserForEoImport` er Erstatningsopgørelsens importport (kontekst `eo_import` med en eksplicit `slutdato`). Importporten indgår ikke i differencekravets dataflow – den er en selvstændig aftager af den samme beregning, kaldt fra `eetImportPort.ts`.
+Erstatningsopgørelsens import (`computeEetLoebendeYdelserForEoImport`) bruger samme kerne med sin egen slutdato,
+men indgår ikke i differencekravet.
+
+Differencekravdokumentets bilag er regnet på sagen pr. beregningsdatoen: bilaget «EET efter EAL» medtager kun
+afgørelser med virkning på eller før beregningsdatoen og er ureduceret for forlig, løbende ydelser opgøres til og med
+dagen før beregningsdatoen, og kapitaliseringer efter beregningsdatoen er udeladt. Bilagene kan derfor vise andre tal
+end nabofanernes egne dokumenter under samme titel. Forskellen er tilsigtet og forklares ikke
+(`eet-snapshot-contract.md` §4.3).
 
 ### Fradrag 1 – Løbende ydelser
 
@@ -61,8 +71,8 @@ Afgørelsesdatoen må derfor godt ligge efter beregningsdatoen. I så fald indg�
 
 Fradragsreglen per afgørelse afhænger fortsat af skadedatoen. Ved en erhvervssygdom er det anmeldelsesdatoen:
 lovændringen pr. 16. juni 2011 omfatter også erhvervssygdomme, og en erhvervssygdom anmeldt før denne dato følger
-de tidligere regler, en erhvervssygdom anmeldt fra denne dato de nye (udviklerens afgørelse). Koden læser derfor
-`stamdata.skadedato`, der ved erhvervssygdom er anmeldelsesdatoen.
+de tidligere regler, en erhvervssygdom anmeldt fra denne dato de nye. Koden læser derfor `stamdata.skadedato`, der
+ved erhvervssygdom er anmeldelsesdatoen.
 
 | Skade-/anmeldelsesdato | Afgørelsestype | Fradrages? |
 |---|---|---|
@@ -75,7 +85,7 @@ de tidligere regler, en erhvervssygdom anmeldt fra denne dato de nye (udvikleren
 
 #### Delvist endelige afgørelser: løbende del som midlertidig, kapitalbeløb som endeligt
 
-Udviklerens afgørelse 2026-09-09, som hele programmet skal følge:
+Udviklerens afgørelse, som hele programmet følger:
 
 > En **delvist endelig** afgørelse behandles beregningsteknisk sådan, at ALLE dens løbende ydelser
 > håndteres som **midlertidigt** løbende erhvervsevnetab, mens dens **kapitalbeløb** behandles som et
@@ -98,9 +108,9 @@ Konsekvenser:
   `Delvist endelig` på fuldstændig lige fod (`eetImportPort.ts`), og fradraget i tabt
   arbejdsfortjeneste er dermed det samme for de to typer. Reglens anden halvdel – at
   **kapitaliseringsdatoen bringer retten til tabt arbejdsfortjeneste til ophør** – er
-  udgangspunktet, men ikke en automatisk afgrænsning: TAF-perioden indtastes fortsat manuelt, og
-  TAF efter kapitaliseringen giver en gul, ikke-blokerende advarsel (udviklerafgørelse 2026-10-30,
-  se «Åbne forhold» nederst).
+  udgangspunktet, men ikke en automatisk afgrænsning: TAF-perioden indtastes manuelt, og
+  TAF efter kapitaliseringen giver en gul, ikke-blokerende advarsel (se «Kapitaliseringsdatoen og TAF»
+  nederst).
 
 Forholdet er besværligt, og ved tvivlstilfælde skal udvikleren spørges.
 
@@ -108,7 +118,7 @@ Ved særreglen for ≤ 2 år til folkepension gælder derudover:
 - Hvis der er truffet `Endelig` afgørelse inden for eller præcis 2 år før folkepensionsalderen, og virkningsdatoen ligger før 2-årsgrænsen, fratrækkes løbende ydelser kun frem til og med dagen før 2-årsgrænsen, uanset en senere kapitaliseringsdato.
 - Hvis der er truffet `Endelig` afgørelse inden for eller præcis 2 år før folkepensionsalderen, og virkningsdatoen ligger på eller efter 2-årsgrænsen, fratrækkes ingen løbende ydelser.
 - Hvis der er truffet `Endelig` afgørelse mere end 2 år før folkepension, eller afgørelsen ikke er endelig, fratrækkes løbende ydelser til og med den faktiske sidste dag, som ydelsen er beregnet til, dog aldrig efter dagen før folkepensionsdatoen.
-- Midlertidige ydelser, som den endelige afgørelse overtager, behandles som endelige i hele perioden og fratrækkes derfor også højst til og med dagen før 2-årsgrænsen; kapitalbeløbet dækker de sidste to år (udviklerafgørelse 2026-11-13). Det gælder både det tilbagevirkende fradrag nedenfor og – for skader før 16-06-2011 – det altid foretagne fradrag for midlertidige ydelser. Ved de ældre skader fratrækkes ydelsen før den endelige virkningsdato fortsat fuldt, fordi den var midlertidig. Fane 2 viser uændret de faktisk beregnede midlertidige ydelser; kun differencekravets fradrag afkortes.
+- Midlertidige ydelser, som den endelige afgørelse overtager, behandles som endelige i hele perioden og fratrækkes derfor også højst til og med dagen før 2-årsgrænsen; kapitalbeløbet dækker de sidste to år. Det gælder både det tilbagevirkende fradrag nedenfor og – for skader før 16-06-2011 – det altid foretagne fradrag for midlertidige ydelser. Ved de ældre skader fratrækkes ydelsen før den endelige virkningsdato fortsat fuldt, fordi den var midlertidig. Fane 2 viser uændret de faktisk beregnede midlertidige ydelser; kun differencekravets fradrag afkortes.
 
   Eksempel: Skade 1. april 2019, født 1. juli 1955 (2-årsgrænse 1. juli 2020). Midlertidig 60 % fra 1. juni 2019; endelig 60 % truffet 1. oktober 2021 med virkning fra 1. juni 2019 og kapitalisering 1. december 2021; beregningsdato 1. april 2022. Den midlertidige ydelse løber i fane 2 til 31. oktober 2021, men differencekravet fratrækker kun 201.086 kr. for perioden 1. juni 2019 – 30. juni 2020 samt kapitalbeløbet.
 
@@ -133,19 +143,24 @@ Beløbet beregnes ved at genbruge den midlertidiges allerede beregnede periode-r
 
 Det samlede kapitaliserede beløb hentes fra fane 3. Kun kapitaliseringer med kapitaliseringsdato på eller før beregningsdatoen medregnes.
 
+Specifikationen viser hver afgørelse med virkning på eller før beregningsdatoen med dens kapitalbeløb, med
+«Ikke kapitaliseret på beregningsdatoen.», når kapitaliseringen ligger efter beregningsdatoen, og ellers med
+«Ikke kapitaliseret.». Linjen står også ved midlertidige afgørelser, som ikke kan kapitaliseres: den fortæller
+læseren, at afgørelsen ikke indgår i fradrag 2.
+
 Ved særreglen er dette især relevant i to situationer:
 - `Endelig` inden for eller præcis 2 år før folkepension: hele kapitalbeløbet fratrækkes.
 - `Delvist endelig` inden for eller præcis 2 år før folkepension: kun den faktisk kapitaliserede andel fratrækkes.
 
-Den tvungne kapitalisering af en endelig afgørelse gælder kun skader fra 1. juli 2007. Den fulde 2-årskapitalværdi fratrækkes også, når den endelige afgørelse træffes på eller efter folkepensionsdatoen; her sker ingen forholdsmæssig nedsættelse. Midlertidige og delvist endelige afgørelser udløser ingen tvungen fuldkapitalisering (udviklerafklaring 2026-11-12).
+Den tvungne kapitalisering af en endelig afgørelse gælder kun skader fra 1. juli 2007. Den fulde 2-årskapitalværdi fratrækkes også, når den endelige afgørelse træffes på eller efter folkepensionsdatoen; her sker ingen forholdsmæssig nedsættelse. Midlertidige og delvist endelige afgørelser udløser ingen tvungen fuldkapitalisering.
 
 For skader før 1. juli 2007 fortsætter en sen endelig afgørelse som løbende ydelse frem til og med dagen før folkepensionsdatoen, også når afgørelsen først træffes på denne dato eller senere. Der beregnes intet tvunget kapitalbeløb. Det gælder også ved et erhvervsevnetab under 50 %, hvor tomme kapitaliseringsfelter i denne situation er tilladt.
 
 Ved genoptagelse med en afgørelsesdato før 1. juli 2024 afgør den tidligere kapitaliseringsdato både, om 2-årsreglen gælder, og hvilken bekendtgørelse, tabel, alder og faktor der anvendes. Årsydelsen reguleres til den nye kapitaliseringsdatos kalenderår. Ligger den tidligere dato mere end to år før folkepension, bruges de almindelige kapitaliseringsregler, og en resterende løbende del må ikke forsvinde alene på grund af den nye afgørelsesdato.
 
-Ved genoptagelse med en afgørelsesdato fra 1. juli 2024 styrer den nye afgørelsesdato i stedet regelvalg og faktor, som om der ikke var en tidligere kapitalisering (udviklerafgørelse 2026-11-13). Eksempel: født 1. januar 1959 (folkepension 1. januar 2026), endelig afgørelse 1. juli 2025 med tidligere kapitaliseringsdato 1. juni 2021: 2-årsreglen gælder, »Kap. %« skal være hele det resterende EET, særfaktoren bruges, og de løbende ydelser stopper 31. december 2023. Den tidligere dato vises ikke i kapitaliseringsbilaget, fordi den ikke indgår i beregningen.
+Ved genoptagelse med en afgørelsesdato fra 1. juli 2024 styrer den nye afgørelsesdato i stedet regelvalg og faktor, som om der ikke var en tidligere kapitalisering. Eksempel: født 1. januar 1959 (folkepension 1. januar 2026), endelig afgørelse 1. juli 2025 med tidligere kapitaliseringsdato 1. juni 2021: 2-årsreglen gælder, »Kap. %« skal være hele det resterende EET, særfaktoren bruges, og de løbende ydelser stopper 31. december 2023. Den tidligere dato vises ikke i kapitaliseringsbilaget, fordi den ikke indgår i beregningen.
 
-En tidligere afgørelse kan ikke have en fremtidig delkapitalisering efter en senere endelig afgørelses tvungne fuldkapitalisering. Eksempel: En afgørelse fra 2019 har 25 % kapitalisering den 1. juni 2022, men en endelig afgørelse den 1. oktober 2021 kapitaliserer hele den resterende ydelse. Kapitaliseringsdatoen 1. juni 2022 markeres da rød med besked om, at den skal være senest 1. oktober 2021. Både løbende ydelser, kapitalisering og differencekrav blokeres. En delkapitalisering før eller på fuldkapitaliseringens dato er tilladt (udviklerafklaring 2026-11-12).
+En tidligere afgørelse kan ikke have en fremtidig delkapitalisering efter en senere endelig afgørelses tvungne fuldkapitalisering. Eksempel: En afgørelse fra 2019 har 25 % kapitalisering den 1. juni 2022, men en endelig afgørelse den 1. oktober 2021 kapitaliserer hele den resterende ydelse. Kapitaliseringsdatoen 1. juni 2022 markeres da rød med besked om, at den skal være senest 1. oktober 2021. Både løbende ydelser, kapitalisering og differencekrav blokeres. En delkapitalisering før eller på fuldkapitaliseringens dato er tilladt.
 
 ### Fradrag 3 – Tilbageværende EET
 
@@ -158,14 +173,16 @@ En resterende løbende del fra en `Delvist endelig` afgørelse behandles altid p
 løbende_eet_pct = seneste_afgørelses_eet_pct − sum(kapPct fra afgørelser med kapDato ≤ beregningsdato)
 ```
 
-Hvis `løbende_eet_pct = 0`, springes fradrag 3 over.
+Den seneste afgørelse er den med seneste afgørelsesdato, derefter seneste virkningsdato, og ved fuld lighed
+`Endelig` før `Delvist endelig` før `Midlertidig` – samme valg som fane 4. Hvis `løbende_eet_pct = 0`, springes
+fradrag 3 over.
 
 #### Beregningsdato inden for eller præcis 2 år til folkepension
 
-Udviklerens afgørelse 2026-11-12. Hvis beregningsdatoen ligger inden for eller præcis 2 år til folkepensionsalderen, og der fortsat består rest-EET, proformakapitaliseres resten på beregningsdatoen med bekendtgørelsens særfaktor for ≤ 2 år til folkepension – nedsat forholdsmæssigt efter den faktiske restperiode:
+Hvis beregningsdatoen ligger inden for eller præcis 2 år til folkepensionsalderen, og der fortsat består rest-EET, proformakapitaliseres resten på beregningsdatoen med bekendtgørelsens særfaktor for ≤ 2 år til folkepension – nedsat forholdsmæssigt efter den faktiske restperiode:
 
 ```
-måneder = præcis månedsoptælling fra beregningsdato til og med dagen før folkepensionsdato (uafrundet, vist med fem decimaler, højst 24)
+måneder = præcis månedsoptælling fra beregningsdato til og med dagen før folkepensionsdato (uafrundet, vist med op til fem decimaler, højst 24)
 faktor  = round3(round3(særfaktor) × måneder / 24)
 fradrag = ceil0(årsydelse på beregningsdatoen × faktor)
 ```
@@ -174,7 +191,7 @@ Eksempel: 18 måneder til folkepensionsdatoen og særfaktor 1,246 giver faktor 1
 
 Årsydelsen opgøres som ved den øvrige proformakapitalisering (kapitaliseringsårets regulering, ingen 12-kr.-afrunding). Køn indgår ikke, fordi særfaktoren er kønsneutral. Fradrag 1 er uændret: de løbende ydelser fratrækkes til og med dagen før beregningsdatoen.
 
-Skærmen forklarer regnestykket, fx: «Den løbende ydelse (60 %) omregnes til et kapitalbeløb. Ved 2 år eller mindre til folkepension bruges særfaktoren 1,245. Der er 3 mdr. til folkepensionsdatoen, så faktoren nedsættes forholdsmæssigt: 1,245 x 3/24 = 0,156.» I dokumentet står forklaringen under «Note» nederst i det valgbare bilag «Proformakapitalisering af rest-EET (ASL)», som også viser særfaktor, måneder og den nedsatte faktor. Forklaringen står ikke på differencekravssiden og udelades, når bilaget fravælges (udviklerafgørelse 2026-11-13).
+Regnestykket forklares med én tekst (`buildNedsatSaerfaktorForklaring`), fx: «Den løbende ydelse (60 %) omregnes til et kapitalbeløb. Ved 2 år eller mindre til folkepension bruges særfaktoren 1,245. Der er 3 mdr. til folkepensionsdatoen, så faktoren nedsættes forholdsmæssigt: 1,245 x 3/24 = 0,156.» På skærmen står den over proformalinjen på Differencekrav-fanen. I dokumentet står den kun under «Note» nederst i det valgbare bilag «Proformakapitalisering af rest-EET (ASL)», som også viser særfaktor, måneder og den nedsatte faktor – ikke på opgørelsessiden – og udelades, når bilaget fravælges.
 
 **Undtagelse – ingen særfaktor i bekendtgørelsen.** Bekendtgørelserne fastsætter kun særfaktoren for skader fra 1. juli 2007. For ældre skader (hvis tabeller i stedet er «uden omsætningsmulighed» de sidste 2 år) opgøres resten fortsat som de tilbageværende løbende ydelser:
 
@@ -218,34 +235,16 @@ og deles med Erstatningsopgørelsen.
 differencekrav = round0(differencekrav_før_forlig × forligsgrad)
 ```
 
-Dette er den vigtigste enkeltregel om forliget, fordi den anden EET-fane, der reducerer med
-forligsgraden, bruger et **andet** grundlag:
+Fane 4 reducerer i stedet det rene EAL-krav. Forskellen er tilsigtet: fane 4 opgør værdien af erhvervsevnetabet
+efter erstatningsansvarsloven, og et forlig reducerer den værdi direkte. Differencekravet er det OVERSKYDENDE krav,
+efter at ASL-ydelserne er fratrukket, og forliget reducerer netop det overskydende beløb. Ville differencekravet
+reducere det rene EAL-krav, blev kravet markant for lavt. Værnene – påkrævet `forlig`-argument, ureduceret
+`ealKravOre`, blokering ved ugyldigt forlig, ureduceret bilag – står i `eet-snapshot-contract.md` §4.1 og er
+testdækket i `src/__tests__/domain/erhvervsevnetab/eetForligGrundlag.test.ts`.
 
-| Fane | Grundlag |
-|---|---|
-| EET efter EAL (fane 4) | `forligsgrad × eal_krav` |
-| Differencekrav (fane 5) | `forligsgrad × (eal_krav − fradrag 1 − fradrag 2 − fradrag 3 − fradrag 4)` |
-
-Forskellen er tilsigtet: fane 4 opgør værdien af erhvervsevnetabet efter erstatningsansvarsloven, og
-et forlig reducerer den værdi direkte. Differencekravet er derimod det OVERSKYDENDE krav efter, at
-ASL-ydelserne er fratrukket, og forliget reducerer netop det overskydende beløb. **Ville
-differencekravet reducere det rene EAL-krav, blev kravet markant for lavt** – i en sag om store beløb
-er det en alvorlig fejl, ikke en afrundingsforskel. Mønsteret fra fane 4 må derfor ikke overføres
-hertil, og grænsen er testdækket i
-`src/__tests__/domain/erhvervsevnetab/eetForligGrundlag.test.ts` samt normativt fastholdt i
-`src/contracts/eet-snapshot-contract.md` §4.1.
-
-Øvrige regler:
-- Kun et gyldigt forlig **under** 100 % reducerer. Ved 100 % (eller intet forlig) er
-  `differencekrav = differencekrav_før_forlig`, og forligssætningen udelades. Et forlig på 100 % er en
-  atypisk indtastning, og forudsætningen for hele opgørelsen er i forvejen, at modparten har anerkendt
-  ansvaret; oplysningen har derfor ingen selvstændig værdi i papiret.
-- Afrundingen er hele kroner (`round0`).
-- Et ugyldigt forlig – begge felter udfyldt, en brøk over 1, en ugyldig forligsdato eller et
-  ikke-committbart råt draft – blokerer både fane 4 og fane 5. Motoren regner ikke videre med
-  `forligFactor: null`, som ville give et falsk 100 %-resultat bag en rød markering.
-- Differencekravdokumentets bilag «EET efter EAL» viser det **ureducerede** EAL-krav med én linje om,
-  at forliget anvendes på forsiden. Bilaget er grundlaget, ikke et selvstændigt krav.
+Kun et gyldigt forlig under 100 % reducerer. Ved 100 % (eller intet forlig) er
+`differencekrav = differencekrav_før_forlig`, og forligssætningen udelades: et forlig på 100 % er en atypisk
+indtastning, og opgørelsen forudsætter i forvejen, at modparten har anerkendt ansvaret.
 
 ### Særreglen i differencekrav
 
@@ -276,9 +275,11 @@ I disse situationer er der ikke sket tvungen fuldkapitalisering efter hovedregle
 
 ## Del 2 – AI-agent: teknisk reference
 
-### Primær fil
+### Primære filer
 
-`src/domain/erhvervsevnetab/eetDifferencekravCalculation.ts`
+- `src/domain/erhvervsevnetab/eetCalculationGraph.ts` – `computeEetDifferencekravCalculation` bygger grafen.
+- `src/domain/erhvervsevnetab/eetDifferencekravCalculation.ts` – `composeEetDifferencekravCalculation` samler
+  issues og fradrag.
 
 ### Interne hjælpefunktioner
 
@@ -291,19 +292,15 @@ I disse situationer er der ikke sket tvungen fuldkapitalisering efter hovedregle
 | `computeTilbagevirkendeKraftFradrag(midlertidig, endelig)` | Beregner fradraget når en endelig afgørelse gør midlertidig ydelse endelig med tilbagevirkende kraft (toggle), afkortet ved 2-årsgrænsen |
 | `resolveAfkortetMidlertidigFradragTil(midlertidig, endelig)` | Afkorter det altid foretagne fradrag for midlertidige ydelser (skader før 16-06-2011) ved 2-årsgrænsen |
 
-### Implementeringsstatus
+### Issues
 
-Dokumentationen beskriver den implementerede forretningslogik. Hvis dokumentation og kode afviger, er denne fil den normative beskrivelse af forretningslogikken.
-
-### Fradrag 3-specifikke issue-ID'er
-
-Se [fejlkatalog.md](./fejlkatalog.md) for komplet beskrivelse.
+Se [fejlkatalog.md](./fejlkatalog.md), herunder proformafejlene (fradrag 3) og mer-erstatningens fejl (fradrag 4).
 
 ---
 
-## Åbne forhold
+## Kapitaliseringsdatoen og TAF
 
-**Kapitaliseringsdatoen og TAF – afgjort 2026-10-30 (BB-187), gul advarsel.** Udviklerens afgørelse:
+Udviklerens afgørelse:
 
 > Det forudsætningsvise udgangspunkt for delvist endelige afgørelser er, at de i forhold til TAF burde
 > behandles som endelige erhvervsevnetabsafgørelser, altså stoppe retten til TAF på
@@ -312,21 +309,12 @@ Se [fejlkatalog.md](./fejlkatalog.md) for komplet beskrivelse.
 > krav, at der ved TAF efter kapitaliseringsdatoen for en delvist endelig EET-afgørelse gives meddelelse
 > til brugeren, men det skal kun være gule, ikke-blokerende advarsler.
 
-Gennemført: ligger en TAF-periode på Erstatningsopgørelsen (efter programmets øvrige grænser) på eller
-efter kapitaliseringsdatoen for en delvist endelig afgørelse på Erhvervsevnetab-siden, får rækkens
-datoer en gul ring, og «Fejl og advarsler» viser en linje med link. Beregningen er uændret, og
-advarslen gælder uanset togglen for midlertidigt EET og uanset en verserende klage. Normativt i
-`eo-snapshot-contract.md` §2.2a og `domain-boundary-contract.md` §9 pkt. 11; reglen er
-`resolveTafEfterKapitaliseringAdvarsler`.
+Ligger en TAF-periode på Erstatningsopgørelsen på eller efter kapitaliseringsdatoen for en delvist endelig afgørelse,
+får rækkens datoer en gul ring, og «Fejl og advarsler» viser en linje med link. Beregningen er uændret. Reglen er
+normativ i `eo-snapshot-contract.md` §2.2a og `domain-boundary-contract.md` §9 pkt. 11
+(`resolveTafEfterKapitaliseringAdvarsler`).
 
-**Fortsat åbent:** EO kender kun kategorierne «midlertidig» og «endelig»; en delvist endelig afgørelse
-har intet eget felt på EO oplysninger, og ved skader før 16-06-2011 må brugeren registrere den som
-«midlertidig» for at afgrænse TAF. Fradraget for `midlertidigt_eet` i TAF er ubetinget – uden
-2011-grænse og uden afgørelsestype-afhængighed – hvilket er i orden efter reglen. En automatisk
-afskæring ved kapitaliseringen kræver en ny specifikation fra udvikleren.
-
----
-
-## Status
-
-Dokumentationen afspejler den fastlagte forretningslogik for differencekrav.
+**Afgrænsning:** EO kender kun kategorierne «midlertidig» og «endelig»; en delvist endelig afgørelse har intet eget
+felt på EO oplysninger, og ved skader før 16-06-2011 må brugeren registrere den som «midlertidig» for at afgrænse TAF.
+Fradraget for `midlertidigt_eet` i TAF er ubetinget – uden 2011-grænse og uden afgørelsestype-afhængighed – hvilket
+er i orden efter reglen. En automatisk afskæring ved kapitaliseringen kræver en ny specifikation fra udvikleren.

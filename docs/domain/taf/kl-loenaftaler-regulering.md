@@ -49,10 +49,15 @@ Datoer før kildens første sats blokerer altid; et historisk niveau må aldrig 
 
 TAF-beløbet for et segment bruger den afrundede løn: `beløb = afrund(reguleret løn × antal)`.
 
-SFGG bruger samme motor, men sin egen referencesats som basis fra referenceperiodens slutdato.
-Den overtager ikke forholdet mellem to afrundede TAF-lønninger. Dermed afhænger SFGG hverken af
-TAF-lønnens størrelse eller af, om jobbet har løn i TAF-beregningsperioden. Dette er godkendt
-2026-10-16; se `../sygeferiegodtgoerelse/sygeferiegodtgoerelse.md` §4.2.
+Den trinvise afrunding er den eneste undtagelse fra, at regulering regnes i fuld præcision og først afrundes i
+det viste resultat: her er hvert trins øreafrundede løn selve grundlaget for næste trin, så fx 20.000 kr. ender
+præcist på den trinvist beregnede løn og ikke på `basisløn × samlet faktor`. Reglen om, at viste beløb summeres,
+står i `src/contracts/amount-contract.md` §6.
+
+SFGG bruger samme kæde, men med sin egen referencesats som basis fra referenceperiodens slutdato
+(`sfggSegmentering.ts`). Den overtager ikke forholdet mellem to afrundede TAF-lønninger. Dermed afhænger SFGG
+hverken af TAF-lønnens størrelse eller af, om jobbet har løn i TAF-beregningsperioden
+(`../sygeferiegodtgoerelse/sygeferiegodtgoerelse.md` §4.2).
 
 Selve kæden ligger i
 [`src/domain/erstatningsopgoerelse/engines/klLoenaftalerReguleretLoen.ts`](../../../src/domain/erstatningsopgoerelse/engines/klLoenaftalerReguleretLoen.ts).
@@ -73,14 +78,13 @@ Et `LoenudviklingSegment` bærer `deltaPct` (regulering ift. basis) + `maanedslo
   afrundede løn**: `(reguleret_løn / basisløn − 1) × 100`, i fuld præcision
   (afrundet til 8 decimaler for at fjerne flydende-komma-støj). Så
   `basisløn × (1 + deltaPct/100)` reproducerer **præcis** den trinvist afrundede løn.
-- Dette holder SFGG-sporet korrekt:
-  - **Sygeferiegodtgørelse** (`resolveAdjustedRate`) regulerer ferielov-satsen med
-    `deltaPct` (samme procentuelle udvikling som lønnen), og validerer at KL-lønaftaler-segmentets
-    `deltaPct` reproducerer `reguleretLoenOre`.
+- Segmentbeløbet (`segmentAmountOre` i `loenudviklingBeregning.ts`) og TAF fordelt på år regner med
+  `deltaPct`, og SFGG-motoren (`resolveAdjustedRate` i `sfggSegmentering.ts`) validerer, at
+  KL-lønaftaler-segmentets `deltaPct` reproducerer `reguleretLoenOre`, før den bygger sin egen kæde (§1.2).
 
 Konsekvens: `deltaPct` er en intern repræsentation, der **tilfældigvis** er den
 akkumulerede regulering, men den vises aldrig som "akkumuleret regulering" for KL-lønaftaler.
-At nulstille `deltaPct` til 0 (og lægge lønnen i `maanedsloenOre`) ville knække SFGG
+At nulstille `deltaPct` til 0 (og lægge lønnen i `maanedsloenOre`) ville knække SFGG-valideringen
 og den tværgående segmentkontrakt – gør det ikke.
 
 ### 2.1 `reguleretLoenOre`
@@ -103,7 +107,7 @@ tilstedeværelsen af `segment.reguleretLoenOre`. Øvrige modeller er uændrede.
 | Visning | Standardmodeller | KL-lønaftaler |
 | --- | --- | --- |
 | **Reguleringsværdier**-tabel | model-specifikke kolonner (fx KRL: reguleringsprocent) | `Dato \| Retning \| Regulering \| Løn før \| Løn efter`; motorens faktiske kædetrin med øreafrundede lønninger, også mellem basis og TAF-vinduet og ved baglæns beregning; **ingen** akkumuleret kolonne |
-| **Beregnet regulering**-tabel | `Fra-dato \| Til-dato \| Indeksberegning \| Indeks \| Lønudvikling` | `Fra-dato \| Til-dato \| Lønudvikling \| Reguleret løn` – Lønudvikling **gentager periodesatsen** (ikke akkumuleret), Reguleret løn = kæde-opreguleret |
+| **Beregnet regulering**-tabel | `Fra-dato \| Til-dato \| Indeksberegning \| Indeks \| Lønudvikling` | `Fra-dato \| Til-dato \| Lønudvikling \| Reguleret månedsløn` (eller `Reguleret dagsløn`) – Lønudvikling **gentager periodesatsen** (ikke akkumuleret), den regulerede løn er kæde-opreguleret |
 | **Forventet indkomst**-linje (EO, TAF/år, TAF opreguleret) | `antal á basisløn kr. x (100 % + delta %)` | `antal á reguleret løn kr.` (ingen faktor-tekst) |
 | **Download-dokument** (`KL-lønaftaler`) | – | kompakt `Dato \| Regulering`-tabel (kun periodesatser) |
 
@@ -115,7 +119,9 @@ tilstedeværelsen af `segment.reguleretLoenOre`. Øvrige modeller er uændrede.
 | --- | --- |
 | `src/data/klLoenaftaler.ts` | Periode-satser som eneste kilde; ingen akkumuleret KL-satstabel eksporteres |
 | `src/domain/erstatningsopgoerelse/engines/klLoenaftalerReguleretLoen.ts` | KL-lønaftaler-kæde-resolver (`loenAt`/`deltaPctAt`/`trin`) |
-| `src/domain/erstatningsopgoerelse/engines/loenudviklingBeregning.ts` | Bygger resolver for KL-lønaftaler; sætter `deltaPct` (fuld præcision) og `reguleretLoenOre` |
+| `src/domain/erstatningsopgoerelse/engines/regulering/reguleringOpslag.ts` | Bygger KL-lønaftaler-resolveren; `appliedDeltaPct` i fuld præcision og kædetrinene |
+| `src/domain/erstatningsopgoerelse/engines/loenudviklingBeregning.ts` | Sætter `deltaPct` og `reguleretLoenOre` på segmenterne |
+| `src/domain/erstatningsopgoerelse/engines/sfggSegmentering.ts` | SFGG's egen KL-kæde fra referenceperiodens slutdato og valideringen af segmentets `deltaPct` |
 | `src/domain/erstatningsopgoerelse/engines/reguleringsPresentation.ts` | KL-lønaftaler-grene i `buildReguleringsvaerdierTableData` og `buildReguleringIndexRows` |
 | `src/domain/erstatningsopgoerelse/engines/tafPerYearDerived.ts` | Propagerer og bruger `reguleretLoenOre` som KL-lønaftaler-enhedsløn i år-segmenter |
 | `src/domain/erstatningsopgoerelse/shared/eoTypes.ts` | `reguleretLoenOre`-feltet |

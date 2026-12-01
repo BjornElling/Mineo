@@ -37,7 +37,8 @@ samme transaktion som inputtet.
 |---|---|
 | `Ctrl/Cmd+Z` | Undo til seneste inputframe |
 | `Ctrl/Cmd+Y` eller `Ctrl/Cmd+Shift+Z` | Redo |
-| Tekst-/grid-editor åben | Stille no-op; browserens native tekst-undo forhindres |
+| Tekst-/grid-editor åben | Stille no-op for history; tasten spærres ikke, så browserens egen tekstfortrydelse virker i feltet |
+| Overlay åbent | Genvejen er uvirksom; overlayet ejer tastaturet |
 | Brugeren sorterer en tabelkolonne | Sorteringen gemmes i input og `.eo`, men laver ikke et undo-/redo-trin; tidligere og fremtidige frames følger den nye rækkefølge |
 | Load/hel-sags-clear | History ryddes efter succesfuld apply |
 | Side-/sektionsreset | Almindelig command, som kan fortrydes |
@@ -66,8 +67,9 @@ command. Der er derfor intet behov for coalescing, globale pending-markører ell
 
 Kolonnesortering går gennem den samme validerede write- og persistence-grænse, men er ikke en history-command. Den
 reorderer den aktuelle tabelorden og rebases `past` og `future` til den valgte orden uden at tilføje eller fjerne
-frames. Dermed bevarer undo/redo både sorteringen og den eksisterende redo-gren. Denne capability er kun til
-kolonnesortering; almindelig manuel flytning af rækker bruger fortsat en normal undoable `reorderRows`-command.
+frames. Dermed bevarer undo/redo både sorteringen og den eksisterende redo-gren. Indgangen
+(`persistSortedOrder` på edit-porten, `dispatchPersistedSortOrder` i runtime) er kun til kolonnesortering;
+almindelig manuel flytning af rækker er en normal undoable `reorderRows`-command.
 
 ## Restore
 
@@ -98,7 +100,8 @@ Delingen er load-bearing og ikke kosmetisk. **Fokusmålet er IKKE en egenskab ve
 ingen `focusTarget` på en `FieldRef`): samme datafelt kan redigeres på flere sider og i flere faner, så en global
 standard på descriptoren ville pege det forkerte sted. Editoren bærer i stedet sin egen destination i DOM
 (`buildRestoreTargetAttributes`), og `lookupEditorLocation` skelner MOUNTET fra SYNLIG, fordi EO's faner
-forbliver mountet efter første besøg.
+forbliver mountet efter første besøg: en synlig editor vinder altid, ellers bruges en mountet, skjult editors
+egen destination.
 
 To ting er urepræsenterbare frem for bevogtede:
 
@@ -154,6 +157,6 @@ Arkitekturen er dækket af tests for:
 - korrekt strukturelt fokusmål for formular og grid,
 - rækkeadd/-sletning inklusive descendant-rejections,
 - historygrænser og redo-gren,
-- stille no-op mens editor er åben,
-- load/hel-sags-clear rydder history, mens side-reset kan fortrydes.
+- stille no-op mens editor eller overlay er åben,
+- load/hel-sags-clear rydder history, mens side-reset kan fortrydes,
 - sortering uden history-frame, rebasing af både undo- og redo-snapshots, samt bevarelse af almindelig undoable reorder.

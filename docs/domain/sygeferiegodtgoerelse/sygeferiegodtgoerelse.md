@@ -1,16 +1,11 @@
 # Sygeferiegodtgørelse
 
-Denne fil er det normative domænedokument for sygeferiegodtgørelse (`SFGG`) og samtidig statusdokument for den aktuelle implementation.
-
-Formålet er todelt:
-- at fastlægge og konsolidere den gældende forretningslogik, så implementationen kan holdes op imod et samlet facit
-- at beskrive, hvad der er implementeret, og om der er fejl, mangler eller afvigelser
+Det normative domænedokument for sygeferiegodtgørelse (`SFGG`). Begreberne feriepenge, feriegodtgørelse og
+ferietillæg er defineret i `src/contracts/feriepenge-begreber-contract.md`.
 
 ---
 
 ## Del 1: Normativ forretningslogik
-
-Dette afsnit er den gældende forretningslogik. Ved konflikt mellem dette afsnit og den aktuelle implementation er det dette afsnit, der er facit, medmindre andet udtrykkeligt står i statusafsnittet nederst.
 
 ### 1. Grundidé og beregningsobjekt
 
@@ -71,10 +66,10 @@ Normative regler:
 - referenceperioden må ikke gå ind i eller overlappe den første TAF-periode
 - forklaringstekst må ikke låse forståelsen til "inden skaden", men skal afspejle, at perioden er referenceperiode før sygefraværet
 - en referenceperiode uden løn er en fejl i indtastningen: fra-datoen får rød ring, og opgørelsen spærres med
-  «Der er ingen løn i referenceperioden (dd-mm-åååå – dd-mm-åååå) – angiv perioden før sygeforløbet» (BB-319). En samlet
-  negativ løn spærrer med sin egen besked (BB-290)
+  «Der er ingen løn i referenceperioden (dd-mm-åååå – dd-mm-åååå) – angiv perioden før sygeforløbet». En samlet
+  negativ løn spærrer med sin egen besked
 
-**Korrekt og forventet adfærd: referenceperioden er fri** (udviklerafgørelse 2026-10-24, BB-321). De 4 uger er
+**Korrekt og forventet adfærd: referenceperioden er fri** (udviklerens afgørelse). De 4 uger er
 vejledende. Perioden må afvige fra 4 uger og må ligge på et hvilket som helst tidspunkt før første TAF-periode, også
 langt før skaden:
 - ved månedsløn er det forventet og korrekt at bruge en hel kalendermåned i stedet for 4 uger – lønnen tastes
@@ -84,7 +79,7 @@ langt før skaden:
 Programmet kontrollerer derfor hverken periodens længde eller dens placering (ud over grænsen før første TAF-periode)
 og giver ingen advarsel om det.
 
-**Bærende princip: referenceperioden må ikke bindes til skadedatoen** (udviklerafgørelse 2026-10-24, BB-319). Det må
+**Bærende princip: referenceperioden må ikke bindes til skadedatoen** (udviklerens afgørelse). Det må
 aldrig igen foreslås eller lægges til grund, at perioden skal slutte før skadedatoen. Skadelidte arbejder ofte videre
 et stykke tid efter skaden, før sygemeldingen; andre sygemeldes straks, men får fuld løn under sygdom i en periode. I
 de tilfælde er det ofte relevant med en periode, der begynder før skadedatoen og strækker sig hen over den, eller som
@@ -101,7 +96,7 @@ referencesats = (loenPlusLoen2PlusIkkePensLoen i referenceperioden x FP-sats) / 
 Kun den almindelige feriepengeprocent (`FP-sats`) indgår i referencesatsen.
 Andre tillæg som fritvalg, SH/SO og Store Bededag indgår ikke i referencesatsen.
 
-`FP-sats` er her **altid de lovbestemte 12,5 %** – se det beregningstekniske princip i afsnit 2.0 nedenfor.
+`FP-sats` er her **altid de lovbestemte 12,5 %** (afsnit 2.0).
 
 #### 2.2. Relevante dage i referenceperioden
 
@@ -131,7 +126,7 @@ Feriedage skal komme fra de daterede ferieperioder, som allerede bruges centralt
 
 Ferieperioder behandles som fælles for alle ansættelsesforhold i SFGG-beregningen.
 
-Feltet `Evt. ferie- og fraværsdage i referenceperioden uden løn` følger derfor disse maksimumregler:
+Feltet «Evt. ferie- og fraværsdage uden løn» følger derfor disse maksimumregler (den præcise grænse står i §8.3):
 - ved arbejdsdagsmodellen: maksimalt de resterende arbejdsdage efter fradrag af SH-dage og daterede feriedage
 - ved månedsmodellen: maksimalt periodens samlede kalenderdage efter fradrag af daterede feriedage
 
@@ -157,10 +152,12 @@ Dette må ikke udledes via en dynamisk formel.
 
 Hvis en overenskomst mangler denne oplysning, er det en systemteknisk fejl.
 
-Foreløbige domæneregler:
-- KL-overenskomsten fraviger ikke ferielovens regler om SFGG
-- læreroverenskomsten fraviger ikke ferielovens regler om SFGG
-- fremtidige overenskomster koblet op på KL-overenskomsten behandles foreløbigt også som ikke-fravigende, indtil andet fastlægges
+Oplysningen ligger i overenskomstens `sfggPolicy` (`src/data/overenskomstRates.ts`) og håndhæves ved modul-load
+(`assertValidSfggPolicy`).
+
+Domæneregler:
+- KL-overenskomsten, RLTN-overenskomsten og Læreroverenskomsten fraviger ikke ferielovens regler om SFGG
+- fremtidige overenskomster koblet op på KL-overenskomsten behandles også som ikke-fravigende, indtil andet fastlægges
 
 #### 3.2. To typer fravigelse
 
@@ -215,6 +212,11 @@ Hvis referencesatsen fremgår direkte af overenskomsten:
 Satsen følger overenskomstens egne daterede satser og reguleres ikke yderligere med TAF-reguleringen,
 heller ikke når ansættelsesforholdets reguleringsform er fx KRL eller Statistik.
 
+Dage med krav, men uden en overenskomstsats (fx før overenskomstens første direkte sats), indgår ikke i beregningen,
+men spærrer opgørelsen med linjen «Dagssats kunne ikke fastsættes for den valgte overenskomst i TAF-perioden» – også
+når kun nogle af dagene mangler sats (`foersteDagUdenSats` i `sfggResult.ts`). Ellers ville dagene udelades uden
+besked.
+
 #### 4.2. Sats beregnet fra en referenceperiode
 
 Fastsættelse og udvikling af satsen er adskilt. Både Ferieloven og overenskomstens ferielovsmodel følger
@@ -226,7 +228,7 @@ referenceperiodens slutdato, som kan ligge før TAF-perioden og lønnens reguler
 Der bruges kildeindeks eller lønpakkeværdier i fuld præcision. Den resulterende dagssats afrundes til øre
 før dagtællingen.
 
-KL-lønaftaler er en særskilt, godkendt regel (2026-10-16): SFGG-dagssatsen har sin egen kæde med
+KL-lønaftaler er en særskilt, godkendt regel: SFGG-dagssatsen har sin egen kæde med
 referencesatsen som basis på referenceperiodens slutdato. Hvert efterfølgende KL-trin anvendes på
 den foregående afrundede dagssats, som afrundes til øre igen. Den samme regel gælder i alle sager, også
 når ansættelsesforholdet ikke har lønindkomst i TAF-beregningsperioden. TAF-lønnens størrelse og
@@ -237,10 +239,10 @@ For de øvrige former afrundes det viste akkumulerede indeks til to decimaler; d
 bevares til forklaring.
 Reguleringsopslaget gælder også trin uden TAF-arbejdsdage, fx når løse feriedage fjerner et lønsegment.
 
-Referenceperiodens slutdato før reguleringskildens første sats blokerer beregningen. De to manuelle
+Referenceperiodens slutdato før reguleringskildens første sats blokerer beregningen («Referenceperioden slutter
+før reguleringsgrundlagets første sats (dd-mm-åååå). Vælg en anden reguleringsform.»). De to manuelle
 reguleringsformer har ingen historiske værdier: slutter referenceperioden før reguleringsdatoen, anvendes
-reguleringsdatoens niveau. Ligger slutdatoen mere end 12 måneder før reguleringsdatoen, vises en gul,
-ikke-blokerende advarsel. Ved reguleringsformen Ingen er satsen konstant.
+reguleringsdatoens niveau (advarslen står i §9.4). Ved reguleringsformen Ingen er satsen konstant.
 
 #### 4.3. Manuel dagssats
 
@@ -285,8 +287,8 @@ efter skaden). Hver modtaget krone fratrækkes dog kun én gang på tværs af SF
 - feriepenge for dagen fra arbejdsgivere uden SFGG-krav den dag fordeles mellem dagens SFGG-krav i forhold til
   kravenes dagsbeløb (dagssats inkl. AG-pension)
 
-Har kun ét ansættelsesforhold SFGG-krav, fratrækker det derfor alle arbejdsgiveres feriepenge for dagen.
-(Udviklerens afgørelse 2026-10-06; tidligere fratrak hvert krav samtlige arbejdsgiveres feriepenge.)
+Har kun ét ansættelsesforhold SFGG-krav, fratrækker det derfor alle arbejdsgiveres feriepenge for dagen
+(udviklerens afgørelse). Ellers ville samme krone blive fratrukket flere gange.
 
 Kun den almindelige feriepengeprocent indgår i dette fradrag.
 Fritvalg, SH/SO og Store Bededag indgår ikke.
@@ -381,7 +383,7 @@ Når skaden er før `1. januar 2015`, bruges de indtastede TAF-perioder som grun
 
 Retten er sammenlagt 4 måneder fra tilskadekomsten, uanset omstændighederne, så længe skadelidte er sygemeldt –
 i programmet udtrykt ved TAF-perioder. En ny erstatningsopgørelse starter **ikke** en ny 4-månedersperiode
-(udviklerafgørelse 2026-10-24, BB-320). Optællingen omfatter derfor ALLE indtastede TAF-perioder, også dem, der
+(udviklerens afgørelse). Optællingen omfatter derfor ALLE indtastede TAF-perioder, også dem, der
 ligger før opgørelsens egen periode («Vedrører perioden»); selve kravet beregnes fortsat kun for opgørelsens
 periode. Er grænsen nået før opgørelsens periode, er kravet `0,00 kr.`, bilaget oplyser ophørsdatoen, og der gives
 ingen fejl.
@@ -418,10 +420,10 @@ Det første og indledende valg er dropdownen:
 
 `Sygeferiegodtgørelse beregnes ud fra`
 
-Dropdownen skal have præcis disse fire valgmuligheder:
+Dropdownen har præcis disse fire valgmuligheder, i denne rækkefølge:
 - `Overenskomst`
-- `Manuelt angivet`
 - `Ferieloven`
+- `Manuelt angivet`
 - `Ingen`
 
 #### 8.2. Valg: Overenskomst
@@ -446,25 +448,33 @@ Hvis overenskomsten bruger direkte referencesatser uden differentiering:
 Hvis brugeren vælger `Ferieloven`, skal der vises:
 - linjen `Referenceperiode` med `Fra` og `Til`
 - linjen `Evt. ferie- og fraværsdage uden løn (kalenderdage)` – eller `(arbejdsdage)` – med integerfelt; enheden
-  følger opgørelsen af sygeferiegodtgørelsen (BB-329)
+  følger opgørelsen af sygeferiegodtgørelsen: kalenderdage, når kilden går via en referenceperiode og TAF opgøres i
+  måneder, ellers arbejdsdage (`resolveSfggDayBasis`)
 
-Kravet om en forklarende tekst om «4 uger før sygefraværet» er udgået: perioden er fri (§2.1). Etiketten
+Der er ingen fast forklarende tekst om «4 uger før sygefraværet»: perioden er fri (§2.1). Etiketten
 `Referenceperiode` har i stedet et info-ikon med tooltippen «Udgangspunktet er 4 uger før sygeforløbet. Ved månedsløn
 bruges typisk en hel kalendermåned, så perioden svarer til én lønseddel. Perioden kan ligge længere tilbage, hvis de
-seneste lønsedler ikke afspejler det normale lønniveau.» Ved en overenskomst, der følger ferieloven med egen længde
-(fx «3 måneder»), står dens længde i stedet for «4 uger» (BB-321).
+seneste lønsedler ikke afspejler det normale lønniveau.» Ved en overenskomst, der følger ferieloven med egen længde,
+står dens længde (`referenceperiodeLabel`) i stedet for «4 uger».
 
-Bilaget skriver «Opgøres som den gennemsnitlige feriepengebetaling i referenceperioden.» og påstår ingen længde; linjerne
-lige under viser den faktiske periode og antallet af dage (BB-321).
+Bilaget skriver «Opgøres som den gennemsnitlige feriepengebetaling i referenceperioden.» og påstår ingen længde;
+linjerne lige under viser den faktiske periode og antallet af dage.
 
 For datofelterne gælder: en dato på eller efter første TAF-dag får rød ring med «Datoen skal ligge før første
-TAF-periode (dd-mm-åååå)» (BB-322).
+TAF-periode (dd-mm-åååå)».
 
 For integerfeltet gælder:
 - minimum = `0`
 - maksimum = de dage i referenceperioden, der er tilbage efter fradrag af ferie (og ved arbejdsdage SH-dage),
   **minus én**, så der altid er mindst én dag at dele lønnen med. Et højere tal giver rød ring med fx «Højst 27
-  fraværsdage – referenceperioden har 28 kalenderdage» (BB-323)
+  fraværsdage – referenceperioden har 28 kalenderdage» (`sfggReferenceperiodeRules.ts`)
+
+**Enhedsskift kræver bekræftelse.** Enheden er ikke et valg på feltet, og TAF-enheden er sagsbred: «Beregnes ud
+fra» og ét korts «Løn på helligdage» eller «Fuld løn under ferie» kan skifte enheden på alle kort. Et sådant valg,
+der flytter enheden for et allerede indtastet antal (> 0), åbner bekræftelsen «Fraværsdagene skifter enhed»; valget
+committes først ved «Ja, skift», og ét undo fortryder det (`useSfggEnhedsskiftBekraeftelse`,
+`critical-action-contract.md`). Tallet omregnes ikke, fordi fraværets datoer ikke kendes. Enhedsskift via datoer,
+lønrækker eller sletning af et ansættelsesforhold sker bevidst uden bekræftelse.
 
 #### 8.4. Valg: Manuelt angivet
 
@@ -478,8 +488,13 @@ Hvis togglen sættes til `ja`, skal samme logik bruges som ved overenskomstbeste
 
 Sygelønnen læses af kortets lønrækker i erstatningsperioden. Er der ingen, beregnes sygeferiegodtgørelse for hele
 perioden; togglen har en info-tooltip, der siger det, og «Fejl og advarsler» viser den gule linje «Der er ikke
-registreret sygeløn i erstatningsperioden – angiv sygelønnen som lønrækker, ellers beregnes sygeferiegodtgørelse for
-hele perioden» – også ved en overenskomst med bortfald under sygeløn (BB-326).
+registreret sygeløn i EO-perioden – angiv sygelønnen som lønrækker, ellers beregnes sygeferiegodtgørelse for hele
+perioden» – også ved en overenskomst med bortfald under sygeløn.
+
+En manuel dagssats over en dags registreret løn fra samme ansættelsesforhold er usædvanlig – typisk en ekstra
+nulgruppe. Den giver gul ring og den gule linje «Dagssatsen (… kr.) er højere end en dags løn (… kr.) – kontrollér
+beløbet»; satsen bruges fortsat. En dags løn er lønrækkernes samlede løn delt med deres arbejdsdage efter SH-dage
+og ferie (`resolveSfggManuelDagssatsAdvarsler`).
 
 #### 8.5. Valg: Ingen
 
@@ -494,10 +509,11 @@ Hvis brugeren vælger `Ingen`:
 SFGG-beregningen skal kunne vises:
 - som særskilt side i erstatningsopgørelse-PDF'en, hvis brugeren har valgt bilaget på EOBeregningTab
 
-Tabellen skal have kolonnerne:
+Tabellen har kolonnerne:
 - `Fra-dato`
 - `Til-dato`
-- `Sats`
+- `Feriepenge-sats`
+- `AG-pension`
 - `Antal arbejdsdage` eller `Antal kalenderdage`
 - `Samlet`
 
@@ -522,7 +538,12 @@ PDF'en skal kunne oplyse:
 - at SFGG ophørte på en bestemt dato på grund af ansættelsesophør
 - at SFGG ophørte på en bestemt dato, fordi 4-månedersgrænsen blev nået
 - at bestemte perioder er undtaget på grund af arbejdsgiverbetalt sygeløn efter overenskomsten
-- at sygeferiegodtgørelse beregnes med 12,5 % af den ferieberettigede løn, når SFGG beregnes som en procentdel af lønnen, og den indtastede feriepengesats for lønindkomsten afviger fra 12,5 % (jf. afsnit 2.0). Noten vises i referencesats-blokken, umiddelbart efter linjen "Opgøres som den gennemsnitlige feriepengebetaling i referenceperioden." og før referenceperioden.
+- at sygeferiegodtgørelse beregnes med 12,5 % af den ferieberettigede løn, når SFGG beregnes som en procentdel af lønnen, og den indtastede feriepengesats for lønindkomsten afviger fra 12,5 % (jf. afsnit 2.0). Noten «Satsen udgør 12,5 % af den ferieberettigede løn.» vises i referencesats-blokken, umiddelbart efter linjen «Opgøres som den gennemsnitlige feriepengebetaling i referenceperioden.» og før referenceperioden.
+
+Kravets forklaring siger, hvorfra satsen reguleres (her ved arbejdsdage): «Kravet beregnes per arbejdsdag med referencesatsen reguleret
+efter lønudviklingen fra referenceperiodens slutdato.» – eller «… fra reguleringsdatoen (dd-mm-åååå).», når en
+manuel reguleringsform regulerer derfra (§4.2). Ændres satsen ikke, står der blot «Kravet beregnes per arbejdsdag
+med referencesatsen.», og afsnittet «Regulering af referencesatsen» trykkes kun, når satsen faktisk ændres.
 
 Hvis både sygelønsperioder og senere ansættelsesophør er relevante, skal begge forklaringer vises i denne rækkefølge:
 - først forklaring om ret først efter ophør af sygeløn
@@ -533,16 +554,19 @@ Verbet afhænger af, om ophørsdatoen er passeret på opgørelsestidspunktet:
 - er datoen passeret, bruges `bortfaldt`
 - er datoen fremtidig, bruges `bortfalder`
 
-Eksempel på opbygning: `Retten til sygeferiegodtgørelse [bortfaldt|bortfalder] den dd-mm-åååå som følge af ansættelsesforholdets ophør.`
-
 Ved skader før `1. januar 2015` skal PDF'en oplyse, at retten er tidsbegrænset til 4 måneder, og angive den konkrete ophørsdato.
-Ordvalget i denne forklaringstekst er bevidst ikke fastlåst til én kanonisk sætning.
+
+Ordlyden er låst (udviklerens afgørelse; `document-output-contract.md` §A11 pkt. 11, `sfggEngine.test.ts`). Bilaget
+skriver, med datoen i højre kolonne (`formatSfggAfkortningPdfLine`):
+- «Retten bortfaldt ved ansættelsesforholdets ophør» / «Retten bortfalder ved ansættelsesforholdets ophør»
+- «Skaden er før 01-01-2015 og retten er begrænset til 4 måneder, som ophørte» – ved en erhvervssygdom «Skaden er
+  anmeldt før 01-01-2015 …».
 
 #### 9.3. Advarsel om muligt stiltiende ophør
 
 Hvis der fortsat beregnes SFGG for et ansættelsesforhold 6 måneder efter sidste registrerede lønindkomst, skal der vises én samlet advarsel pr. ansættelsesforhold.
 
-**Formål og alvor (udvikleren 2026-10-30).** Fortsætter brugeren ukritisk med at opgøre sygeferiegodtgørelse længe
+**Formål og alvor.** Fortsætter brugeren ukritisk med at opgøre sygeferiegodtgørelse længe
 efter, at skadelidtes tilknytning til arbejdsgiveren er ophørt, kan det give alvorlige fejlberegninger. Advarslen skal
 derfor gives, men kun i det omfang den afspejler, at der ikke længere er nogen form for lønydelse fra arbejdsgiveren:
 de 6 måneder regnes fra udløbet af den seneste lønperiode fra arbejdsgiveren. Advarslen er gul og ikke-blokerende.
@@ -555,7 +579,8 @@ de 6 måneder regnes fra udløbet af den seneste lønperiode fra arbejdsgiveren.
 - Afgrænsningen gælder kun advarslen; hvilke dage der beregnes SFGG for, er uændret.
 
 Advarselsteksten er den samme på kortet (med gul markering) og i «Fejl og advarsler», hvor linket fører til togglen
-«Opsagt fra stillingen» (BB-325):
+«Opsagt fra stillingen». Begge læser samme beregnede liste (`findSfggSixMonthWarningEmploymentIds`) og samme tekst
+(`buildSfggSeksMaanederBesked`), så de ikke kan drive fra hinanden:
 
 `Der er ikke registreret løn fra <ansættelsesforhold> efter dd-mm-åååå. Er skadelidte opsagt, angives det under 'Opsagt fra stillingen' – retten til sygeferiegodtgørelse ophører da.`
 
@@ -565,177 +590,35 @@ som ovenfor).
 #### 9.4. Advarsel om en gammel referenceperiode ved manuel regulering
 
 Ved lønudviklingsformerne «Manuelt angivet» og «Manuel procentsats» regnes referenceperiodens løn som lønnen på
-reguleringsdatoen (afklaringslog 8a, 2026-10-13). Slutter referenceperioden mere end 12 måneder før
-reguleringsdatoen, får til-datoen gul ring, og «Fejl og advarsler» viser den gule linje «Referenceperioden slutter
-mere end 12 måneder før reguleringsdatoen (dd-mm-åååå) – satsen er regnet med lønnen på reguleringsdatoen uden
-regulering» (BB-324).
+reguleringsdatoen. Slutter referenceperioden mere end 12 måneder før reguleringsdatoen, får til-datoen gul ring, og
+«Fejl og advarsler» viser den gule linje «Referenceperioden slutter mere end 12 måneder før reguleringsdatoen
+(dd-mm-åååå) – satsen er regnet med lønnen på reguleringsdatoen uden regulering».
 
 ---
 
-## Del 2: Implementeringsstatus
-
-Dette afsnit beskriver, hvordan SFGG faktisk er implementeret.
+## Del 2: Implementering
 
 Implementationen ligger især i:
-- `src/schemas/formSchemas/sections/erstatningsopgoerelseSchemas.ts`
-- `src/components/pages/erstatningsopgoerelse/LoenindkomstTab.tsx`
-- `src/validators/erstatningsopgoerelseValidator.ts`
-- `src/domain/erstatningsopgoerelse/engines/sfggEngine.ts`
-- `src/domain/erstatningsopgoerelse/engines/sfggResult.ts`
-- `src/domain/erstatningsopgoerelse/engines/sfggAnsaettelsesforhold.ts`
-- `src/domain/erstatningsopgoerelse/engines/sfggKilde.ts`
-- `src/domain/erstatningsopgoerelse/engines/sfggReferencesats.ts`
-- `src/domain/erstatningsopgoerelse/engines/sfggPeriodisering.ts`
-- `src/domain/erstatningsopgoerelse/engines/sfggSegmentering.ts`
-- `src/domain/erstatningsopgoerelse/engines/sfggWarnings.ts`
-- `src/domain/erstatningsopgoerelse/helpers/sygeferiegodtgoerelseTexts.ts`
-- `src/domain/erstatningsopgoerelse/snapshot/eoPresentationSectionBuilders.ts`
-- `src/domain/erstatningsopgoerelse/engines/reguleringsPresentation.ts`
-- relevante tests under `src/__tests__`
+- `src/schemas/formSchemas/sections/erstatningsopgoerelseSchemas.ts` – persisteret model (`sfggAnsaettelsesforhold`)
+- `src/components/pages/erstatningsopgoerelse/loenindkomst/SygeferiegodtgoerelseSection.tsx` – sektionen pr. ansættelsesforhold
+- `src/validators/erstatningsopgoerelseValidator.ts` og `src/domain/erstatningsopgoerelse/sfggReferenceperiodeRules.ts`
+  – validering; referenceperiodens regler (ingen relevante dage, maksimum for fraværsdage, før første TAF-periode,
+  uden løn) projekteres til feltets egen adresse med rød ring og én linje med link i «Fejl og advarsler»
+- `src/domain/erstatningsopgoerelse/engines/sfggEngine.ts`, `sfggAnsaettelsesforhold.ts`, `sfggKilde.ts`,
+  `sfggReferencesats.ts`, `sfggPeriodisering.ts`, `sfggSegmentering.ts`, `sfggResult.ts` – beregningsmotoren
+- `src/domain/erstatningsopgoerelse/engines/sfggWarnings.ts` – de gule advarsler
+- `src/domain/erstatningsopgoerelse/helpers/sygeferiegodtgoerelseTexts.ts` – tekster
+- `src/domain/eoRowEvaluation/eoRowSygeferiegodtgoerelseRows.ts` – linjerne i «Fejl og advarsler»
+- `src/document/generators/eo/sections/eoBilagSections.ts` – bilaget
+- `src/data/overenskomstRates.ts` – SFGG-policy pr. overenskomst (fravigelse, model, differentierede direkte satser,
+  bortfald under arbejdsgiverbetalt sygeløn, referenceperiode-label)
 
-### Overordnet status
+**Skjulte felter bevares.** Skjulte SFGG-felter bevares i committed state, `sessionStorage` og `.eo`-save/load,
+også når brugeren skifter beregningskilde, så felterne ikke længere vises. Beregning og validering ignorerer sådanne
+værdier, når de ikke er aktive for den aktuelle beregningskilde (`eo-snapshot-contract.md` §14).
 
-SFGG er implementeret ende til ende med:
-- schema og persisted felter
-- UI i EO-oplysninger
-- validering
-- domæneberegning
-- kontrolvisning
-- PDF-visning
-- testdækning på centrale dele
-
-Løsningen betragtes nu som færdig på modulniveau. Eventuelt efterfølgende arbejde angår fejlkontrol, fejlrettelser og mindre justeringer, ikke manglende hovedfunktionalitet.
-
-### Implementeret
-
-#### 1. Datamodel og persistence
-
-Den persistede model omfatter:
-- `sfggAnsaettelsesforhold`
-
-Pr. ansættelsesforhold persisted blandt andet:
-- beregningskilde
-- referenceperiode
-- ferie- og fraværsdage uden løn
-- manuel dagssats
-- manuel begrundelsestekst
-- toggle for først SFGG efter ophør af sygeløn
-- satsvalg
-- allerede betalt SFGG
-
-Skjulte SFGG-felter bevares i committed state, `sessionStorage` og `.eo`-save/load, også når brugeren skifter beregningskilde, så felterne ikke længere vises. Beregning og validering skal i stedet ignorere sådanne værdier, når de ikke er aktive for den aktuelle beregningskilde.
-
-#### 2. UI
-
-Der er implementeret særskilt SFGG-sektion pr. ansættelsesforhold i `LoenindkomstTab` med:
-- beregningskilde
-- referenceperiodefelter
-- integerfelt for ferie-/fraværsdage uden løn
-- manuel sats og begrundelsestekst
-- toggle for først efter sygeløn
-- felt for allerede betalt SFGG
-- advarselstekst til brugeren ved skader før 2015 om at alle TAF-perioder skal være indtastet
-
-#### 3. Validering
-
-Der er implementeret særskilt validering for:
-- manglende beregningskilde
-- manglende manuel sats
-- manglende overenskomstvalg
-- referenceperiodekrav
-- datoorden
-- krav om satsvalg ved differentierede satser
-- ingen arbejdsdage i referenceperioden
-- maksimum for ferie-/fraværsdage uden løn
-- referenceperiode før første TAF-periode
-- referenceperiode uden løn
-
-De fire sidste ligger i `sfggReferenceperiodeRules.ts` og projekteres til feltets egen adresse (rød ring og én linje
-med link i «Fejl og advarsler»), ikke i validatoren (BB-319, BB-322, BB-323).
-
-#### 4. Beregningsmotor
-
-Der er implementeret beregning for:
-- separat beregning pr. ansættelsesforhold
-- `Ingen`, `Manuelt angivet`, `Ferieloven` og `Overenskomst`
-- ferielovsberegnet referencesats
-- direkte overenskomstsatser
-- overenskomstregulering af ferielovsberegnet sats
-- fradrag for feriepenge af sygeløn
-- fradrag for allerede betalt SFGG
-- pensionstillæg
-- præ-2015-4-månedersgrænse
-- post-2015-første-sygedag-regel
-- ophør ved ansættelsesophør
-- bortfald under arbejdsgiverbetalt sygeløn
-- seksmånedersadvarsel
-
-#### 4a. Reguleringstabeller i EO-PDF
-
-Den øverste reguleringstabel følger nu samme grundstruktur som den generelle reguleringstabel i EO:
-- tabellen viser de reelle reguleringsdatoer for de viste værdier
-- tabellen viser alle reguleringsperioder, som der faktisk ligger TAF-datoer i
-- hvis satserne på reguleringsdatoen ikke allerede er repræsenteret i tabellen, indsættes reguleringsdatoen som reference-række på sin kronologisk korrekte plads
-
-Hvis reguleringsdatoen ligger før første kendte reguleringsoplysning, vises reguleringsdatoen fortsat som reference-række, og første reelle reguleringsrække vises først fra den dato, hvor reguleringsoplysningerne faktisk foreligger.
-
-Reference-rækken på reguleringsdatoen behandles som en almindelig række i den endelige visning og må derfor bortfalde ved sammenklapning, hvis dens viste værdier er identiske med en nabørække.
-
-#### 5. Overenskomstdata
-
-Der er indført eksplicit SFGG-policy pr. overenskomst med felter for:
-- fravigelse af ferielov
-- model
-- differentierede direkte satser
-- bortfald under arbejdsgiverbetalt sygeløn
-- referenceperiode-label
-
-Der er også runtime-assert for fuld policy-dækning af overenskomsterne.
-
-#### 6. Kontrol og PDF
-
-SFGG er koblet på:
-- EO's nettoflow
-- PDF-generatoren
-- bilagsvalg på EOBeregningTab
-
-#### 7. Tests
-
-Der findes tests for blandt andet:
-- referencesatsberegning
-- fradrag for feriepenge af sygeløn
-- segmentering
-- første sygedag efter 2015
-- præ-2015-4-månedersgrænse
-- seksmånedersadvarsel
-- validatorregler
-- kontrol-rækker
-- PDF-accept af valgt SFGG-bilag
-
-### Implementationsnoter
-
-Der er ingen kendte afvigelser mellem Del 1 og koden. Følgende noter uddyber, hvor
-implementationen har detaljer, som Del 1 med vilje ikke fastlåser.
-
-#### 1. PDF-forklaringstekster er funktionelle men ikke fastlåst til kanonisk ordlyd
-
-Der genereres forklaringslinjer for:
-- 4-månedersophør (med konkret ophørsdato)
-- ansættelsesophør (med konkret ophørsdato, og med verbum afpasset til om datoen er passeret)
-- bortfald under arbejdsgiverbetalt sygeløn
-
-Den normative del af dokumentet beskriver ikke en fastlåst ordlyd for disse tekster (jf. §9.2);
-formuleringerne er bevidst holdt fleksible.
-
-#### 2. Seksmånedersadvarslen har én kilde
-
-Seksmånedersadvarslen beregnes af `findSfggSixMonthWarningEmploymentIds` og vises to steder fra samme
-kilde: inline på Lønindkomst-fanen under SFGG-feltet (via snapshottet) og som en advarselsrække i
-«Fejl og advarsler» på Beregning. Begge læser den samme beregnede liste og samme tekst (`buildSfggSeksMaanederBesked`), så de ikke
-kan drive fra hinanden.
-
----
-
-## Fejl, mangler og uafklarede spørgsmål
-
-Ingen. Eventuelle nye spørgsmål behandles som særskilte fejl- eller forbedringsopgaver.
+**Reguleringstabellen i bilaget** følger samme grundstruktur som den generelle reguleringstabel i EO: den viser de
+reelle reguleringsdatoer og alle reguleringsperioder, der faktisk ligger TAF-datoer i. Er satserne på
+reguleringsdatoen ikke allerede repræsenteret, indsættes reguleringsdatoen som reference-række på sin kronologiske
+plads – også når den ligger før første kendte reguleringsoplysning. Reference-rækken behandles som en almindelig
+række og kan bortfalde ved sammenklapning, hvis dens viste værdier er identiske med en nabos.

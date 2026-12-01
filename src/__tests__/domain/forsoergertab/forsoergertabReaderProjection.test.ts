@@ -6,7 +6,12 @@ import { createInputEvaluation } from '../../../inputCore/inputReader';
 import { createEvaluationSourceToken, createInputRevision, createSettingsRevision } from '../../../inputCore/evaluationSource';
 import { toISODateString } from '../../../types/branded';
 import { faellesAarsloenAslAarsloenField } from '../../../inputCore/catalog/faellesAarsloenDescriptors';
-import { forsoergertabEfterladteFodselsdatoField } from '../../../inputCore/catalog/forsoergertabDescriptors';
+import {
+  forsoergertabBeregningsdatoField,
+  forsoergertabEfterladteFodselsdatoField,
+  forsoergertabVirkningsdatoField,
+} from '../../../inputCore/catalog/forsoergertabDescriptors';
+import { serializeFieldAddress } from '../../../inputCore/fieldAddress';
 import type {
   FaellesAarsloenValues,
   ForsoergertabValues,
@@ -99,6 +104,69 @@ describe('buildForsoergertabReaderProjection', () => {
     expect(projection.snapshot.canShowEal).toBe(true);
     expect(projection.snapshot.canShowAsl).toBe(false);
     expect(projection.snapshot.pdfGate.canDownload).toBe(false);
+  });
+
+  it('markerer både beregningsdato og virkningsdato, når beregningsdatoen ligger før virkningsdatoen', () => {
+    const reader = buildReader(
+      {
+        ...validForsoergertab,
+        beregningsdato: toISODateString('2020-05-15'),
+        virkningsdato: toISODateString('2020-06-01'),
+      },
+      validFaellesAarsloen,
+      validStamdata
+    );
+
+    // Gennem readeren er det felternes EGNE grænser, der gør begge røde: beregningsdatoens gulv er
+    // virkningsdatoen, og virkningsdatoens loft er beregningsdatoen.
+    const beregningsdatoRead = reader.read(forsoergertabBeregningsdatoField.bind());
+    const virkningsdatoRead = reader.read(forsoergertabVirkningsdatoField.bind());
+    expect(beregningsdatoRead).toEqual(expect.objectContaining({
+      status: 'error',
+      issue: expect.objectContaining({
+        reason: 'bounds',
+        message: 'Datoen kan ikke være før virkningsdato (01-06-2020)',
+      }),
+    }));
+    expect(virkningsdatoRead).toEqual(expect.objectContaining({
+      status: 'error',
+      issue: expect.objectContaining({
+        reason: 'bounds',
+        message: 'Datoen er efter Beregningsdato (15-05-2020)',
+      }),
+    }));
+
+    // De røde felter blokerer ASL-delen og downloaden.
+    const { snapshot } = buildForsoergertabReaderProjection(reader);
+    expect(snapshot.canShowAsl).toBe(false);
+    expect(snapshot.pdfGate.canDownload).toBe(false);
+  });
+
+  it('fordeler domæneissuet beregningsdato-før-virkningsdato til begge felter i snapshottet', () => {
+    // Uden for readeren (fx fieldErrors tomme) er det motorens issue `beregningsdato-before-virkningsdato`,
+    // der skal ramme begge felter: virkningsdatoen får den røde ring via `domainFieldIssues`, og
+    // beregningsdatoen bærer issuet som `helperIssues.beregningsdato`, der skjuler ASL-delen. EAL bevares,
+    // fordi `beregningsdatoForEal` bevidst ikke indeholder issuet.
+    const snapshot = computeForsoergertabSnapshot({
+      values: {
+        ...validForsoergertab,
+        beregningsdato: toISODateString('2020-05-15'),
+        virkningsdato: toISODateString('2020-06-01'),
+      },
+      faellesAarsloen: validFaellesAarsloen,
+      stamdata: validStamdata,
+      fieldErrors: { forsoergertab: {}, faellesAarsloen: {}, stamdata: {} },
+    });
+
+    expect(snapshot.calculation.issues.map((issue) => issue.id)).toContain('beregningsdato-before-virkningsdato');
+    expect(snapshot.domainFieldIssues.get(
+      serializeFieldAddress(forsoergertabVirkningsdatoField.bind().address)
+    )).toEqual(expect.objectContaining({ reason: 'rule', message: 'Beregningsdato må ikke være før virkningsdato.' }));
+    expect(snapshot.canShowAsl).toBe(false);
+    expect(snapshot.canShowEal).toBe(true);
+    expect(snapshot.pdfGate.reasons).toContainEqual(expect.objectContaining({
+      code: 'forsoergertab:blocking-input-error', kind: 'invalid-input',
+    }));
   });
 
   /**

@@ -7,12 +7,16 @@ const asAmount = (value: number): AmountValue => ({ kind: 'number', value });
 /**
  * Forsørgertabets tabelvalg kommer udelukkende fra kapitaliseringskildens `forsoergertabTabelvalg` – ikke
  * fra en hardcodet liste i domænekoden. De tre tilfælde herunder kræver, at tabellerne findes i registret.
+ *
+ * Beregningsdatoen ligger én dag efter virkningsdatoen: de løbende ydelser regnes til og med dagen før
+ * beregningsdatoen, så netop én dag (1/30 af juni) er udbetalt. Restperioden 120 − 1/30 måneder afkortes
+ * til 9 år og 11 mdr., så faktoren skal interpoleres mellem 9 og 10 restår.
  */
 describe('forsørgertab – tabelvalg fra kapitaliseringskilden', () => {
   it('bruger tabel N i BEK 1403/2011 for en skade fra 2004-2007 kapitaliseret i 2012', () => {
     const result = computeForsoergertabAslYdelser({
       skadedato: toISODateString('2005-06-01'),
-      beregningsdato: toISODateString('2012-06-01'),
+      beregningsdato: toISODateString('2012-06-02'),
       virkningsdato: toISODateString('2012-06-01'),
       efterladteFodselsdato: toISODateString('1970-01-01'),
       koen: 'Kvinde',
@@ -29,7 +33,7 @@ describe('forsørgertab – tabelvalg fra kapitaliseringskilden', () => {
   it('bruger forsørgertabstabel F fra BEK 1339/2013 for kapitalisering i 2014 (via BEK 229/2014)', () => {
     const result = computeForsoergertabAslYdelser({
       skadedato: toISODateString('2011-06-01'),
-      beregningsdato: toISODateString('2014-06-02'),
+      beregningsdato: toISODateString('2014-06-03'),
       virkningsdato: toISODateString('2014-06-02'),
       efterladteFodselsdato: toISODateString('1980-01-01'),
       koen: 'Mand',
@@ -46,7 +50,7 @@ describe('forsørgertab – tabelvalg fra kapitaliseringskilden', () => {
   it('interpolerer mellem de udvalgte aldre i BEK 1068/2003 tabel D (§ 3)', () => {
     const result = computeForsoergertabAslYdelser({
       skadedato: toISODateString('2005-06-01'),
-      beregningsdato: toISODateString('2006-06-01'),
+      beregningsdato: toISODateString('2006-06-02'),
       virkningsdato: toISODateString('2006-06-01'),
       efterladteFodselsdato: toISODateString('1984-01-01'),
       koen: 'Mand',

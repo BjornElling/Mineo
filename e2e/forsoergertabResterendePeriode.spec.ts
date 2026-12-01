@@ -22,12 +22,15 @@ import type { Page } from '@playwright/test';
  * kapitalbeløbet.
  *
  * Tallene er BEREGNINGSRESULTATER og skal kun ændres, hvis tællemetoden ændres bevidst igen.
+ *
+ * De løbende ydelser regnes til og med dagen FØR beregningsdatoen. Beregningsdatoen er derfor 2. juli,
+ * så den sidste udbetalte dag er 1. juli og sagen stadig har brøkmåneden, der adskiller de to læsninger.
  */
 
 const SKADEDATO = '10-06-2020';
 const SKADELIDTES_FOEDSELSDATO = '15-03-1975';
 const EFTERLADTES_FOEDSELSDATO = '20-08-1978';
-const BEREGNINGSDATO = '01-07-2025';
+const BEREGNINGSDATO = '02-07-2025';
 const VIRKNINGSDATO = '10-06-2020';
 
 const row = (page: Page, label: string) =>

@@ -92,6 +92,26 @@ Inputprojektionen ejer `ready`/`blocked`; snapshot-/domænelaget ejer beregnings
 - EO samler sine mange engines i `engines/`; mindre domæner behøver ikke en tom undermappestruktur.
 - Tværgående økonomiske beregninger ligger i dedikerede domænemotorer, ikke selectors eller UI.
 - Viewselectors former allerede beregnede outputs og genberegner ikke.
+- Advarsler om en brugerindtastet tabel er rene funktioner af tabellens rækker og ligger i tabellens eget modul
+  (fx `validation/beregningsgrundlagFeltAdvarsler.ts`), ikke i den motor, der først fik brug for dem. Får en
+  anden motor brug for reglen, flyttes den dertil; prædikatet kopieres ikke.
+- Regner to dele af samme opgørelse samme tal, afledes den ene af den anden. Ellers kan de to dele vise
+  forskellige tal for samme størrelse.
+
+## Regulering
+
+EO's lønregulering slås op pr. dato pr. ansættelsesforhold: `regulering(d)` i
+`src/domain/erstatningsopgoerelse/engines/regulering/reguleringOpslag.ts`. Opslaget er uafhængigt af
+TAF-arbejdsdage, og TAF og SFGG læser det samme opslag. Ellers ville en SFGG-dag i et segment uden
+TAF-arbejdsdage få basissatsen uden regulering og uden fejl.
+
+Udfaldet er altid typed: `reguleret`, `ingen-regulering` med grund (`ikke-valgt`, `intet-loengrundlag`) eller
+`uden-for-daekning`. Der findes ingen stille basissats og intet tavst 0 %. Et lovligt fravalg og et tomt valgfrit
+felt er ikke fejl; derfor findes der ingen generel AST-regel mod `?? 0`. Kildens dækning er en egenskab ved
+kildeserien og forveksles ikke med brugerens reguleringsdato.
+
+Kun reguleringsformer med en selvstændig kildeserie bærer et `forloeb`. Der indføres ingen universel
+forløbstype eller `carryForwardSeries` for former uden egen serie.
 
 ## Teststrategi
 

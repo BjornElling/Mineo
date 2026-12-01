@@ -38,7 +38,7 @@ const stamdata: StamdataValues = {
 };
 
 const forsoergertab: ForsoergertabValues = {
-  beregningsdato: iso('2013-01-01'),
+  beregningsdato: iso('2013-01-02'),
   efterladteFodselsdato: iso('1969-01-01'),
   virkningsdato: iso('2013-01-01'),
   koen: 'Kvinde',
@@ -134,7 +134,10 @@ describe('Forsørgertab fra snapshot til Word', () => {
     const input = project();
 
     // Uafhængigt håndfacit: EAL-kravet er 2.175.456 kr., ASL-fradragene er
-    // 81 kr. og 17.190 kr., og nettokravet er 2.158.185 kr.
+    // 81 kr. og 17.190 kr., og nettokravet er 2.158.185 kr. De løbende ydelser
+    // løber til og med dagen før beregningsdatoen 2. januar, altså kun 1. januar:
+    // 2.500 × 1/31 = 80,65 → 81 kr.; resten 12 − 1/31 → 0 år og 11 mdr.,
+    // 0,625 × 11/12 = 0,573 og 0,573 × 30.000 = 17.190 kr.
     expect(input.pdfProjection.result).toEqual({
       ealKrav: 2175456,
       aslKapitalbelob: 17190,

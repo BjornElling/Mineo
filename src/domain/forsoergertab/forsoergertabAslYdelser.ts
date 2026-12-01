@@ -136,13 +136,16 @@ const computeLobendeYdelser = (
   skadesaar: number,
   aarsloenMaxSkadesaar: number,
 ): readonly AslLobendeYdelseRaekke[] => {
-  const beregningsdatoDate = isoDateToDate(beregningsdato);
+  // De løbende ydelser regnes til og med dagen før beregningsdatoen (udviklerens afgørelse, som på
+  // Erhvervsevnetab); fra beregningsdatoen dækker kapitaliseringen.
+  const dagenFoerBeregningsdato = isoDateToDate(beregningsdato);
+  dagenFoerBeregningsdato.setUTCDate(dagenFoerBeregningsdato.getUTCDate() - 1);
 
   const periodSlutDate = isoDateToDate(virkningsdato);
   periodSlutDate.setUTCFullYear(periodSlutDate.getUTCFullYear() + tilkendtForPeriodeAar);
   periodSlutDate.setUTCDate(periodSlutDate.getUTCDate() - 1);
 
-  const effectiveLastDate = beregningsdatoDate < periodSlutDate ? beregningsdatoDate : periodSlutDate;
+  const effectiveLastDate = dagenFoerBeregningsdato < periodSlutDate ? dagenFoerBeregningsdato : periodSlutDate;
   const lastDay = dateToISO(effectiveLastDate);
   if (!lastDay) throw new Error('INVARIANT: dateToISO returnerede undefined for valid Date');
 

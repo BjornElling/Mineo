@@ -244,6 +244,18 @@ describe('computeSygeferiegodtgoerelse', () => {
     });
   });
 
+  it('bruger nutid, når ansættelsesophøret ligger efter opgørelsestidspunktet', () => {
+    expect(
+      formatSfggAfkortningPdfLine(
+        { aarsag: 'ansaettelsesophoer', verbum: 'bortfalder', dato: iso('2030-06-30') },
+        resolveStamdataDatoReference('Arbejdsulykke'),
+      )
+    ).toEqual({
+      left: 'Retten bortfalder ved ansættelsesforholdets ophør',
+      right: '30-06-2030',
+    });
+  });
+
   it('beregner referencesatsen ud fra løn (Løn+Løn2+IkkePensLoen) og kun FP-satsen', () => {
     const values = createErstatningsopgoerelseInitialValues();
     values.eoNummer = '2';

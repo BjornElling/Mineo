@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Domænekontrakt
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md` og `snapshot-contract.md`.
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-01
 
 De fælles snapshotregler (inputgrænse, afhængighedsspecifik blokering, runtimefejl, issues og dokumentgate,
 friskhed) står i `snapshot-contract.md` og gentages ikke her.
@@ -75,6 +75,10 @@ legitime sag, hvor den faktiske EAL-årsløn er præcis ASL-maksimum.
 ## 4A. Tællemetode for allerede udbetalte måneder
 
 De allerede udbetalte måneder opgøres **dagbaseret** (optjeningstælling) – ikke som hele kalendermåneder.
+
+De løbende ydelser regnes fra virkningsdatoen til og med **dagen før beregningsdatoen** (udviklerens afgørelse,
+som på Erhvervsevnetab). Kapitaliseringen sker på beregningsdatoen og dækker resten fra og med den dag. Reglen
+står i `computeLobendeYdelser` (`forsoergertabAslYdelser.ts`).
 
 `alleredeUdbetaltMaaneder` **skal** være summen af `lobendeYdelser`-tabellens egne `maaneder`-værdier.
 Den må ikke beregnes af en selvstændig formel ved siden af tabellen. Reglen er en **afledningsregel**,

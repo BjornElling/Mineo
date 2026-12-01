@@ -16,7 +16,7 @@ const iso = (value: string) => toISODateString(value);
 const amount = (value: number): AmountValue => ({ kind: 'number', value });
 
 const values: ForsoergertabValues = {
-  beregningsdato: iso('2013-01-01'),
+  beregningsdato: iso('2013-01-02'),
   efterladteFodselsdato: iso('1969-01-01'),
   virkningsdato: iso('2013-01-01'),
   koen: 'Kvinde',
@@ -96,7 +96,8 @@ describe('uafhængigt håndberegnet totalsag', () => {
 
     // ASL-facit, uafhængigt af kapitaliseringsmotoren:
     // 30 % af 100.000 kr. = 30.000 kr. årligt = 2.500 kr. pr. måned.
-    // Den ene dag i januar er 1/31 måned (uafrundet) og giver 81 kr.
+    // Ydelserne løber til og med dagen før beregningsdatoen 2. januar, altså kun 1. januar:
+    // den ene dag er 1/31 måned (uafrundet) og giver 2.500/31 = 80,65 → 81 kr.
     // Resten er 11,9677 måneder, altså opslag på 0 år + 11 måneder. Kvindetabellens
     // faktor 0,625 x 11/12 = 0,572916..., afrundet til 0,573; kapitalbeløbet er 17.190 kr.
     expect(asl).toEqual(expect.objectContaining({

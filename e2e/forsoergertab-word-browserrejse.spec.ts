@@ -31,7 +31,7 @@ const fillForsoergertabSag = async (page: Page): Promise<void> => {
   );
   await setVerbatimFieldValueAndSettle(
     page.locator('input[name="beregningsdato"]'),
-    '01-07-2025',
+    '02-07-2025',
   );
   await setVerbatimFieldValueAndSettle(
     page.locator('input[name="virkningsdato"]'),

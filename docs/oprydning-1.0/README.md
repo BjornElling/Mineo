@@ -70,8 +70,8 @@ en-dash ` – ` som tankestreg.
 | `kommentar-regler.md`, `kontrakt-regler.md` | Instrukser til kommentarfasen (afsluttet) og dokumentfasen. |
 | `fund-<gruppe>.md` | Skrives af dokumentfasen: behandlede rapportpunkter og konflikter, der skal forelægges. |
 
-Kendt drift-kandidat til G7: `forsoergertab-beregning.md` §5.3 (dagbaseret optælling, restliste `2/A1`). Må IKKE
-indarbejdes: den gamle afvisning af «Handlingen kan ikke fortrydes» – `critical-action-contract.md` §8 kræver linjen.
+Må IKKE indarbejdes: den gamle afvisning af «Handlingen kan ikke fortrydes» – `critical-action-contract.md` §8
+kræver linjen.
 
 ## 4. Tjekliste
 
@@ -141,17 +141,21 @@ Instruks: `kontrakt-regler.md`. Én agent pr. gruppe, højst to ad gangen.
 ### Arbejdsstykke 5 – Arkitektur- og domænedokumenter
 Instruks: `kontrakt-regler.md` (gælder også for `docs/`; stempel kun på `src/contracts/`). Punkter: `restliste.md`
 (G6- og G7-tabellen; hver agent tager rækkerne, hvis hjem er dens dokumenter). Højst tre agenter ad gangen.
-- [ ] G6a: `input-architecture.md` (omskrives fra historik til beskrivelse; `acceptanceMatrix.test.ts` læser §5),
-      `contract-topology-procedure.md` (renses for historik), `auth-gate-architecture.md`, `undo-redo-architecture.md`.
-- [ ] G6b: `calculation-architecture.md`, `date-interval-performance-architecture.md`,
+- [x] G6a: `input-architecture.md` (omskrevet til beskrivelse; §5 uændret), `contract-topology-procedure.md`,
+      `auth-gate-architecture.md`, `undo-redo-architecture.md`. Fundfil `fund-G6a.md`: alle fund lukket.
+- [x] G6b: `calculation-architecture.md`, `date-interval-performance-architecture.md`,
       `document-output-architecture.md`, `eo-clamping-pipeline-architecture.md`, `eo-row-evaluation-architecture.md`.
-- [ ] G7a: `docs/domain/eet/{differencekrav,fejlkatalog,loebende-eet,kapitaliseret-eet}.md`.
-- [ ] G7b: `docs/domain/eet/{eal-beregning,mer-erstatning-pensionsalder,under-to-aar-til-fp}.md`,
-      `docs/domain/forsoergertab/forsoergertab-beregning.md` (§5.3).
-- [ ] G7c: `docs/domain/taf/*.md`, `docs/domain/sygeferiegodtgoerelse/sygeferiegodtgoerelse.md`.
-- [ ] G7d: `docs/domain/renteberegning/renter.md`, `docs/domain/varigemen/varige-men.md`; `docs/tilfoej-*.md` →
-      `docs/vejledninger/` (opdatér henvisninger); `docs/implementation/README.md` omskrives til kun reglen.
-- [ ] Gennemse fundfilerne; flyt konflikter til §5; commit.
+      Fundfil `fund-G6b.md`: alle fund lukket; build-asset-delen af 7/B9 og EET-kæden fra 6/C5 er føjet til
+      restlistens stykke 6-tabeller.
+- [x] G7a: `docs/domain/eet/{differencekrav,fejlkatalog,loebende-eet,kapitaliseret-eet}.md`. Fundfil `fund-G7a.md`:
+      alle fund lukket (fejlkataloget omskrevet; død navigationspost og forældede kommentarer rettet).
+- [x] G7b: `docs/domain/eet/{eal-beregning,mer-erstatning-pensionsalder,under-to-aar-til-fp}.md`,
+      `forsoergertab-beregning.md`. Fundfil `fund-G7b.md`: alle fund lukket (ét forelagt og afgjort – se §5).
+- [x] G7c: `docs/domain/taf/*.md`, `sygeferiegodtgoerelse.md`. Fundfil `fund-G7c.md`: alle fund lukket (to forelagt
+      og afgjort – se §5).
+- [x] G7d: `renter.md`, `varige-men.md`; `docs/tilfoej-*.md` → `docs/vejledninger/`; `docs/implementation/README.md`
+      indeholder kun reglen. Fundfil `fund-G7d.md`: alle fund lukket.
+- [x] Gennemse fundfilerne; flyt konflikter til §5; commit.
 
 ### Efter oprydningen (ikke en del af 1.0-oprydningen)
 - [x] Kontrolfanerne afviklet. Beregning har CSV-download af dagsgrundlaget. Se `eo-snapshot-contract.md` §6.
@@ -202,3 +206,7 @@ Afklaret (behandl ikke igen):
   beskeder står i enkelte apostroffer (EC §3); méngrad 1–4 er en gul advarsel, ikke en rød fejl (VM §2.5–2.8);
   Årsløn viser «Beregnet årsløn: …» ved et helt år med omregning (ÅL §2d); Om-siden siger, at programmet er
   færdigudviklet og vedligeholdes.
+- G6–G7 (2026-12-01), skrevet ind og gennemført: forsørgertabets løbende ydelser regnes til og med dagen før
+  beregningsdatoen (FTS §4A; tests og orakler regnet om); TAF-fradraget for sygeferiegodtgørelse er skadelidtes
+  tekniske krav mod arbejdsgiveren, uanset udbetaling (TAF-domænedokumentet); SFGG-ophørslinjernes ordlyd er låst
+  (DOC §A11 pkt. 11).

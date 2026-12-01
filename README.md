@@ -93,13 +93,13 @@ npm run import:loen     # importér offentlige løndata (KL/RLTN) fra Excel
 - Private løndata i `src/data/overenskomstRates.ts`
 - Offentlige løndata (KL/RLTN) via `npm run import:loen`
 - KRL-reguleringssatser i `src/data/KRLrates.ts`
-- Kapitaliseringsbekendtgørelser i `src/data/kapitalisering/kapitaliseringsbekendtgørelser.ts`
+- Kapitaliseringsbekendtgørelser i `src/data/kapitalisering/kapitaliseringsbekendtgoerelser.ts`
 - Sygedagpengesatser og obligatorisk pension (OP) i `src/data/sygedagpengeRates.ts`
 
 ## Hjælpefiler til opdateringer
 
-- Overenskomst: `docs/tilfoej-overenskomst.md`
-- Kapitaliseringsbekendtgørelser: `docs/tilfoej-kapitaliseringsbekendtgoerelse.md`
+- Overenskomst: `docs/vejledninger/tilfoej-overenskomst.md`
+- Kapitaliseringsbekendtgørelser: `docs/vejledninger/tilfoej-kapitaliseringsbekendtgoerelse.md`
 
 ## Licens
 

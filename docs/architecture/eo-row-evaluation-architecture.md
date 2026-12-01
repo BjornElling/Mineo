@@ -8,7 +8,11 @@ rækker. Downloadgaten bruger de samme fejl til at afgøre, om opgørelsen kan h
 
 `buildErstatningsopgoerelseReaderProjection` bygger sidens revision fra readeren. Rækkeevalueringen
 læser denne projektion og den relevante indstillingsprojektion (`EoRowPolicy`). Beregning bruger
-`useEoBeregningViewModel`, mens dokumenterne bruger `erstatningsopgoerelseDownloadGate`.
+`useEoBeregningViewModel`, mens dokumenterne bruger `evaluateErstatningsopgoerelseDownloadGates`.
+
+Projektionens `eoValues` er en læseprojektion. Et rejected eller skjult felt står som tomværdi, men en dato, der
+er rød af en kontekstregel, står der stadig med sin værdi. En consumer, der udleder en tælling, en label eller en
+selector af en sådan dato, læser derfor også issue-projektionen; en bevidst undtagelse begrundes ved consumeren.
 
 ## 2. Evaluering og navigation
 
@@ -18,6 +22,11 @@ felt-/rækkemål. `executeEoRowBuilderEntry` isolerer en uventet fejl pr. builde
 systemfejlflow. `collectAllEoRows` samler rækkerne, tilføjer navigation og anvender
 relevansfiltrering og dependency-suppression. Afhængigheder og navigation afgøres via de
 strukturelle id'er og mål. Beskederne er tekst til brugeren.
+
+Builderne for ansættelsesforholdenes tabeller (lønindkomst, offentlige ydelser og SFGG) får en afgrænset
+issue-projektion fra selectorerne i `src/domain/erstatningsopgoerelse/eoInputIssues.ts` – for lønindkomst og SFGG
+grupperet pr. ansættelsesforhold – og scanner ikke selv hele issue-sættet. Ellers kan en præsentationsdetalje genåbne den brede
+adgang til alle feltissues.
 
 ## 3. Beregnede værdier
 

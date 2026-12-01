@@ -16,22 +16,35 @@ Se også:
 
 Fane 4 beregner det fulde kapitaliserede EET-krav efter EAL. EAL-beregningen er principielt anderledes end ASL-beregningen: der er ingen løbende ydelse – resultatet er altid et kapitaliseret engangsbeløb. Kapitaliseringsfaktoren er fastsat til **10** ved lov og varierer aldrig.
 
-EAL-beregningen er fuldstændig adskilt fra ASL-beregningen. Ingen satser, tabeller eller mellemresultater fra ASL indgår.
+EAL-beregningen er adskilt fra ASL-beregningen: ingen ASL-satser, -tabeller eller -mellemresultater indgår i
+regnestykket. ASL-sporet leverer kun inputværdier som fallback (nedenfor), og ASL-årslønsmaksimummet bruges alene til
+advarslen om en EAL-årsløn på maksimum.
 
 ### Inputprioritet
 
 | Felt | Logik |
 |---|---|
 | **Årsløn** | EAL-årsløn bruges hvis udfyldt og > 0. Ellers ASL-årsløn. |
-| **EET-procent** | EAL EET-% bruges hvis udfyldt og > 0. Ellers fallback til seneste ASL-afgørelse (se nedenfor). |
+| **EET-procent** | EAL EET-% bruges hvis udfyldt og > 0 (0 betyder ikke udfyldt). Ellers fallback til en ASL-afgørelse (se nedenfor). |
+
+ASL-felterne er kun afhængigheder, når fallbacken faktisk bruges; en rød ASL-værdi blokerer derfor ikke fanen, når
+den tilsvarende EAL-værdi er udfyldt (`src/contracts/eet-snapshot-contract.md` §2).
 
 **Fallback-regel for EET-% fra ASL:**
-0. Afgørelser med virkning efter beregningsdatoen indgår ikke – samme afgrænsning som differencekravet, så fanen
-   «EET efter EAL» og differencekravet altid regner med samme afgørelse (udviklerens afgørelse 2026-11-25).
+0. Afgørelser med virkning efter beregningsdatoen indgår ikke (`filterAslRowsKnownAtBeregningsdato`) – samme
+   afgrænsning som differencekravet, så fanen «EET efter EAL» og differencekravet altid regner med samme afgørelse.
 1. Find afgørelsen med den seneste afgørelsesdato
 2. Ved uafgjort: vælg afgørelsen med den seneste virkningsdato
 3. Ved fortsat uafgjort: prioritér `Endelig` > `Delvist endelig` > øvrige
-4. Hvis der i det endelige sæt er to eller flere `Endelig`-rækker med identisk afgørelsesdato og virkningsdato: fejl (`asl-identiske-afgoerelser`)
+4. Har to afgørelser (uanset type) samme afgørelses- og virkningsdato, er det en fejl (`asl-identiske-afgoerelser`)
+
+Udvælgelsen ser ikke på, om afgørelsen er midlertidig eller endelig: EAL kender ikke et midlertidigt
+erhvervsevnetab, så den seneste ASL-procent gælder uanset type. Fanen giver dog samme advarsel som Løbende ydelser
+og Differencekrav, når en midlertidig eller delvist endelig afgørelse ligger efter en endelig
+(`warn-non-endelig-after-endelig`). Procentrækken hedder «Erhvervsevnetab» uanset kilden.
+
+Specifikationen viser ikke, om årsløn og EET-procent kom fra EAL-felterne eller fra ASL-fallbacken
+(`aarsloenSource`/`eetPctSource` er bevidst urenderede): fallbacken er velkendt for målgruppen.
 
 ### Trin-for-trin beregning
 
@@ -57,7 +70,9 @@ Reguleret årsløn:
 reguleret_årsløn = round500(årsløn × reguleringsfaktorRounded4)
 ```
 
-`round500` = afrunding til nærmeste 500 kr. Hvis skadesår = beregningsår sker ingen regulering – reguleringslinjen vises ikke i output.
+`round500` = afrunding til nærmeste 500 kr. Formellinjen bærer kun «(afrundet)»; afrundingsenheden skrives ikke.
+Hvis skadesår = beregningsår (eller beregningsdatoen ligger før skadedatoen) sker ingen regulering, og
+reguleringslinjerne vises ikke.
 
 #### Trin 2 – Beregning af EET-beløb
 
@@ -65,16 +80,17 @@ reguleret_årsløn = round500(årsløn × reguleringsfaktorRounded4)
 eet_beregnet = round0(reguleret_årsløn × 10 × (eet_pct / 100))
 ```
 
-Faktoren **10** er lovbestemt og er uforanderlig. `eet_beregnet` sammenlignes herefter med loftet:
+Faktoren **10** er lovbestemt og er uforanderlig. Rækken hedder «Kapitaliseringsfaktor» som i ASL, hvor faktoren
+er et tabelopslag: det er samme begreb, og navnet er ens. `eet_beregnet` sammenlignes herefter med loftet:
 
 ```
-eet_maks = erhvervsevnetabMax[beregningsår]
+eet_maks = erhvervsevnetabEalMax[beregningsår]
 ```
 
 - Hvis `eet_beregnet ≤ eet_maks`: bruges `eet_beregnet`
 - Hvis `eet_beregnet > eet_maks`: bruges `eet_maks` (reduceret til lovbestemt maksimum)
 
-`eet_anvendt` er den valgte værdi.
+`eet_anvendt` er den valgte værdi. Loftet ligger på det beregnede beløb; selve EAL-årslønnen har intet loft.
 
 #### Trin 3 – Aldersreduktion
 
@@ -107,6 +123,9 @@ Det naturlige loft på 70 % fremkommer automatisk via `min(alder, 69)`. Eksemple
 aldersreduktion_beløb = round0(eet_anvendt × (reduktion_pct / 100))
 ```
 
+Etiketten bygges af `buildAldersreduktionEtiket` (delt med Forsørgertab): «Aldersreduktion (45 - 29) =». Ved 0 %
+er der intet at regne, og rækken hedder blot «Aldersreduktion» uden formel.
+
 #### Trin 4 – Beregnet EET (efter EAL)
 
 ```
@@ -115,8 +134,8 @@ eal_krav = max(0, round0(eet_anvendt − aldersreduktion_beløb))
 
 Resultatet kan ikke være negativt. Bundlinjens underoverskrift hedder «Beregnet EET (efter EAL)» på
 skærm og i dokument (`BEREGNET_EET_EFTER_EAL_LABEL`): fanen opgør erhvervsevnetabet efter
-erstatningsansvarsloven, og navnet siger, hvad tallet ER, frem for hvilket lovsæt det kommer fra.
-Forsørgertabs egen «Beregnet EAL-krav»-underoverskrift er bevidst uændret, fordi den flade opgør et
+erstatningsansvarsloven, og navnet siger, hvad tallet er, frem for hvilket lovsæt det kommer fra.
+Forsørgertab beholder bevidst underoverskriften «Beregnet EAL-krav» på skærm og i dokument, fordi den flade opgør et
 forsørgertab.
 
 #### Trin 5 – Forlig om ansvarsgrad
@@ -142,8 +161,8 @@ giver en reduktion; ved 100 % eller intet forlig skrives ingen forligssætning, 
 rene subtraktion. Et ugyldigt forlig blokerer fanen.
 
 > **Grundlaget er fanens EGET krav, og det må ikke overføres til differencekravet.**
-> `EetEalComputation.ealKravOre` er og bliver det UREDUCEREDE krav; reduktionen ligger i den
-> selvstændige `forlig`-blok ved siden af. Differencekravet aftager `ealKravOre` og anvender
+> `EetEalComputation.ealKravOre` er det UREDUCEREDE krav; reduktionen ligger i den
+> selvstændige `forlig`-blok (`ealKravEfterForligOre`) ved siden af. Differencekravet aftager `ealKravOre` og anvender
 > forligsgraden på sit eget beløb EFTER alle fire ASL-fradrag – se
 > [differencekrav.md § Forlig om ansvarsgrad](./differencekrav.md#forlig-om-ansvarsgrad) og
 > `src/contracts/eet-snapshot-contract.md` §4.1. Et differencekrav, der reducerede det rene EAL-krav,
@@ -163,15 +182,17 @@ EAL og ASL bruger **fundamentalt forskellige reguleringsmetoder**:
 | Afrunding | `round4` på procenten, `round500` på beløbet | `round2` på årsydelsen |
 | Skæringsår 2024 | 2024 indgår som reguleringsår med sin sats | 2024 er referenceår (faktor = 1) |
 
-De to må **aldrig** dele beregningssti eller helper.
+De to må **aldrig** dele beregningssti eller helper. EAL-kæden regnes af den fælles motor
+`opregulerMedAkkumuleretReguleringssats` (`src/domain/satser/opreguleringsmotorer.ts`), som ASL-EET ikke bruger.
 
 ### Aldersreduktionen i praksis
 
 Aldersreduktionsprocenten beregnes ét sted: `calculateAldersreduktionPct` i `eetEalCalculation.ts`,
-med alderen fra `calculateAgeInWholeYears` opgjort på **skadedatoen** (ikke beregningsdatoen).
+med alderen fra `calculateAgeInWholeYears` opgjort på **skadedatoen** (ikke beregningsdatoen). Forsørgertab
+genbruger procenten fra samme beregning.
 Formlen og dens eksempeltabel står under trin 3 ovenfor; det er den autoritative beskrivelse.
 
-Denne fil rummer bevidst intet gennemregnet talekempel for hele fane 4-forløbet: resultatet afhænger
+Denne fil rummer bevidst intet gennemregnet taleksempel for hele fane 4-forløbet: resultatet afhænger
 af de konkrete reguleringssatser for skadesår→beregningsår og af det gældende `erhvervsevnetabMax`,
 og et hårdkodet eksempel ville rådne med satstabellerne. Se i stedet
 `src/__tests__/domain/erhvervsevnetab/eetEalCalculation.test.ts` for gennemregnede tilfælde,
@@ -191,7 +212,12 @@ der holdes i sync med koden.
 computeEetEalCalculation(input: Input): EetEalCalculationResult
 ```
 
-`Input` indeholder `erhvervsevnetab`, `skadedato`, `fodselsdato`, samt tre rate-tabeller: `reguleringssats`, `erhvervsevnetabMax`, `aarsloenMax` – alle af typen `YearlyRate` fra `lovbestemteRates.ts`. Fane 4 injicerer disse direkte fra `lovbestemteRates`; fane 5 gør det samme.
+`Input` indeholder `erhvervsevnetab` (den smalle type `EetEalInputValues`: beregningsdato, ASL-/EAL-årsløn,
+EAL-procent og afgørelsestabellen), `skadedato`, `skadestype`, `skadelidteFodselsdato`, tre rate-tabeller af typen
+`YearlyRate` fra `src/data/lovbestemteRates.ts` (`reguleringssats`, `erhvervsevnetabEalMax`, `aarsloenAslMax`) og det
+påkrævede `forlig`. Der er tre kaldere: fane 4 (`eetSnapshot.ts`), differencekravets graf (`eetCalculationGraph.ts`)
+og Forsørgertab (`forsoergertabEalKrav.ts`). Fane 4 og grafen filtrerer afgørelsestabellen til beregningsdatoen, før
+de kalder.
 
 ### Nøgletyper
 
@@ -205,6 +231,7 @@ EetEalCalculationResult = { issues, computation: EetEalComputation | null }
 
 EetEalComputation = {
   beregningsdato, skadedato, fodselsdato,   // isoDateString
+  skadestype?,                              // navngiver datoen ens på skærm og i dokument
   skadesaar, beregningsaar,                 // integer
   aarsloenOre: MoneyOre,
   aarsloenSource: 'eal' | 'asl',
@@ -221,7 +248,8 @@ EetEalComputation = {
   alderVedSkadeCapped: number,    // min(alderVedSkade, 69) – capværdien bag reduktionsformlen
   aldersreduktionPct: number,
   aldersreduktionBeloebOre: MoneyOre,
-  ealKravOre: MoneyOre
+  ealKravOre: MoneyOre,
+  forlig: { label, dato, ealKravEfterForligOre } | null
 }
 
 EetEalResolvedEetPct = {
@@ -234,10 +262,10 @@ EetEalResolvedEetPct = {
 | Funktion | Beskrivelse |
 |---|---|
 | `resolveEetPct(values)` | Prioriteret opslag: EAL-felt → ASL-fallback. Returnerer `{ resolved, issues }` |
-| `resolveEetPctFromAslRows(rows)` | ASL-fallback-logik: seneste afgørelsesdato → seneste virkningsdato → Endelig > Delvist endelig |
+| `resolveEetPctFromAslRows(rows)` | ASL-fallback-logik: seneste afgørelsesdato → seneste virkningsdato → Endelig > Delvist endelig > øvrige |
 | `resolveAarsloen(values)` | EAL-årsløn → ASL-årsløn fallback. Returnerer `{ value, source }` |
 | `computeEalReguleringsfaktorFromYearlyChain(skadesaar, beregningsaar, sats)` | Kæde-opregning. Returnerer `{ reguleringsaar, manglendeAar, faktor }` |
-| `calculateAgeInWholeYears(fodselsdato, skadedato)` | Hele opnåede år (dage ignoreres efter månedsjustering) |
+| `calculateAgeInWholeYears(fodselsdato, skadedato)` | Hele opnåede år via `calculateUtcAgeInWholeYears` |
 | `calculateAldersreduktionPct(alder)` | Reduktionsformel med cap ved alder 69 |
 
 ### Afrunding
@@ -258,27 +286,21 @@ lovbestemte grænser og afrundinger ligger dermed uændret i kroner.
 
 | Import | Kilde |
 |---|---|
-| `reguleringssats`, `erhvervsevnetabMax`, `aarsloenMax` | `src/data/lovbestemteRates.ts` (injiceret som input, ikke importeret direkte i ts-filen) |
-| `parseCommittedPercent`, `validatePercentDivisibleBy5`, `validatePercentDivisibleBy5FromValue`, `ASL_IDENTICAL_AFGOERELSER_ID`, `hasIdenticalAfgoerelser` | `eetAslAfgoerelser.ts` |
-| `round0`, `round4` | `src/utils/roundingShortcuts.ts` |
-| `roundByMethod` | `src/utils/rounding.ts` (direkte, til `round500`) |
+| Rate-tabellerne | `src/data/lovbestemteRates.ts` (injiceret af kalderen, ikke importeret) |
+| Procentvalidering, identiske afgørelser, advarslen om ikke-endelig efter endelig | `eetAslAfgoerelser.ts` |
+| Kæde-opreguleringen | `src/domain/satser/opreguleringsmotorer.ts` |
+| `round0`, `round4` / `roundByMethod` | `src/utils/roundingShortcuts.ts` / `src/utils/rounding.ts` |
 
 ### Fejl og advarsler (fane 4)
 
 Se [fejlkatalog.md](./fejlkatalog.md) for komplet katalog. Fane 4 producerer:
 
-**Blokerende fejl:** `eal-aarsloen-missing`, `aarsloen-zero`, `eal-aarsloen-zero`, `eet-pct-missing`, `eal-eet-pct-invalid`, `asl-selected-eet-pct-invalid`, `asl-identiske-afgoerelser` (kun ved ASL-fallback), `skadelidte-fodselsdato-missing`, `beregningsdato-missing`, `skadedato-missing`, `reguleringssats-missing`, `eet-max-missing`, `alder-unresolved`.
+**Blokerende fejl:** `eal-aarsloen-missing`, `aarsloen-zero` (kun ved fallback), `eal-aarsloen-zero`, `eet-pct-missing`, `missing-eet-pct` (en påbegyndt afgørelse mangler sin procent), `eal-eet-pct-invalid`, `asl-selected-eet-pct-invalid`, `asl-identiske-afgoerelser` (kun ved ASL-fallback), `skadelidte-fodselsdato-missing`, `beregningsdato-missing`, `skadedato-missing`, `reguleringssats-missing`, `eet-max-missing`, `alder-unresolved`.
 
-**Advarsler:** `warn-beregningsdato-foer-skadedato`, `warn-eal-eet-under-15`, `warn-asl-eet-under-15`, `warn-eal-aarsloen-empty-for-2024-07-01`, `warn-eal-aarsloen-is-max`, `warn-asl-aarsloen-is-max`.
+**Advarsler:** `warn-beregningsdato-foer-skadedato`, `warn-non-endelig-after-endelig` (kun ved fallback), `warn-eal-eet-under-15`, `warn-asl-eet-under-15`, `warn-eal-aarsloen-empty-for-2024-07-01`, `warn-eal-aarsloen-is-max`, `warn-asl-aarsloen-is-max`.
 
 ### Tests
 
 `src/__tests__/domain/erhvervsevnetab/eetEalCalculation.test.ts`
 
 Dækker: kæde-regulering, aldersreduktionsformel, EET-% prioritering (EAL vs. ASL fallback), lofts-capping.
-
----
-
-## Status
-
-*Filen er synkroniseret med koden.*
