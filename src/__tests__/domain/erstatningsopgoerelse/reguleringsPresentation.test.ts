@@ -857,7 +857,7 @@ describe('reguleringsPresentation', () => {
     expect(row?.slice(1)).toEqual(['131,65', '12,50 %', '0,00 %', '12,50 %', '0,45 %', '10,50 %']);
   });
 
-  it('viser hele den anvendte KL-kæde, også før TAF-vinduet (C1)', () => {
+  it('viser hele den anvendte KL-kæde, også før TAF-vinduet', () => {
     const af = cloneInitialValues().loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'KL-lønaftaler';
     const table = buildReguleringsvaerdierTableData({
@@ -924,7 +924,7 @@ describe('reguleringsPresentation', () => {
     expect(nov2025?.reguleretLoen).toBe('30.709,78');
   });
 
-  it('Beregnet regulering for KL-lønaftaler bruger segmentets autoritative reguleretLoenOre (single source of truth, U8)', () => {
+  it('Beregnet regulering for KL-lønaftaler bruger segmentets autoritative reguleretLoenOre', () => {
     const values = cloneInitialValues();
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'KL-lønaftaler';

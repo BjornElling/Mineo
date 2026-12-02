@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Domænekontrakt
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md` og `snapshot-contract.md`.
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-02
 
 De fælles snapshotregler (inputgrænse, afhængighedsspecifik blokering, runtimefejl, issues og dokumentgate,
 friskhed) står i `snapshot-contract.md` og gentages ikke her.
@@ -259,6 +259,10 @@ tilsigtet og forklares ikke for brugeren. Mekanikken står i `docs/domain/eet/di
 - «Mdr.» vises med fem decimaler på skærm og i dokument (`formatDocumentMaanederFixed`).
 - En løbende ydelse, der afgrænses af beregningsdatoen, er «opgjort til og med»; ved en ægte ophørsårsag «ophører».
 - Kolonnen hedder «Grundydelse pr. år», fordi beløbet er et årsbeløb.
+- Faste beregningsregler fra myndighedsafgørelsen gengives ikke (udviklerens afgørelse): ASL-årslønnen står som
+  «ASL-årsløn» uden «(afrundet til nærmeste 1000 og maks. … kr.)», og «Ydelse/md.» har ingen note om grundydelsen
+  gange procenten oprundet til nærmeste 12 kr. Modtageren kender reglerne fra afgørelsen; genindfør dem ikke for
+  efterregnelighedens skyld uden at spørge udvikleren.
 - Toårsreglen skrives «≤ 2 år» overalt, fx «Særfaktor pga. ≤ 2 år til folkepension?». PDF'en normaliserer tegnet
   til «<=».
 

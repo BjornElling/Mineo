@@ -184,8 +184,9 @@ Instruks: `kontrakt-regler.md` (gælder også for `docs/`; stempel kun på `src/
       `docs/dependency-update-2026-11-07.md`; `udtraek-6` var komplet. Ingen henvisninger tilbage; skillsenes
       arbejdsmapper under `docs/testing/` oprettes af skillsene selv ved næste runde.
 - [x] `docs/README.md` skrevet (struktur og vedligeholdelsesregler); henvist fra `AGENTS.md` §Normative kontrakter.
-- [ ] Claude-memory (`C:\Users\BEL\.claude\projects\c--Users-BEL-mineo\memory\`): slet forældede proces- og
-      statusminder (reviewstatus, greenfield-forløb, HISTORIK-linjer), opdatér `MEMORY.md`.
+- [x] Claude-memory: proces-/statusminder og minder, som repoet allerede bærer, slettet (18 → 8); de øvrige renset
+      for historik og fund-ID'er. To afgørelser, der kun stod i memory, er skrevet ind: EET gengiver ikke faste
+      beregningsregler (EETS §4.4), og Reguleringsværdier viser basisrækken (EOS §1). To testtitler renset for ID'er.
 - [ ] Fuld gate: `typecheck`, `typecheck:test`, `typecheck:e2e`, `typecheck:node`, `lint`, fuld `npm run test`
       (≥ 20 min timeout), `check:contract-verification`, `check:mojibake`.
 - [ ] Forelæg §5 for udvikleren; slet `docs/oprydning-1.0/`; afsluttende commit.

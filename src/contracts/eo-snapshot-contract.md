@@ -7,7 +7,7 @@
 invariant-klassificering, snapshot-livscyklus og projektionsgarantier i EO-domænet.
 
 **Prioritet:** Underordnet samtlige tværgående kontrakter jf. `contract-topology.json` (herunder `form-contract.md`, `domain-boundary-contract.md`, `persistence-contract.md` og `snapshot-contract.md`), som alle går forud ved konflikt.
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-02
 
 ---
 
@@ -53,6 +53,11 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
   En sammensat lønpakke dateres tidligst ved den seneste ikrafttræden af dens komponenter, fx 1. januar
   2024 når Store Bededagstillægget indgår sammen med en grundløn fra 2023. Den må ikke vise tillægget som
   gældende allerede i 2023 eller erstatte satsdatoen med en vilkårlig senere reguleringsdato.
+- Reguleringsværdier viser altid basisrækken: den sats, der var i kraft på den anvendte reguleringsdato, og som
+  «Beregnet regulering» dividerer med – også når den ligger før reguleringsvinduet. Rækken dateres med sin rå
+  satsdato, aldrig med reguleringsdatoen. Mellemliggende satsændringer, som ingen beregning bruger, vises ikke.
+  Ellers kan læseren ikke genfinde formlens nævner. Gælder overenskomst, statistik og KRL
+  (`resolveRelevantRealDatesForTafScope` i `reguleringsPresentation.ts`).
 - Canonical-output-grænsen kontrollerer forbindelsen mellem grundlag, faktor, anvendt procent og
   segmentbeløb. Manglende eller modstridende motorgrundlag må ikke blive et gyldigt dokument.
 - Grafens indtægtskilder, perioder og niveauer læses gennem samme indkomstmotor med
