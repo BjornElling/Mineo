@@ -167,9 +167,13 @@ Instruks: `kontrakt-regler.md` (gælder også for `docs/`; stempel kun på `src/
       forelagt og afgjort – se §5; produktionsgrenene i `tableValidationCommon`, `offentligeYdelserTableValidation` og
       `indtaegtPerioder` har fået tests). Til fuld gate: lokal `node_modules` har `minimatch` 11.0.5 mod lockfilens
       11.0.10 – kør `npm ci` først.
-- [ ] Skills (`.claude/skills/brugerblik`, `.claude/skills/fix-it`, `.agents/skills/jette-interaktionsaudit`,
-      `.agents/skills/playwright-cli`): ret stier; indfør reglen, at en skills arbejdsmateriale under `docs/testing/`
-      er midlertidigt og skal foldes ind i kontrakterne og slettes, når runden er afsluttet.
+- [x] Skills (`.claude/skills/brugerblik`, `.claude/skills/fix-it`, `.agents/skills/jette-interaktionsaudit`,
+      `.agents/skills/playwright-cli`): Brugerblik og Jette har reglen om midlertidigt arbejdsmateriale (afgørelser
+      → ejerkontrakten, mappen slettes ved rundens/auditens afslutning; fund-ID'er er arbejdsnøgler); Brugerblik
+      læser tidligere afgørelser i kontrakterne i stedet for `docs/brugerfund-der-skal-rettes.md` og gamle
+      rapporter; fladelisten uden kontrolfanerne og fund-ID'er; 2/B8 som prøvekatalogets B8; fix-it skriver
+      udviklerens svar ind i ejerkontrakten; Jettes lease-script uden den gamle `test-results`-placering;
+      playwright-cli-skillen siger, hvordan værktøjet kaldes i Mineo. Restlistens skills-tabel er dermed lukket.
 - [ ] Indarbejd restlistens punkter for arbejdsstykke 6 (`AGENTS.md`, `src/__tests__/AGENTS.md`, skills) og de
       åbne C-punkter: enten i §5 her (til udvikleren) eller som kendte huller i den relevante kontrakt.
 - [ ] Slet `docs/review/`, `docs/testing/`, `docs/brugerfund-der-skal-rettes.md`,

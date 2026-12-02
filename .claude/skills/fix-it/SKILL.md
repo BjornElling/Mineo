@@ -11,7 +11,7 @@ effort: high
 
 Gennemfør eller genoptag scopet i **$ARGUMENTS**. Arbejd efter Mineos `AGENTS.md` og bindende
 kontrakter. Scope kan være en ny ændring, en fejlrettelse, en refaktorering eller et arkitektur-
-arbejde; det er ikke et greenfield-designforløb.
+arbejde.
 
 Målet er det bedst mulige slutprodukt: velstruktureret, deterministisk, testdækket og i tråd med
 programmets røde tråd. Når et problem viser sig, gå to skridt tilbage. Undersøg først, om fejlen
@@ -29,7 +29,8 @@ når det er relevant, også selv om det kræver væsentlige eller breaking arkit
 - Udvikleren spørges kun før en ændring, der reelt ændrer synlig UI/UX eller beregningstal/-regler.
   Forelæg i så fald den konkrete brugeroplevelse eller talmæssige forskel og stop før ændringen.
   En bugfix, der blot genskaber dokumenteret tilsigtet synlig adfærd, kræver ikke ny godkendelse;
-  ændringer af beregningstal/-regler forelægges altid.
+  ændringer af beregningstal/-regler forelægges altid. Udviklerens svar skrives ind i den kontrakt,
+  der ejer emnet, i samme commit som ændringen.
 
 Claude og Codex må ikke nøjes med at lappe symptomer eller afvise fund, fordi de strider mod den
 oprindelige plan. De skal hver især efterprøve helheden mod kode, kontrakter, tests og faktisk
@@ -41,7 +42,7 @@ runtime-adfærd.
    arkitekturdokumenter i `docs/architecture/`. Claude-memory er kun orientering.
 2. Inspicér `git status --short`, `git diff`, `git diff --cached` og untracked filer. Registrér
    præcist working-tree-baseline før ændringen: filer, staged/unstaged status og diffens omfang.
-   Eksisterende ændringer tilhører udvikleren og må hverken overskrives, nulstilles eller committtes.
+   Eksisterende ændringer tilhører udvikleren og må hverken overskrives, nulstilles eller committes.
 3. Skriv scope, invarianter, acceptance criteria, risikoklasse, forventede berørte områder og
    testplan i hovedtråden. Ved fler-sessionsarbejde bruges et midlertidigt
    `docs/arbejdsnotat-<slug>.md`; slet det før Codex committer.
@@ -123,4 +124,4 @@ committe den aktuelle løsning:
   indeholder baselineændringerne uændret. Rapportér commit-id, filer, checks og eventuelle rester.
 
 Afslut først, når acceptance criteria er opfyldt, relevante checks er grønne, Playwright-gaten er
-grøn når den er relevant, alle fund har disposition, og Codex har committtet den afgrænsede løsning.
+grøn når den er relevant, alle fund har disposition, og Codex har committet den afgrænsede løsning.

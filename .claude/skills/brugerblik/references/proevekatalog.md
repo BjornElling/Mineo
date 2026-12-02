@@ -235,6 +235,18 @@ For hvert felt på fladen: hvem bruger værdien?
 - Bliver værdien vist et andet sted i en anden form eller med et andet navn?
 - Overlever værdien gem/hent uændret – og ser brugeren det samme før og efter?
 
+## B8 – Viste tal og formler
+
+- **Regn hver vist formel efter med de viste tal** – på skærmen og i dokumentet hver for sig. Går
+  regnestykket ikke op med de tal, brugeren kan se, er det et fund, også når det beregnede tal er
+  rigtigt.
+- **Læs dokumentets standardudgave og spørg for hvert tal:** kan læseren udlede det af det, der står
+  i dokumentet?
+- **Ændr en vist værdi og se, om noget andet ændres.** En række, der står uændret uanset input, er
+  dekorativ og kan vildlede.
+- **Sammenlign operatorer og tegn på tegnkode**, ikke på øjemål: minus, tankestreg og bindestreg ligner
+  hinanden på skærmen.
+
 ---
 
 # C. Fra observation til fund

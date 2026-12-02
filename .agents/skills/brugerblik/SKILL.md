@@ -1,6 +1,6 @@
 ---
 name: brugerblik
-description: Gennemgå Mineo igen med brugerens øjne for at finde forhold, der blev overset ved den første Brugerblik-gennemgang. Brug kun skillen efter udviklerens udtrykkelige anmodning. Dokumentér fund uden at ændre produktet.
+description: Gennemgå en Mineo-flade med brugerens øjne for at finde uhensigtsmæssig adfærd og uafdækkede edge cases – også dér, hvor koden er korrekt. Brug kun skillen efter udviklerens udtrykkelige anmodning. Dokumentér fund uden at ændre produktet.
 ---
 
 # Brugerblik

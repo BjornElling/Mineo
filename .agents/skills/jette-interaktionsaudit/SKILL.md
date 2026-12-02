@@ -402,3 +402,20 @@ Ved ukontrolleret afbrydelse er en række `I gang` ikke pålidelig deldækning: 
 Markér først den aktuelle auditpass afsluttet, når inventaret er afstemt mod både brugerflade, kontrakter og kildekode, ingen række står `Ikke startet`, `I gang` eller `Blokeret`, alle identificerede branches, skæringer, afhængighedskanter og browserdækninger har evidens, fund er reproduceret eller markeret som ustabile, og den fulde navigation-/stateful smoke er kørt uden nye systemfejl.
 
 Åbne spørgsmål og resterende modelrisiko skal beskrives. En afsluttet auditpass afslutter kun den aktuelle pass – begynd næste pass efter den vedvarende arbejdssløjfe, indtil brugeren specifikt stopper eller pauser.
+
+## Arbejdsmaterialets levetid
+
+Auditdokumenterne under `docs/testing/runtime-input-audit/` (`STATUS.md`, `CRASHES.md`,
+`OBSERVATIONS.md`, `QUESTIONS.md`, `AUDIT-WORKER-ERRORS.md`) er midlertidigt arbejdsmateriale for den
+igangværende audit. Fund- og spørgsmål-ID'er er arbejdsnøgler og skrives aldrig ind i kontrakter,
+kode, kommentarer eller testtitler.
+
+Auditten er afsluttet, når udvikleren har stoppet den, og alle fund og spørgsmål er rettet, afgjort
+eller afvist. Da foldes det varige ind, og mappen slettes i samme commit:
+
+- udviklerens afgørelser om forventet adfærd – også afviste ønsker og bevidste særtilfælde – i den
+  kontrakt, der ejer emnet;
+- uafklarede dækningshuller som kendte huller i den relevante kontrakt eller i `src/__tests__/AGENTS.md`;
+- varige greb om browsermekanik eller auditmetode i denne skill eller dens `references/`.
+
+Fundforløb, matricer og «bestået»-lister er ikke varige; git-historikken bevarer dem.

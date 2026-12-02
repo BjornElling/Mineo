@@ -1,6 +1,6 @@
 ---
 name: brugerblik
-description: Gennemgå en Mineo-flade igen med brugerens øjne for at finde forhold, der blev overset i den første gennemgang. Brug den, når du skal vurdere, om programmets faktiske adfærd er den bedst tænkelige brugeroplevelse – også dér hvor koden er korrekt – og når du skal afdække edge cases fra forkerte, ufuldstændige eller uforudsete indtastninger og kombinationer af indtastninger. Skillen finder og dokumenterer; den ændrer ikke produktet.
+description: Gennemgå en Mineo-flade med brugerens øjne. Brug den, når du skal vurdere, om programmets faktiske adfærd er den bedst tænkelige brugeroplevelse – også dér hvor koden er korrekt – og når du skal afdække edge cases fra forkerte, ufuldstændige eller uforudsete indtastninger og kombinationer af indtastninger. Skillen finder og dokumenterer; den ændrer ikke produktet.
 argument-hint: "[flade, fx 'stamdata' – eller 'fortsæt']"
 disable-model-invocation: true
 model: opus
@@ -11,19 +11,16 @@ effort: high
 
 ## Baggrund – hvorfor denne skill findes
 
-Hele programmet er tidligere gennemgået med Brugerblik. Fundene er afgjort, og de godkendte rettelser
-er gennemført. Formålet er nu en fornyet, selvstændig gennemgang, der finder forhold, første
-gennemgang overså. Tidligere fund og afviste forslag er historisk grundlag, ikke nye fund. Kontrollér
-dog den aktuelle adfærd og undersøg nært beslægtede situationer.
+Mineos UI/UX kan være uhensigtsmæssig set fra brugerens side, selv når koden er af høj kvalitet:
+typerne er rigtige, testene grønne og kontrakterne overholdt – og alligevel er oplevelsen forkert.
+Programmet gør præcis det, det er bygget til, men det, det er bygget til, er ikke altid det bedste
+for den, der sidder foran skærmen. Dertil kommer edge cases, der ikke er tænkt igennem, fordi de
+forudsætter, at brugeren gør noget, ingen har forestillet sig.
 
-Over den seneste tid er der dukket mange eksempler op på, at Mineos UI/UX **ikke** har haft en
-hensigtsmæssig adfærd set fra brugerens side. Koden bag har som regel været af høj kvalitet:
-typerne var rigtige, testene var grønne, kontrakterne var overholdt – og alligevel var oplevelsen
-forkert. Programmet gjorde præcis det, det var bygget til, men det, det var bygget til, var ikke
-det bedste for den, der sad foran skærmen.
-
-Samtidig har der været en del edge cases, som ikke var afdækket: situationer der ikke var tænkt
-igennem, fordi de forudsatte, at brugeren gjorde noget, ingen havde forestillet sig.
+Tidligere runder er afsluttet, og udviklerens afgørelser fra dem – også afviste forslag og bevidste
+særtilfælde – står i den kontrakt, der ejer emnet. En sådan afgørelse er ikke et nyt fund. Kontrollér
+dog den aktuelle adfærd, og undersøg nært beslægtede situationer: en afgjort sag har ofte en
+uafgjort slægtning.
 
 **Formålet med denne skill er derfor ikke at højne kodekvaliteten.** Det er at lægge et lag af
 *sund fornuft* og *refleksion* oven på et program, der teknisk set allerede virker: Hvad oplever
@@ -91,11 +88,11 @@ aldrig fladen som færdig alene for at kunne afslutte.
 Tanken er, at de generelle, gennemgående problemer bliver fundet og afklaret på de simple sider,
 hvor de er lette at se og lette at bedømme – så de store sider senere kan gennemgås med et
 færdigafklaret sæt principper i hånden i stedet for at genopdage det samme.
-Argumentet `fortsæt` betyder: tag den næste flade, der ikke er gennemgået i den aktuelle fornyede gennemgang, i den rækkefølge. En udtrykkelig anmodning om flere flader eller hele programmet går forud for reglen om én flade og gennemføres stadig én flade ad gangen.
+Argumentet `fortsæt` betyder: tag den næste flade, der ikke er gennemgået i den aktuelle runde, i den rækkefølge. En udtrykkelig anmodning om flere flader eller hele programmet går forud for reglen om én flade og gennemføres stadig én flade ad gangen.
 
 ## 2. Arbejdsmappe og filer
 
-Alt materiale ligger under `docs/testing/brugerblik/`:
+Rundens arbejdsmateriale ligger under `docs/testing/brugerblik/`:
 
 | Fil | Indhold |
 |---|---|
@@ -103,22 +100,35 @@ Alt materiale ligger under `docs/testing/brugerblik/`:
 | `<flade>.md` | Fund og overvejelser for én flade. Ét dokument pr. flade. |
 | `TVAERGAAENDE.md` | De systematiske mønstre, som går igen på tværs af flader. |
 
-Skabeloner ligger i `assets/`. Findes mappen eller `STATUS.md` ikke, oprettes de fra skabelonerne
-ved første kørsel. Eksisterende dokumenter overskrives aldrig – tilføj nye fund og kort dokumentation for efterreviewet i den eksisterende flades fil. Bevar første gennemgangs historik og før særskilt fremdrift for den fornyede gennemgang i `STATUS.md`.
+Skabeloner ligger i `assets/`. Findes mappen eller `STATUS.md` ikke, starter en ny runde: opret dem
+fra skabelonerne. Inden for runden overskrives et dokument aldrig – nye fund tilføjes i den
+eksisterende flades fil.
 
-Fund-ID'er er løbende på tværs af hele programmet: `BB-001`, `BB-002`, … Næste ledige ID står i
-`STATUS.md` og opdateres i samme skrivning som fundene.
+Fund-ID'er er løbende inden for runden: `BB-001`, `BB-002`, … Næste ledige ID står i `STATUS.md` og
+opdateres i samme skrivning som fundene. ID'erne er arbejdsnøgler: de skrives aldrig ind i
+kontrakter, kode, kommentarer eller testtitler.
+
+**Materialet er midlertidigt.** Runden er afsluttet, når alle flader er gennemgået, og udvikleren har
+afgjort fundene. Da foldes det varige ind, og mappen slettes i samme commit:
+
+- udviklerens afgørelser om UI/UX og beregning – også afviste forslag og bevidste særtilfælde, så de
+  ikke genåbnes – i den kontrakt, der ejer emnet;
+- varige regler om arbejdsform eller test i `AGENTS.md` eller `src/__tests__/AGENTS.md`;
+- prøver, der viste sig værdifulde, i [references/proevekatalog.md](references/proevekatalog.md);
+- åbne punkter som kendte huller i den relevante kontrakt eller som en sag hos udvikleren.
+
+Fundforløb, fund-ID'er og «afprøvet uden fund»-lister er ikke varige; git-historikken bevarer dem.
 
 ## 3. Arbejdsgang for én flade
 
 ### Trin 1 – Grundlag
 
-1. Læs `STATUS.md`, `TVAERGAAENDE.md` og den eksisterende rapport for fladen. Kendte fund, beslutninger og mønstre skal genkendes, ikke genopdages. Undersøg også tidligere dækningshuller og situationer tæt på de rettede fund.
-2. Læs `AGENTS.md` og de kontrakter, fladen er omfattet af (`src/contracts/contract-topology.json`).
-   Kontrakterne er her **ikke** facit, men referencepunkt: en dokumenteret adfærd kan udmærket være
-   en uhensigtsmæssig adfærd, og så er selve kontrakten fundet.
-3. Læs `docs/brugerfund-der-skal-rettes.md`. Fund, udvikleren allerede har meldt, må ikke registreres
-   som nye – men de er et godt spor: et rettet fund har ofte en ikke-rettet slægtning.
+1. Læs `STATUS.md`, `TVAERGAAENDE.md` og en eventuel rapport for fladen fra den aktuelle runde.
+   Kendte fund og mønstre skal genkendes, ikke genopdages.
+2. Læs `AGENTS.md` og de kontrakter, fladen er omfattet af (`src/contracts/contract-topology.json`),
+   herunder deres afgørelser, afviste ønsker og kendte huller. Kontrakterne er her **ikke** facit,
+   men referencepunkt: en dokumenteret adfærd kan udmærket være en uhensigtsmæssig adfærd, og så er
+   selve kontrakten fundet – medmindre udvikleren udtrykkeligt har afgjort netop den adfærd.
 
 ### Trin 2 – Inventar
 
@@ -267,6 +277,7 @@ Når fladen er skrevet ned, gives én samlet tilbagemelding til udvikleren med:
 2. de fund, der kræver udviklerens beslutning – hver formuleret som en konkret brugeroplevelse med et
    konkret forslag, uden interne begreber (`AGENTS.md` §Mandat: UI/UX og beregning er udviklerens);
 3. hvor beslægtede fejl blev undersøgt og bekræftet, samt eventuelle dækningshuller;
-4. hvilken flade der står som den næste.
+4. hvilken flade der står som den næste – eller, efter den sidste flade, at runden venter på
+   udviklerens afgørelser og derefter skal lukkes efter §2.
 
 Herefter stopper skillen, medmindre udvikleren udtrykkeligt har bedt om flere flader eller hele programmet. Ellers startes næste kørsel med `/brugerblik fortsæt`.

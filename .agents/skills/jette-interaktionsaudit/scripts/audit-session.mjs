@@ -24,10 +24,6 @@ const sessionDirectory = path.join(repoRoot, '.agents', 'skills', 'jette-interak
 const sessionPath = path.join(sessionDirectory, 'session.json');
 const sessionBackupPath = `${sessionPath}.previous`;
 const sessionTemporaryPath = `${sessionPath}.tmp`;
-const legacySessionDirectory = path.join(repoRoot, 'test-results', 'runtime-input-audit');
-const legacySessionPath = path.join(legacySessionDirectory, 'session.json');
-const legacySessionBackupPath = `${legacySessionPath}.previous`;
-const legacySessionTemporaryPath = `${legacySessionPath}.tmp`;
 
 try {
   const result = await runCommand(command);
@@ -318,9 +314,6 @@ async function loadSession() {
     sessionPath,
     sessionTemporaryPath,
     sessionBackupPath,
-    legacySessionPath,
-    legacySessionTemporaryPath,
-    legacySessionBackupPath,
   ];
   for (const candidate of candidates) {
     try {

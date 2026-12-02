@@ -6,6 +6,11 @@ allowed-tools: Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*)
 
 # Browser Automation with playwright-cli
 
+> **I Mineo:** værktøjet bor uden for projektets afhængighedsgraf og køres som
+> `node .agents/tools/playwright-cli.mjs …`; hverken `npx playwright-cli` eller en bar `playwright-cli`
+> virker fra repo-roden. `playwright-cli` i eksemplerne nedenfor står for den kommando. Mineos regler
+> for browserstyring står i `AGENTS.md` §Browser-testadgang.
+
 ## Quick start
 
 ```bash
