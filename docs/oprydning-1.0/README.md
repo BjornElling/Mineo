@@ -187,8 +187,8 @@ Instruks: `kontrakt-regler.md` (gælder også for `docs/`; stempel kun på `src/
 - [x] Claude-memory: proces-/statusminder og minder, som repoet allerede bærer, slettet (18 → 8); de øvrige renset
       for historik og fund-ID'er. To afgørelser, der kun stod i memory, er skrevet ind: EET gengiver ikke faste
       beregningsregler (EETS §4.4), og Reguleringsværdier viser basisrækken (EOS §1). To testtitler renset for ID'er.
-- [ ] Fuld gate: `typecheck`, `typecheck:test`, `typecheck:e2e`, `typecheck:node`, `lint`, fuld `npm run test`
-      (≥ 20 min timeout), `check:contract-verification`, `check:mojibake`.
+- [x] Fuld gate efter `npm ci`: `typecheck`, `typecheck:test`, `typecheck:e2e`, `typecheck:node`, `lint`,
+      `check:contract-verification`, `check:mojibake` og fuld `npm run test` (1034 filer, 11396 tests) grønne.
 - [ ] Forelæg §5 for udvikleren; slet `docs/oprydning-1.0/`; afsluttende commit.
 
 ## 5. Forhold, der skal forelægges udvikleren
