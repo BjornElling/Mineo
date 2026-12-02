@@ -10,7 +10,6 @@ const defaultBaseURL = 'http://127.0.0.1:4173';
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? defaultBaseURL;
 const useExternalWebServer = process.env.PLAYWRIGHT_SKIP_WEBSERVER === '1';
 const useVerifiedArtifact = process.env.PLAYWRIGHT_USE_VERIFIED_ARTIFACT === '1';
-const allowServiceWorkers = process.env.PLAYWRIGHT_ALLOW_SERVICE_WORKERS === '1';
 const runFullMatrix = process.env.PLAYWRIGHT_FULL_MATRIX === '1';
 
 // Playwrights viewportværdier er den indre CSS-viewport. Basisviewporten er
@@ -197,11 +196,8 @@ export default defineConfig({
     video: process.env.PLAYWRIGHT_VIDEO === '1' ? 'retain-on-failure' : 'off',
     // Den normale E2E-suite skal være cachefri: en cachet forgænger må aldrig kunne besvare den næste
     // tests requests. Et spec, der HAR brug for service workers, åbner selv for dem i sit eget omfang
-    // med `test.use({ serviceWorkers: 'allow' })` – se `e2e/pwa-service-worker.spec.ts`. Variablen
-    // nedenfor åbner for hele kørslen på én gang og er til den brede PWA-audit mod et preview
-    // (`.agents/skills/jette-interaktionsaudit`), ikke til enkelte specs: da den var den ENESTE vej,
-    // blev PWA-specs' tests i praksis aldrig kørt.
-    serviceWorkers: allowServiceWorkers ? 'allow' : 'block',
+    // med `test.use({ serviceWorkers: 'allow' })` – se `e2e/pwa-service-worker.spec.ts`.
+    serviceWorkers: 'block',
   },
   projects,
   webServer: useExternalWebServer

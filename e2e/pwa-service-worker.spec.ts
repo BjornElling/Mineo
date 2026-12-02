@@ -5,10 +5,9 @@ import { expect, test } from './support/mineoTest';
  * aldrig kunne besvare den næste tests requests. Netop denne fil har det modsatte formål, så den
  * åbner for dem i SIT eget testomfang.
  *
- * Åbningen stod før i miljøvariablen `PLAYWRIGHT_ALLOW_SERVICE_WORKERS`, og fordi ingen kørsel –
- * hverken lokalt eller i CI – satte den, blev filens to tests ALTID sprunget over. En test, der
- * aldrig kører, beskytter ingenting; den ligner blot dækning i optællingen. `test.use` udtrykker
- * det samme behov som en egenskab ved filen, så det ikke længere afhænger af, hvordan suiten startes.
+ * Åbningen er en egenskab ved filen (`test.use`), ikke en miljøvariabel for hele kørslen: en
+ * variabel, som ingen almindelig kørsel sætter, ville få filens tests til altid at blive sprunget
+ * over – og en test, der aldrig kører, beskytter ingenting.
  */
 test.describe('Mineos ægte service-worker-forløb', () => {
   test.use({ serviceWorkers: 'allow' });

@@ -27,8 +27,7 @@ Ved overlap gælder kontrakthierarkiet i `AGENTS.md` §Normative kontrakter; ved
 - **Nutid, ingen historik.** Et dokument siger, hvad der gælder, og hvorfor («ellers kan …»). Datoer, fund-ID'er,
   reviewforløb og «tidligere var …» hører i git-historikken. Det samme gælder kodekommentarer og testtitler.
 - **Procesmateriale er midlertidigt.** Reviewrapporter, auditspor, fundlister, statusfiler og overdragelsesnotater
-  (fx `docs/overdragelse.md`, Brugerbliks `docs/testing/brugerblik/` og Jettes
-  `docs/testing/runtime-input-audit/`) er arbejdsmateriale for et igangværende forløb. Når forløbet er afsluttet,
+  (fx `docs/overdragelse.md` og Brugerbliks `docs/testing/brugerblik/`) er arbejdsmateriale for et igangværende forløb. Når forløbet er afsluttet,
   skrives det varige ind, hvor det hører hjemme – afgørelser i ejerkontrakten, kendte testhuller i kontrakten eller
   `src/__tests__/AGENTS.md`, arkitektur i `docs/architecture/` – og materialet slettes i samme commit. Fund-ID'er
   er arbejdsnøgler og skrives aldrig ind i varige dokumenter, kode eller testtitler.

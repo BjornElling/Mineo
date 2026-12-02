@@ -9,7 +9,6 @@ node_modules/
 /test-results
 /.playwright-cli
 /.playwright-mcp
-/.agents/skills/jette-interaktionsaudit/state/
 
 # Production
 /build
@@ -51,7 +50,6 @@ desktop.ini
 .claude/*
 !.claude/skills/
 .claude/skills/*
-!.claude/skills/fix-it/
 !.claude/skills/brugerblik/
 
 # Vitest output

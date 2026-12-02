@@ -9,7 +9,8 @@ allowed-tools: Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*)
 > **I Mineo:** værktøjet bor uden for projektets afhængighedsgraf og køres som
 > `node .agents/tools/playwright-cli.mjs …`; hverken `npx playwright-cli` eller en bar `playwright-cli`
 > virker fra repo-roden. `playwright-cli` i eksemplerne nedenfor står for den kommando. Mineos regler
-> for browserstyring står i `AGENTS.md` §Browser-testadgang.
+> for browserstyring står i `AGENTS.md` §Browser-testadgang. Læs [Mineo: de faste greb](references/mineo-greb.md)
+> før første browserkald: locator-rækkefølge, read-only-felter, `beforeunload`, quoting og serverstart.
 
 ## Quick start
 

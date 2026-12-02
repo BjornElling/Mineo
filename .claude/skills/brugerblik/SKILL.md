@@ -50,11 +50,11 @@ Skillen skal derfor systematisk lede efter:
 
 ### Hvad skillen IKKE er
 
-- Den er **ikke** `jette-interaktionsaudit` (`.agents/skills/jette-interaktionsaudit/`). Jette leder
-  efter, om noget *går i stykker* eller *afviger fra kontrakten*: crashes, console-fejl, datatab,
-  kontraktdrift, browserforskelle. Brugerblik leder efter, om noget *er en dårlig idé*, selv når
-  alting virker efter hensigten og kontrakten er overholdt. De to overlapper bevidst kun lidt: hvor
-  Jette spørger «holder det?», spørger Brugerblik «er det klogt?».
+- Den er **ikke** en fejljagt. Om noget *går i stykker* eller *afviger fra kontrakten* – crashes,
+  console-fejl, datatab, kontraktdrift, browserforskelle – fanges af testsuiten og E2E. Brugerblik
+  leder efter, om noget *er en dårlig idé*, selv når alting virker efter hensigten og kontrakten er
+  overholdt: ikke «holder det?», men «er det klogt?». Støder den alligevel på en egentlig fejl,
+  registreres den som fund.
 - Den er **ikke** et kodereview. Kodekvalitet, struktur, navngivning og arkitektur er ikke dens
   ærinde. Ser den noget grelt, noterer den det i én linje og går videre.
 - Den er **ikke** en implementeringsopgave. Den retter ikke produktkode. Se §7.
@@ -172,7 +172,7 @@ med det dedikerede testpassword. Kør de scenarier igennem, som blikkene har peg
 det, der faktisk sker – ikke det, koden lover.
 
 De faste greb (feltadresse-locator, `dblclick` før `fill`, `beforeunload` før navigation, quoting
-ved `run-code`) står i Jettes SKILL.md §«Browsermekanik: de faste greb». Læs dem før første
+ved `run-code`) står i `.agents/skills/playwright-cli/references/mineo-greb.md`. Læs dem før første
 browserkald; de sparer flere timers gentagne fejlgreb.
 
 Kan et scenarie ikke afprøves headless, registreres det som dækningshul i rapporten frem for at
@@ -232,7 +232,7 @@ Registrér **ikke**:
 
 - kodesmag, navngivning, struktur og andre rent interne forhold;
 - mikro-æstetik uden konsekvens for forståelse eller flow;
-- afvigelser fra en kontrakt, som ikke gør oplevelsen dårligere – det er Jettes og `/fix-it`'s bord;
+- afvigelser fra en kontrakt, som ikke gør oplevelsen dårligere – de hører til almindelig fejlretning;
 - ønsker om nye features. Featurefladen er låst (`AGENTS.md`). En bedre oplevelse af det
   eksisterende er i scope; en ny beregningstype er ikke.
 
@@ -262,8 +262,8 @@ Vægten følger konsekvensen for brugerens tillid til programmet, ikke hvor let 
 
 ## 6. Bevidst uden for scope
 
-- **Ingen ændring af produktkode.** Skillen dokumenterer. Rettelser sker gennem `/fix-it` eller
-  udviklerens beslutning bagefter.
+- **Ingen ændring af produktkode.** Skillen dokumenterer. Rettelser sker efter udviklerens
+  beslutning bagefter.
 - **Ingen gate-kørsel.** Ingen `npm run test`, `lint` eller `build` – der ændres ingen kode.
 - **Ingen commit.**
 - **Ingen vurdering af, om juridiske eller beregningstekniske regler er rigtige.** Ser noget
