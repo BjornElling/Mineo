@@ -16,7 +16,7 @@
  * `productionLanguageGuard` og `testNamingConvention` bærer dem som regex-literaler, `deletionLedger`
  * som slettede stinavne i data, og fraværsreglerne som forbudte symbolnavne i allowlists. Et
  * tekstfilter kan ikke skelne dem fra prosa og ville kræve filundtagelser præcis dér, hvor en ægte
- * overtrædelse kunne gemme sig ([[project_structural_questions_need_ast]]). Scanneren læser derfor kun
+ * overtrædelse kunne gemme sig (`src/__tests__/AGENTS.md` §4.2). Scanneren læser derfor kun
  * kommentar-trivia via `./sourceComments`.
  */
 import fs from 'node:fs';

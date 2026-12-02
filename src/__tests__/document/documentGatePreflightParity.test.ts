@@ -283,8 +283,8 @@ describe('gate = preflight for ALLE 18 hovedapp-outputs (§A2a, §5 kriterium 27
   });
 
   it('en blokering bærer ALTID mindst én synlig årsag – i begge kanaler, for alle 18', () => {
-    // "Ingen usynlig blokering" ([[project_download_gate_visible_error_invariant]]) for hele kataloget,
-    // ikke kun for de fire domæner, gate-matrixen dækker.
+    // "Ingen usynlig blokering": en spærret download-knap skal altid kunne forklare sig i sit tooltip
+    // (`document-output-contract.md` §A5.1) – for hele kataloget, ikke kun for de fire domæner, gate-matrixen dækker.
     for (const [inputName, buildInput] of INPUTS) {
       const input = buildInput();
       for (const [definition, request] of DEFINITIONS) {

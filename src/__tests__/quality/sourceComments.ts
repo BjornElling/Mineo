@@ -7,7 +7,7 @@
  * fraværsreglerne bærer forbudte symbolnavne som allowlists. Et tekstfilter kan per konstruktion ikke
  * skelne den kode fra en kommentar, der omtaler et lukket arbejdsforløb – og et værn, der ikke kan
  * skelne, tvinger enten falske fund igennem eller får en filundtagelse, som gør det tavst netop dér,
- * hvor overtrædelserne kan gemme sig ([[project_structural_questions_need_ast]]).
+ * hvor overtrædelserne kan gemme sig (`src/__tests__/AGENTS.md` §4.2).
  *
  * Scanneren læser derfor KUN kommentar-trivia. En streng, et identifier og et regex-literal er ikke
  * kommentarer og kan ikke udløse et fund, uanset hvad de indeholder.
@@ -48,7 +48,7 @@ const stripCommentSyntax = (raw: string): string => raw
  * langt de fleste kommentarer i en rigtig kildefil (målt: 14 fundet mod AST-trivias 119 i samme fil),
  * fordi kommentarer konsumeres som trivia foran det næste token frem for at blive udstedt som egne
  * tokens. Et værn bygget på den vej ville være tavst grønt – netop den fejlklasse, kvalitetsværnene
- * findes for at udelukke ([[project_guard_selftest_principle]]).
+ * findes for at udelukke: et værn skal kunne fejle (`src/__tests__/AGENTS.md` §4.2).
  *
  * Trivia-vejen giver samtidig den ønskede sondring: et regex-literal, en streng og et identifier er
  * ikke trivia og kan aldrig rapporteres som kommentar.

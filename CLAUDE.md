@@ -2,15 +2,15 @@
 
 Alle udviklingsregler, roller, mandat og constraints for Mineo er samlet i [AGENTS.md](AGENTS.md). Læs den fil – den er den autoritative kilde.
 
-Det brede mandat til greenfield- og fundamentale arkitekturændringer gælder kun intern runtime-kode. Persistensgrænsen
+Det brede mandat til omfattende og fundamentale arkitekturændringer gælder kun intern runtime-kode. Persistensgrænsen
 er bagudkompatibel: tidligere gyldigt gemte `.eo`-filer skal fortsat kunne indlæses uden tavst datatab eller ny
 load-afvigelse. En mulig load-fejl, preflight, advarsel eller ændret indlæst værdi er en særskilt godkendelsesgate
 efter AGENTS.md og skal forelægges udvikleren før ændringen.
 
 ## Kommunikationsstil (skærpelse af AGENTS.md §Kommunikation)
 
-AGENTS.md siger allerede "Hold kommunikation på et absolut minimum". Denne skærpelse står her, fordi jeg
-**ikke har fulgt den** – påtalt af udvikleren 2026-07-29 med ordene "det er kun dig, der er problemet".
+AGENTS.md siger allerede "Hold kommunikation på et absolut minimum". Skærpelsen står her, fordi reglen ellers
+glider: udvikleren vil ikke læse narration.
 
 - **Kortfattet, klar, præcis.** Ingen løbende overvejelser, ingen tankestrøm, ingen narration af hvad jeg er
   ved at gøre eller hvorfor. Ingen genfortælling af det, et værktøjskald lige viste.
@@ -18,7 +18,7 @@ AGENTS.md siger allerede "Hold kommunikation på et absolut minimum". Denne skæ
   Et minimum. Ikke en statusrapport pr. delopgave.
 - **Udførligt er tilladt PRÆCIS to steder:** spørgsmål til udvikleren, og den afsluttende status. Dem skal jeg
   til gengæld formulere grundigt og gennemarbejdet.
-- Mellemliggende beslutninger, afvejninger og begrundelser hører i **koden, WI-filen eller reviewrapporten** –
+- Mellemliggende beslutninger, afvejninger og begrundelser hører i **koden, kontrakten eller det midlertidige arbejdsdokument** –
   ikke i chatten. Jeg ejer alle proces- og kodebeslutninger, så de skal ikke forelægges undervejs.
 
 Prøven før hver besked, der hverken er et spørgsmål eller en afsluttende status: *kan den skæres til én linje
@@ -37,7 +37,7 @@ Når udvikleren skriver **"luk ned"** (typisk fordi statuslinjen har fyret en nt
 5-timers-kvoten er ≥ 95 % opbrugt), betyder det: *afslut arbejdet forsvarligt nu, så intet går
 tabt, og så næste session kan fortsætte uden at gætte.* Jeg kan ikke selv se kvoten – signalet
 kommer altid udefra, fra udvikleren. En anden ntfy melder når vinduet er nulstillet igen; genoptag
-da arbejdet fra den status, overdragelsesnotatet og progress-memoryen efterlod.
+da arbejdet fra den status, overdragelsesnotatet efterlod.
 
 Sådan gør jeg, i denne rækkefølge:
 
@@ -47,17 +47,15 @@ Sådan gør jeg, i denne rækkefølge:
 2. **Skriv et overdragelsesnotat** i `docs/overdragelse.md` med aktuel status: hvad er gjort, hvad
    mangler, hvilke filer er berørt, og hvad det næste konkrete skridt er. Skriv det så en session
    uden min nuværende kontekst kan tage over. Filen er midlertidig og slettes, når arbejdet er
-   afsluttet.
-3. **Opdatér progress-memoryen** `project_fix_it_progress.md` med hvor arbejdet
-   står – samme detaljeringsniveau som de øvrige statuslinjer der.
-4. **Rapportér til udvikleren** hvad der er gemt, hvad der stadig står tilbage, og om træet er rødt eller grønt.
+   afsluttet. Findes der allerede et arbejdsdokument for opgaven, opdateres det i stedet.
+3. **Rapportér til udvikleren** hvad der er gemt, hvad der stadig står tilbage, og om træet er rødt eller grønt.
 
 Bevidst **uden for** protokollen:
 
 - **Ingen gate- eller suite-kørsel.** Ved 95 % er der ikke budget til det, og en halv kørsel er
   værre end ingen. Er tilstanden usikker, skriv det i overdragelsesnotatet frem for at bruge kvoten på at måle den.
 - **Ingen automatisk commit.** Commit kun hvis udvikleren beder om det – nedlukningen skal ikke selv
-  lægge en halvfærdig ændring i historikken. Dokumentationen fra trin 2–3 er det der sikrer arbejdet.
+  lægge en halvfærdig ændring i historikken. Overdragelsesnotatet fra trin 2 er det, der sikrer arbejdet.
 
 ## Commit-besked: undgå det gentagne `@`-præfiks
 

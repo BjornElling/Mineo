@@ -98,6 +98,16 @@ describe('isAmountValueStrict', () => {
     expect(() => isAmountValueStrict({ kind: 'currency' })).toThrow('Ukendt kind "currency"');
   });
 
+  it('objekt med ukendt kind → false i produktion', () => {
+    vi.stubEnv('DEV', false);
+    try {
+      expect(isAmountValueStrict({})).toBe(false);
+      expect(isAmountValueStrict({ kind: 'currency' })).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('number-kind med string value → false', () => {
     expect(isAmountValueStrict({ kind: 'number', value: '100' })).toBe(false);
   });

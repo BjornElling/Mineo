@@ -352,7 +352,7 @@ const AUTHORITATIVE_EDITOR_HOOKS = [
 
 /**
  * Den transiente familie er den ENE bevidste ikke-sagsdata-flade (overlays/dialoger), hvis værdier aldrig
- * persisteres ([[project_transient_input_family]]). Den skal netop IKKE ligge på den autoritative editorvej – at
+ * persisteres (`form-contract.md` §12). Den skal netop IKKE ligge på den autoritative editorvej – at
  * kræve det ville være at bede den om at skrive sagsdata. Undtagelsen gælder KUN en REN transient flade:
  * bærer filen også et persisteret felt (`field={…}`), skal den på editorvejen, så en overtrædelse ikke
  * kan gemme sig bag ét transient input. Den anden retning håndhæves af
@@ -504,7 +504,7 @@ export const internalRuntimeCapabilityBoundary = defineRule({
 
 /**
  * `src/components/inputs/transient/` er den ENESTE bevidste ikke-sagsdata-flade: tre overlay-/dialog-
- * felter, hvis værdier aldrig persisteres ([[project_transient_input_family]]). Uden reglen ville intet
+ * felter, hvis værdier aldrig persisteres (`form-contract.md` §12). Uden reglen ville intet
  * hindre en af dem i at importere skrivevejen og dermed genskabe en parallel inputvej
  * ("genindfør ALDRIG en Styled*Field-familie").
  *
@@ -580,7 +580,7 @@ export const transientCannotWriteCaseData = forbidImports({
  *
  * Gaten måler **identifiers fra AST'en**, ikke tekst. Det er afgørende, fordi de fleste af navnene
  * stadig optræder i produktionen – som KOMMENTARER, der forklarer hvorfor en mekanisme ikke findes
- * længere. Den historik er bevidst dokumentation og skal blive ([[project_dansk_prosa_guard_markers]]);
+ * længere. Den forklaring er bevidst dokumentation og skal blive;
  * en grep-baseret gate ville tvinge en oprydning af netop den prosa, der gør sletningerne forståelige.
  *
  * **`blocksSave` står på listen.** Navnet forekommer kun i KOMMENTARER, som forklarer, at booleanen ER
@@ -591,7 +591,7 @@ export const transientCannotWriteCaseData = forbidImports({
  * **`fieldErrors` er fortsat UDELADT – og her holder begrundelsen.** Navnet er et LEVENDE feltnavn i
  * snapshot-/projektionskontrakterne (`eoErrors`/`stamdataErrors`-familien, download-gates), altså en
  * identifier produktionen retmæssigt bruger. At forbyde det ville tvinge en kosmetisk omdøbning igennem
- * uden gevinst – stik imod [[feedback_prefer_structural_unification]].
+ * uden gevinst: et værn skal samle en struktur, ikke tvinge kosmetiske navneændringer igennem.
  *
  * `usePersistedForm` og `useSliceRowDrafts` er afklaret: begge har NUL identifiers
  * i produktionen (og `usePersistedForm` har ingen definition overhovedet), så de hører hjemme på listen.

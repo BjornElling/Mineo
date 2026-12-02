@@ -21,8 +21,8 @@ import {
 // **Skrivegrænsen er STRUKTUREL, ikke bevogtet.** Zustands `StoreApi` forlader aldrig dette
 // modul: `setState`/`replace` findes ikke på den eksporterede type. Et nyt modul, der importerer storen, kan
 // derfor slet ikke formulere et uvalideret write – hverken direkte, gennem et alias eller gennem en
-// type-assertion. Det er den forskel [[project_typed_write_boundary_over_ast_guard]] efterspørger: grænsen er
-// fjernet som mulighed frem for at blive holdt lukket af et AST-værn oven på en åben capability.
+// type-assertion. Grænsen er fjernet som mulighed frem for at blive holdt lukket af et AST-værn oven på en åben
+// capability; et AST-værn er blindt for de indirekte veje, som typen lukker.
 
 export type SlimInputMeta = Readonly<{
   hydrated: boolean;

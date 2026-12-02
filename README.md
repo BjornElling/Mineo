@@ -1,6 +1,6 @@
 # Mineo Erstatningsberegner
 
-Mineo er en browserbaseret erstatningsberegner til arbejdsskadesager.
+Mineo er en browserbaseret erstatningsberegner til arbejdsskadesager. Regler for udvikling står i `AGENTS.md`.
 
 Appen er udviklet i TypeScript og kører 100 % client-side. Alle data bevares lokalt i browseren og kan eksporteres/importeres som filer af typen `.eo`.
 
@@ -60,10 +60,13 @@ npm run typecheck       # kildekode (tsconfig.app.json)
 npm run typecheck:test  # testkode (tsconfig.test.json – egne globals)
 npm run typecheck:e2e   # Playwright-suiten (tsconfig.e2e.json)
 npm run typecheck:node  # vite-konfigurationerne (tsconfig.node.json)
-npm run check:commit    # samlet typecheck + lint, samme gate som pre-commit
+npm run check:commit    # typecheck, lint og kvalitetsværn (kernen i pre-commit)
 npm run lint            # eslint (--max-warnings 0)
 npm run test            # samlet typecheck efterfulgt af hele testsuiten (Vitest)
+npm run test:file -- <sti>  # udvalgte testfiler
 npm run test:watch      # Vitest i watch-mode
+npm run test:e2e        # Playwright-suiten mod et isoleret build
+npm run verify:release  # hele release-gaten, som CI kører
 ```
 
 I PowerShell bruges `npm.cmd`, når flag skal sendes videre til et script. PowerShell fjerner ellers
@@ -92,9 +95,11 @@ npm run import:loen     # importér offentlige løndata (KL/RLTN) fra Excel
 - Rentesatser i `src/data/interestRates.ts`
 - Private løndata i `src/data/overenskomstRates.ts`
 - Offentlige løndata (KL/RLTN) via `npm run import:loen`
-- KRL-reguleringssatser i `src/data/KRLrates.ts`
+- KRL-reguleringssatser i `src/data/krlRates.ts`
 - Kapitaliseringsbekendtgørelser i `src/data/kapitalisering/kapitaliseringsbekendtgoerelser.ts`
 - Sygedagpengesatser og obligatorisk pension (OP) i `src/data/sygedagpengeRates.ts`
+- Folkepensionsalderen ved lovændringer i `src/data/folkepensionAlderRates.ts` og
+  `src/data/kapitalisering/forhoejetPensionsalderEvents.ts`
 
 ## Hjælpefiler til opdateringer
 
@@ -113,4 +118,4 @@ Bjørn Elling
 
 ---
 
-**Status**: Offentliggjort og under løbende vedligeholdelse
+**Status**: Version 1.0 – offentliggjort og vedligeholdes med fejlrettelser og afgrænsede forbedringer.

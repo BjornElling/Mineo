@@ -86,16 +86,26 @@ describe('offentligeYdelserTableValidation', () => {
     });
 
     it('afviser ugyldigt rowId og cellKey i udvikling', () => {
-      if (import.meta.env.DEV) {
+      vi.stubEnv('DEV', true);
+      try {
         expect(() => buildOffentligeYdelserCellKey('row:42', 'ydelse')).toThrow(
           'rowId må ikke indeholde ":"',
         );
         expect(() => parseOffentligeYdelserCellKey('row-42')).toThrow('Ugyldigt cellKey format');
         expect(() => parseOffentligeYdelserCellKey('row-42:ukendt')).toThrow('Ugyldigt colKey');
-      } else {
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it('falder tilbage uden at kaste i produktion', () => {
+      vi.stubEnv('DEV', false);
+      try {
         expect(buildOffentligeYdelserCellKey('row:42', 'ydelse')).toBe('row:42:ydelse');
         expect(parseOffentligeYdelserCellKey('row-42')).toBeNull();
         expect(parseOffentligeYdelserCellKey('row-42:ukendt')).toBeNull();
+      } finally {
+        vi.unstubAllEnvs();
       }
     });
   });

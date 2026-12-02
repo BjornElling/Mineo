@@ -161,9 +161,12 @@ Instruks: `kontrakt-regler.md` (gælder også for `docs/`; stempel kun på `src/
 - [x] Kontrolfanerne afviklet. Beregning har CSV-download af dagsgrundlaget. Se `eo-snapshot-contract.md` §6.
 
 ### Arbejdsstykke 6 – Topniveau, skills og sletning
-- [ ] `AGENTS.md`, `CLAUDE.md`, `README.md`, `src/__tests__/AGENTS.md`: efterprøv og rens for historik
-      (fx «1232 kørsler», «skete 2026-09-04», «påtalt af udvikleren …»); indarbejd testmetodik fra `udtraek-6` og
-      B-punkter, der hører hjemme her. AGENTS.md §Projekt: fase = version 1.0, vedligehold.
+- [x] `AGENTS.md`, `CLAUDE.md`, `README.md`, `src/__tests__/AGENTS.md` efterprøvet og renset; restlistens tabeller
+      for `AGENTS.md` og `src/__tests__/AGENTS.md` indarbejdet (inkl. 6/C5-delen, C6, C7, C9 som kendte huller);
+      memory-henvisninger i kommentarer erstattet. Fundfiler `fund-S6a.md`, `fund-S6b.md`: alle fund lukket (mandatet
+      forelagt og afgjort – se §5; produktionsgrenene i `tableValidationCommon`, `offentligeYdelserTableValidation` og
+      `indtaegtPerioder` har fået tests). Til fuld gate: lokal `node_modules` har `minimatch` 11.0.5 mod lockfilens
+      11.0.10 – kør `npm ci` først.
 - [ ] Skills (`.claude/skills/brugerblik`, `.claude/skills/fix-it`, `.agents/skills/jette-interaktionsaudit`,
       `.agents/skills/playwright-cli`): ret stier; indfør reglen, at en skills arbejdsmateriale under `docs/testing/`
       er midlertidigt og skal foldes ind i kontrakterne og slettes, når runden er afsluttet.
@@ -210,3 +213,5 @@ Afklaret (behandl ikke igen):
   beregningsdatoen (FTS §4A; tests og orakler regnet om); TAF-fradraget for sygeferiegodtgørelse er skadelidtes
   tekniske krav mod arbejdsgiveren, uanset udbetaling (TAF-domænedokumentet); SFGG-ophørslinjernes ordlyd er låst
   (DOC §A11 pkt. 11).
+- Stykke 6 (2026-12-02), skrevet ind: kodemandatet gælder uændret i vedligeholdsfasen, også for omlægninger uden en
+  konkret fejl som anledning (AGENTS.md §Mandat).

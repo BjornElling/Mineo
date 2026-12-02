@@ -366,7 +366,8 @@ export type IdentifierRef = Readonly<{
  * Alle identifiers i filen – den kanoniske kilde til "bruges dette navn?".
  *
  * Bevidst AST-baseret: kommentarer er ikke noder, så en historik-kommentar om en slettet mekanisme
- * kan pr. konstruktion ikke flages ([[project_dansk_prosa_guard_markers]]). Strengliteraler er heller
+ * kan pr. konstruktion ikke flages – en kommentar, der forklarer, hvorfor en mekanisme ikke findes, er bevidst
+ * dokumentation og må ikke kunne udløse et fravær-fund. Strengliteraler er heller
  * ikke identifiers, så et manifest der NÆVNER navnene som data, rammes ikke.
  */
 export const collectIdentifiers = (entry: SourceEntry): readonly IdentifierRef[] => {

@@ -134,7 +134,7 @@ describe('slettet legacy er faktisk fraværende (fraværsreglernes modstykke)', 
       //
       //     `Fallback` er BEVIDST udeladt af mønsteret. Ordet bruges i domænet om ægte, ønsket
       //     ADFÆRD – fald-tilbage-dage ved ren ferie/weekend
-      //     ([[project_feriedage_indkomst_fald_tilbage]]) og fokusmål efter en slettet række – ikke om
+      //     (`periodisering-contract.md` §3A) og fokusmål efter en slettet række – ikke om
       //     en dual-read-facade. Kriterium 29's "fallback" handler om en bevaret gammel læsevej ved
       //     siden af den nye; den fanges af @deprecated-kontrollen og af legacy-modulkontrollen ovenfor.
       //     At forbyde ordet ville tvinge en omdøbning af korrekt domænesprog.

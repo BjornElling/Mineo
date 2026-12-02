@@ -13,7 +13,7 @@
  * bevidst `src/__tests__/**` (den måler produktionskode). Reglen hører derfor her, men den bruger den
  * SAMME AST-parser som acceptregistret (`./testDeclarations`) – ikke en regex over råteksten. Det er
  * afgørende, fordi et linjefilter hverken kan se arvet `describe.skip` eller skelne kode fra kommentar
- * ([[project_structural_questions_need_ast]]).
+ * (`src/__tests__/AGENTS.md` §4.2).
  */
 import fs from 'node:fs';
 import path from 'node:path';

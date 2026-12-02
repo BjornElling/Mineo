@@ -859,6 +859,6 @@ export const crossDomainDescriptorPort = forbidImports({
 //     et felt kan ikke opt-out af sin egen fejltilstand.
 //
 // Kravet "persisted controls kræver konkrete refs" er opfyldt af TYPEN frem for af en
-// regel – samme rangorden som `ManifestStorageKey` etablerede
-// ([[project_typed_write_boundary_over_ast_guard]]). En pro forma-regel oven på en compiler-håndhævet
+// regel – samme rangorden som `ManifestStorageKey` etablerede: en typegrænse lukker også de indirekte veje,
+// en AST-regel ikke ser (`src/__tests__/AGENTS.md` §4.3). En pro forma-regel oven på en compiler-håndhævet
 // invariant ville være regel-antal uden dækning, og ville selv være det næste døde værn.
