@@ -111,6 +111,18 @@ const offentligeYdelserHelpersSessionSchema = z.object({
 
 type OffentligeYdelserHelpersSessionState = z.infer<typeof offentligeYdelserHelpersSessionSchema>;
 
+const readHelpersSessionState = (): OffentligeYdelserHelpersSessionState => {
+  try {
+    const raw = readOptionalSessionStorageValue(UI_STORAGE_KEYS.eoOffentligeYdelserHelpers);
+    if (!raw) return {};
+    const parsedJson: unknown = JSON.parse(raw);
+    const parsed = offentligeYdelserHelpersSessionSchema.safeParse(parsedJson);
+    return parsed.success ? parsed.data : {};
+  } catch {
+    return {};
+  }
+};
+
 type Props = Readonly<{
   values: ErstatningsopgoerelseValues;
   /** Gul ring på midlertidigt-EET-togglen, når den intet henter i TAF-perioden. */
@@ -134,11 +146,16 @@ const OffentligeYdelserTab = React.memo(({ values, midlertidigtEetToggleWarning,
   const sygedagpengeFraInputRef = React.useRef<HTMLInputElement | null>(null);
   const shouldFocusSygedagpengeFraRef = React.useRef(false);
   const suppressSygedagpengeFieldCommitRef = React.useRef(false);
-  // Sættes når mount-effekten har læst sessionStorage ind i de to hjælpe-datoer. Spærrer write-effekten
-  // mod at skrive den netop indlæste værdi tilbage i samme runde (undgår hydration round-trip-skrivning).
-  const helpersHydratedRef = React.useRef(false);
-  const [sygedagpengeFraDato, setSygedagpengeFraDato] = React.useState<ISODateString | undefined>(undefined);
-  const [sygedagpengeTilDato, setSygedagpengeTilDato] = React.useState<ISODateString | undefined>(undefined);
+  // Hjælpedatoerne læses fra sessionen som starttilstand, ikke i en mount-effekt. En effekt-hydrering lader
+  // skrive-effekten i samme runde se de tomme startværdier og rydde lageret, før de gemte datoer er sat; når
+  // effekterne gentages (StrictMode), er datoerne så væk ved sideskift og genindlæsning.
+  const [initialHelpers] = React.useState(readHelpersSessionState);
+  const [sygedagpengeFraDato, setSygedagpengeFraDato] = React.useState<ISODateString | undefined>(
+    initialHelpers.sygedagpengeFraDato as ISODateString | undefined
+  );
+  const [sygedagpengeTilDato, setSygedagpengeTilDato] = React.useState<ISODateString | undefined>(
+    initialHelpers.sygedagpengeTilDato as ISODateString | undefined
+  );
   const [sygedagpengeFraError, setSygedagpengeFraError] = React.useState<string | undefined>(undefined);
   const [sygedagpengeTilError, setSygedagpengeTilError] = React.useState<string | undefined>(undefined);
   // Hjælperens besked gælder den periode, den blev dannet for. Rettes en af datoerne, er beskeden ikke sand og
@@ -155,18 +172,6 @@ const OffentligeYdelserTab = React.memo(({ values, midlertidigtEetToggleWarning,
     message: string;
   }> | null>(null);
 
-  const readHelpersSessionState = React.useCallback((): OffentligeYdelserHelpersSessionState => {
-    try {
-      const raw = readOptionalSessionStorageValue(UI_STORAGE_KEYS.eoOffentligeYdelserHelpers);
-      if (!raw) return {};
-      const parsedJson: unknown = JSON.parse(raw);
-      const parsed = offentligeYdelserHelpersSessionSchema.safeParse(parsedJson);
-      return parsed.success ? parsed.data : {};
-    } catch {
-      return {};
-    }
-  }, []);
-
   const writeHelpersSessionState = React.useCallback((nextState: OffentligeYdelserHelpersSessionState): void => {
     if (!nextState.sygedagpengeFraDato && !nextState.sygedagpengeTilDato) {
       removeOptionalSessionStorageValue(UI_STORAGE_KEYS.eoOffentligeYdelserHelpers);
@@ -176,16 +181,6 @@ const OffentligeYdelserTab = React.memo(({ values, midlertidigtEetToggleWarning,
   }, []);
 
   React.useEffect(() => {
-    const persistedState = readHelpersSessionState();
-    setSygedagpengeFraDato((persistedState.sygedagpengeFraDato as ISODateString | undefined) ?? undefined);
-    setSygedagpengeTilDato((persistedState.sygedagpengeTilDato as ISODateString | undefined) ?? undefined);
-    helpersHydratedRef.current = true;
-  }, [readHelpersSessionState]);
-
-  React.useEffect(() => {
-    // Spring den initiale hydration round-trip over: skriv først tilbage efter mount-effekten har læst
-    // den persisterede værdi ind, så vi ikke skriver den netop indlæste værdi tilbage uændret.
-    if (!helpersHydratedRef.current) return;
     writeHelpersSessionState({
       sygedagpengeFraDato,
       sygedagpengeTilDato,

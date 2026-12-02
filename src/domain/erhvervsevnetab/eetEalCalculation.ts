@@ -360,9 +360,11 @@ export const computeEetEalCalculation = (input: Input): EetEalCalculationResult 
   const skadesaar = isoYear(skadedato);
   const beregningsaar = isoYear(beregningsdato);
 
-  // Datoorden-værn: beregningsdato bør aldrig ligge før skadedato. Sker det (typisk tastefejl),
-  // giver opreguleringskæden faktor 1 (ingen opregulering) – et tvivlsomt, uopreguleret krav.
-  // ISO-datoer (YYYY-MM-DD) kan sammenlignes leksikografisk = kronologisk. Ikke-blokerende advarsel.
+  // Datoorden-værn: beregningsdato bør aldrig ligge før skadedato. Sker det, giver opreguleringskæden
+  // faktor 1 (ingen opregulering) – et tvivlsomt, uopreguleret krav. ISO-datoer (YYYY-MM-DD) kan
+  // sammenlignes leksikografisk = kronologisk. Ikke-blokerende advarsel.
+  // Forsvarskode: beregningsdatoens feltgrænse er skadedatoen, og den røde feltfejl blokerer F4, før motoren
+  // kaldes. Ellers kan en omgået feltgrænse give et uopreguleret krav uden et ord.
   if (beregningsdato < skadedato) {
     issues.push(
       toWarning(
@@ -384,6 +386,8 @@ export const computeEetEalCalculation = (input: Input): EetEalCalculationResult 
     );
   }
 
+  // Forsvarskode: beregningsdatoen ligger mellem skadedatoen (tidligst 2005) og sidste år med fuld EET-datadækning
+  // (`eetYearBounds`), så maksimum findes altid. Ellers kan et beregningsår uden sats nå beregningen.
   const eetMaks = input.erhvervsevnetabEalMax[beregningsaar];
   if (!Number.isFinite(eetMaks)) {
     issues.push(toIssue('eet-max-missing', `Maksimum for erhvervsevnetab mangler for år ${beregningsaar}`));

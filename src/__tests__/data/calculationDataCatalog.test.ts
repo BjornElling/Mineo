@@ -94,7 +94,7 @@ describe('calculationDataCatalog', () => {
       overenskomster: '7475b2e049e7b08af92b7ac10b2cea1cca4841ed598aad4b4f151815b0e0898f',
       procesrenter: 'cc7eab66d41839b6996a2cca1eb7866434ad1ca07f3b4e102c71f3c687602150',
       'statistiske-loenindeks': 'df2ee1847d5944a7b601e4ad702f0d108adbf4a355cf9cd424666fe2931fd4af',
-      sygedagpenge: '9df1d0da0107b334a33a747f0e1bfcaf99baa474dd6e2a6e62ec9ea697db0e6a',
+      sygedagpenge: '3836c2c72bf97809bd7e9a7e62bb9e678e3b920f3886d0dda786b94e2ac2afff',
     });
   });
 

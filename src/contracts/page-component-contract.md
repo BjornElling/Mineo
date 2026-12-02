@@ -2,7 +2,7 @@
 
 **Status:** Normativ og gældende
 **Prioritet:** Underordnet samtlige tværgående kontrakter jf. `contract-topology.json` (`subordinateContracts`), som alle går forud ved konflikt. App-entry/-shell-laget (§3.1) er specifikt underordnet `app-shell-contract.md`.
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-02
 
 Dette dokument er **normativt**.
 Kode, der afviger fra denne kontrakt, betragtes som **arkitektonisk fejl**.
@@ -480,11 +480,14 @@ bruger `lockedOn` (altid markeret), ikke `disabled` (altid umarkeret).
    står som synlig tekst, ikke i et info-ikon.
 4. **Fanepar.** En side med et beregning/sats-fanepar navngiver fanerne «Beregning» og «Satser», fordi sidetitlen
    bærer emnet (Varige mén, Renteberegning).
-5. **Tekstknappers fokusmarkering.** Tekstbaserede knapper uden for MUI's ikonknapper får tastaturfokus via
+5. **Tekstknappers fokusmarkering.** Tekstknapper uden egen knapflade – et bart `<button>` eller
+   `component="button"`, fx `TextLinkButton` og «Nulstil» på Indstillinger – får tastaturfokus via
    `.text-action-button` (`src/styles/layout.css`): en udfyldt, afrundet flade i `--color-active-bg-hover`, ingen
    ring og kun ved `:focus-visible`. Hover og fokus skal se forskellige ud. En primærfarvet ring og en neutral grå
    flade er afprøvet og forkastet (ringen virker påklistret, og grå forsvinder i en række, der selv toner grå ved
-   hover).
+   hover). MUI's `Button` og `IconButton` (fx `InlineActionButton`, `LazyChunkRecoveryNotice`,
+   `SpecifikationDownloadBox`) beholder MUI's egen fokusmarkering. AST-reglen `a11y/bare-text-button-focus-surface`
+   kræver klassen på bare knapper under `src/components/`.
 6. **Kortlister** (ansættelsesforhold på Lønindkomst): «Tilføj» sker uden dialog, ruller det nye kort frem og
    fortrydes med Ctrl+Z. Kortenes knapper flytter sig, når de virker, så andet klik i samme dobbeltklik udløser
    ingen handling (`FloatingActionButton`); tastaturaktivering virker altid. Sletedialogen navngiver kortet med

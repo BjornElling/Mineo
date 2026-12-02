@@ -3,6 +3,7 @@ import {
   createDefaultLoenindkomstAnsaettelsesforhold,
   createErstatningsopgoerelseInitialValues,
 } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
+import { resolveKildeReguleringsIntervalIso } from '../../../domain/erstatningsopgoerelse/helpers/reguleringKildeCoverage';
 import { toISODateString } from '../../../types/branded';
 import type { AmountValue } from '../../../schemas/amountExpressionSchema';
 import {
@@ -152,7 +153,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     expect(startRow?.status).toBe('error');
   });
 
-  it('behandler udløb under grænsen som ok med visning af månedersregel', () => {
+  it('godtager en manuel tabel uden ændringer under grænsen uden advarsel', () => {
     const values = cloneInitialValues();
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2024-01-01');
@@ -179,6 +180,41 @@ describe('buildEoIndkomstRows regulering details', () => {
 
     expect(slutRow?.status).toBe('ok');
     expect(rows.some((row) => row.id.startsWith(`${prefix}.manuelAdvarsel.udloeb.`))).toBe(false);
+  });
+
+  it('godtager en kildeslutdato inden for grænsen før TAF-slut og spærrer ud over den', () => {
+    const buildKrlValues = (tafTil: string) => {
+      const values = cloneInitialValues();
+      values.beregnesUdFra = 'Beregningsperiode';
+      values.vedroererPeriodeFra = iso('2020-01-01');
+      values.vedroererPeriodeTil = iso(tafTil);
+      values.tafPerioder = [{ id: 'taf-1', fra: iso('2020-01-01'), til: iso(tafTil), loseFeriedage: undefined }];
+      const af = values.loenindkomstAnsaettelsesforhold[0];
+      af.loenudviklingBeregningsgrundlag = 'KRL satstabel';
+      af.loenudviklingKRLSatstabel = 'KTO (kommuner)';
+      return values;
+    };
+    // Kildens slutdato læses fra samme opslag som rækken, så testen følger nye satstabeller.
+    const kildeTil = resolveKildeReguleringsIntervalIso(buildKrlValues('2020-12-31').loenindkomstAnsaettelsesforhold[0])?.tilIso;
+    expect(kildeTil).toBeDefined();
+    const plusMaaneder = (isoDate: string, maaneder: number) => {
+      const date = new Date(`${isoDate}T00:00:00Z`);
+      date.setUTCMonth(date.getUTCMonth() + maaneder);
+      return date.toISOString().slice(0, 10);
+    };
+    const rowPolicy = __createTestEoRowPolicy({ allowReguleringMedUdloebMedMaaneder: 6 });
+
+    const indenforValues = buildKrlValues(plusMaaneder(kildeTil!, 2));
+    const indenfor = buildEoIndkomstRows(indenforValues, iso('2020-01-01'), {}, rowPolicy)
+      .find((row) => row.id === `loenindkomst.${indenforValues.loenindkomstAnsaettelsesforhold[0].id}.regulering.slutvaerdi`);
+    expect(indenfor?.status).toBe('ok');
+    expect(indenfor?.displayValue).toBe('Ja');
+
+    const udenforValues = buildKrlValues(plusMaaneder(kildeTil!, 7));
+    const udenfor = buildEoIndkomstRows(udenforValues, iso('2020-01-01'), {}, rowPolicy)
+      .find((row) => row.id === `loenindkomst.${udenforValues.loenindkomstAnsaettelsesforhold[0].id}.regulering.slutvaerdi`);
+    expect(udenfor?.status).toBe('error');
+    expect(udenfor?.displayValue).toMatch(/^Nej \(kun indtil /);
   });
 
   it('opretter ikke start/slut-dækningsrows når der ikke findes TAF-boundaries', () => {

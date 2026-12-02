@@ -7,6 +7,7 @@ import {
   createProductionInputRuntimeBinding,
 } from '../../../inputCore/react';
 import { slimInputStore } from '../../../inputCore/runtime/slimInputStore';
+import { activeEditorRegistry } from '../../../inputCore/runtime/activeEditorRegistry';
 import { dispatchInput } from '../../../inputCore/runtime/dispatchInput';
 import { hydrateSlimInputStoreForTest } from '../../../test/actSafeInputStore';
 import { createEmptySettledInput } from '../../../inputCore/settledInput';
@@ -93,6 +94,26 @@ describe('useStandaloneExitGuard', () => {
 
     settleBeregningsdato('02-01-2024');
     expect(beforeUnloadIsArmed()).toBe(true);
+  });
+
+  it('advarer ved en ændret, åben indtastning, før noget er afsluttet', () => {
+    renderGuard();
+    let draftChanged = false;
+    const unregister = activeEditorRegistry.register({
+      id: 'standalone-open-editor',
+      isEditing: () => true,
+      hasDraftChanges: () => draftChanged,
+      settle: () => {},
+      discard: () => {},
+    });
+    try {
+      // En uændret åbning er ikke arbejde, der kan mistes.
+      expect(beforeUnloadIsArmed()).toBe(false);
+      draftChanged = true;
+      expect(beforeUnloadIsArmed()).toBe(true);
+    } finally {
+      unregister();
+    }
   });
 
   it('rydder IKKE advarslen ved et fejlet hent – brugeren fik ingen fil', () => {

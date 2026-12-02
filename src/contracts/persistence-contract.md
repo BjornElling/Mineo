@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
 **Prioritet:** Overordnet `schema-evolution.md` for save/load-invarianter.
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-02
 
 Denne kontrakt samler de trust-kritiske regler for runtime-persistence, `.eo`, save/load og autoritative replacements.
 Der findes ingen per-sektion-storage og ingen `invalidDrafts`: sagsinput ligger i én current-session-envelope med ét
@@ -211,6 +211,10 @@ property-rækkefølger, ekstra whitespace og øvrige ækvivalente JSON-varianter
 File System Access bruges kun, når både `showSaveFilePicker` og `showOpenFilePicker` faktisk kan kaldes
 (`isFileSystemAccessSupported`); ellers bruges den almindelige filvælger og browserdownload ved både Gem og Hent.
 En fejl i filvælgeren ved Gem må aldrig koste brugeren indtastninger.
+
+Vælger brugeren i Gem-vælgeren et filnavn uden endelsen `.eo` (fx via «Alle filer»), skrives intet. Det er brugerens
+eget valg og vises som en forventet filfejl uden teknisk alarm, med teksten «Filen skal have endelsen .eo. Prøv Gem
+igen, og behold .eo i filnavnet.»
 
 Windows' egen Gem-dialog bevares, selv om Chromium kan tømme en eksisterende fil ved overskrivning gennem dialogen,
 før Mineo får håndtaget, så en fejl efter brugerens accept kan efterlade filen tom. Når Chromium har overtaget et

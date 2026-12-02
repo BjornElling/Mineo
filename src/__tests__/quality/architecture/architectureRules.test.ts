@@ -14,6 +14,7 @@ import { pageSectionAccessBoundary } from './rules/domainRules';
  * Ved en legitim tilføjelse eller fjernelse af en regel skal denne liste opdateres samtidig med registryet.
  */
 const EXPECTED_ARCHITECTURE_RULE_IDS: readonly string[] = [
+  'a11y/bare-text-button-focus-surface',
   'a11y/interactive-control-has-accessible-name',
   'a11y/conditional-choice-has-unavailable-reason',
   'a11y/web-link-policy-single-source',

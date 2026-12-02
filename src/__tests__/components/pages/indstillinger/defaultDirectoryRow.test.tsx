@@ -202,6 +202,41 @@ describe('DefaultDirectoryRow – handlinger', () => {
     expect(screen.queryByText('Ny mappe')).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
+
+  /**
+   * Annullering og browserens afvisning af mappevælgeren er normale udfald, ikke kodefejl
+   * (`error-contract.md`): et tidligere valg står uændret, og intet når den tekniske fejlalarm, som
+   * devtools-monitoren fodrer fra `console.warn`/`console.error`.
+   */
+  it.each(['AbortError', 'NotAllowedError', 'SecurityError'])(
+    'bevarer det tidligere valg uden teknisk advarsel, når mappevælgeren ender med %s',
+    async (errorName) => {
+      const user = userEvent.setup();
+      const warn = vi.spyOn(console, 'warn');
+      const error = vi.spyOn(console, 'error');
+      getDirectoryDisplayInfoMock.mockResolvedValue({
+        id: 'dir-gammel',
+        displayName: 'Gammel mappe',
+        savedAt: 0,
+        source: 'user',
+      });
+      const picker = vi.fn(async () => { throw new DOMException('afvist', errorName); });
+      vi.stubGlobal('showDirectoryPicker', picker);
+      renderRow('dir-gammel');
+
+      await waitFor(() => expect(screen.getByText('Gammel mappe')).toBeInTheDocument());
+      await user.click(screen.getByRole('button', { name: 'Vælg mappe' }));
+
+      await waitFor(() => expect(picker).toHaveBeenCalledTimes(1));
+      expect(saveDefaultDirectoryHandleMock).not.toHaveBeenCalled();
+      expect(screen.getByText('Gammel mappe')).toBeInTheDocument();
+      expect(warn).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+      warn.mockRestore();
+      error.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  );
 });
 
 /**

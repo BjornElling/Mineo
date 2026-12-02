@@ -28,6 +28,9 @@ export type DefaultDirectorySetting = Readonly<{
   resetToDefault: () => Promise<void>;
 }>;
 
+/** `showDirectoryPicker`s afvisninger, der skyldes brugeren eller browserens tilladelser – ikke en kodefejl. */
+const PICKER_REFUSALS: ReadonlySet<string> = new Set(['AbortError', 'NotAllowedError', 'SecurityError']);
+
 export const useDefaultDirectorySetting = (): DefaultDirectorySetting => {
   const { settings, updateSettings } = useAppSettings();
   const { defaultDirectoryHandleId } = settings;
@@ -82,8 +85,9 @@ export const useDefaultDirectorySetting = (): DefaultDirectorySetting => {
       // der FAKTISK blev skrevet. Ved en fejlet registrering bevares et eventuelt tidligere valg;
       // et optimistisk navn ville ellers påstå et nyt valg, selv når skrivningen fejlede.
     } catch (error: unknown) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        // Brugeren annullerede – ingen handling.
+      if (error instanceof DOMException && PICKER_REFUSALS.has(error.name)) {
+        // Brugeren annullerede, eller browseren afviste vælgeren. Et tidligere valg står uændret, og en
+        // afvist vælger må ikke nå den tekniske fejlalarm (`error-contract.md`).
         return;
       }
       logWarning('Fejl ved valg af standardplacering', {

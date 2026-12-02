@@ -49,10 +49,10 @@ const stamdata: StamdataValues = {
   skadelidteFodselsdato: toISODateString('1980-01-01'),
 };
 
-const buildReader = (eo: ErstatningsopgoerelseValues) => {
+const buildReader = (eo: ErstatningsopgoerelseValues, stamdataValues: StamdataValues = stamdata) => {
   const input = catalog.validateSettledInput({
     sections: {
-      stamdata, satser: null, aarsloen: null, faellesAarsloen: null,
+      stamdata: stamdataValues, satser: null, aarsloen: null, faellesAarsloen: null,
       renteberegning: null, varigemen: null, forsoergertab: null,
       erstatningsopgoerelse: eo, erhvervsevnetab: null,
     },
@@ -161,6 +161,23 @@ describe('EO-tabellernes datoceller håndhæver deres deklarerede grænser', () 
 
     expect(issue?.reason).toBe('bounds');
     expect(issue?.message).toBe('Datoen kan ikke være før skadedatoen (01-01-2020)');
+  });
+
+  // Grænsen er afledt af Stamdata: samme gemte svie/smerte-dato er lovlig ved en erhvervssygdom (op til fem år
+  // før anmeldelsesdatoen) og bliver rød, når skadestypen skiftes til arbejdsulykke – uden at cellen røres.
+  it('en svie/smerte-dato i erhvervssygdommens femårsvindue bliver rød, når skadestypen skiftes til arbejdsulykke', () => {
+    const eo = baseEo();
+    const row = eo.svieSmertePerioder[0];
+    expect(row, 'testen forudsætter en initial svie/smerte-række').toBeDefined();
+    const values = { ...eo, svieSmertePerioder: [{ ...row!, fra: toISODateString('2017-06-01') }] };
+    const field = eoSvieSmertePeriodeFraField.bind(row!.id);
+
+    const erhvervssygdom = buildReader(values, { ...stamdata, skadestype: 'Erhvervssygdom' });
+    expect(issueAt(erhvervssygdom, field)).toBeUndefined();
+
+    const arbejdsulykke = buildReader(values, { ...stamdata, skadestype: 'Arbejdsulykke' });
+    expect(issueAt(arbejdsulykke, field)?.reason).toBe('bounds');
+    expect(issueAt(arbejdsulykke, field)?.message).toBe('Datoen kan ikke være før skadedatoen (01-01-2020)');
   });
 
   it('TAF-rækkens fra-dato før skadedagen markeres rødt på CELLENS adresse', () => {

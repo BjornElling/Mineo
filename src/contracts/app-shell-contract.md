@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Selvstændig tværgående kontrakt for det øverste runtime-lag (app-entry, bootstrap, multi-app-isolation). Ligger *over* sidekomponent-laget: `page-component-contract.md §3.1` er underordnet denne kontrakt for alt der angår app-entry, device-gate-placering og shell-ansvar. Berører ikke beregnings-, form- eller persistence-*indhold* og overlapper derfor ikke de øvrige tværgående kontrakter – men den ejer den *namespace-isolation*, der holder to app-varianters persistence adskilt (jf. `persistence-contract.md`).
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-02
 
 ## 1. Scope
 
@@ -235,7 +235,7 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 - `src/__tests__/quality/architecture/rules/documentRules.ts` (`layer/minprocesrente-standalone-import-boundary`: den strukturelle håndhævelse af §2.3's krydsimport-forbud).
 - `src/__tests__/apps/shared/bootstrapClientApp.test.tsx` (device-gate hård stop som default; standalone kan fravælge gaten).
 - `src/__tests__/apps/minprocesrente/standaloneCalculatorPage.test.tsx` (standalones opstilling følger enheden, ikke vinduet: smalt musevindue og touch-laptop får desktopopstilling, roteret telefon bliver mobil; `.eo`-sætningen udgår i standalone men bevares i Mineo; «Slet alle indtastninger» er i tastaturrækkefølgen).
-- `src/__tests__/apps/minprocesrente/useStandaloneExitGuard.test.tsx` (advarslen før fanen lukkes: armeres ved afsluttet input, ryddes af et gennemført hent, kommer tilbage ved næste rettelse og ryddes IKKE af et fejlet hent).
+- `src/__tests__/apps/minprocesrente/useStandaloneExitGuard.test.tsx` (advarslen før fanen lukkes: armeres ved afsluttet input og ved en ændret, åben indtastning, ryddes af et gennemført hent, kommer tilbage ved næste rettelse og ryddes IKKE af et fejlet hent).
 - `src/__tests__/apps/shared/vitePreloadRecovery.test.ts` (Vite-signal er kun sidste sikkerhedsnet og må ikke genindlæse en aktiv sag uvarslet).
 - `src/__tests__/main.pwaLaunchQueue.test.ts` (Mineo-entryen leverer consumer-registrering og rehydrering til shellen i rækkefølge).
 - `src/__tests__/utils/pwaLaunchQueue.test.ts` (pending request overlever versionsskift; ny launch vinder over gammel persisted request; schema-validering, utilgængelig IndexedDB og ustabil handoff stopper ikke-sikkert reload).
@@ -243,7 +243,7 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 - `src/__tests__/apps/mineo/startupUpdateScreen.test.ts` og `e2e/pwa-startup-update.spec.ts` (tidlig visning, minimumstid, temaer, normal opstart uden skærm og afvisning af sene signaler).
 - `src/__tests__/apps/mineo/serviceWorkerProtocol.test.ts` (workeren kræver en komplet versionscache, navngiver den efter den indbagte version, afviser et manifest fra en anden build, serverer kun immutable hashed assets, springer ikke selv ventetiden over og overtager aldrig eksisterende klienter).
 - `src/__tests__/components/system/LazyChunkRecoveryNotice.test.tsx` (lazy-recoverylinjen bruger reload-barrieren og viser ingen opdateringstekst).
-- `e2e/pwa-file-open.spec.ts` (launchQueue-consumer registreres i den fulde loginrejse i Chrome, Edge, Firefox og WebKit).
+- `e2e/pwa-file-open.spec.ts` (launchQueue-consumer registreres i den fulde loginrejse i Chrome, Edge, Firefox og WebKit; operativsystemets filaflevering til en installeret PWA kan ikke fremkaldes i Playwright, så testen erstatter `launchQueue` og hævder registreringen; vejen fra consumer til ventende filrequest dækkes af `src/__tests__/utils/pwaLaunchQueue.test.ts`).
 - `e2e/pwa-service-worker.spec.ts` (ægte Chromium-service-workerforløb beviser waiting → active; bfcache-proben hævder kun resultatet, når browseren faktisk leverer en bfcache-gendannelse).
 - `e2e/pwa-already-installed.spec.ts` (den leverede manifestkontrakt indeholder `launch_handler: "focus-existing"`; selve OS-fokus kan ikke fremkaldes i Playwright).
 - `src/__tests__/quality/pwaHeaders.test.ts` (HTML, SPA-ruter, manifest og service worker revalideres; hashed assets er immutable).

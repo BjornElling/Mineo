@@ -851,6 +851,26 @@ describe('useFileSaveLoad', () => {
       });
     });
 
+    it('spørger før en PWA-åbnet fil erstatter en tom sag med en ændret, åben indtastning', async () => {
+      const handles = renderHook({ hasData: false, openEditorDraftChanged: true });
+      loadFromFileHandleMock.mockResolvedValue(successfulLoad());
+
+      let outcome: string | undefined;
+      await act(async () => {
+        outcome = await handles.api?.handleHentFromPwaRequest({
+          id: 'req-draft',
+          fileHandle: { name: 'sag.eo' } as FileSystemFileHandle,
+          fileName: 'sag.eo',
+          ignoredFileCount: 0,
+          createdAtEpochMs: 0,
+        });
+      });
+
+      expect(outcome).toBe('awaitingUser');
+      expect(handles.api?.pendingOverwriteApply).not.toBeNull();
+      expect(applyAuthoritativeLoadSnapshotMock).not.toHaveBeenCalled();
+    });
+
     it('rapporterer busy til PWA-fladen uden at vise en advarsel', async () => {
       saveToFileMock.mockImplementation(() => new Promise(() => undefined));
       const handles = renderHook({ hasData: true });

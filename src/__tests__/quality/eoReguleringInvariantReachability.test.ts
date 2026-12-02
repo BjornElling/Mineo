@@ -3,7 +3,7 @@ import { STAMDATA_INITIAL_VALUES } from '../../domain/stamdata/stamdataInitialVa
 import { toISODateString } from '../../types/branded';
 import { computeEoSnapshot } from '../../domain/erstatningsopgoerelse/snapshot/eoSnapshot';
 import { loenindkomstAnsaettelsesforholdSchema } from '../../schemas/formSchemas/sections/erstatningsopgoerelseSchemas';
-import { loenudviklingBeregningsgrundlagEnum } from '../../schemas/formSchemas';
+import { krlSatstabelEnum, loenudviklingBeregningsgrundlagEnum, loenudviklingStatistikModelEnum } from '../../schemas/formSchemas';
 import { asSfggAmount, withSfggIngenForEmployments } from '../utils/sfggTestSupport';
 import {
   parseOffentligLoenSelection,
@@ -54,7 +54,9 @@ const buildEmployment = (over: Record<string, unknown>) =>
     ...over,
   });
 
-const buildValues = (employment: ReturnType<typeof buildEmployment>) => {
+type Employment = ReturnType<typeof buildEmployment>;
+
+const buildValues = (employments: readonly Employment[]) => {
   const eo = createErstatningsopgoerelseInitialValues();
   eo.eoNummer = '1';
   eo.vedroererPeriodeFra = toISODateString('2022-06-01');
@@ -70,10 +72,10 @@ const buildValues = (employment: ReturnType<typeof buildEmployment>) => {
   eo.tafBeregningsperiodeTil = toISODateString('2022-05-31');
   // SFGG er ikke det, der testes her – den delte helper låser kravet om et eksplicit
   // SFGG-beregningsgrundlag op uden at ændre beregnede tal (jf. sfggTestSupport).
-  return withSfggIngenForEmployments({ ...eo, loenindkomstAnsaettelsesforhold: [employment] });
+  return withSfggIngenForEmployments({ ...eo, loenindkomstAnsaettelsesforhold: [...employments] });
 };
 
-const runSnapshot = (label: string, employment: ReturnType<typeof buildEmployment>) =>
+const runSnapshot = (label: string, ...employments: readonly Employment[]) =>
   computeEoSnapshot({
     revision: label,
     stamdataValues: {
@@ -81,7 +83,7 @@ const runSnapshot = (label: string, employment: ReturnType<typeof buildEmploymen
       skadestype: 'Arbejdsulykke',
       skadedato: toISODateString('2022-06-01'),
     },
-    eoValues: buildValues(employment),
+    eoValues: buildValues(employments),
   });
 
 /**
@@ -237,5 +239,79 @@ describe('regulering: defensive motor-invarianter er ikke nåelige gennem UI-inp
     });
 
     expect(new Set(naaedeAarsager)).toEqual(new Set(reasons));
+  });
+});
+
+/**
+ * Lovlige randindtastninger: værdier, som felterne tager imod, skal give en beregning eller en synlig fejl – aldrig
+ * en af reguleringsformernes interne undtagelser (`regulering/forms/*.ts`). Formernes `throw`-grene forudsætter et
+ * grundlag større end 0; feltgrænserne (grundløn større end 0, procentsatser 0–100) og validatoren holder dem
+ * uopnåelige, og hvert ansættelsesforhold reguleres for sig, så `assertUniform` aldrig møder to forskellige forhold.
+ */
+const manuelleRaekker = (senereGrundloen: number) => [
+  { id: 'm0', dato: '2022-05-31', grundloen: kr(30000) },
+  { id: 'm1', dato: '2023-04-01', grundloen: kr(senereGrundloen) },
+];
+
+const LOVLIGE_RANDINDTASTNINGER: ReadonlyArray<Readonly<{
+  navn: string;
+  employments: readonly Record<string, unknown>[];
+}>> = [
+  {
+    navn: 'manuelt angivet med en senere grundløn på 0,01 kr.',
+    employments: [{ loenudviklingBeregningsgrundlag: 'Manuelt angivet', loenudviklingManuelTableData: manuelleRaekker(0.01) }],
+  },
+  {
+    navn: 'manuel procentsats på 100 %',
+    employments: [{
+      loenudviklingBeregningsgrundlag: 'Manuel procentsats',
+      loenudviklingManuelProcentsatsTableData: [{ id: 'p0' }, { id: 'p1', dato: '2023-04-01', procent: 100 }],
+    }],
+  },
+  {
+    navn: 'manuel procentsats på 0 %',
+    employments: [{
+      loenudviklingBeregningsgrundlag: 'Manuel procentsats',
+      loenudviklingManuelProcentsatsTableData: [{ id: 'p0' }, { id: 'p1', dato: '2023-04-01', procent: 0 }],
+    }],
+  },
+  ...loenudviklingStatistikModelEnum.options.map((model) => ({
+    navn: `statistik med ${model}`,
+    employments: [{ loenudviklingBeregningsgrundlag: 'Statistik', loenudviklingStatistikModel: model }],
+  })),
+  ...krlSatstabelEnum.options.map((satstabel) => ({
+    navn: `KRL satstabel ${satstabel}`,
+    employments: [{ loenudviklingBeregningsgrundlag: 'KRL satstabel', loenudviklingKRLSatstabel: satstabel }],
+  })),
+  {
+    navn: 'KL-lønaftaler',
+    employments: [{ loenudviklingBeregningsgrundlag: 'KL-lønaftaler' }],
+  },
+  {
+    navn: 'to ansættelsesforhold med hver sit reguleringsgrundlag',
+    employments: [
+      { loenudviklingBeregningsgrundlag: 'Manuel procentsats' },
+      { loenudviklingBeregningsgrundlag: 'Statistik', loenudviklingStatistikModel: 'ILON12 (Danmarks Statistik)' },
+    ],
+  },
+  {
+    navn: 'to ansættelsesforhold med hver sin manuelle tabel',
+    employments: [
+      { loenudviklingBeregningsgrundlag: 'Manuelt angivet', loenudviklingManuelTableData: manuelleRaekker(31000) },
+      { loenudviklingBeregningsgrundlag: 'Manuelt angivet', loenudviklingManuelTableData: manuelleRaekker(32000) },
+    ],
+  },
+];
+
+describe('regulering: lovlige randindtastninger når ikke formernes interne undtagelser', () => {
+  it.each(LOVLIGE_RANDINDTASTNINGER)('$navn → ingen runtime_exception', ({ navn, employments }) => {
+    const snapshot = runSnapshot(
+      navn,
+      ...employments.map((over, index) => buildEmployment({ id: `af-${index + 1}`, navnPaaArbejdssted: `Arbejdsplads ${index + 1}`, ...over })),
+    );
+
+    const runtimeException = snapshot.invariants.find((invariant) => invariant.id === 'runtime_exception');
+    expect(runtimeException, `"${navn}": ${JSON.stringify(runtimeException?.evidence)}`).toBeUndefined();
+    expect(snapshot.failClosedReason).not.toBe('runtime_exception');
   });
 });

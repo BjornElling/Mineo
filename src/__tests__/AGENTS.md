@@ -273,3 +273,6 @@ omdøbes eller slettes en af testfilerne, opdateres matrixen.
   `data` og `components`; deres dækning hviler på de øvrige testniveauer uden en målt grænse.
 - Mutationstest omfatter kun `src/domain/money/money.ts` og kører ikke i CI. EET har ingen afsluttet
   mutationsscore.
+- Styresystemets filtilknytning (dobbeltklik på en `.eo`-fil) og browserens egne filvælgerdialoger kan ikke drives
+  automatisk. E2E-testene begynder ved `launchQueue`-consumeren (`e2e/pwa-file-open.spec.ts`) og erstatter
+  `showOpenFilePicker`/`showSaveFilePicker` med stubbe.

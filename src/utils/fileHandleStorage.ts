@@ -93,13 +93,13 @@ export {
 /**
  * Anmod om persistent storage permission.
  * Dette forhindrer at browseren sletter vores file handle.
+ *
+ * Fastholdelsen er valgfri. En browser uden API'et er en normal begrænsning og må ikke nå den tekniske
+ * fejlalarm (`error-contract.md`); kun et uventet fejlende kald logges.
  */
 export const requestPersistentStorage = async (): Promise<boolean> => {
   try {
-    if (!navigator.storage || !navigator.storage.persist) {
-      logWarning('Persistent storage API ikke tilgængelig');
-      return false;
-    }
+    if (!navigator.storage || !navigator.storage.persist) return false;
 
     return await navigator.storage.persist();
   } catch (error: unknown) {

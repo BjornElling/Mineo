@@ -98,10 +98,12 @@ describe('fileHandleStorage – IndexedDB-fejlstier', () => {
   });
 
   describe('persistent storage', () => {
-    it('returnerer false når browserens persist-kapabilitet mangler', async () => {
+    it('returnerer false uden teknisk advarsel, når browserens persist-kapabilitet mangler', async () => {
       Reflect.deleteProperty(navigator, 'storage');
 
       await expect(requestPersistentStorage()).resolves.toBe(false);
+      // En valgfri kapabilitet, browseren ikke har, er en normal begrænsning (error-contract.md).
+      expect(logWarning).not.toHaveBeenCalled();
     });
 
     it('returnerer false når browserens persist-kald fejler', async () => {

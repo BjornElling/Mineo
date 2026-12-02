@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
 **Prioritet:** Tværgående kontrakt. Begrænser øvrige kontrakter for sit emne (dokument-output). Domænespecifikke snapshot-/projektionskontrakter må specificere egne projektioner, men må ikke svække reglerne her. Underordnet `domain-boundary-contract.md` for domænegrænser; formatvalg mellem PDF og Word reguleres normativt af `document-format-contract.md`. `page-component-contract.md` er underordnet denne kontrakt.
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-02
 
 ## Scope
 
@@ -531,6 +531,8 @@ blokintention frem for et råt mål.
 
 Hvis en venstre/højre-oplysningslinje kræver eksplicitte linjeskift i højrekolonnen, skal også dette håndteres centralt i writer-laget. Generatorer må ikke splitte værdien lokalt og derefter reparere spacing eller Y-forløb med `advanceY(...)`, tom venstre kolonne eller anden ad hoc layoutlogik.
 
+Venstre- og højreteksten må aldrig overlappe. Er højreteksten bredere end linjen, eller kan venstretekstens bredeste ord ikke stå ved siden af den, flytter PDF-writeren højreteksten til egne, højrestillede linjer under venstreteksten (`src/__tests__/utils/pdf/pdfWriter.test.ts`).
+
 Hvis en generator har behov for en hel tekstblok i fed som advarsel, note eller anden fremhævet brødtekst, skal dette løses via en central brødtekst-variant i writer-laget. Generatorer må ikke omkring et enkelt `writeWrappedText()`-kald sætte font manuelt og derefter nulstille den igen.
 
 Det er ikke tilladt at:
@@ -599,6 +601,12 @@ Tilladte variationer over brødtekst-baselinen er kun:
 Det er ikke tilladt at lade disse writer-API'er udvikle egne lokale typografiske systemer med særskilt fontstørrelse, særskilt linjehøjde eller andre frie visuelle regler, hvis concernet kan bæres af brødtekst-baselinen.
 
 Hvis indholdets semantik er uklar, skal generatoren vælge den eksisterende teksttype, der bedst matcher brugerens læseoplevelse, frem for at opfinde et lokalt layoutmønster.
+
+Et afsnit efterlader aldrig én linje alene på en side (udviklerens afgørelse). PDF-writerens ombrudte tekst
+(`writeStyledWrappedText`, som `writeWrappedText()` og `writeBoldWrappedText()` bygger på) flytter et afsnit på højst tre
+linjer samlet, og et længere afsnit har mindst to linjer på hver side af et sideskift. Kun et afsnit, der er højere end en
+hel side, brydes uden hensyn til reglen. Ellers kan fx Godkendelses-afsnittet efterlade én linje på en tom side før
+bilagene. Låst af `src/__tests__/utils/pdf/pdfWriter.test.ts`.
 
 ## B5. Spacing-regler
 

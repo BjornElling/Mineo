@@ -42,6 +42,47 @@ describe('pdfWriter layout fallback', () => {
     );
   });
 
+  it('flytter en lang højretekst til egen linje, når venstreteksten ellers ville blive tegnet oven i den', async () => {
+    const { createPdfChannelWriter } = await import('../../../pdf/infrastructure/pdfWriter');
+    const { MARGINS, A4_PAGE_WIDTH_MM } = await import('../../../document/layout/pdfConfig');
+    const onLayoutFallback = vi.fn();
+    const writer = createPdfChannelWriter({ onLayoutFallback });
+    const doc = getMockDoc(writer);
+    // Mocken måler 2 mm pr. tegn. Højreteksten kan stå på linjen (10 mm under grænsen), men levner kun ca. 4 mm
+    // til «Beregnes» (16 mm) – før blev venstreteksten alligevel ombrudt i 30 mm og tegnet oven i højreteksten.
+    const available = A4_PAGE_WIDTH_MM - MARGINS.left - MARGINS.right;
+    const rightText = 'x'.repeat(Math.floor((available - 10) / 2));
+
+    writer.writeLeftRightText('Beregnes som', rightText, { rightFontStyle: 'normal' });
+
+    expect(onLayoutFallback).toHaveBeenCalledTimes(1);
+    const calls = doc.text.mock.calls as unknown[][];
+    const leftCall = calls.find((call) => call[0] === 'Beregnes som');
+    const rightCall = calls.find((call) => call[0] === rightText);
+    expect(leftCall).toBeDefined();
+    expect(rightCall).toBeDefined();
+    expect(rightCall![2] as number).toBeGreaterThan(leftCall![2] as number);
+  });
+
+  it('beholder en kort venstretekst på linjen ved siden af en højretekst, der lige netop giver plads', async () => {
+    const { createPdfChannelWriter } = await import('../../../pdf/infrastructure/pdfWriter');
+    const { MARGINS, A4_PAGE_WIDTH_MM } = await import('../../../document/layout/pdfConfig');
+    const onLayoutFallback = vi.fn();
+    const writer = createPdfChannelWriter({ onLayoutFallback });
+    const doc = getMockDoc(writer);
+    // «Sats» er 8 mm; højreteksten levner ca. 14 mm efter kolonneafstanden på 6 mm.
+    const available = A4_PAGE_WIDTH_MM - MARGINS.left - MARGINS.right;
+    const rightText = 'x'.repeat(Math.floor((available - 20) / 2));
+
+    writer.writeLeftRightText('Sats', rightText, { rightFontStyle: 'normal' });
+
+    expect(onLayoutFallback).not.toHaveBeenCalled();
+    const calls = doc.text.mock.calls as unknown[][];
+    const leftCall = calls.find((call) => call[0] === 'Sats');
+    const rightCall = calls.find((call) => call[0] === rightText);
+    expect(rightCall![2]).toBe(leftCall![2]);
+  });
+
   it('kalder ikke onLayoutFallback når højre kolonne kan være på linjen', async () => {
     const { createPdfChannelWriter } = await import('../../../pdf/infrastructure/pdfWriter');
     const onLayoutFallback = vi.fn();
@@ -145,6 +186,74 @@ describe('pdfWriter layout fallback', () => {
 });
 
 // ─── Cursor / Y-position ─────────────────────────────────────────────────────
+
+// ─── Afsnit ved sideskift ────────────────────────────────────────────────────
+
+describe('pdfWriter afsnit ved sideskift', () => {
+  // `document-output-contract.md` §B4.1: et afsnit efterlader aldrig én linje alene på en side. Mocken ombryder på «|».
+  const setup = async () => {
+    const { createPdfChannelWriter } = await import('../../../pdf/infrastructure/pdfWriter');
+    const { MARGINS, PDF_LINE_BOTTOM_SPACING_MM } = await import('../../../document/layout/pdfConfig');
+    const probe = createPdfChannelWriter();
+    probe.setY(MARGINS.top);
+    probe.writeWrappedText('a');
+    const lineHeight = probe.getY() - MARGINS.top - PDF_LINE_BOTTOM_SPACING_MM;
+
+    const writer = createPdfChannelWriter();
+    const doc = getMockDoc(writer);
+    doc.splitTextToSize.mockImplementation((text: string) => text.split('|'));
+    const contentBottom = doc.internal.pageSize.height - MARGINS.bottom;
+    const yOf = (line: string): number => {
+      const call = (doc.text.mock.calls as unknown[][]).find((c) => c[0] === line);
+      if (call === undefined) throw new Error(`Linjen ${line} blev ikke tegnet`);
+      return call[2] as number;
+    };
+    return { writer, doc, lineHeight, contentBottom, top: MARGINS.top, yOf };
+  };
+
+  it('flytter et afsnit på tre linjer samlet, når kun to kan stå på siden', async () => {
+    const { writer, doc, lineHeight, contentBottom, top, yOf } = await setup();
+    writer.setY(contentBottom - 2.5 * lineHeight);
+
+    writer.writeWrappedText('L1|L2|L3');
+
+    expect(doc.addPage).toHaveBeenCalledTimes(1);
+    expect(yOf('L1')).toBe(top);
+    expect(yOf('L3')).toBeGreaterThan(yOf('L2'));
+  });
+
+  it('tager næstsidste linje med, når kun sidste linje ellers ville stå alene på næste side', async () => {
+    const { writer, doc, lineHeight, contentBottom, top, yOf } = await setup();
+    writer.setY(contentBottom - 4.5 * lineHeight);
+
+    writer.writeWrappedText('L1|L2|L3|L4|L5');
+
+    expect(doc.addPage).toHaveBeenCalledTimes(1);
+    expect(yOf('L3')).toBeGreaterThan(yOf('L1'));
+    expect(yOf('L4')).toBe(top);
+  });
+
+  it('starter et langt afsnit på næste side, når kun dets første linje kan stå på siden', async () => {
+    const { writer, doc, lineHeight, contentBottom, top, yOf } = await setup();
+    writer.setY(contentBottom - 1.5 * lineHeight);
+
+    writer.writeWrappedText('L1|L2|L3|L4|L5');
+
+    expect(doc.addPage).toHaveBeenCalledTimes(1);
+    expect(yOf('L1')).toBe(top);
+  });
+
+  it('bryder et langt afsnit normalt, når mindst to linjer står på hver side', async () => {
+    const { writer, doc, lineHeight, contentBottom, top, yOf } = await setup();
+    writer.setY(contentBottom - 2.5 * lineHeight);
+
+    writer.writeWrappedText('L1|L2|L3|L4|L5');
+
+    expect(doc.addPage).toHaveBeenCalledTimes(1);
+    expect(yOf('L2')).toBeGreaterThan(yOf('L1'));
+    expect(yOf('L3')).toBe(top);
+  });
+});
 
 describe('pdfWriter cursor', () => {
   it('getY returnerer en positiv startværdi (MARGINS.top)', async () => {

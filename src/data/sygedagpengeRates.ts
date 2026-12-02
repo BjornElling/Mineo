@@ -71,7 +71,8 @@ export const beregnKommunaltAtpBidragForTimer = (rate: DatedSygedagpengeRate, ti
   beregnEgetAtpBidragForTimer(rate, timer) * 2;
 
 export const sygedagpengeRates: readonly DatedSygedagpengeRate[] = [
-  { fraDato: iso('2005-01-03'), tilDato: iso('2006-01-01'), sygedagpengeTimesats: 88.51, atpTimebidrag: 3.24, obligatoriskPensionProcent: 0 },
+  // Timesatsen 2005: Retsinformation, eli/mt/2004/102.
+  { fraDato: iso('2005-01-03'), tilDato: iso('2006-01-01'), sygedagpengeTimesats: 88.30, atpTimebidrag: 3.24, obligatoriskPensionProcent: 0 },
   { fraDato: iso('2006-01-02'), tilDato: iso('2006-12-31'), sygedagpengeTimesats: 89.86, atpTimebidrag: 3.48, obligatoriskPensionProcent: 0 },
   { fraDato: iso('2007-01-01'), tilDato: iso('2008-01-06'), sygedagpengeTimesats: 91.62, atpTimebidrag: 3.48, obligatoriskPensionProcent: 0 },
   { fraDato: iso('2008-01-07'), tilDato: iso('2009-01-04'), sygedagpengeTimesats: 95.00, atpTimebidrag: 3.48, obligatoriskPensionProcent: 0 },

@@ -432,3 +432,126 @@ export const textLinkButtonSingleSourceRule = defineRule({
     },
   ],
 });
+
+const TEXT_ACTION_BUTTON_CLASS = /(^|\s)text-action-button(\s|$)/;
+
+/** Bærer en `className`-værdi klassen `text-action-button` i nogen af sine strengled (også i en ternary)? */
+const classNameHasTextActionButtonClass = (attribute: ts.JsxAttribute): boolean => {
+  const initializer = attribute.initializer;
+  if (!initializer) return false;
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) return;
+    if (
+      (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node)
+        || ts.isTemplateMiddle(node) || ts.isTemplateTail(node))
+      && TEXT_ACTION_BUTTON_CLASS.test(node.text)
+    ) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(initializer);
+  return found;
+};
+
+/** Et bart `<button>` eller et MUI-element med `component="button"` – en knap uden MUI-knappens egen fokusmarkering. */
+const isBareButtonElement = (opening: ts.JsxOpeningElement | ts.JsxSelfClosingElement): boolean =>
+  jsxTagName(opening) === 'button' || stringAttributeValue(jsxAttribute(opening, 'component')) === 'button';
+
+const hasBareButtonElement = (entry: SourceEntry): boolean => {
+  if (!/\.tsx$/.test(entry.relativePath)) return false;
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) return;
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && isBareButtonElement(node)) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(entry.ast);
+  return found;
+};
+
+const findBareButtonsWithoutFocusSurface = (entry: SourceEntry): readonly Finding[] => {
+  if (!/\.tsx$/.test(entry.relativePath)) return [];
+
+  const findings: Finding[] = [];
+  const visit = (node: ts.Node): void => {
+    const opening = ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node) ? node : null;
+    if (opening !== null && isBareButtonElement(opening)) {
+      const className = jsxAttribute(opening, 'className');
+      if (className === undefined || !classNameHasTextActionButtonClass(className)) {
+        const { line, character } = entry.ast.getLineAndCharacterOfPosition(opening.getStart(entry.ast));
+        findings.push({
+          position: { line: line + 1, column: character + 1 },
+          message:
+            'Bar tekstknap uden `text-action-button`. En knap uden MUI-knappens egen fokusmarkering får ellers '
+            + 'browserens skarpe standardramme ved tastaturfokus (`page-component-contract.md` §Tekstknappers '
+            + 'fokusmarkering). Brug `TextLinkButton`, en MUI-`Button`/`IconButton`, eller sæt klassen.',
+        });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+
+  visit(entry.ast);
+  return findings;
+};
+
+/**
+ * En tekstknap uden egen knapflade – et bart `<button>` eller `component="button"` – får sin tastaturfokus fra
+ * `.text-action-button`. MUI's `Button` og `IconButton` har deres egen fokusmarkering og er uden for reglen.
+ * Reglen gælder app-shellens komponenter; login-siden står uden for shellen med sin egen fokusmarkering
+ * (`.auth-login-button`).
+ */
+export const bareTextButtonFocusSurfaceRule = defineRule({
+  id: 'a11y/bare-text-button-focus-surface',
+  appliesTo: (relativePath) => relativePath.startsWith('src/components/'),
+  description:
+    'Et bart <button> eller component="button" skal bære klassen text-action-button (fælles fokusmarkering for '
+    + 'tekstknapper uden MUI-knappens egen fokusmarkering).',
+  liveTarget: {
+    kind: 'precondition',
+    probe: (entry) => hasBareButtonElement(entry),
+    rationale: 'reglen forudsætter, at TextLinkButton og Indstillingers «Nulstil» stadig er bare tekstknapper',
+    minimumMatches: 2,
+    requiredPaths: [
+      TEXT_LINK_BUTTON_PATH,
+      'src/components/pages/indstillinger/DefaultDirectoryRow.tsx',
+    ],
+  },
+  find: findBareButtonsWithoutFocusSurface,
+  violatingFixtures: [
+    {
+      relativePath: 'src/components/pages/indstillinger/DefaultDirectoryRow.tsx',
+      code: '<Typography component="button" type="button" onClick={reset}>Nulstil</Typography>',
+    },
+    {
+      relativePath: 'src/components/pages/Example.tsx',
+      code: '<button type="button" className="row--text" onClick={go}>Gå</button>',
+    },
+  ],
+  cleanFixtures: [
+    {
+      relativePath: 'src/components/pages/indstillinger/DefaultDirectoryRow.tsx',
+      code: '<Typography component="button" type="button" className="text-action-button" onClick={reset}>Nulstil</Typography>',
+    },
+    {
+      relativePath: TEXT_LINK_BUTTON_PATH,
+      code: '<Typography component="button" className={row ? "row--text text-action-button" : "text-action-button"} />',
+    },
+    // MUI-knapperne har deres egen fokusmarkering.
+    {
+      relativePath: 'src/components/system/LazyChunkRecoveryNotice.tsx',
+      code: '<Button data-mineo-focusable-button="true" onClick={reload}>Genindlæs nu</Button>',
+    },
+    // Et beslægtet klassenavn er ikke klassen.
+    {
+      relativePath: 'src/components/pages/Example.tsx',
+      code: '<Box component="span" className="text-action-button-like">Tekst</Box>',
+    },
+  ],
+});

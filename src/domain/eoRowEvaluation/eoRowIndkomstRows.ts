@@ -924,13 +924,8 @@ export const buildEoIndkomstRows = (
         // mangler for {år}", testet i regulering-4). Nettoresultatet er derfor fail-closed (download
         // blokeres med synlig fejl); rækkens 'ok' er en bevidst, sikker asymmetri, ikke tavs
         // under-regulering.
-        return {
-          // «Ja» som naborækkerne: værdien dækker slutdatoen, fordi sidste sats videreføres. Et blot
-          // «(< 6 måneder)» svarer ikke på rækkens spørgsmål.
-          displayValue: `Ja (sidste værdi under ${overenskomstUdloebMaanederGraense} måneder før)`,
-          status: 'ok' as EoRowStatus,
-          summaryText: undefined,
-        };
+        // Sidste sats videreføres og dækker slutdatoen. En ok-række vises ingen steder, så værdien er blot «Ja».
+        return { displayValue: 'Ja', status: 'ok' as EoRowStatus, summaryText: undefined };
       }
 
       const tilDisplay = isoToDanish(reguleringsRange.max) ?? reguleringsRange.max;

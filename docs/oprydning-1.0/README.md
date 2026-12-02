@@ -174,8 +174,12 @@ Instruks: `kontrakt-regler.md` (gælder også for `docs/`; stempel kun på `src/
       rapporter; fladelisten uden kontrolfanerne og fund-ID'er; 2/B8 som prøvekatalogets B8; fix-it skriver
       udviklerens svar ind i ejerkontrakten; Jettes lease-script uden den gamle `test-results`-placering;
       playwright-cli-skillen siger, hvordan værktøjet kaldes i Mineo. Restlistens skills-tabel er dermed lukket.
-- [ ] Indarbejd restlistens punkter for arbejdsstykke 6 (`AGENTS.md`, `src/__tests__/AGENTS.md`, skills) og de
-      åbne C-punkter: enten i §5 her (til udvikleren) eller som kendte huller i den relevante kontrakt.
+- [x] Åbne C-punkter efterprøvet mod koden. Fundfiler `fund-S6c.md` (persistens/platform), `fund-S6d.md`
+      (beregning/EET), `fund-S6e.md` (UI/dokument): fejl rettet med tests (sygedagpenge-hjælperens datoer,
+      browserafvisninger uden teknisk alarm, manglende 2024-sats i differencekravet, PDF-label mod lang højretekst,
+      død «Ja (sidste værdi …)»-tekst), kendte huller skrevet ind (CD §5 proveniens, `src/__tests__/AGENTS.md` §12,
+      AS §4), ny AST-regel `a11y/bare-text-button-focus-surface`. `date-contract.md:37` rettet (liveness-værnet).
+      Tre forelæggelser afgjort og gennemført (se §5).
 - [ ] Slet `docs/review/`, `docs/testing/`, `docs/brugerfund-der-skal-rettes.md`,
       `docs/dependency-update-2026-11-07.md`. Kontrollér med `git grep` at intet henviser til dem (inkl.
       `src/__tests__/quality/`, skills, `e2e/`).
@@ -219,3 +223,7 @@ Afklaret (behandl ikke igen):
   (DOC §A11 pkt. 11).
 - Stykke 6 (2026-12-02), skrevet ind: kodemandatet gælder uændret i vedligeholdsfasen, også for omlægninger uden en
   konkret fejl som anledning (AGENTS.md §Mandat).
+- Stykke 6, C-punkter (2026-12-02), skrevet ind og gennemført: Gem til en fil uden `.eo`-endelse er en forventet
+  filfejl uden teknisk alarm, med teksten «Filen skal have endelsen .eo. Prøv Gem igen, og behold .eo i filnavnet.»
+  (PC §5, EC); sygedagpengesatsen 2005 er 88,30 kr./time (`sygedagpengeRates.ts`, CD §5); PDF-brødtekst holder
+  mindst to linjer af et afsnit på hver side, og afsnit på højst tre linjer flyttes samlet (DOC §B4.1).

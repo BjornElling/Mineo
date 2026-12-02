@@ -86,6 +86,11 @@ export class InkonsistenteLoenudviklingsIndstillingerError extends Error {
   }
 }
 
+/**
+ * Forsvarskode: motoren regulerer hvert ansættelsesforhold for sig (`buildPerAnsaettelseModel`), og den angivne
+ * løn er én kilde, så `active` har i dag højst ét element. Ellers kan en formular regne flere forhold med det
+ * førstes opsætning.
+ */
 export const assertUniform = (
   active: readonly LoenudviklingAf[],
   selector: (af: LoenudviklingAf) => UniformPrimitive,
@@ -96,7 +101,7 @@ export const assertUniform = (
   for (let i = 1; i < active.length; i += 1) {
     const current = selector(active[i]);
     if (current !== first) {
-      throw new InkonsistenteLoenudviklingsIndstillingerError(fieldLabel); // invariant: dækket af validator
+      throw new InkonsistenteLoenudviklingsIndstillingerError(fieldLabel);
     }
   }
 };

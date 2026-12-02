@@ -80,7 +80,7 @@ import { RESPONSIVE_STYLING_RULES } from './rules/responsiveStylingRules';
 import { FOCUS_NAVIGATION_RULES } from './rules/focusNavigationRules';
 import { ACCESSIBILITY_RULES } from './rules/accessibilityRules';
 import { TABLE_ORDER_RULES } from './rules/tableOrderRules';
-import { textLinkButtonSingleSourceRule, webLinkPolicyRule } from './rules/linkRules';
+import { bareTextButtonFocusSurfaceRule, textLinkButtonSingleSourceRule, webLinkPolicyRule } from './rules/linkRules';
 
 /**
  * Registry for de AST-baserede arkitekturgrænser.
@@ -166,6 +166,7 @@ export const ARCHITECTURE_RULES: readonly ArchitectureRule[] = [
   ...TABLE_ORDER_RULES,
   webLinkPolicyRule,
   textLinkButtonSingleSourceRule,
+  bareTextButtonFocusSurfaceRule,
   placeholderIdentityOwnershipRule,
   // Inputgrænser og legacy-fravær
   inputWriteBoundary,

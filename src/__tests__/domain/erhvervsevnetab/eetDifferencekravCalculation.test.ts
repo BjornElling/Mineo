@@ -1801,3 +1801,59 @@ describe('computeEetDifferencekravCalculation – forlig om ansvarsgrad', () => 
     expect(kroner(c.differencekravOre)).toBe(656504);
   });
 });
+
+/**
+ * Fradrag 1's grundtabel (`docs/domain/eet/differencekrav.md` §Fradrag 1): for skader før 16-06-2011 fradrages alle
+ * løbende ydelser; fra 16-06-2011 kun den endelige afgørelses. Låst på begge sider af skæringsdagen og for alle tre
+ * afgørelsestyper, så tabellen ikke kun er kildelæst.
+ */
+describe('computeEetDifferencekravCalculation – fradrag 1 før og efter 16-06-2011', () => {
+  const afgoerelseAf = (afgoerelseType: 'Midlertidig' | 'Delvist endelig' | 'Endelig') => ({
+    id: 'a1',
+    fsTilbageholdtEet: 'Nej' as const,
+    afgoerelsesDato: toISODateString('2012-03-01'),
+    virkningsDato: toISODateString('2012-01-01'),
+    eetPct: 50,
+    kapDato: afgoerelseType === 'Delvist endelig' ? toISODateString('2013-01-01') : undefined,
+    kapPct: afgoerelseType === 'Delvist endelig' ? 20 : undefined,
+    afgoerelseType,
+    tidlKapDato: undefined,
+  });
+
+  const beregn = (skadedato: string, afgoerelseType: 'Midlertidig' | 'Delvist endelig' | 'Endelig') =>
+    computeEetDifferencekravCalculation({
+      erhvervsevnetab: {
+        ...ERHVERVSEVNETAB_INITIAL_VALUES,
+        beregningsdato: toISODateString('2016-01-01'),
+        aslAarsloen: asAmount(400000),
+        koen: 'Mand',
+        aslAfgoerelser: [afgoerelseAf(afgoerelseType)],
+      },
+      skadedato: toISODateString(skadedato),
+      skadelidteFodselsdato: toISODateString('1970-01-01'),
+      endeligEetGoerMidlertidigEndeligMedTilbagevirkendeKraft: false,
+      indregnMerErstatningVedForhoejetPensionsalder: false,
+    });
+
+  it.each([
+    { skadedato: '2011-06-15', afgoerelseType: 'Midlertidig', fradrages: true },
+    { skadedato: '2011-06-15', afgoerelseType: 'Delvist endelig', fradrages: true },
+    { skadedato: '2011-06-15', afgoerelseType: 'Endelig', fradrages: true },
+    { skadedato: '2011-06-16', afgoerelseType: 'Midlertidig', fradrages: false },
+    { skadedato: '2011-06-16', afgoerelseType: 'Delvist endelig', fradrages: false },
+    { skadedato: '2011-06-16', afgoerelseType: 'Endelig', fradrages: true },
+  ] as const)('skade $skadedato, $afgoerelseType: løbende ydelser fradrages = $fradrages', ({ skadedato, afgoerelseType, fradrages }) => {
+    const result = beregn(skadedato, afgoerelseType);
+
+    expect(result.issues.filter((issue) => issue.severity === 'error')).toEqual([]);
+    const afgoerelse = result.computation?.afgoerelser.find((a) => a.rowId === 'a1');
+    expect(afgoerelse?.fradragForetages).toBe(fradrages);
+    if (fradrages) {
+      expect(afgoerelse?.beloebOre).toBeGreaterThan(0);
+      expect(result.computation?.fradragLoebendeYdelserOre).toBe(afgoerelse?.beloebOre);
+    } else {
+      expect(afgoerelse?.beloebOre).toBe(0);
+      expect(result.computation?.fradragLoebendeYdelserOre).toBe(0);
+    }
+  });
+});

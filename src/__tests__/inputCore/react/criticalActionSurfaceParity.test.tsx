@@ -177,6 +177,21 @@ describe('§4.5 kritiske handlinger – ægte form- OG grid-editor, samme kontra
       expect(registry.getEditing()).toBeNull();
     });
 
+    it('melder en ændret, åben draft til tabsbeskyttelsen – men ikke en uændret åbning', () => {
+      seedRow();
+      const mounted = mountSurface(surface, fieldFor(surface));
+
+      act(() => mounted.controller().open());
+      // Uændret åbning er ikke arbejde, der kan mistes ved genindlæsning eller Hent.
+      expect(coordinator.hasChangedOpenDraft()).toBe(false);
+
+      act(() => mounted.controller().changeDraft(raw().valid));
+      expect(coordinator.hasChangedOpenDraft(), `${surface}: åben tekst usynlig for beskyttelsen`).toBe(true);
+
+      act(() => mounted.controller().cancel());
+      expect(coordinator.hasChangedOpenDraft()).toBe(false);
+    });
+
     it('save settler den åbne draft og ser den nye værdi (ikke den gamle)', async () => {
       seedRow();
       const field = fieldFor(surface);

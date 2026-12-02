@@ -39,6 +39,8 @@ export const forsoergertabDocumentDefinition: MineoDocumentDefinition<Forsoerger
 
       // Se noten i `varigeMenDocumentDefinition`: brevhoved-stamdata kan kun blokere på en RØD feltfejl
       // (kun `optional`-reads), og årsagen peger direkte på den flade, hvor fejlen kan rettes.
+      // Forsvarskode her: de stamdatafelter, der kan blive røde fra brugerfladen (fødsels- og skadedatoen), er
+      // beregningsinput, så fladens egen gate blokerer først. Ellers kan et afvist brevhovedfelt nå dokumentet.
       const stamdata = projectStamdataForDocumentIfEnabled(
         context.evaluation.reader,
         FORSOERGERTAB_DOCUMENT_CONSUMER_ID,

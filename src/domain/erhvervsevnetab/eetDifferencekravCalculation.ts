@@ -442,13 +442,15 @@ const computeResterendeLoebendeYdelser = (
   const grundydelse = round2(
     toKroner(args.grundloenOre) * (args.loebendeEetPct / 100) * args.erstatningsniveau * args.amFaktor
   );
-  const grundydelse2024 = args.before2024Skade
-    ? round2(grundydelse * (1 + (reguleringsprocentErhvervsevnetabFoer2024[2024] ?? Number.NaN) / 100))
-    : grundydelse;
-  if (!Number.isFinite(grundydelse2024)) {
+  // Satsen tjekkes før afrundingen: `round2` gør NaN til 0, så et tjek af resultatet ville aldrig slå til.
+  const reguleringFoer2024 = reguleringsprocentErhvervsevnetabFoer2024[2024];
+  if (args.before2024Skade && !Number.isFinite(reguleringFoer2024)) {
     issues.push(toIssue('reguleringssats-missing-2024', 'Reguleringssats mangler for år 2024'));
     return null;
   }
+  const grundydelse2024 = args.before2024Skade
+    ? round2(grundydelse * (1 + (reguleringFoer2024 ?? 0) / 100))
+    : grundydelse;
 
   const effektivGrundydelseBase = args.before2024Skade && beregningsaar >= 2024
     ? grundydelse2024

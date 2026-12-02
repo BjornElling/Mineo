@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Tværgående; supplerer `form-contract.md §8` (form/feltcodec ejer parsing/coercion frem til valideret instans, denne kontrakt ejer kalendermatematik derefter).
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-02
 
 ## Scope
 - Al logik der tæller kalenderdage eller udleder dag-baserede perioder.
@@ -34,7 +34,7 @@
   - Non-null assertion er forbudt, medmindre en nærliggende kommentar forklarer den beviste invariant.
 - Ugyldigt `Date` / NaN-input MÅ IKKE accepteres i stilhed. En ugyldig dato afvises ved feltet med rød ring,
   tooltip og en linje i «Fejl og advarsler» og når derfor normalt ikke beregningen. `utcDayMath.ts` er det sidste
-  værn: `diffUtcDays` – og dermed alle tællingerne – kaster ved en ugyldig `Date` i stedet for at returnere `NaN`,
+  værn: `diffUtcDays` – og dermed alle tællingerne – kaster ved en ugyldig `Date` i stedet for at returnere NaN,
   som ellers ville skjule fejlen i de afledte periodeberegninger.
 - Kalender-iteration (dag-for-dag) er KUN tilladt, når domænet kræver per-dag-logik
   (fx helligdage, ugedage, månedsbrøker). Det SKAL dokumenteres eksplicit.

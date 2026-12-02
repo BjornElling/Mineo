@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Tværgående; underordnet domænespecifik beregningslogik og sideordnet med `amount-contract.md` og `date-contract.md`.
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-02
 
 ## 1. Scope
 
@@ -78,3 +78,12 @@ konstanter er ikke katalogdata.
 - Kilder uden tabel for de ældste årgange (fx BEK 1156/2017 for født før 1. juli 1954) dækker årgange, der
   i hele kildens periode er højst 2 år fra folkepensionsalderen. Opslaget bruger da den ældste årgangs
   tabel som udgangspunkt for særfaktoren og fail-closer, hvis særfaktoren ikke gælder.
+- Proveniensen er ufuldstændig for nogle kilder, og §2 pkt. 3 forbyder at udfylde den med gæt:
+  - KL- og RLTN-lønsatserne har kun de lokale Excel-kilder i `src/data/KL/Excel/` og `src/data/RLTN/Excel/`, uden
+    udgiverens dokument eller URL.
+  - KRL-satstabellerne og KL-lønaftalerne angiver kun udgiveren, ikke det konkrete dokument.
+  - Sygedagpengesatserne angiver kun udgiveren; kun timesatsen for 2005 har sin kilde ved satsen (Retsinformation,
+    `eli/mt/2004/102`). Sygedagpengeregistret står derfor uden for den uafhængige historiske facitmatrix
+    (`uafhaengigSatsFacitmatrix.test.ts`); `sygedagpengeRates.test.ts` låser ugebeløbet for udvalgte satsår.
+  - Kapitaliseringstabellerne er maskinelt udtrukket af de lokale kilde-PDF'er; literal-stikprøver fra den nyeste,
+    en historisk og den ældste PDF låser udtrækket (`uafhaengigeDataEndepunkter.test.ts`), men ikke hver tabelværdi.

@@ -1,4 +1,4 @@
-import { logWarning, logError, sanitizeFilenameForLog } from './logger';
+import { logError } from './logger';
 import { asError, getErrorName } from './typeGuards';
 import { readFileContentFingerprint } from './fileContentFingerprint';
 import { MAX_FILE_SIZE } from '../config/version';
@@ -40,6 +40,8 @@ export class FileSaveRevisionChangedError extends FileHandleAccessError {
     this.name = 'FileSaveRevisionChangedError';
   }
 }
+
+export const SAVE_REQUIRES_EO_EXTENSION_MESSAGE = 'Filen skal have endelsen .eo. Prøv Gem igen, og behold .eo i filnavnet.';
 
 /** Forventelige ændringer i filsystemet vises som handlingsfejl uden teknisk runtime-alarm. */
 export const toFileHandleAccessError = (error: unknown, operation: 'read' | 'write'): FileHandleAccessError | null => {
@@ -198,10 +200,10 @@ export const saveFileWithPicker = async (
       ],
     });
 
-    // Valider at den valgte fil har .eo extension
+    // Et filnavn uden .eo er brugerens eget valg i vælgeren, ikke en kodefejl: en handlingsfejl uden
+    // teknisk alarm (persistence-contract.md §5 «Filvælger og filmål»). Intet er skrevet endnu.
     if (!fileHandle.name.toLowerCase().endsWith('.eo')) {
-      logWarning(`Bruger valgte fil uden .eo extension: ${sanitizeFilenameForLog(fileHandle.name)}`);
-      throw new Error('Filen skal have .eo extension');
+      throw new FileHandleAccessError(SAVE_REQUIRES_EO_EXTENSION_MESSAGE);
     }
 
     return fileHandle;

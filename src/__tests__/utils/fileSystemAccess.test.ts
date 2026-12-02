@@ -217,12 +217,20 @@ describe('fileSystemAccess', () => {
       expect(logError).not.toHaveBeenCalled();
     });
 
-    it('afviser valgt fil uden .eo-endelse og logger advarsel', async () => {
+    it('afviser valgt fil uden .eo-endelse som forventet handlingsfejl uden teknisk alarm', async () => {
+      vi.mocked(logWarning).mockClear();
+      vi.mocked(logError).mockClear();
       const handle = makeFileHandle({ name: 'sag.txt' });
       setPickerCapability('showSaveFilePicker', vi.fn().mockResolvedValue(handle));
 
-      await expect(saveFileWithPicker('sag')).rejects.toThrow('Filen skal have .eo extension');
-      expect(logWarning).toHaveBeenCalledWith('Bruger valgte fil uden .eo extension: sag.txt');
+      const rejection = saveFileWithPicker('sag');
+      await expect(rejection).rejects.toBeInstanceOf(FileHandleAccessError);
+      await expect(rejection).rejects.toThrow(
+        'Filen skal have endelsen .eo. Prøv Gem igen, og behold .eo i filnavnet.',
+      );
+      // Brugerens eget filvalg er ikke en systemfejl (error-contract.md).
+      expect(logWarning).not.toHaveBeenCalled();
+      expect(logError).not.toHaveBeenCalled();
     });
 
     it('fejler eksplicit når save-picker-kapabiliteten mangler', async () => {

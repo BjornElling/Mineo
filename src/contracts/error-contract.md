@@ -2,7 +2,7 @@
 
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-02
 
 Kontrakten skelner mellem forventelige input-/domæneissues og systemtekniske runtimefejl. Afledelige issues er rene
 projektioner af input og domæneregler; de er ikke en skrivbar runtime-store.
@@ -401,9 +401,10 @@ bære:
 Persondata må ikke lægges i payloads. `console.error` bruges kun til reelle systemfejl og driver devtools-monitoren;
 normal drift er console-tavs.
 
-En normal browserbegrænsning (fx en afvist eller annulleret filvælger) eller en valgfri, tom sagsdel (fx Gem med tomme
-Stamdata) er aldrig en systemfejl og må ikke nå den tekniske fejlalarm. Reelle skrive- og integritetsfejl er det
-fortsat.
+En normal browserbegrænsning (fx en afvist eller annulleret filvælger eller en manglende valgfri browserfunktion),
+brugerens eget filvalg (fx et filnavn uden `.eo` ved Gem, `persistence-contract.md` §5) eller en valgfri, tom
+sagsdel (fx Gem med tomme Stamdata) er aldrig en systemfejl og må ikke nå den tekniske fejlalarm. Reelle skrive- og
+integritetsfejl er det fortsat.
 
 Den lokale log (`src/utils/logStorage.ts`) gemmer kun fejl og advarsler i IndexedDB, højst 1.000 poster (de ældste
 slettes først) og højst 30 dage. Filnavne hashes, før de logges. En fejl i logpersistensen bliver aldrig selv en

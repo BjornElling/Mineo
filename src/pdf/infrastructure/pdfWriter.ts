@@ -294,6 +294,19 @@ const createPdfCursor = (params: Readonly<{
     const resolvedLineHeight = resolveLineHeightForFontSize(fontSize);
     const lines = splitWrappedLinesWithStyle(text, maxWidth, { fontStyle, fontSize });
     const lastLineKeepHeight = takeLastLineKeepHeight();
+    // Et afsnit efterlader aldrig én linje alene på en side: højst tre linjer flyttes samlet, og et længere afsnit
+    // har mindst to linjer på hver side af et sideskift. Et afsnit, der er højere end en hel side, brydes som før.
+    const lastStepHeight = resolvedLineHeight + trailingSpacing + lastLineKeepHeight;
+    const pageContentHeight = contentBottom - MARGINS.top;
+    const keepRequirementAt = (index: number): number | undefined => {
+      if (lines.length <= 1) return undefined;
+      if (lines.length <= 3) {
+        return index === 0 ? (lines.length - 1) * resolvedLineHeight + lastStepHeight : undefined;
+      }
+      if (index === 0) return 2 * resolvedLineHeight;
+      if (index === lines.length - 2) return resolvedLineHeight + lastStepHeight;
+      return undefined;
+    };
 
     withTextStyle({
       fontStyle,
@@ -302,6 +315,10 @@ const createPdfCursor = (params: Readonly<{
         lines.forEach((line, index) => {
           const isLast = index === lines.length - 1;
           const step = isLast ? resolvedLineHeight + trailingSpacing : resolvedLineHeight;
+          const keepHeight = keepRequirementAt(index);
+          if (keepHeight !== undefined && keepHeight <= pageContentHeight) {
+            ensureSpace(keepHeight);
+          }
           ensureSpace(isLast ? step + lastLineKeepHeight : step);
           doc.text(line, x, y);
           y += step;
@@ -417,10 +434,29 @@ const createPdfCursor = (params: Readonly<{
       });
       return Math.max(6, measuredGap);
     })();
-    const hasRightOverflow = rightWidth > maxRightDrawableWidth;
+    // Pladsen til venstreteksten ved siden af højreteksten. Kan venstretekstens bredeste ord (eller hele teksten,
+    // når den ikke må ombrydes) ikke stå der, flyttes højreteksten til egne linjer. Ellers ville venstreteksten
+    // blive tegnet oven i en lang højretekst, fx en lang «Beregnes som»-beskrivelse.
+    const leftAvailableWidth = pageWidth - x - rightPadding - rightWidth - columnGap;
+    const widestUnbreakableLeftWidth = (() => {
+      const normalizedLeft = normalizeTextForDocument(leftText);
+      const parts = options?.leftNoWrap ? [normalizedLeft] : normalizedLeft.split(/\s+/);
+      let widest = 0;
+      withTextStyle({
+        fontStyle: leftFontStyle,
+        fontSize,
+        fn: () => {
+          for (const part of parts) {
+            if (part !== '') widest = Math.max(widest, doc.getTextWidth(part));
+          }
+        },
+      });
+      return widest;
+    })();
+    const hasRightOverflow = rightWidth > maxRightDrawableWidth || widestUnbreakableLeftWidth > leftAvailableWidth;
     const leftMaxWidth = hasRightOverflow
       ? Math.max(30, pageWidth - x - rightPadding - 5)
-      : Math.max(30, pageWidth - x - rightPadding - rightWidth - columnGap);
+      : leftAvailableWidth;
     const leftLines = options?.leftNoWrap
       ? [normalizeTextForDocument(leftText)]
       : splitWrappedLinesWithStyle(leftText, leftMaxWidth, { fontStyle: leftFontStyle, fontSize });

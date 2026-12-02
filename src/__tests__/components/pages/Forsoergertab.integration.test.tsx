@@ -28,6 +28,7 @@ import {
   stamdataSkadedatoField,
   stamdataSkadelidteFodselsdatoField,
 } from '../../../inputCore/catalog/stamdataDescriptors';
+import { serializeFieldAddress } from '../../../inputCore/fieldAddress';
 
 /**
  * Testen måler på livscyklussens IRREVERSIBLE handling (`triggerDocumentDownload`) frem for
@@ -60,7 +61,8 @@ const asAmount = (value: number) => ({ kind: 'number' as const, value });
 const hydrate = (
   forsoergertab: ForsoergertabValues,
   faellesAarsloen: FaellesAarsloenValues,
-  stamdata: StamdataValues | null
+  stamdata: StamdataValues | null,
+  rejectedInputs: Parameters<typeof catalog.validateSettledInput>[0]['rejectedInputs'] = {},
 ): void => {
   const input = catalog.validateSettledInput({
     sections: {
@@ -68,7 +70,7 @@ const hydrate = (
       renteberegning: null,
       varigemen: null, forsoergertab, erstatningsopgoerelse: null, erhvervsevnetab: null,
     },
-    rejectedInputs: {},
+    rejectedInputs,
   });
   hydrateSlimInputStoreForTest(slimInputStore, input);
 };
@@ -138,6 +140,28 @@ describe('Forsoergertab – reader-projektion + download-gate', () => {
     await user.click(within(row as HTMLElement).getByText('Stamdata'));
 
     expect(mockScrollToFieldAddress).toHaveBeenCalledWith(field.bind().address);
+  });
+
+  /**
+   * En ugyldig skadedato i Stamdata gør årslønnens skadesårsgrænse tavs. Rækken spejler derfor fejlen med den
+   * fælles «Ugyldig værdi (ret i Stamdata)»-vej (`error-contract.md` §3.1 pkt. 3), og linket markerer feltet.
+   */
+  it('en afvist skadedato i Stamdata vises som «Ugyldig værdi (ret i Stamdata)» med link til feltet', async () => {
+    const user = userEvent.setup();
+    hydrate(
+      validForsoergertab,
+      validFaellesAarsloen,
+      { ...validStamdata, skadedato: undefined },
+      { [serializeFieldAddress(stamdataSkadedatoField.bind().address)]: { raw: '99-99-9999', reason: 'format' } },
+    );
+    renderPage();
+
+    const row = screen.getByText('Skadedato').closest('.row--label-right-hover');
+    expect(row).not.toBeNull();
+    expect(row).toHaveTextContent(/Ugyldig værdi \(ret i\s+Stamdata\)/);
+    await user.click(within(row as HTMLElement).getByText('Stamdata'));
+    expect(mockScrollToFieldAddress).toHaveBeenCalledWith(stamdataSkadedatoField.bind().address);
+    await waitFor(() => expect(screen.getByTestId('forsoergertab-download')).toBeDisabled());
   });
 
   it('et fuldt gyldigt input aktiverer download og leverer et dokument med frisk stamdata', async () => {

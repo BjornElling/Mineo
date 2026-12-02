@@ -103,7 +103,8 @@ describe('sygedagpengeRates – timegrundlag og ugeafrunding', () => {
 
   it('fuld uge beregnes som round(37 × timesats) for kendte satsår', () => {
     const expectedWeeklyRates: Record<string, number> = {
-      '2005-01-03': 3275,
+      // round(37 × 88,30) = round(3.267,10) = 3.267.
+      '2005-01-03': 3267,
       '2018-01-01': 4300,
       '2025-01-06': 4865,
       '2026-01-05': 5085,
