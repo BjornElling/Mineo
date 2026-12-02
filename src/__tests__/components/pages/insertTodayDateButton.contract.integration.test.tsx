@@ -1,15 +1,7 @@
 // @vitest-environment jsdom
 //
-// ÉN fælles kontrakttest for »Indsæt dags dato« på ALLE fem flader.
-//
-// Knappen må ikke kalde `commitImmediate(today)`. Den command er `setImmediateField`, som reduceren kun
-// tillader for choice/toggle – alle datofelter er text-controls, så et klik ville kaste
-// `InputReducer: setImmediateField er kun tilladt for choice/toggle` som en uncaught systemfejl.
-//
-// Testen er BEVIDST tabeldrevet over de fem sider frem for fem næsten identiske tests: en forkert kommando
-// kopieret fem steder er netop risikoen, og en per-side-test ville lade en sjette flade opstå
-// udækket. Hver side renderes med den ÆGTE produktions-runtime, og klikket måles på det autoritative
-// afsluttede input – ikke på et hook-kald.
+// input-field-behavior-contract.md §2.1: Hver side bruger sin produktions-runtime,
+// så en fejl i knappens kobling til feltet kan ses på afsluttet input efter klikket.
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -35,7 +27,6 @@ import { renteberegningBeregningsdatoField } from '../../../inputCore/catalog/re
 import { erhvervsevnetabBeregningsdatoField } from '../../../inputCore/catalog/erhvervsevnetabDescriptors';
 import { eoOpgørelseLavetDenField } from '../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import type { ISODateString } from '../../../types/branded';
-import { getTodayLocalISO } from '../../../utils/dateUtils';
 
 const catalog = getProductionInputCatalog();
 
@@ -60,7 +51,6 @@ const hydrateEmpty = (): void => {
 const readCommitted = (field: FieldRef<ISODateString | undefined>): string | undefined =>
   field.descriptor.readCanonical(slimInputStore.getState().input.sections, field.address);
 
-/** De fem flader, der bærer knappen – den ene liste, begge kontrakttests kører over. */
 const SURFACES: readonly Readonly<{
   name: string;
   route: string;
@@ -113,6 +103,8 @@ const renderSurface = (surface: (typeof SURFACES)[number]) => render(
 
 describe('»Indsæt dags dato« – fælles kommandokontrakt på alle fem flader', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 15, 12));
     sessionStorage.clear();
     hydrateEmpty();
   });
@@ -120,7 +112,7 @@ describe('»Indsæt dags dato« – fælles kommandokontrakt på alle fem flader
   afterEach(() => sessionStorage.clear());
 
   for (const surface of SURFACES) {
-    it(`${surface.name}: klik committer dags dato canonical uden at kaste`, async () => {
+    it(`${surface.name}: klik indsætter dags dato, beholder fokus og giver ét undo-trin`, async () => {
       const user = userEvent.setup();
       const errors: unknown[] = [];
       // En uncaught fejl fra dispatch ville ellers kun ende i React' error boundary/konsollen. Fanges den
@@ -132,36 +124,24 @@ describe('»Indsæt dags dato« – fælles kommandokontrakt på alle fem flader
         renderSurface(surface);
 
         const button = await screen.findByRole('button', { name: 'Indsæt dags dato' });
+        const { revision, history } = slimInputStore.getState();
         await user.click(button);
 
-        await waitFor(() => expect(readCommitted(surface.field)).toBe(getTodayLocalISO()));
-        // keyboard-navigation.md: aktiveringen må ikke flytte tastaturbrugeren til datofeltet.
-        await waitFor(() => expect(button).toHaveFocus());
+        await waitFor(() => {
+          expect(readCommitted(surface.field)).toBe('2026-06-15');
+          expect(button).toHaveFocus();
+        });
         expect(errors).toEqual([]);
-        // Ét klik = ét afsluttet felt-commit; feltet står canonical, ikke som rejected råtekst (§1.5).
-        expect(slimInputStore.getState().input.rejectedInputs).toEqual({});
+
+        const state = slimInputStore.getState();
+        expect(state.input.rejectedInputs).toEqual({});
+        expect(state.revision).toBe(revision + 1);
+        expect(state.history.past).toHaveLength(history.past.length + 1);
+        // Undo skal kunne navigere tilbage til feltet, knappen skrev i.
+        expect(state.history.past.at(-1)?.origin?.kind).toBe('field');
       } finally {
         window.removeEventListener('error', onError);
       }
-    });
-
-    it(`${surface.name}: klik giver ÉT undo-trin med en felt-origin`, async () => {
-      const user = userEvent.setup();
-      renderSurface(surface);
-
-      const revisionBefore = slimInputStore.getState().revision;
-      const pastBefore = slimInputStore.getState().history.past.length;
-
-      const button = await screen.findByRole('button', { name: 'Indsæt dags dato' });
-      await user.click(button);
-
-      await waitFor(() => expect(readCommitted(surface.field)).toBe(getTodayLocalISO()));
-
-      const state = slimInputStore.getState();
-      expect(state.revision).toBe(revisionBefore + 1);
-      expect(state.history.past.length).toBe(pastBefore + 1);
-      // §2.7: undo skal kunne navigere tilbage til det felt, knappen skrev i.
-      expect(state.history.past.at(-1)?.origin?.kind).toBe('field');
     });
   }
 });

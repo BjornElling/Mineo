@@ -102,16 +102,13 @@ describe('dateUtils', () => {
   });
 
   describe('getTodayLocalISO', () => {
-    it('returnerer en streng på format åååå-mm-dd', () => {
-      const today = getTodayLocalISO();
-      expect(typeof today).toBe('string');
-      expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    });
+    it('skifter lokal kalenderdag ved midnat og formatterer datoen som ISO', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 8, 30, 23, 59, 59));
+      expect(getTodayLocalISO()).toBe('2026-09-30');
 
-    it('er deterministisk indenfor samme sekund', () => {
-      const t1 = getTodayLocalISO();
-      const t2 = getTodayLocalISO();
-      expect(t1).toBe(t2);
+      vi.setSystemTime(new Date(2026, 9, 1));
+      expect(getTodayLocalISO()).toBe('2026-10-01');
     });
   });
 

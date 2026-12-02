@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, login, openPage, test } from './support/mineoTest';
+import { expect, login, openPage, setVerbatimFieldValueAndSettle, test } from './support/mineoTest';
 
 /**
  * Firefox-fallback for Gem og Hent samt Løntrin-finderens datofelt.
@@ -8,61 +8,11 @@ import { expect, login, openPage, test } from './support/mineoTest';
  * Firefox-runtime, hvor `showSaveFilePicker` mangler, og hvor filvælgeren kan levere både `change`
  * og `cancel` for samme dialogforløb.
  *
- * Testene følger brugerens trin så tæt, som en CLI-drevet browser kan, og asserterer, at
- * fejladfærden ikke opstår.
+ * Testene følger browserens synlige Gem- og Hent-forløb.
  */
 
 const TECHNICAL_WARNING = 'Teknisk advarsel registreret';
 const TECHNICAL_ERROR = 'Teknisk fejl registreret';
-
-/**
- * `Journalnr.`-feltet har ingen tilgængeligt navn på selve inputtet; labelen står som et separat
- * afsnit ved siden af. Feltet lokaliseres derfor strukturelt ud fra sin label i stedet for med
- * `getByLabel`.
- */
-const journalnrField = (page: Page) => page.locator('input[name="journalnr"]');
-
-/**
- * Mineos inputfelter er `readOnly`, indtil et draft åbnes ved fokus (`TransientDateInput` m.fl.),
- * så `fill()` kan ikke bruges. Klik + tastatur er samtidig tættere på den manuelle browserrejse.
- */
-const typeInto = async (page: Page, locator: ReturnType<typeof journalnrField>, value: string): Promise<void> => {
-  await locator.click();
-  await page.keyboard.type(value);
-  await page.keyboard.press('Tab');
-};
-
-/**
- * Kører PRODUKTIONENS `Hent`-filvælger og fremtvinger den dobbeltlevering af `change` + `cancel`,
- * som Firefox' rigtige dialog kan give.
- *
- * Playwright kan ikke selv levere begge events, så `cancel` sendes manuelt på det `<input>`, som
- * appens eget `selectFile` netop har oprettet. Det er stadig produktionskoden, der rydder op –
- * testen efterligner kun browserens eventmønster, ikke oprydningen.
- */
-const runDoubleCleanupOnRealPicker = async (page: Page): Promise<void> => {
-  // Appen opretter inputtet ved klik. Vi fanger det, mens dialogen er åben.
-  const chooserPromise = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Hent' }).click();
-  const chooser = await chooserPromise;
-
-  // Referencen skal holdes FØR `change`: oprydningen fjerner elementet fra DOM'en, så en senere
-  // `querySelector` ville ikke finde noget at sende `cancel` til – og testen ville bestå tomt.
-  await page.evaluate(() => {
-    (window as unknown as { __mineoAuditPicker?: Element | null }).__mineoAuditPicker =
-      document.querySelector('input[type="file"]');
-  });
-
-  // `change` (via setFiles) efterfulgt af browserens andet callback, `cancel`, på samme element.
-  await chooser.setFiles([]);
-  await page.evaluate(() => {
-    const held = (window as unknown as { __mineoAuditPicker?: Element | null }).__mineoAuditPicker;
-    held?.dispatchEvent(new Event('cancel'));
-  });
-  await expect.poll(() => page.evaluate(
-    () => document.querySelector('input[type="file"]') === null
-  )).toBe(true);
-};
 
 /**
  * Bekræfter, at browseren under testen faktisk MANGLER File System Access API – altså at vi står i
@@ -88,8 +38,8 @@ test.describe('Firefox-fallback og filvælger', () => {
     await expectFallbackBranch(page);
 
     await openPage(page, 'Stamdata');
-    const journalnr = journalnrField(page);
-    await typeInto(page, journalnr, 'SAVE1');
+    const journalnr = page.getByRole('textbox', { name: 'Journalnr.' });
+    await setVerbatimFieldValueAndSettle(journalnr, 'SAVE1');
 
     // Fallback-grenen gemmer via et klassisk download-anker.
     const downloadPromise = page.waitForEvent('download');
@@ -109,64 +59,31 @@ test.describe('Firefox-fallback og filvælger', () => {
     await expect(journalnr).toHaveValue('SAVE1');
   });
 
-  /**
-   * Hent gennem den synlige filvælger må ikke kaste `NotFoundError: Node.removeChild` i
-   * filvælgerens oprydning, hvor Firefox kan levere både `change` og `cancel`.
-   */
-  test('Hent rydder filvælgeren op uden exception', async ({ page, runtimeErrors }) => {
+  test('Hent behandler filvalget og rydder op ved både change og cancel', async ({ page, runtimeErrors }) => {
     await login(page);
     await expectFallbackBranch(page);
 
-    // Gem først en reel .eo, så Hent-flowet får en gyldig fil at vælge.
-    await openPage(page, 'Stamdata');
-    const journalnr = journalnrField(page);
-    await typeInto(page, journalnr, 'ROUNDTRIP1');
-
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Gem' }).click();
-    const download = await downloadPromise;
-    const savedPath = await download.path();
-    expect(savedPath, 'Gem-fallbacken skal levere en faktisk midlertidig filsti').toEqual(expect.any(String));
-    if (savedPath === null) {
-      throw new Error('Gem-fallbacken leverede ingen filsti');
-    }
-
-    // Hent samme fil gennem den synlige filvælger – det trin, der ikke må kaste.
-    //
-    // `selectFile` opretter sit `<input type="file">` FØRST ved klik og fjerner det igen i
-    // oprydningen. Filen skal derfor leveres gennem browserens filechooser-event, præcis som en
-    // rigtig bruger gør det; en forudplaceret `setInputFiles` ville omgå netop det forløb.
     const chooserPromise = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Hent' }).click();
+    await page.getByRole('button', { name: 'Hent', exact: true }).click();
     const chooser = await chooserPromise;
-    await chooser.setFiles(savedPath as string);
+    const input = chooser.element();
+    expect(await input.getAttribute('accept')).toBe('.eo');
+    // Filfejlen viser, at change blev behandlet. En annullering alene viser ingen besked.
+    await chooser.setFiles({
+      name: 'forkert.yml',
+      mimeType: 'text/yaml',
+      buffer: Buffer.from('ikke en Mineo-fil'),
+    });
 
-    // Overskriv-dialogen bekræftes, hvis den vises.
-    const overwrite = page.getByRole('button', { name: 'Overskriv' });
-    if (await overwrite.isVisible().catch(() => false)) {
-      await overwrite.click();
-    }
-
-    // Fejlsignalet: NotFoundError fra removeChild + synlig teknisk fejlramme.
-    const removeChildErrors = runtimeErrors.filter(
-      (message) => message.includes('removeChild') || message.includes('NotFoundError')
-    );
-    expect(removeChildErrors).toEqual([]);
+    // Firefox kan sende cancel efter change. Brug det samme input, som change fjerner fra DOM'en.
+    expect(await input.evaluate((element) => {
+      element.dispatchEvent(new Event('cancel', { bubbles: true }));
+      return element.isConnected;
+    })).toBe(false);
+    await expect(page.getByText('Valgt fil er ikke en .eo fil', { exact: true })).toBeVisible();
     await expect(page.getByText(TECHNICAL_ERROR, { exact: true })).toHaveCount(0);
     await expect(page.getByText(TECHNICAL_WARNING, { exact: true })).toHaveCount(0);
-
-    // Ovenstående alene er IKKE bevis. Playwrights `setFiles` leverer kun `change`, aldrig `cancel`,
-    // så den DOBBELTE oprydning indtræffer ikke af sig selv i CLI. Kontrolleret nedenfor:
-    // det er PRODUKTIONENS eget `selectFile`, der køres, og `cancel` fremtvinges oven på `change`
-    // for at efterligne Firefox' dobbeltlevering. Et ubetinget `removeChild` ville
-    // kaste `NotFoundError` ved andet kald; `settled`-værnet forhindrer det.
-    await runDoubleCleanupOnRealPicker(page);
-
-    const doubleCleanupErrors = runtimeErrors.filter(
-      (message) => message.includes('removeChild') || message.includes('NotFoundError')
-    );
-    expect(doubleCleanupErrors).toEqual([]);
-    await expect(page.getByText(TECHNICAL_ERROR, { exact: true })).toHaveCount(0);
+    expect(runtimeErrors).toEqual([]);
   });
 
   /**
@@ -180,8 +97,8 @@ test.describe('Firefox-fallback og filvælger', () => {
 
     // Sessionen skal have en fallback-advarsel udløst af et Gem.
     await openPage(page, 'Stamdata');
-    const journalnr = journalnrField(page);
-    await typeInto(page, journalnr, 'LOENTRIN1');
+    const journalnr = page.getByRole('textbox', { name: 'Journalnr.' });
+    await setVerbatimFieldValueAndSettle(journalnr, 'LOENTRIN1');
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Gem' }).click();
     await downloadPromise;

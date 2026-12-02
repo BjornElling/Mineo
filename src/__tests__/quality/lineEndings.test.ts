@@ -3,20 +3,25 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { gitTestEnvironment } from '../../test/gitTestEnvironment';
+
 const script = resolve('scripts/check-line-endings.mjs');
 const attributes = readFileSync('.gitattributes');
 let directory: string;
-const git = (...args: string[]) => execFileSync('git', args, { cwd: directory });
+let env: NodeJS.ProcessEnv;
+const git = (...args: string[]) => execFileSync('git', args, { cwd: directory, env });
 const write = (file: string, content: string | Buffer) => writeFileSync(join(directory, file), content);
 const check = (...args: string[]) => spawnSync(process.execPath, [script, ...args], {
   cwd: directory,
   encoding: 'utf8',
+  env,
 });
 
 describe('LF-kontrol af disk og Git-index', () => {
   beforeEach(() => {
     directory = mkdtempSync(join(tmpdir(), 'mineo-lf-'));
-    git('init', '--quiet');
+    env = gitTestEnvironment(directory);
+    git('init', '--quiet', '--template=');
     git('config', 'core.autocrlf', 'true');
     // Den levende Git-regel skal også forhindre CRLF ved checkout på Windows.
     write('.gitattributes', attributes);
@@ -59,14 +64,14 @@ describe('LF-kontrol af disk og Git-index', () => {
     write('billede', binary);
     const controls = Buffer.from([1, 2, 3, 4, 5, 13, 10]);
     write('ukendt.dat', controls);
-    write('dokument.pdf', 'ASCII-indhold\r\n');
+    write('illustration.png', 'ASCII-indhold\r\n');
     write('.gitignore', 'ignoreret\n');
     write('ignoreret', 'tekst\r\n');
     git('add', '.');
     expect(check('--fix').status).toBe(0);
     expect(readFileSync(join(directory, 'billede'))).toEqual(binary);
     expect(readFileSync(join(directory, 'ukendt.dat'))).toEqual(controls);
-    expect(readFileSync(join(directory, 'dokument.pdf'), 'utf8')).toBe('ASCII-indhold\r\n');
+    expect(readFileSync(join(directory, 'illustration.png'), 'utf8')).toBe('ASCII-indhold\r\n');
     expect(readFileSync(join(directory, 'ignoreret'), 'utf8')).toBe('tekst\r\n');
   });
 

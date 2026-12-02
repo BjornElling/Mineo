@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { collectSourceFiles } from './testUtils';
 
 /**
  * Værn mod de måleartefakter, der har kostet E2E-suiten mest tid.
@@ -56,7 +57,7 @@ const SHARED_HELPERS = ['setFieldValue', 'setFieldValueAndSettle'] as const;
  * forsvinder. En import ville gøre værnet grønt af tomhed i netop det tilfælde; parret holdes i stedet
  * sammen af selv-testen «etiketterne findes stadig i helperen» nedenfor.
  */
-const SIDE_MENU_LABELS = [
+const SIDE_MENU_LABELS = new Set([
   'Stamdata',
   'Erstatningsopgørelse',
   'Erhvervsevnetab',
@@ -67,7 +68,7 @@ const SIDE_MENU_LABELS = [
   'Satser',
   'Indstillinger',
   'Om',
-] as const;
+]);
 
 /** Testpasswordet hører ét sted til: `TEST_PASSWORD` i `e2e/support/mineoTest.ts`. */
 const TEST_PASSWORD = 'Mineo-Codex-Test-2026';
@@ -81,21 +82,8 @@ interface Violation {
   readonly detail: string;
 }
 
-const listSpecFiles = (directory = E2E_DIR): readonly string[] =>
-  fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const entryPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) return listSpecFiles(entryPath);
-    return entry.isFile() && entry.name.endsWith('.spec.ts') ? [entryPath] : [];
-  });
-
-const parse = (filePath: string): ts.SourceFile =>
-  ts.createSourceFile(
-    filePath,
-    fs.readFileSync(filePath, 'utf8'),
-    ts.ScriptTarget.Latest,
-    /* setParentNodes */ true,
-    ts.ScriptKind.TS,
-  );
+const parse = (filePath: string, text: string): ts.SourceFile =>
+  ts.createSourceFile(filePath, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 
 /** Kører den uafhængige Node-vagt på en in-memory fixture uden at ændre E2E-træet. */
 const inspectLaneTagFixture = (source: string): readonly string[] => {
@@ -204,27 +192,33 @@ const findLiveBlinkClassAssertions = (source: ts.SourceFile): readonly ts.Node[]
  * `page.getByRole(...).click()` og `page.getByRole(...).first().click()` fanges.
  *
  * **Reglens loft, sagt højt:** navnet skal stå som en LITERAL. En løkke over sidenavne i en variabel
- * (`{ name: pageName }`) fanges ikke. Alternativet – at flage ethvert variabelnavn – ville ramme de
- * tests, der med vilje aflæser menuknapperne UDEN at navigere (fx `minimum-viewport-shell`), og en regel
- * med falske positive bliver slået fra. Literal-formen er den, 63 kaldsteder faktisk brugte.
+ * (`{ name: pageName }`) fanges ikke. Testene kan også slå en knap op via en variabel for at
+ * interagere med andre knapper end sidemenuens.
  */
 const findUnsettledMenuNavigation = (source: ts.SourceFile): readonly ts.Node[] => {
   const found: ts.Node[] = [];
 
-  const menuLabelOf = (node: ts.Node): string | null => {
-    let current: ts.Node | undefined = node;
-    while (current !== undefined && ts.isCallExpression(current)) {
-      if (ts.isPropertyAccessExpression(current.expression) && current.expression.name.text === 'getByRole') {
+  const looksUpMenuButton = (node: ts.Expression): boolean => {
+    let current = node;
+    while (ts.isCallExpression(current) || ts.isPropertyAccessExpression(current)) {
+      if (ts.isCallExpression(current)
+        && ts.isPropertyAccessExpression(current.expression)
+        && current.expression.name.text === 'getByRole') {
         const [role, options] = current.arguments;
-        if (role !== undefined && ts.isStringLiteral(role) && role.text === 'button' && options !== undefined) {
-          const label = SIDE_MENU_LABELS.find((candidate) => options.getText(source).includes(`'${candidate}'`));
-          return label ?? null;
+        if (role && ts.isStringLiteral(role) && role.text === 'button' && options && ts.isObjectLiteralExpression(options)) {
+          return options.properties.some((property) =>
+            ts.isPropertyAssignment(property)
+            && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+            && property.name.text === 'name'
+            && ts.isStringLiteralLike(property.initializer)
+            && SIDE_MENU_LABELS.has(property.initializer.text),
+          );
         }
-        return null;
+        return false;
       }
-      current = ts.isPropertyAccessExpression(current.expression) ? current.expression.expression : undefined;
+      current = current.expression;
     }
-    return null;
+    return false;
   };
 
   const visit = (node: ts.Node): void => {
@@ -232,7 +226,7 @@ const findUnsettledMenuNavigation = (source: ts.SourceFile): readonly ts.Node[] 
       ts.isCallExpression(node)
       && ts.isPropertyAccessExpression(node.expression)
       && node.expression.name.text === 'click'
-      && menuLabelOf(node.expression.expression) !== null
+      && looksUpMenuButton(node.expression.expression)
     ) {
       found.push(node);
     }
@@ -300,10 +294,18 @@ const declaresBrowserLane = (source: ts.SourceFile): boolean => {
 };
 
 describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
+  let specs: readonly ts.SourceFile[];
+
+  beforeAll(() => {
+    specs = collectSourceFiles(E2E_DIR, { ignoredDirectories: [] })
+      .filter((file) => file.endsWith('.spec.ts'))
+      .map((file) => parse(file, fs.readFileSync(file, 'utf8')));
+  });
+
   it('hævder aldrig blinkklassen på den levende DOM', () => {
     const violations: Violation[] = [];
-    for (const file of listSpecFiles()) {
-      const source = parse(file);
+    for (const source of specs) {
+      const file = source.fileName;
       for (const node of findLiveBlinkClassAssertions(source)) {
         violations.push({
           file: path.basename(file),
@@ -323,8 +325,8 @@ describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
 
   it('bruger den delte felt-helper frem for et bart dobbeltklik', () => {
     const violations: Violation[] = [];
-    for (const file of listSpecFiles()) {
-      const source = parse(file);
+    for (const source of specs) {
+      const file = source.fileName;
       for (const node of findBareDoubleClickCalls(source)) {
         violations.push({
           file: path.basename(file),
@@ -344,8 +346,8 @@ describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
 
   it('synkroniserer på observerbar adfærd frem for en fast sleep', () => {
     const violations: Violation[] = [];
-    for (const file of listSpecFiles()) {
-      const source = parse(file);
+    for (const source of specs) {
+      const file = source.fileName;
       for (const node of findFixedWaits(source)) {
         violations.push({
           file: path.relative(E2E_DIR, file),
@@ -365,8 +367,8 @@ describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
 
   it('omgår ikke brugerhandlingens actionability med force-klik', () => {
     const violations: Violation[] = [];
-    for (const file of listSpecFiles()) {
-      const source = parse(file);
+    for (const source of specs) {
+      const file = source.fileName;
       for (const node of findForcedClicks(source)) {
         violations.push({
           file: path.relative(E2E_DIR, file),
@@ -386,8 +388,8 @@ describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
 
   it('navigerer i sidemenuen gennem openPage, ikke gennem et bart klik', () => {
     const violations: Violation[] = [];
-    for (const file of listSpecFiles()) {
-      const source = parse(file);
+    for (const source of specs) {
+      const file = source.fileName;
       for (const node of findUnsettledMenuNavigation(source)) {
         violations.push({
           file: path.basename(file),
@@ -408,8 +410,8 @@ describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
 
   it('henter login og testpassword fra det delte grundlag', () => {
     const violations: Violation[] = [];
-    for (const file of listSpecFiles()) {
-      const source = parse(file);
+    for (const source of specs) {
+      const file = source.fileName;
       for (const node of findLocalLoginDuplication(source)) {
         violations.push({
           file: path.basename(file),
@@ -429,8 +431,8 @@ describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
 
   it('lader en motorafhængig test ligge i browserbanen', () => {
     const violations: Violation[] = [];
-    for (const file of listSpecFiles()) {
-      const source = parse(file);
+    for (const source of specs) {
+      const file = source.fileName;
       if (declaresBrowserLane(source)) continue;
       for (const node of findNonBaselineEngineBranches(source)) {
         violations.push({
@@ -456,8 +458,7 @@ describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
    * udløses af de samme ord i en kommentar eller en streng – og at målet stadig FINDES.
    */
   describe('værnet kan faktisk fejle', () => {
-    const fixture = (body: string): ts.SourceFile =>
-      ts.createSourceFile('fixture.spec.ts', body, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const fixture = (body: string): ts.SourceFile => parse('fixture.spec.ts', body);
 
     it('fanger et ægte dblclick-kald', () => {
       const source = fixture('await input.dblclick();\nawait input.fill("x");');
@@ -487,6 +488,15 @@ describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
       expect(findUnsettledMenuNavigation(fixture(
         "await page.getByRole('button', { name: 'Gem' }).click();\n"
         + "await openPage(page, 'Satser');",
+      ))).toHaveLength(0);
+    });
+
+    it('læser menuknappens navn uafhængigt af citationstegn og ignorerer kommentarer', () => {
+      expect(findUnsettledMenuNavigation(fixture(
+        'await page.getByRole("button", { name: "Satser" }).click();',
+      ))).toHaveLength(1);
+      expect(findUnsettledMenuNavigation(fixture(
+        "await page.getByRole('button', { /* 'Satser' */ name: 'Gem' }).click();",
       ))).toHaveLength(0);
     });
 
@@ -549,7 +559,7 @@ describe('E2E-specs måler ikke transient tilstand gennem et kapløb', () => {
 
     it('måler et levende mål: der FINDES spec-filer at kontrollere', () => {
       // Grøn-af-tomhed-kontrollen: hvis mappen flyttes, skal værnet fejle frem for at bestå tavst.
-      expect(listSpecFiles().length).toBeGreaterThan(10);
+      expect(specs.length).toBeGreaterThan(60);
     });
 
     it('måler et levende mål: helperen bærer stadig etiketterne og passwordet', () => {

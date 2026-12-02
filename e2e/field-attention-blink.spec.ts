@@ -79,11 +79,8 @@ const addBlinkClass = (page: Page, selector: string): Promise<void> =>
     [selector, BLINK_CLASS] as const
   );
 
-/** Sæt markeringen og følg baggrunden gennem animationens løbetid. */
+/** Sæt markeringen og aflæs pulsens top og bund. */
 const sampleBlink = async (page: Page, selector: string): Promise<readonly string[]> => {
-  // Brug samme rAF-observation som de navigerbare fejl-links. Faste Playwright-timere kan i WebKit
-  // blive afviklet efter den korte animation og dermed kun se den statiske sluttilstand, selv om
-  // markeringen faktisk blev malet. Browserens egne frames er den observerbare kontrakt.
   await startBlinkSampling(page);
   await page.evaluate(
     ([sel, cls]) => {
@@ -101,7 +98,7 @@ const sampleBlink = async (page: Page, selector: string): Promise<readonly strin
 };
 
 /**
- * Start browserens egen rAF-sampling FØR et rigtigt fejllink klikkes.
+ * Start browserens observation, før et rigtigt fejllink klikkes.
  *
  * På en stor WebKit-viewport kan en Playwright-rundtur nå at komme sent ind i den korte 1,5 s-animation.
  * Sampling må derfor følge browserens frames fra klasseændringen, ikke fra testprocessens næste await.
@@ -117,7 +114,8 @@ const startBlinkSampling = (page: Page): Promise<void> => page.evaluate(
   ([className, addressAttribute]) => {
     type BlinkSamplingState = {
       samples: string[];
-      complete: boolean;
+      removed: boolean;
+      samplesReady: boolean;
       /** Feltadressen på det element, der faktisk blinkede – nedskrevet mens klassen stod der. */
       targetAddress: string | null;
       /** `name`-attributten på målets eget input, så en påstand kan pege på det konkrete felt. */
@@ -129,20 +127,18 @@ const startBlinkSampling = (page: Page): Promise<void> => page.evaluate(
       targetClassName: string | null;
       /** Sandt hvis dropdownpilen lå inden for målets rektangel, da blinket blev malet. */
       arrowInsideSurface: boolean | null;
-      /** Sandt når de spolede prøver af animationens top og bund er taget (kun én gang). */
-      seekedSamplesTaken: boolean;
     };
     const windowWithBlinkSampling = window as Window & { mineoBlinkSampling?: BlinkSamplingState };
     const state: BlinkSamplingState = {
       samples: [],
-      complete: false,
+      removed: false,
+      samplesReady: false,
       targetAddress: null,
       targetInputName: null,
       targetTagName: null,
       targetRowId: null,
       targetClassName: null,
       arrowInsideSurface: null,
-      seekedSamplesTaken: false,
     };
     windowWithBlinkSampling.mineoBlinkSampling = state;
 
@@ -180,7 +176,7 @@ const startBlinkSampling = (page: Page): Promise<void> => page.evaluate(
             removalRecord.target instanceof HTMLElement
             && !removalRecord.target.classList.contains(className))) {
             removalObserver.disconnect();
-            state.complete = true;
+            state.removed = true;
           }
         });
         removalObserver.observe(target, {
@@ -192,14 +188,11 @@ const startBlinkSampling = (page: Page): Promise<void> => page.evaluate(
          * lander der.
          *
          * rAF-sampling måler kun de øjeblikke, browseren tilfældigvis nåede at tegne. Under
-         * hukommelses- og CPU-pres tegner WebKit så få frames, at samtlige prøver kan lande i
-         * animationens lave faser: målt maxAlpha 0,006–0,105 mod et krav på 0,12, selv om blinket
-         * FAKTISK blev malet – en måleartefakt, ikke en produktfejl.
+         * belastning kan WebKit springe pulsens top over, selv om animationens CSS er korrekt.
          *
-         * Web Animations API'et kender animationen uafhængigt af tegningen. Ved at spole til et
-         * kendt tidspunkt (0,25 s = første pulstop, 0,5 s = bund) aflæses de to yderpunkter, som
-         * kontrakten handler om, uden at afhænge af framerate. Bagefter stilles uret tilbage, så
-         * animationen kører videre og fjernes normalt.
+         * Web Animations API'et kan vise pulsens top og fald uafhængigt af framerate. Tag også
+         * prøver lige omkring bunden, fordi den helt gennemsigtige farve kan være uden røde
+         * komponenter. Gendan animationens tid bagefter, så den kan afslutte normalt.
          */
         const readAtOffsets = () => {
           const animations = target.getAnimations?.() ?? [];
@@ -208,7 +201,7 @@ const startBlinkSampling = (page: Page): Promise<void> => page.evaluate(
           if (!blink) return false;
 
           const resumeTime = blink.currentTime;
-          for (const offsetMs of [250, 500, 750]) {
+          for (const offsetMs of [250, 450, 500, 550, 750]) {
             blink.currentTime = offsetMs;
             // Tving stilberegningen frem på det spolede tidspunkt.
             state.samples.push(getComputedStyle(target).backgroundColor);
@@ -218,14 +211,12 @@ const startBlinkSampling = (page: Page): Promise<void> => page.evaluate(
         };
 
         const sampleFrame = () => {
-          if (!target.classList.contains(className)) {
-            removalObserver.disconnect();
-            state.complete = true;
-            return;
-          }
-          if (!state.seekedSamplesTaken) {
-            state.seekedSamplesTaken = readAtOffsets();
-          }
+          if (state.removed) return;
+          state.samplesReady = readAtOffsets();
+          if (state.samplesReady) return;
+
+          // Spoling kan kun bruges, hvis browseren gør CSS-animationen tilgængelig. Ellers
+          // samler vi naturlige frames, indtil klassen fjernes.
           state.samples.push(getComputedStyle(target).backgroundColor);
           requestAnimationFrame(sampleFrame);
         };
@@ -239,7 +230,7 @@ const startBlinkSampling = (page: Page): Promise<void> => page.evaluate(
   [BLINK_CLASS, FIELD_ADDRESS_ATTRIBUTE] as const
 );
 
-/** Den nedskrevne observation af ét blink. Læses efter animationen; ingen levende DOM-opslag. */
+/** Den nedskrevne observation af ét blink. */
 type BlinkObservation = Readonly<{
   samples: readonly string[];
   targetAddress: string | null;
@@ -250,17 +241,17 @@ type BlinkObservation = Readonly<{
   arrowInsideSurface: boolean | null;
 }>;
 
-/**
- * Vent på, at blinket er kørt HELT færdigt, og aflever den nedskrevne observation.
- *
- * Ventetiden er bundet til at animationen er slut – ikke til at en klasse tilfældigvis stadig står.
- * Derfor er den lige robust på en hurtig og en langsom maskine.
- */
-const readBlinkObservation = async (page: Page): Promise<BlinkObservation> => {
-  await page.waitForFunction(() => {
-    const state = (window as Window & { mineoBlinkSampling?: { complete: boolean } }).mineoBlinkSampling;
-    return state?.complete === true;
-  });
+/** Aflæs mål og puls, så snart begge er målt. Oprydningsprøven venter også på klassefjernelsen. */
+const readBlinkObservation = async (
+  page: Page,
+  { waitForRemoval = false } = {},
+): Promise<BlinkObservation> => {
+  await page.waitForFunction((requireRemoval) => {
+    const state = (window as Window & {
+      mineoBlinkSampling?: { removed: boolean; samplesReady: boolean };
+    }).mineoBlinkSampling;
+    return state?.removed === true || (!requireRemoval && state?.samplesReady === true);
+  }, waitForRemoval);
   return page.evaluate(() => {
     const state = (window as Window & { mineoBlinkSampling?: BlinkObservation }).mineoBlinkSampling;
     return {
@@ -359,7 +350,7 @@ const expectLinkedInputToPulse = async (
 };
 
 test.describe('Blinkmarkeringen males i browseren', () => {
-  test('formularfelt: pulserer rødt og forsvinder igen', async ({ page }) => {
+  test('formularfelt: pulserer rødt', async ({ page }) => {
     await login(page);
     await openPage(page, 'Stamdata');
     await expect(page.locator(FORM_FIELD_SELECTOR)).toBeVisible();
@@ -399,14 +390,19 @@ test.describe('Blinkmarkeringen males i browseren', () => {
     expect(alphaOf(background)).toBeCloseTo(0.2, 2);
   });
 
-  test('fejllink på samme side blinker hele dropdownen, også under pilen', async ({ page }) => {
+  // Både puls og oprydning prøves i alle browserbanens motorer.
+  test('fejllink blinker hele dropdownen og fjerner markeringen igen', { tag: BROWSER_LANE_TAG }, async ({ page }) => {
     await openEoErrorOverview(page);
     await startBlinkSampling(page);
 
     await clickEoIssueLink(page, 'Helbredsforhold er ikke angivet', 'Erstatningsopgørelse');
 
     await expect(page.getByRole('tab', { name: 'EO oplysninger' })).toHaveAttribute('aria-selected', 'true');
-    await expectLinkedDropdownToPulse(page, 'svieSmerteHelbredsstatus', readBlinkObservation(page));
+    await expectLinkedDropdownToPulse(
+      page,
+      'svieSmerteHelbredsstatus',
+      readBlinkObservation(page, { waitForRemoval: true }),
+    );
   });
 
   test('fejllink til en anden side blinker det konkrete dropdownfelt efter route-skift', async ({ page }) => {

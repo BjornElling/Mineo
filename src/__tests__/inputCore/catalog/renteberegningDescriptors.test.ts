@@ -132,31 +132,28 @@ describe('rentekravTillaegstidField – rentedato efter beregningsdato', () => {
 });
 
 describe('rentekravRenterFraField – grænsens afsender', () => {
-  it('navngiver beregningsdatoen frem for at kalde grænsen «dags dato»', () => {
-    // Beskeden genkendte grænsen på dens VÆRDI: var beregningsdatoen dags dato – det hyppigste
-    // tilfælde, fordi der er en knap til det – tilskrev den grænsen kalenderen og sagde, at datoen
-    // lå i fremtiden. Problemet var i virkeligheden, at beregningsdatoen skulle flyttes.
-    const beregningsdato = '2026-06-30';
-    const reader = buildReader({ renterFra: toISODateString('2026-07-15') }, beregningsdato);
+  it.each([
+    ['beregningsdatoen ligger før dags dato', new Date(2026, 6, 1, 12)],
+    ['beregningsdatoen er dags dato', new Date(2026, 5, 30, 12)],
+  ])('navngiver beregningsdatoen, når %s', (_scenario, today) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(today);
+    const reader = buildReader({ renterFra: toISODateString('2026-07-15') }, '2026-06-30');
     const read = reader.read(rentekravRenterFraField.bind(ROW_ID));
 
-    expect(read.status).toBe('error');
-    if (read.status !== 'error') return;
-    expect(read.issue.message).toBe('Datoen er efter beregningsdatoen (30-06-2026)');
-  });
-
-  it('bruger samme ordlyd, uanset om beregningsdatoen tilfældigvis er dags dato', () => {
-    const today = new Date();
-    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    const dayAfter = new Date(today.getTime() + 24 * 60 * 60 * 1000);
-    const isoDayAfter = `${dayAfter.getFullYear()}-${String(dayAfter.getMonth() + 1).padStart(2, '0')}-${String(dayAfter.getDate()).padStart(2, '0')}`;
-
-    const reader = buildReader({ renterFra: toISODateString(isoDayAfter) }, iso);
-    const read = reader.read(rentekravRenterFraField.bind(ROW_ID));
-
-    expect(read.status).toBe('error');
-    if (read.status !== 'error') return;
-    expect(read.issue.message).toContain('efter beregningsdatoen');
-    expect(read.issue.message).not.toContain('dags dato');
+    expect(read).toMatchObject({
+      status: 'error',
+      issue: {
+        severity: 'error',
+        field: {
+          address: {
+            section: 'renteberegning',
+            path: [{ kind: 'entity', collection: 'rentekravRows', entityId: ROW_ID }],
+            field: 'renterFra',
+          },
+        },
+        message: 'Datoen er efter beregningsdatoen (30-06-2026)',
+      },
+    });
   });
 });

@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 // @ts-expect-error – kontrollen er et .mjs-script uden typedeklarationer.
@@ -18,21 +19,18 @@ const getWorkflowJob = (workflow: string, jobId: string, nextJobId?: string): st
   return workflow.slice(contentStart, end);
 };
 
-const withWorkflowFixture = (workflow: string): string => {
-  const fixtureRoot = mkdtempSync(join(repoRoot, 'tmp-github-actions-runtime-'));
-  mkdirSync(join(fixtureRoot, '.github', 'workflows'), { recursive: true });
-  writeFileSync(join(fixtureRoot, '.github', 'workflows', 'fixture.yml'), workflow);
-  return fixtureRoot;
+const withWorkflowFixture = (workflow: string, verify: (fixtureRoot: string) => void): void => {
+  const fixtureRoot = mkdtempSync(join(tmpdir(), 'mineo-github-actions-runtime-'));
+  try {
+    mkdirSync(join(fixtureRoot, '.github', 'workflows'), { recursive: true });
+    writeFileSync(join(fixtureRoot, '.github', 'workflows', 'fixture.yml'), workflow);
+    verify(fixtureRoot);
+  } finally {
+    rmSync(fixtureRoot, { recursive: true, force: true });
+  }
 };
 
 describe('check-github-actions-runtime', () => {
-  afterEach(() => {
-    for (const entry of readdirSync(repoRoot)) {
-      if (!entry.startsWith('tmp-github-actions-runtime-')) continue;
-      rmSync(join(repoRoot, entry), { recursive: true, force: true });
-    }
-  });
-
   it('måler alle de levende workflows med den deklarerede action-politik', () => {
     const result = validateGitHubActionsRuntime(repoRoot);
 
@@ -52,48 +50,44 @@ describe('check-github-actions-runtime', () => {
   });
 
   it('afviser en ukendt ekstern action i en syntetisk workflow', () => {
-    const fixtureRoot = withWorkflowFixture('jobs:\n  check:\n    steps:\n      - uses: example/unknown-action@v1\n');
-
-    expect(validateGitHubActionsRuntime(fixtureRoot).problems).toEqual([
-      "fixture.yml:4: 'example/unknown-action' er ikke registreret med en dokumenteret Node-runtime.",
-    ]);
+    withWorkflowFixture('jobs:\n  check:\n    steps:\n      - uses: example/unknown-action@v1\n', (fixtureRoot) => {
+      expect(validateGitHubActionsRuntime(fixtureRoot).problems).toEqual([
+        "fixture.yml:4: 'example/unknown-action' er ikke registreret med en dokumenteret Node-runtime.",
+      ]);
+    });
   });
 
   it('afviser en ekstern action uden entydig versionsreference', () => {
-    const fixtureRoot = withWorkflowFixture('jobs:\n  check:\n    steps:\n      - uses: actions/checkout\n');
-
-    expect(validateGitHubActionsRuntime(fixtureRoot).problems).toEqual([
-      "fixture.yml:4: 'actions/checkout' mangler en entydig action-reference.",
-    ]);
+    withWorkflowFixture('jobs:\n  check:\n    steps:\n      - uses: actions/checkout\n', (fixtureRoot) => {
+      expect(validateGitHubActionsRuntime(fixtureRoot).problems).toEqual([
+        "fixture.yml:4: 'actions/checkout' mangler en entydig action-reference.",
+      ]);
+    });
   });
 
   it('afviser en action-major der ikke er den dokumenterede major', () => {
-    const fixtureRoot = withWorkflowFixture('jobs:\n  check:\n    steps:\n      - uses: actions/checkout@v6\n');
-
-    expect(validateGitHubActionsRuntime(fixtureRoot).problems).toEqual([
-      "fixture.yml:4: 'actions/checkout@v6' er ikke den godkendte major v7; opdatér action-politikken efter kontrol af dens Node-runtime.",
-    ]);
+    withWorkflowFixture('jobs:\n  check:\n    steps:\n      - uses: actions/checkout@v6\n', (fixtureRoot) => {
+      expect(validateGitHubActionsRuntime(fixtureRoot).problems).toEqual([
+        "fixture.yml:4: 'actions/checkout@v6' er ikke den godkendte major v7; opdatér action-politikken efter kontrol af dens Node-runtime.",
+      ]);
+    });
   });
 
   it('tillader en Node 24-action når projektet bruger Node 26', () => {
-    const fixtureRoot = withWorkflowFixture(
-      'jobs:\n  check:\n    steps:\n      - uses: actions/checkout@v7\n',
-    );
-    writeFileSync(join(fixtureRoot, '.nvmrc'), '26.13.0\n');
-
-    expect(validateGitHubActionsRuntime(fixtureRoot).problems).toEqual([]);
+    withWorkflowFixture('jobs:\n  check:\n    steps:\n      - uses: actions/checkout@v7\n', (fixtureRoot) => {
+      writeFileSync(join(fixtureRoot, '.nvmrc'), '26.13.0\n');
+      expect(validateGitHubActionsRuntime(fixtureRoot).problems).toEqual([]);
+    });
   });
 
   it('kontrollerer action-runtime uden at kræve projektets .nvmrc', () => {
-    const fixtureRoot = withWorkflowFixture(
-      'jobs:\n  check:\n    steps:\n      - uses: actions/setup-node@v7\n',
-    );
-
-    expect(validateGitHubActionsRuntime(fixtureRoot)).toEqual({
-      problems: [],
-      minimumActionNodeMajor: 24,
-      workflowCount: 1,
-      externalActionCount: 1,
+    withWorkflowFixture('jobs:\n  check:\n    steps:\n      - uses: actions/setup-node@v7\n', (fixtureRoot) => {
+      expect(validateGitHubActionsRuntime(fixtureRoot)).toEqual({
+        problems: [],
+        minimumActionNodeMajor: 24,
+        workflowCount: 1,
+        externalActionCount: 1,
+      });
     });
   });
 

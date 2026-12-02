@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
-const ENV_FILE = resolve('.env.build-info.local');
+import { gitTestEnvironment } from '../../test/gitTestEnvironment';
 
-const readGit = (args: readonly string[]): string =>
-  execFileSync('git', [...args], { encoding: 'utf8' }).trim();
+const script = resolve('scripts/generate-build-info.mjs');
 
 const parseEnvFile = (content: string): Record<string, string> => {
   const parsed: Record<string, string> = {};
@@ -21,36 +21,42 @@ const parseEnvFile = (content: string): Record<string, string> => {
 };
 
 describe('generate-build-info', () => {
-  const hadEnvFile = existsSync(ENV_FILE);
-  const previousEnvFile = hadEnvFile ? readFileSync(ENV_FILE, 'utf8') : undefined;
-
-  afterAll(() => {
-    if (previousEnvFile !== undefined) {
-      writeFileSync(ENV_FILE, previousEnvFile, 'utf8');
-      return;
-    }
-
-    rmSync(ENV_FILE, { force: true });
-  });
-
   it('skriver build-info med år.måned.commitnummer.hash7', () => {
-    execFileSync('node', ['scripts/generate-build-info.mjs'], { encoding: 'utf8' });
+    const cwd = mkdtempSync(join(tmpdir(), 'mineo-build-info-'));
+    try {
+      const env = {
+        ...gitTestEnvironment(cwd),
+        GIT_AUTHOR_NAME: 'Test Mineo',
+        GIT_AUTHOR_EMAIL: 'mineo-fixture@example.invalid',
+        GIT_AUTHOR_DATE: '2025-10-28T15:00:00+00:00',
+        GIT_COMMITTER_NAME: 'Test Mineo',
+        GIT_COMMITTER_EMAIL: 'mineo-fixture@example.invalid',
+        TZ: 'UTC',
+      };
 
-    const env = parseEnvFile(readFileSync(ENV_FILE, 'utf8'));
-    const commitIsoDate = readGit(['log', '-1', '--format=%cI']);
-    const commitDate = commitIsoDate.slice(0, 7).replace('-', '.');
-    const commitCount = readGit(['rev-list', '--count', 'HEAD']);
-    const commit = readGit(['rev-parse', 'HEAD']);
-    // Scriptet sliceer eksakt 7 tegn fra det fulde hash (ikke `--short=7`, der kan
-    // give 8+ tegn i et stort repo). Spejl den udregning her, så testen håndhæver
-    // det deterministiske hash7-format.
-    const commitShort = commit.slice(0, 7);
+      execFileSync('git', ['init', '--quiet', '--object-format=sha1', '--template='], { cwd, env });
+      execFileSync('git', ['commit', '--quiet', '--allow-empty', '-m', 'A'], {
+        cwd,
+        env: { ...env, GIT_COMMITTER_DATE: '2025-11-30T12:00:00+00:00' },
+      });
+      // I UTC ligger den anden commit stadig i november. Versionsnummeret skal bruge
+      // måneden i commitens gemte tidszone, også når runneren bruger UTC.
+      execFileSync('git', ['commit', '--quiet', '--allow-empty', '-m', 'B'], {
+        cwd,
+        env: { ...env, GIT_COMMITTER_DATE: '2025-12-01T00:30:00+02:00' },
+      });
+      writeFileSync(join(cwd, 'package.json'), '{"version":"2.3.4"}\n');
 
-    expect(env.VITE_APP_VERSION).toBe(`${commitDate}.${commitCount}.${commitShort}`);
-    expect(env.VITE_APP_VERSION).toMatch(/^\d{4}\.\d{2}\.\d+\.[0-9a-f]{7}$/);
-    expect(env.VITE_APP_RELEASE).toBe((JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version);
-    expect(env.VITE_APP_COMMIT_HASH).toBe(commit);
-    expect(env.VITE_APP_COMMIT_SHORT).toBe(commitShort);
-    expect(env.VITE_APP_BUILT_AT).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+      execFileSync(process.execPath, [script], { cwd, env });
+
+      const buildInfo = parseEnvFile(readFileSync(join(cwd, '.env.build-info.local'), 'utf8'));
+      expect(buildInfo.VITE_APP_VERSION).toBe('2025.12.2.92cefe3');
+      expect(buildInfo.VITE_APP_RELEASE).toBe('2.3.4');
+      expect(buildInfo.VITE_APP_COMMIT_HASH).toBe('92cefe34683d40edef3a3f67c959736c8c67082a');
+      expect(buildInfo.VITE_APP_COMMIT_SHORT).toBe('92cefe3');
+      expect(buildInfo.VITE_APP_BUILT_AT).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 });

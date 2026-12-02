@@ -10,7 +10,7 @@ import {
 } from './support/mineoTest';
 
 test.describe('Satser', () => {
-  test('viser ASL-satserne for 2027 og deres kilde', async ({ page, runtimeErrors, externalRequests }) => {
+  test('viser ASL-satserne for 2027 og deres kilde', async ({ page, runtimeErrors, externalRequests }, testInfo) => {
     await login(page);
     await openPage(page, 'Satser');
     await setFieldValueAndSettle(page.locator('input[name="aargang"]'), '2027');
@@ -39,7 +39,7 @@ test.describe('Satser', () => {
       has: page.getByText('Reguleringssats:', { exact: true }),
     })).toContainText('2,9 %');
     await aslSection.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: 'test-results/asl-2027.png', fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath('asl-2027.png'), fullPage: true });
     expect(runtimeErrors).toEqual([]);
     expect(externalRequests).toEqual([]);
   });
