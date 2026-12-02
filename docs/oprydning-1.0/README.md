@@ -65,7 +65,7 @@ en-dash ` – ` som tankestreg.
 
 | Fil | Indhold |
 |---|---|
-| `udtraek-1` … `udtraek-7` | Varigt indhold udtrukket af procesdokumenterne, før de slettes. Afsnit A = udviklerafgørelser, der mangler i kontrakterne; B = varige regler; C = åbne punkter. Hvert punkt har et foreslået hjem. `udtraek-6` blev afbrudt under skrivningen – kontrollér, at den er komplet, før `docs/testing/testdaekningsgennemgang*` slettes. |
+| `udtraek-1` … `udtraek-7` | Varigt indhold udtrukket af procesdokumenterne, før de slettes. Afsnit A = udviklerafgørelser, der mangler i kontrakterne; B = varige regler; C = åbne punkter. Hvert punkt har et foreslået hjem. |
 | `restliste.md` | De udtrækspunkter, G1–G5 ikke har behandlet, fordelt på G6, G7 og arbejdsstykke 6. Agenterne læser kun deres egne punkter i udtrækkene. |
 | `kommentar-regler.md`, `kontrakt-regler.md` | Instrukser til kommentarfasen (afsluttet) og dokumentfasen. |
 | `fund-<gruppe>.md` | Skrives af dokumentfasen: behandlede rapportpunkter og konflikter, der skal forelægges. |
@@ -180,11 +180,10 @@ Instruks: `kontrakt-regler.md` (gælder også for `docs/`; stempel kun på `src/
       død «Ja (sidste værdi …)»-tekst), kendte huller skrevet ind (CD §5 proveniens, `src/__tests__/AGENTS.md` §12,
       AS §4), ny AST-regel `a11y/bare-text-button-focus-surface`. `date-contract.md:37` rettet (liveness-værnet).
       Tre forelæggelser afgjort og gennemført (se §5).
-- [ ] Slet `docs/review/`, `docs/testing/`, `docs/brugerfund-der-skal-rettes.md`,
-      `docs/dependency-update-2026-11-07.md`. Kontrollér med `git grep` at intet henviser til dem (inkl.
-      `src/__tests__/quality/`, skills, `e2e/`).
-- [ ] Skriv `docs/README.md`: dokumentationens struktur (hvad ligger hvor) og vedligeholdelsesregler
-      (procesmateriale er midlertidigt; varige afgørelser i kontrakter; stempler).
+- [x] Slettet `docs/review/`, `docs/testing/`, `docs/brugerfund-der-skal-rettes.md`,
+      `docs/dependency-update-2026-11-07.md`; `udtraek-6` var komplet. Ingen henvisninger tilbage; skillsenes
+      arbejdsmapper under `docs/testing/` oprettes af skillsene selv ved næste runde.
+- [x] `docs/README.md` skrevet (struktur og vedligeholdelsesregler); henvist fra `AGENTS.md` §Normative kontrakter.
 - [ ] Claude-memory (`C:\Users\BEL\.claude\projects\c--Users-BEL-mineo\memory\`): slet forældede proces- og
       statusminder (reviewstatus, greenfield-forløb, HISTORIK-linjer), opdatér `MEMORY.md`.
 - [ ] Fuld gate: `typecheck`, `typecheck:test`, `typecheck:e2e`, `typecheck:node`, `lint`, fuld `npm run test`
