@@ -10,25 +10,41 @@
  * E2E-jobbene efter release-gaten.
  *
  * `playwright test --list` indlæser præcis som en rigtig kørsel, men uden browsere og webserver, og
- * tager få sekunder. Vagten kræver både exitkode 0 og mindst én fundet test, så en tom liste ikke
- * passerer som grøn.
+ * tager få sekunder. Hver spec skal have mindst én test i standardbanerne.
  */
 import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
 const cliPath = path.resolve('node_modules/@playwright/test/cli.js');
-const result = spawnSync(process.execPath, [cliPath, 'test', '--list'], { encoding: 'utf8' });
+const result = spawnSync(process.execPath, [cliPath, 'test', '--list', '--reporter=list'], {
+  encoding: 'utf8',
+  env: {
+    ...process.env,
+    PLAYWRIGHT_FULL_MATRIX: '0',
+    PLAYWRIGHT_SKIP_WEBSERVER: '0',
+    PLAYWRIGHT_USE_VERIFIED_ARTIFACT: '0',
+  },
+});
 const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
 const totalMatch = /Total: (\d+) tests? in (\d+) files?/.exec(output);
 const testCount = totalMatch === null ? 0 : Number.parseInt(totalMatch[1], 10);
+const specRoot = path.resolve('e2e');
+const selected = new Set([...output.matchAll(/^\s+\[[^\]]+\] › (.+?):\d+:\d+ › /gm)]
+  .map(([, file]) => file.replaceAll('\\', '/')));
+const withoutTests = readdirSync(specRoot, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile() && entry.name.endsWith('.spec.ts'))
+  .map((entry) => path.relative(specRoot, path.join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
+  .filter((file) => !selected.has(file));
 
-if (result.status !== 0 || testCount === 0) {
+if (result.status !== 0 || testCount === 0 || withoutTests.length > 0) {
   const relevant = output
     .split(/\r?\n/)
     .filter((line) => line.trim().length > 0 && !/^\s+\[[^\]]+\] › /.test(line));
   console.error('\nE2E-specs kunne ikke indlæses af Playwright:\n');
   for (const line of relevant) console.error(`  ${line}`);
+  for (const file of withoutTests) console.error(`  ${file} har ingen tests i standardbanerne.`);
   console.error('');
   process.exitCode = 1;
 } else {

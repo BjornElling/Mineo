@@ -69,14 +69,11 @@ describe('statistiskLoenudvikling – dataintegritet', () => {
 
   it('ILON12 basis er 2005K1 = 100, alle øvrige > 100', () => {
     const ilon12 = statistiskLoenudvikling.find((m) => m.meta.id === 'ILON12');
-    if (!ilon12) return;
-    for (const vaerdi of ilon12.indeksvaerdier) {
-      if (vaerdi.kvartal === '2005K1') {
-        expect(vaerdi.indeksvaerdi).toBe(100.0);
-      } else {
-        // Lønindeks stiger generelt over tid – alle andre år er > 100
-        expect(vaerdi.indeksvaerdi).toBeGreaterThan(100);
-      }
+    expect(ilon12?.indeksvaerdier.find(({ kvartal }) => kvartal === '2005K1')?.indeksvaerdi).toBe(100);
+    const oevrige = ilon12?.indeksvaerdier.filter(({ kvartal }) => kvartal !== '2005K1') ?? [];
+    expect(oevrige.length).toBeGreaterThan(0);
+    for (const { indeksvaerdi } of oevrige) {
+      expect(indeksvaerdi).toBeGreaterThan(100);
     }
   });
 });

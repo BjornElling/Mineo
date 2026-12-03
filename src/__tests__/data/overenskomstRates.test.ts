@@ -1099,13 +1099,11 @@ describe('getOffentligTillaegsSatserForDato', () => {
     expect(result).toBeUndefined();
   });
 
-  it('KL overenskomst → returnerer satser for gyldig dato', () => {
-    // KL bruger ikke offentligeOverenskomstSatser-tabellen, så undefined betyder
-    // bevidst "felterne er brugerredigerbare", ikke at opslaget er fejlbehæftet.
-    const result = getOffentligTillaegsSatserForDato('kl-overenskomst', d('01-01-2024'));
-    if (result !== undefined) {
-      expect(typeof result.fritvalg === 'number' || result.fritvalg === null).toBe(true);
-    }
+  it('returnerer ingen faste tillægssatser for KL', () => {
+    expect(getOffentligTillaegsSatserForDato('kl-overenskomst', d('01-01-2024'))).toBeUndefined();
+    expect(getOffentligTillaegsSatserForDato('laerer-overenskomsten', d('01-01-2024'))).toMatchObject({
+      fraDato: '01-04-2022',
+    });
   });
 });
 
@@ -1122,13 +1120,14 @@ describe('getOffentligTillaegsSatserForPeriode', () => {
     expect(result).toHaveLength(0);
   });
 
-  it('KL overenskomst → returnerer liste (evt. tom ved manglende satser)', () => {
-    const result = getOffentligTillaegsSatserForPeriode('kl-overenskomst', d('01-01-2024'), d('31-12-2024'));
-    expect(Array.isArray(result)).toBe(true);
+  it('returnerer ingen faste tillægssatser for et KL-interval', () => {
+    expect(getOffentligTillaegsSatserForPeriode('kl-overenskomst', d('01-01-2024'), d('31-12-2024'))).toEqual([]);
+    const laererSatser = getOffentligTillaegsSatserForPeriode('laerer-overenskomsten', d('01-01-2024'), d('31-12-2024'));
+    expect(laererSatser.map(({ fraDato }) => fraDato)).toEqual(['01-04-2022']);
   });
 
   it('fraDato > tilDato → tom liste', () => {
-    const result = getOffentligTillaegsSatserForPeriode('kl-overenskomst', d('31-12-2024'), d('01-01-2024'));
+    const result = getOffentligTillaegsSatserForPeriode('laerer-overenskomsten', d('31-12-2024'), d('01-01-2024'));
     expect(result).toHaveLength(0);
   });
 });

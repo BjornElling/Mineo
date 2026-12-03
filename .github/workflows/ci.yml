@@ -87,6 +87,10 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      # E2E-buildet genbruger dist/. Kør efter upload, så udrulningen får det verificerede build.
+      - name: Smoke-test E2E automation bridge
+        run: npm run test:e2e -- e2e/automation-bridge-smoke.spec.ts --project=chrome-desktop
+
   verify:
     name: Verify release core
     runs-on: ubuntu-26.04

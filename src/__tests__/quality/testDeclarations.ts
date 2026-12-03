@@ -31,7 +31,7 @@ const LEAF_FNS = new Set(['it', 'test']);
 const SUITE_FNS = new Set(['describe', 'suite']);
 const TEST_FNS = new Set([...LEAF_FNS, ...SUITE_FNS]);
 const SKIPPING_MODIFIERS = new Set(['skip', 'todo', 'failing', 'skipIf']);
-const DISALLOWED_MODIFIERS = new Set(['skip', 'todo', 'failing', 'skipIf', 'runIf', 'only']);
+const DISALLOWED_MODIFIERS = new Set(['skip', 'todo', 'failing', 'skipIf', 'runIf', 'only', 'fixme', 'fail']);
 
 export type Declaration = Readonly<{
   name: string;
@@ -52,6 +52,11 @@ const unwrapCallee = (expression: ts.Expression): { root: string; modifiers: str
     }
     if (ts.isPropertyAccessExpression(current)) {
       modifiers.push(current.name.text);
+      current = current.expression;
+      continue;
+    }
+    if (ts.isElementAccessExpression(current) && ts.isStringLiteralLike(current.argumentExpression)) {
+      modifiers.push(current.argumentExpression.text);
       current = current.expression;
       continue;
     }
@@ -126,13 +131,13 @@ export const disabledDeclarations = (content: string, fileName = 'test.tsx'): re
   const declarations: DisabledDeclaration[] = [];
 
   const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node)) {
+    if (ts.isCallExpression(node) && !(ts.isCallExpression(node.parent) && node.parent.expression === node)) {
       const callee = unwrapCallee(node.expression);
       const [first] = node.arguments;
       const modifier = callee?.modifiers.find((candidate) => DISALLOWED_MODIFIERS.has(candidate));
-      if (callee !== null && modifier !== undefined && first !== undefined && ts.isStringLiteralLike(first)) {
+      if (callee !== null && modifier !== undefined) {
         declarations.push({
-          name: first.text,
+          name: first && ts.isStringLiteralLike(first) ? first.text : node.expression.getText(source),
           isLeaf: LEAF_FNS.has(callee.root),
           line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
           modifier,

@@ -54,8 +54,7 @@ const ENGINE_SPECIFIC_SPECS = [
 
 /**
  * Disse specs kræver E2E-buildets test-only introspektionsbro. Produktionsartefaktet må ikke
- * indeholde broen, så de holdes ude af artefaktmatrixen og køres fortsat i den lokale
- * E2E-buildbane, hvor de hører hjemme.
+ * indeholde broen, så prøven køres separat mod E2E-buildet lokalt og i CI.
  */
 const TEST_BUILD_ONLY_SPECS = [
   '**/automation-bridge-smoke.spec.ts',
@@ -70,6 +69,7 @@ const buildProject = (
   use: { ...engine.use, viewport },
   testIgnore: [
     ...ENGINE_SPECIFIC_SPECS,
+    ...(engine.use.defaultBrowserType === 'chromium' ? [] : ['**/pwa-native-launch-queue.spec.ts']),
     ...(useExternalWebServer || useVerifiedArtifact ? TEST_BUILD_ONLY_SPECS : []),
   ],
   // Playwright matcher `grep` mod testens fulde titel inklusive dens tags.

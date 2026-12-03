@@ -368,7 +368,7 @@ describe('createDocxWriter', () => {
     expect(headerXml).not.toMatch(/https?:\/\/(?!schemas\.openxmlformats\.org|schemas\.microsoft\.com|www\.w3\.org|urn:)/i);
   });
 
-  it('udelader watermark-header uden en watermark-modeloperation', async () => {
+  it('udelader vandmærket uden en vandmærkeoperation', async () => {
     const capture = captureDownload();
 
     await runDocumentBuild(async () => {
@@ -380,11 +380,9 @@ describe('createDocxWriter', () => {
     capture.restore();
 
     const zip = await JSZip.loadAsync(capture.getBlob()!);
-    const headerFiles = Object.keys(zip.files).filter((name) => /word\/header\d+\.xml$/.test(name));
-    for (const headerFile of headerFiles) {
-      const headerXml = (await zip.file(headerFile)?.async('string')) ?? '';
-      expect(headerXml).not.toContain('_x0000_t136');
-    }
+    const headers = Object.values(zip.files).filter(({ name }) => /word\/header\d+\.xml$/.test(name));
+    const headerXml = await Promise.all(headers.map((header) => header.async('string')));
+    expect(headerXml.join('')).not.toContain('_x0000_t136');
   });
 
   it('holder signaturblokken samlet, centreret og kantfri', async () => {

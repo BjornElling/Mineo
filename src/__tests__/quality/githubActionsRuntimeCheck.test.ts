@@ -114,6 +114,8 @@ describe('check-github-actions-runtime', () => {
     expect(buildJob.indexOf('- name: Upload verified build artifacts'))
       .toBeGreaterThan(buildJob.indexOf('e2e/production-artifact-smoke.spec.ts'));
     expect(buildJob).toContain("PLAYWRIGHT_USE_VERIFIED_ARTIFACT: '1'");
+    const bridgeSmoke = 'run: npm run test:e2e -- e2e/automation-bridge-smoke.spec.ts --project=chrome-desktop';
+    expect(buildJob.indexOf(bridgeSmoke)).toBeGreaterThan(buildJob.indexOf('- name: Upload verified build artifacts'));
 
     // Release-gaten kører fortsat, men dens eget build er ikke det, der udrulles.
     expect(verifyJob).toContain('run: npm run verify:release:core');

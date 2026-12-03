@@ -152,6 +152,7 @@ export default defineConfig({
 
     setupFiles: ['./src/test/setup.ts'],
     globals: true,
+    expect: { requireAssertions: true },
     css: false,
     // Enkelte første dynamiske imports af den tunge EO-/PDF-graf overstiger Vitests standard på 10 sekunder i en
     // parallel suite. Uden en eksplicit hook-timeout markeres efterfølgende tests fejlagtigt som skipped.

@@ -18,6 +18,8 @@ Mineo er trust-kritisk. En test må kun eksistere, hvis den beskytter:
 Tests, der ikke beskytter én af disse, fjernes. Invariant-dækning er afgørende; en coverage-procent er ikke et mål
 i sig selv (§8).
 
+Alle tests skal udføres i en almindelig testkørsel. Vitest kræver mindst én udført assertion pr. test.
+
 ---
 
 ## 2. Hvornår en test er bevis

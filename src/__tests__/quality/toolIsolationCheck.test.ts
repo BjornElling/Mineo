@@ -126,9 +126,7 @@ const writeFixture = (fixture: Fixture): string => {
 
 /**
  * Windows kræver Developer Mode eller administrator for at lave fil-symlinks. Kan maskinen det
- * ikke, kan symlink-fixturen ikke skrives. Det er et eksplicit testudfald – ikke en skip: CI
- * skal have kapaciteten og måler den rigtige symlinkvariant, mens en lokal Windows-maskine uden
- * rettigheden beviser den forventede, kontrollerede begrænsning.
+ * ikke, vælges shim-fixturen. CI skal altid kunne prøve det rigtige symlink.
  */
 const canCreateFileSymlinks = ((): boolean => {
   const probeRoot = mkdtempSync(join(tmpdir(), 'mineo-symlink-probe-'));
@@ -142,6 +140,7 @@ const canCreateFileSymlinks = ((): boolean => {
     rmSync(probeRoot, { recursive: true, force: true });
   }
 })();
+const binLinkStyles: readonly BinLinkStyle[] = canCreateFileSymlinks ? ['shim-fil', 'symlink'] : ['shim-fil'];
 
 const runCheck = (fixtureRoot: string): ReturnType<typeof spawnSync> => spawnSync(
   process.execPath,
@@ -149,10 +148,10 @@ const runCheck = (fixtureRoot: string): ReturnType<typeof spawnSync> => spawnSyn
   { encoding: 'utf8' }
 );
 
-const withFixture = (fixture: Fixture, assert: (result: ReturnType<typeof spawnSync>) => void): void => {
+const withFixture = (fixture: Fixture, assert: (result: ReturnType<typeof spawnSync>, root: string) => void): void => {
   const fixtureRoot = writeFixture(fixture);
   try {
-    assert(runCheck(fixtureRoot));
+    assert(runCheck(fixtureRoot), fixtureRoot);
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true });
   }
@@ -258,16 +257,14 @@ describe('check-tool-isolation', () => {
     });
   });
 
-  // Begge npm-mekanismer måles ens, når platformen kan oprette dem. Uden symlink-rettigheden
-  // kører den alternative testgren og dokumenterer kapacitetsgrænsen i stedet for at skippe.
-  describe.each<BinLinkStyle>(['shim-fil', 'symlink'])('med .bin som %s', (binLinkStyle) => {
-    const lacksSymlinkCapability = binLinkStyle === 'symlink' && !canCreateFileSymlinks;
+  beforeAll(() => {
+    if (process.env.CI !== undefined && !canCreateFileSymlinks) {
+      throw new Error('CI skal kunne oprette filsymlinks, så npm-symlinks bliver testet.');
+    }
+  });
 
-    it('måler det installerede træ særskilt fra lockfilen eller den lokale symlink-grænse', () => {
-      if (lacksSymlinkCapability) {
-        expect(() => writeFixture({ ...makeFixture(), binLinkStyle })).toThrow();
-        return;
-      }
+  describe.each<BinLinkStyle>(binLinkStyles)('med .bin som %s', (binLinkStyle) => {
+    it('måler det installerede træ særskilt fra lockfilen', () => {
       // Lockfilen er ren; kun den faktiske .bin-indgang er forkert. Fanger kontrollen det, måler
       // den installationen – ikke bare manifestet.
       const wrongOwner = { ...makeFixture(), binLinkStyle, binShimTarget: 'playwright' };
@@ -283,48 +280,20 @@ describe('check-tool-isolation', () => {
       });
     });
 
-    it('accepterer det rette ejerskab eller den lokale symlink-grænse', () => {
-      if (lacksSymlinkCapability) {
-        expect(canCreateFileSymlinks).toBe(false);
-        return;
-      }
-      // Regressionen fra CI: her var slottet korrekt besat, men kontrollen kunne ikke læse
-      // symlinket og meldte alligevel rødt.
-      withFixture({ ...makeFixture(), binLinkStyle }, (result) => {
+    it('accepterer det rette ejerskab', () => {
+      withFixture({ ...makeFixture(), binLinkStyle }, (result, root) => {
+        if (binLinkStyle === 'symlink') {
+          const linkPath = join(root, 'node_modules', '.bin', 'playwright');
+          expect(lstatSync(linkPath).isSymbolicLink()).toBe(true);
+          expect(readlinkSync(linkPath).replace(/\\/g, '/')).toBe('../@playwright/test/cli.js');
+          // Målet indeholder ingen pakkesti. Kontrollen skal derfor aflæse selve symlinket.
+          expect(readFileSync(linkPath, 'utf8')).not.toContain('@playwright/test');
+        }
         expect(output(result)).not.toContain('ukendt');
         expect(output(result)).toContain('ingen farlige konflikter');
         expect(result.status).toBe(0);
       });
     });
-  });
-
-  it('skriver symlink-fixturen som et ægte symlink eller beviser den lokale begrænsning', () => {
-    if (!canCreateFileSymlinks) {
-      expect(() => writeFixture({ ...makeFixture(), binLinkStyle: 'symlink' })).toThrow();
-      return;
-    }
-    // Uden denne kontrol kunne symlink-varianten stille og roligt degenerere til en filkopi –
-    // og så ville testene ovenfor være grønne af tomhed, ikke af dækning.
-    const fixtureRoot = writeFixture({ ...makeFixture(), binLinkStyle: 'symlink' });
-    try {
-      const linkPath = join(fixtureRoot, 'node_modules', '.bin', 'playwright');
-      expect(lstatSync(linkPath).isSymbolicLink()).toBe(true);
-      expect(readlinkSync(linkPath).replace(/\\/g, '/')).toBe('../@playwright/test/cli.js');
-      // Og målet indeholder ikke pakkestien, så «følg linket»-fejlen ikke kan passere ved et tilfælde.
-      expect(readFileSync(linkPath, 'utf8')).not.toContain('@playwright/test');
-    } finally {
-      rmSync(fixtureRoot, { recursive: true, force: true });
-    }
-  });
-
-  it('lader ikke symlink-dækningen forsvinde i CI', () => {
-    // Fejlen slap netop igennem, fordi CI's platform var udækket. At springe symlink-varianten
-    // over er en lokal Windows-indrømmelse – sker det i CI, er dækningen tavst væk igen.
-    if (process.env.CI !== undefined) {
-      expect(canCreateFileSymlinks).toBe(true);
-      return;
-    }
-    expect(typeof canCreateFileSymlinks).toBe('boolean');
   });
 
   it('afviser en Playwright-familie der ikke følges ad i version', () => {

@@ -1643,7 +1643,7 @@ describe('buildTafPerYearBuildOutcome not_applicable-grene', () => {
 
   it('missing_loenudvikling når alle arbejdsdags-subsegmenter filtreres bort uden TAF-ranges', () => {
     const base = baseSource({ tafBeregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE });
-    if (!base.loenudvikling) return;
+    if (!base.loenudvikling) throw new Error('Fixturen skal have lønudvikling med arbejdsdagssegmenter.');
 
     const outcome = buildTafPerYearBuildOutcome(
       {

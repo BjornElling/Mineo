@@ -75,9 +75,7 @@ describe('standardLoenTableColumns – erklærede navneformer', () => {
         // En ren afkortning skal kunne udledes af navnet. Kan den ikke, SKAL kolonnen have erklæret sin
         // omskrivning med en begrundelse – ellers er teksten drevet fra navnet uden at nogen har taget
         // stilling til det, og det er præcis den drift, værnet findes for.
-        if (!isAbbreviationOf(documentLabel, full)) {
-          expect(isStandardLoenDocumentLabelSubstitution(colKey)).toBe(true);
-        }
+        expect(isAbbreviationOf(documentLabel, full) || isStandardLoenDocumentLabelSubstitution(colKey)).toBe(true);
       }
     );
 

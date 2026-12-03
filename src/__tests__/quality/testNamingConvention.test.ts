@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { activeDeclarations, disabledDeclarations } from './testDeclarations';
+import { collectSourceFiles, toRepoRelativePath } from './testUtils';
 
 const TEST_ROOT = 'src/__tests__';
 const E2E_TEST_ROOT = 'e2e';
@@ -73,17 +74,10 @@ const ALLOWED: readonly Readonly<{ name: string; why: string }>[] = [
 
 const ALLOWED_NAMES = new Set(ALLOWED.map((entry) => entry.name));
 
-const collectTestFiles = (dir: string, out: string[] = []): string[] => {
-  for (const name of fs.readdirSync(path.resolve(process.cwd(), dir))) {
-    const rel = `${dir}/${name}`;
-    if (fs.statSync(path.resolve(process.cwd(), rel)).isDirectory()) collectTestFiles(rel, out);
-    else if (/\.test\.tsx?$/.test(name)) out.push(rel);
-  }
-  return out;
-};
-
-const files = collectTestFiles(TEST_ROOT);
-const e2eFiles = collectTestFiles(E2E_TEST_ROOT).filter((file) => file.endsWith('.spec.ts'));
+const files = collectSourceFiles(TEST_ROOT, { ignoredDirectories: [] })
+  .filter((file) => /\.(test|spec)\.tsx?$/.test(file)).map(toRepoRelativePath);
+const e2eFiles = collectSourceFiles(E2E_TEST_ROOT, { ignoredDirectories: [] })
+  .filter((file) => file.endsWith('.spec.ts')).map(toRepoRelativePath);
 const declarationsByFile = new Map(
   files.map((file) => [
     file,
@@ -95,6 +89,7 @@ describe('aktive testnavne beskriver invarianten, ikke omlægningen', () => {
   it('testfladen findes – værnet kan ikke være grønt af tomhed', () => {
     // Uden gulvet ville en flyttet eller omdøbt testrod gøre hele reglen tavs grøn.
     expect(files.length, `ingen testfiler fundet under ${TEST_ROOT}`).toBeGreaterThan(400);
+    expect(e2eFiles.length, `ingen spec-filer fundet under ${E2E_TEST_ROOT}`).toBeGreaterThan(60);
   });
 
   // Testnavnet undgår med vilje selv de forbudte ord: reglen scanner ALLE testfiler, inklusive sin egen,
@@ -170,6 +165,12 @@ describe('aktive testnavne beskriver invarianten, ikke omlægningen', () => {
       test.skipIf(true)('betinget', () => {});
       it.runIf(true)('miljøafhængig', () => {});
       describe.only('alene', () => {});
+      test('browserscenarie', ({ browserName }) => {
+        test.skip(browserName !== 'chromium', 'forkert motor');
+      });
+      test.fixme(() => true, 'passiv');
+      test.fail(navn, () => {});
+      test['skip'](condition);
     `);
 
     expect(declarations.map(({ name, modifier }) => ({ name, modifier }))).toEqual([
@@ -179,6 +180,10 @@ describe('aktive testnavne beskriver invarianten, ikke omlægningen', () => {
       { name: 'betinget', modifier: 'skipIf' },
       { name: 'miljøafhængig', modifier: 'runIf' },
       { name: 'alene', modifier: 'only' },
+      { name: 'test.skip', modifier: 'skip' },
+      { name: 'test.fixme', modifier: 'fixme' },
+      { name: 'test.fail', modifier: 'fail' },
+      { name: "test['skip']", modifier: 'skip' },
     ]);
   });
 });

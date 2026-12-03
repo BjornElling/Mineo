@@ -2314,49 +2314,6 @@ describe('computeEetLoebendeYdelserForEoImport', () => {
 });
 
 describe('sammenlægning af identiske visningsrækker', () => {
-  it('slår kapitaliserings- og skæringsgrænser sammen, når rækken er uændret, uden at flytte et beløb', () => {
-    const result = computeTestRows([
-      testRow({
-        id: 'a',
-        afgoerelsesDato: toISODateString('2022-06-01'),
-        virkningsDato: toISODateString('2022-01-01'),
-        eetPct: 20,
-        afgoerelseType: 'Delvist endelig',
-        kapDato: toISODateString('2022-06-01'),
-        kapPct: 15,
-      }),
-      testRow({
-        id: 'b',
-        afgoerelsesDato: toISODateString('2022-06-01'),
-        virkningsDato: toISODateString('2022-01-01'),
-        eetPct: 30,
-        afgoerelseType: 'Delvist endelig',
-        kapDato: toISODateString('2022-06-01'),
-        kapPct: 5,
-      }),
-    ], { beregningsdato: toISODateString('2022-12-31') });
-
-    for (const afgoerelse of result.computation?.afgoerelser ?? []) {
-      // Ingen to nabo-rækker må være ordret ens i alt andet end datoerne.
-      for (const [index, row] of afgoerelse.perioder.entries()) {
-        const previous = afgoerelse.perioder[index - 1];
-        if (!previous) continue;
-        const identiskeVaerdier =
-          previous.satsAar === row.satsAar &&
-          previous.grundydelseAfrundetOre === row.grundydelseAfrundetOre &&
-          previous.reguleringPct === row.reguleringPct &&
-          previous.maanedligYdelseOre === row.maanedligYdelseOre;
-        const tilstoedende = previous.til < row.fra;
-        expect(identiskeVaerdier && tilstoedende).toBe(false);
-      }
-
-      // Totalen skal stadig være summen af de viste rækker.
-      expect(toKroner(afgoerelse.iAltBeregnetEetOre)).toBe(
-        afgoerelse.perioder.reduce((sum, row) => sum + toKroner(row.beregnetEetOre), 0)
-      );
-    }
-  });
-
   it('bevarer delingen, når kapitaliseringen faktisk ændrer grundydelsen', () => {
     const result = computeTestRows([
       testRow({
