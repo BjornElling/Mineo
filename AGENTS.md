@@ -142,9 +142,10 @@ Kun inputinfrastrukturen må se aggregatets rå `sections` og rejected-input-map
 Normal drift er console-tavs. `console.error`: reelle fejl (datatab, brudte invarianter). `console.warn`: exceptionelle ikke-fatale tilstande. `console.debug`: normale signaler, kun DEV. `console.log`: undgå.
 
 ## Desktop-only gate
-- Appen blokeres på mobil/tablet. Capability-gaten ligger i `src/apps/shared/bootstrapClientApp.tsx` og kaldes fra hver app-entry (`src/main.tsx`, `src/apps/minprocesrente/minprocesrenteMain.tsx`). Ikke-understøttede enheder får hard-stop-siden `src/components/system/UnsupportedDevicePage.tsx`, som er isoleret fra forretningslogik, state, persistence og – i bundlen – fra MUI/Emotion, app-shellens UI-komponenter og stylesheets.
+- Mineos hovedapp er spærret på mobil og tablet. Begge app-varianter starter gennem `src/apps/shared/bootstrapClientApp.tsx`. Den selvstændige MinProcesrente fravælger enhedsspærringen i `src/apps/minprocesrente/minprocesrenteMain.tsx`, så den kan bruges på mobil og tablet.
+- I hovedappen vises `src/components/system/UnsupportedDevicePage.tsx` på enheder, som spærringen afviser. Siden er isoleret fra forretningslogik, state, persistence og – i bundlen – fra MUI/Emotion, app-shellens UI-komponenter og stylesheets.
 - Ingen viewport-responsiv adfærd (`@media (max|min-width)`, MUI-breakpoints) uden for den pinnede filliste. Input-modalitet (`pointer: coarse`, `hover:`) er ikke omfattet.
-- Detaljer og værn: `app-shell-contract.md` §5 (pkt. 3 og 5).
+- Enhedsspærringen er beskrevet i `app-shell-contract.md` §2, pkt. 2. Undtagelsen for MinProcesrente og værnene for styling og bundling står i §5, pkt. 2, 3 og 5.
 
 ## Normative kontrakter
 Følg de kontrakter der er klassificeret som bindende i `src/contracts/contract-topology.json`. Bredt relevante: `form-contract.md`, `domain-boundary-contract.md`, `page-component-contract.md`, `keyboard-navigation.md`.
