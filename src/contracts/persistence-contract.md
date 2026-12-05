@@ -3,13 +3,13 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
 **Prioritet:** Overordnet `schema-evolution.md` for save/load-invarianter.
-**Senest verificeret mod kode:** 2026-12-02
+**Senest verificeret mod kode:** 2026-12-06
 
 Denne kontrakt samler de trust-kritiske regler for runtime-persistence, `.eo`, save/load og autoritative replacements.
 Der findes ingen per-sektion-storage og ingen `invalidDrafts`: sagsinput ligger i én current-session-envelope med ét
 `rejectedInputs`-map i det autoritative aggregat.
 
-## 1. Scope og dataklasser
+## 1. Omfang og dataklasser
 
 Kontrakten gælder:
 

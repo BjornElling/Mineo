@@ -258,7 +258,7 @@ I alt per afgørelse: summen af alle rækker (fuld + rest sektion). Der er ingen
 
 ---
 
-## Del 2 – AI-agent: teknisk reference
+## Del 2 – Teknisk reference for programmeringsassistenter
 
 ### Primær fil
 

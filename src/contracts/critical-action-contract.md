@@ -3,9 +3,9 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
 **Prioritet:** Underordnet form-, persistence- og dokument-output-kontrakterne for deres dataregler.
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-06
 
-## 1. Scope
+## 1. Omfang
 
 Kontrakten gælder handlinger, der aflæser, erstatter eller kan unmount'e autoritativ sagsinput:
 

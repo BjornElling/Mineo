@@ -4,7 +4,7 @@
 **Type:** Tværgående kontrakt
 **Gælder for:** Hele Mineo applikationen
 **Målgrænser:** `Container`, fælles felt-editor og grid-navigation
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-06
 
 ---
 
@@ -433,7 +433,7 @@ Normativt krav:
 
 ---
 
-## Cross-cutting kontrakt (for tabeller/subtrees)
+## Tværgående kontrakt (for tabeller og undertræer)
 
 Hvis en interaktiv subtree (fx tabel med Excel-navigation) implementerer sin egen traversering:
 

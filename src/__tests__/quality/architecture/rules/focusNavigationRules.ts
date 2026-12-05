@@ -2,7 +2,7 @@
  * Ejerskabsgrænsen for sidens fokus-traversering.
  *
  * `Container` er «single owner» af fokus-traversering på en side
- * (`keyboard-navigation.md` §Cross-cutting contract). Selve navigationen ligger i
+ * (`keyboard-navigation.md`, «Tværgående kontrakt»). Selve navigationen ligger i
  * `src/components/layout/containerNavigation/`, og `Container.tsx` er kun scroll-vært +
  * `<main>`-landmark.
  *
@@ -84,7 +84,7 @@ export const focusTraversalOwnershipRule = forbidImports({
     ref.moduleSpecifier.includes('tableFocusHelpers') &&
     (ref.namedBindings.some((name) => TRAVERSAL_PRIMITIVES.has(name)) || isNamespaceImport(ref)),
   message: (ref) =>
-    `Fokus-traverserings-primitiv importeret uden for containerNavigation/ (${ref.namedBindings.filter((name) => TRAVERSAL_PRIMITIVES.has(name)).join(', ') || 'namespace-import'}). Sidens fokus-traversering ejes af src/components/layout/containerNavigation/ – byg ikke en parallel traversering. Se keyboard-navigation.md §Cross-cutting contract.`,
+    `Fokus-traverserings-primitiv importeret uden for containerNavigation/ (${ref.namedBindings.filter((name) => TRAVERSAL_PRIMITIVES.has(name)).join(', ') || 'namespace-import'}). Sidens fokus-traversering ejes af src/components/layout/containerNavigation/ – byg ikke en parallel traversering. Se «Tværgående kontrakt» i keyboard-navigation.md.`,
   violatingFixtures: [
     {
       relativePath: 'src/components/layout/Container.tsx',

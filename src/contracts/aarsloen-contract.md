@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Domænekontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md`, `amount-contract.md` og `periodisering-contract.md`.  
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-06
 
 ---
 
@@ -19,7 +19,8 @@
 
 1. Beregning må kun bruge en `ready` projektion af `aarsloen` og autoriseret `stamdata` fra samme `InputReader`-revision.
 2. Dagtælling og årslønsomregning følger den kategori, der er defineret i `periodisering-contract.md`.
-3. Beløb og afrunding følger `amount-contract.md`.
+3. Beløb og afrunding følger `amount-contract.md`. `omregnetAarsloen` i `AarsloenBeregningResult` angives i
+   kroner som `number`.
 4. Dokumentgaten skal være en typed dokumentdefinition med strukturelle dependencies og må ikke afhænge af rendererens
    interne fejl, lokale feltbooleans eller rå sektionslæsning.
 5. Et felts synlighed og dets neutralisering i beregningen udledes af **samme** relevans-prædikat (ét sandt sted) i `src/domain/policies/aarsloenPolicy.ts` – fx `erAarsloenFerieFelterRelevant`, der fodrer både `shouldShowAarsloenFerieFields` (UI) og den kanoniske beregning. Sidekomponenter må ikke gen-introducere inline synligheds-betingelser på felter, hvis relevans ejes af et prædikat. Jf. `form-contract.md` §7.

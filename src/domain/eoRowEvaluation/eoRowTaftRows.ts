@@ -1,6 +1,7 @@
 import type { ISODateString } from '../../types/branded';
 import { isoToDanish } from '../../types/branded';
 import { formatCurrency } from '../../utils/formatUtils';
+import { toKroner } from '../money/money';
 import { amountValueToNumber } from '../../utils/expressionAmount';
 import { resolveEoRowDisplay } from './eoRowCommon';
 import type { EoRowModel, EoRowStatus } from './eoRowTypes';
@@ -455,7 +456,7 @@ export const buildEoTaftRows = (
   const tidligereModtagetTafDisplay =
     canonicalOutput?.taf.tidligereModtagetTafOre !== null &&
     canonicalOutput?.taf.tidligereModtagetTafOre !== undefined
-      ? formatCurrency(canonicalOutput.taf.tidligereModtagetTafOre / 100)
+      ? formatCurrency(toKroner(canonicalOutput.taf.tidligereModtagetTafOre))
       : formatCurrency(amountValueToNumber(values.tidligereModtagetTaf));
   rows.push({
     id: 'taf.tidligereModtagetTaf',

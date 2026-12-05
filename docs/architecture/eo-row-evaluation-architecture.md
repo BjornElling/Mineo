@@ -1,5 +1,8 @@
 # Rækkeevaluering i Erstatningsopgørelse
 
+**Status:** Informativ. Beskriver den gældende rækkeevaluering; bindende regler ligger i `src/contracts/`.
+**Omfang:** Rækker, navigation og afledte fejl-/resultatvisninger i Erstatningsopgørelse.
+
 ## 1. Kilder og forbrugere
 
 Rækkeevalueringen i `src/domain/eoRowEvaluation/` omsætter afsluttet input, feltissues og

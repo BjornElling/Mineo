@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Mere specifikke domænekontrakter kan supplere denne kontrakt. Den er underordnet `form-contract.md`, `mineo-field-pattern.md`, `date-contract.md`, `amount-contract.md`, `error-contract.md` og `keyboard-navigation.md` for deres arkitekturelle emner; ved konflikt ejer dette dokument den her beskrevne brugeradfærd for de navngivne felter.  
-**Senest verificeret mod kode:** 2026-11-26
+**Senest verificeret mod kode:** 2026-12-06
 
 Dette dokument beskriver den autoritative brugeradfærd for inputfelter og kontroller. Generelle regler (§1–§2)
 gælder alle felter; feltspecifikke regler (§3–§8) gælder de angivne felter.

@@ -1,9 +1,8 @@
 /**
- * Opregulerings-motorer (to kanoniske metoder)
+ * Fælles opreguleringsmotorer for lovbestemte satser
  *
- * Programmet opregulerer beløb fra ét år til et andet på PRÆCIS to måder. Begge
- * er samlet her, så alle steder i koden bruger samme implementering og samme
- * fail-closed-semantik:
+ * De to fælles metoder deler fail-closed-semantik. Domæneafgrænsningerne står i
+ * satser-contract.md.
  *
  *  1. ASL-årslønsmaksimum-indeks  (`opregulerMedAslAarsloensmaksimum`)
  *     - Faktor = idx[målår] / idx[kildeår], hvor idx er `aarsloenAslMax`

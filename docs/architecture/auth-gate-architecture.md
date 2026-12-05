@@ -2,7 +2,7 @@
 
 **Type:** Informativ. De bindende regler ejes af `src/contracts/auth-gate-contract.md`; dette dokument forklarer
 trusselsmodel, afgrænsning og migrationsudløsere og må ikke modsige kontrakten.
-**Scope:** Login-gaten i klienten (`src/auth/*`).
+**Omfang:** Login-gaten i klienten (`src/auth/*`).
 
 ## Formål
 
@@ -40,7 +40,7 @@ Følgende krav udløser migration til server-/infrastruktur-auth:
 
 Ved migration flyttes auth-funktionen ud af klientens tillidsgrænse.
 
-## Ikke i scope
+## Ikke omfattet
 
 Server-login, token-/session-infrastruktur samt kryptering og hemmelighedshåndtering.
 

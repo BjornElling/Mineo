@@ -1,11 +1,12 @@
 # Sygeferiegodtgørelse
 
-Det normative domænedokument for sygeferiegodtgørelse (`SFGG`). Begreberne feriepenge, feriegodtgørelse og
-ferietillæg er defineret i `src/contracts/feriepenge-begreber-contract.md`.
+Faglig reference for sygeferiegodtgørelse (`SFGG`). De bindende regler for Erstatningsopgørelsens snapshot
+og perioder står i `src/contracts/eo-snapshot-contract.md` og `src/contracts/periodisering-contract.md`.
+Begreberne feriepenge, feriegodtgørelse og ferietillæg står i `src/contracts/feriepenge-begreber-contract.md`.
 
 ---
 
-## Del 1: Normativ forretningslogik
+## Del 1: Faglig forretningslogik
 
 ### 1. Grundidé og beregningsobjekt
 
@@ -60,10 +61,10 @@ Brugeren angiver referenceperioden manuelt med:
 - fra-dato
 - til-dato
 
-Normative regler:
+Regler for denne model:
 - systemet må ikke kontrollere, om perioden er præcis 4 uger
 - referenceperioden må gerne ligge efter skadedatoen
-- referenceperioden må ikke gå ind i eller overlappe den første TAF-periode
+- begge datoer skal ligge før den første indtastede TAF-periodes start
 - forklaringstekst må ikke låse forståelsen til "inden skaden", men skal afspejle, at perioden er referenceperiode før sygefraværet
 - en referenceperiode uden løn er en fejl i indtastningen: fra-datoen får rød ring, og opgørelsen spærres med
   «Der er ingen løn i referenceperioden (dd-mm-åååå – dd-mm-åååå) – angiv perioden før sygeforløbet». En samlet

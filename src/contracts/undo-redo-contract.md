@@ -4,9 +4,9 @@
 **Type:** Tværgående kontrakt  
 **Prioritet:** Underordnet `form-contract.md` og `persistence-contract.md`; overordnet
 `docs/architecture/undo-redo-architecture.md`.
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-06
 
-## 1. Scope
+## 1. Omfang
 
 Undo/redo omfatter kun autoritativ inputdata:
 

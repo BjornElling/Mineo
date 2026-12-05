@@ -3,11 +3,11 @@
 **Status:** Normativ og gældende
 **Type:** Domæne-/sagsglobal kontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md` og `persistence-contract.md`.  
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-06
 
 ---
 
-## 1. Scope
+## 1. Omfang
 
 `satser` er en sags-global persisted sektion og skrives kun fra siden `Satser`. Den persisterede sektion indeholder udelukkende det valgte **satsår** (`aargang`, jf. `src/schemas/formSchemas/sections/satserSchemas.ts`); selve sats- og rentetabellerne er programdata og gemmes ikke. Satsåret læses kun af Satser-siden og dens dokument (`projectSatser`); ingen beregning læser det.
 
@@ -21,11 +21,19 @@ en sats. Den har to bevidst adskilte kaldere: ny-sags-seeden (`satserNewCaseSeed
 lander i en frisk sag, og `SATSER_INITIAL_VALUES` (`satserInitialValues.ts`), der bevidst tager året som
 et **øjebliksbillede ved app-load** for at holde objektets referenceidentitet stabil på tværs af renders.
 Ved uenighed er ny-sags-seeden autoritativ for hvad en sag faktisk får; grænsen for hvad brugeren MÅ
-indtaste er live og ejes af feltvalidatorerne, ikke af nogen af de to defaults. Opregulering fra ét år til et
-andet – den to-metoders sats-anvendelse, der er fundamentet for de øvrige domæners reguleringer – ejes af de **to
-kanoniske opregulerings-motorer** i `src/domain/satser/opreguleringsmotorer.ts`
-(`opregulerMedAslAarsloensmaksimum` og `opregulerMedAkkumuleretReguleringssats`). Ingen anden opreguleringssti må
-indføres; alle domæner der opregulerer beløb skal kalde disse motorer.
+indtaste er live og ejes af feltvalidatorerne, ikke af nogen af de to defaults.
+
+Den fælles regulering fra ét år til et andet ejes af `src/domain/satser/opreguleringsmotorer.ts`
+(`opregulerMedAslAarsloensmaksimum` og `opregulerMedAkkumuleretReguleringssats`). Domæner bruger disse
+motorer, når de regulerer med de fælles lovbestemte serier. Der gælder to domænespecifikke afgrænsninger:
+
+- EET's løbende ASL-ydelser, ASL-kapitalisering og ASL-delen af differencekravet bruger
+  `src/domain/erhvervsevnetab/eetReguleringRater.ts`. For skader før 1. juli 2024 er 2024 referenceår med
+  faktor 1, fordi opreguleringen allerede indgår i grundydelsen. Skader fra 1. juli 2024 bruger den særskilte
+  serie for alle år. EET efter EAL bruger den fælles akkumulerede reguleringssats.
+- Forsørgertabs løbende ASL-ydelser bruger forholdet mellem ydelsesårets og skadeårets årslønsmaksimum
+  direkte i `forsoergertabAslYdelser.ts`. Ydelser før skadeåret kan dermed få en faktor under 1.
+  Forsørgertabs fremskrivning til kapitalberegningen bruger den fælles ASL-motor.
 
 **Fail-closed for manglende satsdækning:** Begge motorer returnerer `manglendeAar` (de år hvor nødvendigt indeks/sats mangler). Er listen ikke-tom, er `faktor`/`deltaPct` **ikke** pålidelige, og kalderen skal fail-close (synligt issue frem for et tavst "ingen regulering"-resultat). Den akkumulerede reguleringssats kræver satsdækning for start-, slut- **og** alle mellemår, også når start-årets sats ikke multipliceres ind i selve faktoren – datadækningen er en selvstændig invariant.
 

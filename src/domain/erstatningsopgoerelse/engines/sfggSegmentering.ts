@@ -450,7 +450,7 @@ const assertKlKaedeloenMatcherRegulering = (vaerdi: ReguleringsVaerdi): void => 
   if (kaedeloen.basisLoenOre <= 0) {
     throw new Error('SFGG kan ikke beregnes: KL-lønaftaler-segment mangler positiv basisløn');
   }
-  const reproducedOre = fromKroner(roundKroner((kaedeloen.basisLoenOre / 100) * (1 + deltaPct / 100)));
+  const reproducedOre = fromKroner(roundKroner(toKroner(kaedeloen.basisLoenOre) * (1 + deltaPct / 100)));
   if (Math.abs(reproducedOre - kaedeloen.reguleretLoenOre) > 0) {
     throw new Error('SFGG kan ikke beregnes: KL-lønaftaler-segmentets interne regulering matcher ikke den regulerede løn');
   }
@@ -511,7 +511,7 @@ const resolveAdjustedRate = (
   const faktor = periodValue / referenceValue;
   if (!Number.isFinite(faktor) || faktor <= 0) throw new Error('SFGG kan ikke beregnes: ugyldigt reguleringsforhold');
   return {
-    satsOre: fromKroner(roundKroner((baseRateOre / 100) * faktor)),
+    satsOre: fromKroner(roundKroner(toKroner(baseRateOre) * faktor)),
     reguleringsindeks: roundByMethod(faktor * 100, 2, 'halfAwayFromZero'),
     reguleringsgrundlag: { referenceValue, periodValue },
   };

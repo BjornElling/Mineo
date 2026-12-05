@@ -3,22 +3,23 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Tværgående; supplerer `form-contract.md §8` (form/feltcodec ejer parsing/coercion frem til valideret instans, denne kontrakt ejer kalendermatematik derefter).
-**Senest verificeret mod kode:** 2026-12-02
+**Senest verificeret mod kode:** 2026-12-06
 
-## Scope
+## Omfang
 - Al logik der tæller kalenderdage eller udleder dag-baserede perioder.
 - Al logik der beregner rentedage, svie/smerte-dage, TAF-dage eller periodedage.
 - Persistence-/form-laget ejer `ISODateString`; denne kontrakt ejer kalendermatematikken, efter værdien er valideret eller normaliseret.
 - Parsing og coercion af `ISODateString` fra brugerinput eller persistering hører til `form-contract.md` §8. Denne kontrakt gælder fra og med en valideret UTC-dato-instans.
 - Ordlyden af datofelternes grænsetekster (§Datogrænsernes tekster). Selve grænserne erklæres efter
   `input-field-behavior-contract.md` §2.1.
-- **Uden for scope:** instant-tidsstempler med klokkeslæt (fx logs/fejlrapport). De lagres som UTC og *præsenteres* i dansk tidszone (Europe/Copenhagen) – se `error-contract.md` §10. UTC-getter-reglerne nedenfor gælder dato-kun-matematik, ikke disse tidszone-bevidste formateringer (`formatCopenhagenTimestampSeconds` / `formatCopenhagenISODate`).
+- Kontrakten omfatter kalenderdatoer. Tidsstempler med klokkeslæt lagres som UTC og vises i dansk tidszone
+  (Europe/Copenhagen), jf. `error-contract.md` §10 (`formatCopenhagenTimestampSeconds` / `formatCopenhagenISODate`).
 
 ## Regler
 - Alle dato-kun `Date`-instanser SKAL behandles som UTC-kalenderdage.
   - Brug `getUTC*` / `setUTC*` til al adgang til dato-komponenter.
   - Stol aldrig på local time-getters til dato-kun-logik.
-- Mindste tidsenhed er dage; timer/minutter/sekunder er uden for scope.
+- Dage er den mindste tidsenhed i kalendermatematikken.
 - Alle kalenderdag-tællinger SKAL bruge `src/utils/utcDayMath.ts`.
   - Inklusive tællinger: `countInclusiveUtcDays`
   - Eksklusive tællinger: `countExclusiveUtcDays`

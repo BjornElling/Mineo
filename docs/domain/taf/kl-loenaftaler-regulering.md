@@ -1,6 +1,6 @@
 # KL-lønaftaler – regulering (særlig logik)
 
-Dette er det normative dokument for, hvordan reguleringsgrundlaget **"KL-lønaftaler"**
+Dette er den faglige reference for, hvordan reguleringsgrundlaget **"KL-lønaftaler"**
 adskiller sig fra de øvrige reguleringsmodeller (KRL-satstabel, statistik,
 overenskomst, manuelt angivet). Reguleringsformen KL-lønaftaler har bevidst både en **alternativ
 beregningsmetode** og **alternative visninger**. Læs dette dokument før refactors,

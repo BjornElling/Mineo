@@ -273,7 +273,7 @@ I disse situationer er der ikke sket tvungen fuldkapitalisering efter hovedregle
 
 ---
 
-## Del 2 – AI-agent: teknisk reference
+## Del 2 – Teknisk reference for programmeringsassistenter
 
 ### Primære filer
 

@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Underordnet `form-contract.md` for draft/settle-semantik; overordnet arkitekturdokumenter ved konflikt.
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-06
 
 Denne kontrakt samler de numeriske regler for input og beregning.
 
@@ -101,13 +101,17 @@ Regler:
    heltal, så dokumentprojektioner og snapshot-roundtrips ikke får en parallel datastruktur.
 6. Direkte `as MoneyOre`/`<MoneyOre>` uden for pengemodulet er en arkitekturfejl og håndhæves
    af det AST-baserede arkitekturværn.
-7. Offentlige pengefelter i et canonical beregningsoutput skal være `MoneyOre`. Dette gælder
-   også EET-snapshottet og dets EO-importprojektion. Domænets eksisterende afrundingsregel
-   anvendes, før beløbet konstrueres som `MoneyOre`; migration til øre må ikke ændre, hvornår
-   eller hvordan et beløb afrundes.
-8. Konvertering fra `MoneyOre` til kroner må kun ske ved en dokumenteret grænse, hvor en
-   eksisterende kontrakt kræver kroner. For EET→EO-importen er denne grænse konstruktionen af
-   EO-rækkens `AmountValue`; intern EET-beregning, snapshot og importport forbliver i øre.
+7. Pengefelter i beregningsresultater følger enheden i den pågældende beregningsmodel.
+   Beregnede ørebeløb bruger `MoneyOre`, herunder beløbene i EET-snapshottet, EET's
+   importprojektion til EO og EO's kanoniske resultatmodel. Årsløn, Renteberegning og
+   Varige mén leverer beløb i kroner som `number`. Forsørgertab leverer EAL-delresultatets
+   beløb i øre og ASL-delresultatets og det samlede resultats beløb i kroner, jf.
+   `forsoergertab-snapshot-contract.md`.
+8. Overgange mellem kroner og `MoneyOre` bruger pengemodulets navngivne konverteringer.
+   Det gælder også ved mellemregning og formatering. Ved konvertering til øre anvendes
+   domænets afrundingsregel først (pkt. 4), så en enhedskonvertering bevarer afrundingen.
+   Ved EET-import til EO går beløbet gennem
+   importporten i øre og konverteres til kroner, når EO-rækkens `AmountValue` dannes.
 
 ## 5. Afrundingsregel
 

@@ -12,6 +12,7 @@ import {
 } from '../helpers/eoSharedUtils';
 import { resolveLoenReferencedatoText } from '../helpers/eoDateReferenceText';
 import { formatAsAmount, formatCurrency } from '../../../utils/formatUtils';
+import { toKroner } from '../../money/money';
 import { formatISOToDanish } from '../../../utils/dateFormatting';
 import { isEffectivelyZero, isWithinTolerance, isGreaterThanWithTolerance } from '../../../utils/numberComparison';
 import { isKRLSatstabelId } from '../../../data/krlRates';
@@ -590,7 +591,7 @@ export const buildReguleringIndexRows = (params: Readonly<{
     let reguleretLoen: string | undefined;
     if (bevis.kind === 'klLoenaftaler') {
       if (segment.reguleretLoenOre === undefined) throw new Error('Motorens regulerede KL-løn mangler ved visning');
-      reguleretLoen = formatAsAmount(segment.reguleretLoenOre / 100, 2);
+      reguleretLoen = formatAsAmount(toKroner(segment.reguleretLoenOre), 2);
       loenudvikling = bevis.periodePct === undefined ? '' : `${formatAsAmount(bevis.periodePct, 2)} %`;
     } else {
       // Indekset og procenten viser den faktor, der faktisk anvendes efter formens afrunding.

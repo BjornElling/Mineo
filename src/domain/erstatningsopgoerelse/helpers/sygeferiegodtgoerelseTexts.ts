@@ -10,7 +10,7 @@ import type { SfggAfkortning } from '../engines/sfggPeriodisering';
 import type { SfggReferencesatsFormula } from '../engines/sfggReferencesats';
 import type { SfggSource, SfggSourceKind } from '../engines/sfggKilde';
 import type { SygeferiegodtgoerelseSegment } from '../engines/sfggResult';
-import type { MoneyOre } from '../../money/money';
+import { toKroner, type MoneyOre } from '../../money/money';
 
 /** Viser motorens faktiske forhold, da et afrundet indeks alene kan give en anden øresats. */
 export const buildSfggReguleretSatsLines = (
@@ -38,8 +38,8 @@ export const buildSfggReguleretSatsLines = (
     const grundlag = segment.reguleringsgrundlag;
     if (!grundlag) return [];
     return [`${isoToDanish(segment.fra)} - ${isoToDanish(segment.til)}: `
-      + `${formatAsAmount(referencesatsOre / 100)} x ${formatAsAmountTrimmed(grundlag.periodValue, 6)} `
-      + `/ ${formatAsAmountTrimmed(grundlag.referenceValue, 6)} = ${formatAsAmount(segment.satsOre / 100)} kr.`];
+      + `${formatAsAmount(toKroner(referencesatsOre))} x ${formatAsAmountTrimmed(grundlag.periodValue, 6)} `
+      + `/ ${formatAsAmountTrimmed(grundlag.referenceValue, 6)} = ${formatAsAmount(toKroner(segment.satsOre))} kr.`];
   });
 };
 

@@ -1,7 +1,7 @@
 # Undo/redo-arkitektur
 
 **Status:** Informativ. Beskriver den gældende arkitektur; bindende regler ligger i `src/contracts/`
-**Scope:** Global undo/redo for afsluttet sagsinput
+**Omfang:** Global undo/redo for afsluttet sagsinput
 **Normative kilder:** `src/contracts/undo-redo-contract.md`, `persistence-contract.md`, `form-contract.md` og
 `mineo-field-pattern.md`
 **Baggrund (informativ):** `docs/architecture/input-architecture.md`

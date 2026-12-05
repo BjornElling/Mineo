@@ -3,9 +3,9 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Tværgående; underordnet domænespecifik beregningslogik og sideordnet med `amount-contract.md` og `date-contract.md`.
-**Senest verificeret mod kode:** 2026-12-02
+**Senest verificeret mod kode:** 2026-12-06
 
-## 1. Scope
+## 1. Omfang
 
 Kontrakten gælder statiske, eksternt fastsatte eller versionerede programdata, som kan
 påvirke beregninger: lovbestemte satser, renter, løn-/reguleringsserier,

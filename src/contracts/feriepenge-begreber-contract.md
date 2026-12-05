@@ -4,11 +4,11 @@
 **Type:** Tværgående kontrakt
 **Prioritet:** Sideordnet de øvrige tværgående kontrakter. Begrænser enhver domænekontrakt, der producerer
 brugervendt tekst om ferieydelser – herunder `aarsloen-contract.md` og erstatningsopgørelsens kontrakter.
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-06
 
 ---
 
-## 1. Scope
+## 1. Omfang
 
 Kontrakten fastlægger **sprogbrugen** om ferieydelser i al brugervendt tekst: feltlabels, advarsler,
 tooltips, fejlbeskeder, rækketekster i «Fejl og advarsler» og genererede PDF/Word-dokumenter.

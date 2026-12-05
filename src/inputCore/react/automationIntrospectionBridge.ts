@@ -9,14 +9,8 @@ import {
   FIELD_ADDRESS_ATTR,
 } from './historyRestoreTarget';
 
-// Automatiserings-introspektion: en maskinlæsbar UDLÆSNING af den afsluttede evaluerings issue-tilstand,
-// til brug for e2e-tests og den eksterne interaktionsaudit.
-//
-// Baggrunden er konkret. Auditworkerens driftslog viste, at næsten al spildt tid gik med at GÆTTE
-// tilstanden gennem DOM'en: accessible names kolliderer (`Årsløn` findes to steder, `Regulering` matcher
-// også `Tillad regulering`), snapshot-refs invalideres af enhver re-render, og en rød feltkant kan i
-// DOM'en ikke skelne rejected råtekst fra en canonical bounds-fejl – netop den skelnen, save-gaten
-// afhænger af (§1.6). Den viden FINDES i evalueringen; den var bare ikke tilgængelig udefra.
+// E2E-tests læser den afsluttede revisions issues via broen. Både rejected råtekst og en canonical
+// grænse- eller regelfejl giver en rød feltkant, men save-gaten skelner mellem dem.
 //
 // Broen er derfor bevidst afgrænset:
 //
@@ -28,8 +22,7 @@ import {
 //     den ENE, `input/single-field-identity-in-dom` allerede håndhæver.
 //   - Ingen canonical værdiudlæsning. `InputReader.read` er bevidst `FieldRef`-baseret og kan ikke drives
 //     af en løs adressestreng; en adresse→værdi-vej her ville være præcis det parallelle opslag, kernen
-//     undgår. Broen eksponerer derfor issue- og rejected-tilstanden – det, orakelarbejdet mangler – og
-//     lader værdien blive aflæst i feltet, hvor brugeren også ser den.
+//     undgår. Broen eksponerer issue- og rejected-tilstanden. Testen læser værdien i feltet.
 //   - Kun DEV/test. Se `bridgeIsAllowed`.
 
 /** Ét felts maskinlæsbare issue-tilstand, nøglet på samme adresse som DOM-attributten. */
@@ -95,11 +88,9 @@ export const AUTOMATION_BRIDGE_KEY = '__mineoAutomation' as const;
  * til. `MODE === 'test'` er med, fordi vitest kører uden `DEV`; `MODE === 'e2e'` er det særskilte,
  * ikke-udrullede preview, som Playwright bygger for stabil browserkontrol.
  *
- * **Verificeret, ikke antaget:** et faktisk `build:mineo` viste, at minifieren folder gaten til `()=>!1`,
- * men BEHOLDER den uåbnelige krop i bundtet. Broen kan altså ikke installere sig i produktion, men
- * `__mineoAutomation` ville stadig optræde som død streng. Derfor er hele effekten pakket i en eksplicit
- * `import.meta.env.PROD`-tidlig-retur i hooken nedenfor OGSÅ – så fraværet er en struktur, ikke en tillid
- * til et bestemt minifier-heuristik. `automationBridge.test.ts` hævder begge dele.
+ * Den direkte `import.meta.env.PROD`-guard i effekten gør broens kode tilgængelig for dead-code-fjernelse.
+ * En guard alene gennem `bridgeIsAllowed` kan efterlade broens globale nøgle som en død streng i bundlet.
+ * `scripts/verify-build-artifacts.mjs` kontrollerer fraværet i produktionsbuildet.
  */
 const bridgeIsAllowed = (): boolean =>
   import.meta.env.DEV || import.meta.env.MODE === 'test' || import.meta.env.MODE === 'e2e';
@@ -114,8 +105,7 @@ export const useAutomationIntrospectionBridge = (): void => {
   const read = useInputReadPort();
 
   React.useEffect(() => {
-    // To lag: det normale produktionsbuild folder dette tidlige return bort, mens E2E-previewet er
-    // den eksplicitte undtagelse. Uden det første lag beholdt minifieren den døde krop (se ovenfor).
+    // I det normale produktionsbuild fjernes hele koden efter denne guard. E2E-buildet installerer broen.
     if (import.meta.env.PROD && import.meta.env.MODE !== 'e2e') return undefined;
     if (!bridgeIsAllowed()) return undefined;
 

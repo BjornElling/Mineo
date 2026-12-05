@@ -6,7 +6,7 @@ import { toISODateString, type ISODateString } from '../../../types/branded';
 
 /**
  * Enhedstest for KL-lønaftaler-kæde-resolveren (trinvis opregulering med afrunding på
- * hvert trin). Normativt overblik: docs/domain/taf/kl-loenaftaler-regulering.md.
+ * hvert trin). Faglig reference: docs/domain/taf/kl-loenaftaler-regulering.md.
  *
  * Bekræfter §5-invarianterne (KL-dok):
  *  - §5.2: basisløn × (1 + deltaPct/100) reproducerer den trinvist afrundede løn

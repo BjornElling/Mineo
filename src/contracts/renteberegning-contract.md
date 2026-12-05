@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Domænekontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md`, `date-contract.md` og `amount-contract.md`.  
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-06
 
 ---
 
@@ -11,7 +11,10 @@
 
 Renteberegning er et persisted domæne med sektionen `renteberegning`.
 
-**Autoritativ beregningskilde:** `src/domain/renteberegning/renteberegningEngine.ts` (`computeRenteberegning`, `computeRentekravRow`) og `src/domain/renteberegning/procesrenteCalculator.ts` (`calculateProcessInterestWithRates`, `calculateProcessInterestBreakdownWithRates`) er de kanoniske beregningskilder; renteprincipper ejes af `renteCalculationPrinciples.ts`. Domænet har et tabel-/context-drevet flow oven på disse motorer. Det er den bindende nuværende model: rente-PDF må ikke afhænge af implicit tabelcontext uden eksplicit gate, og ingen anden rente-beregningssti må indføres.
+**Autoritativ beregningskilde:** `computeRentekravRow` i `src/domain/renteberegning/renteberegningEngine.ts`
+bruger `calculateProcessInterestBreakdownWithRates` fra `src/domain/renteberegning/procesrenteCalculator.ts`
+til at beregne renteperioderne. Renteprincipperne ligger i `renteCalculationPrinciples.ts`. Tabellen og dokumenterne
+bruger samme beregningsresultat fra reader-projektionen. Dokumenterne kræver en eksplicit gate efter §2.
 
 ---
 
@@ -20,7 +23,9 @@ Renteberegning er et persisted domæne med sektionen `renteberegning`.
 1. Renteberegning må kun bruge en `ready`, `EvaluationSourceToken`-bundet inputprojektion fra `InputReader`, og kun via de
    autoritative moduler i §1. Rå canonical sektioner er ikke en tilladt engine-/gate-adgang.
 2. Dato- og dagtælling følger `date-contract.md`.
-3. Beløb og afrunding følger `amount-contract.md`, medmindre rentedomænet får en mere specifik dokumenteret regel.
+3. Rentemotorens beløb er kroner som `number`. Perioderenterne bevares uafrundede i resultatet og vises med to
+   decimaler. `sumRoundedPeriodInterests` summerer de med `round2` afrundede perioderenter for hvert rentekrav,
+   jf. `amount-contract.md` §6.
 4. Dokument-download og nulstilling ("Slet alle indtastninger") kræver eksplicitte, auditerbare gates fra afsluttet
    input, ikke implicit tabelcontext. Hvert rentedokument definerer sine dependencies: fælles `beregningsdato` samt
    felterne i den eller de inkluderede rækker. Den fælles projektion resolver rejected, missing, range/bounds og

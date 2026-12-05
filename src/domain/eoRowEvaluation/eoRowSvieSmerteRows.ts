@@ -1,6 +1,7 @@
 import type { ISODateString } from '../../types/branded';
 import { isoToDanish, dateToISO } from '../../types/branded';
 import { formatCurrency, formatKr } from '../../utils/formatUtils';
+import { toKroner } from '../money/money';
 import { SVIE_SMERTE_DELVIS_SYGEMELDING_SATS_LABELS } from '../../schemas/formSchemas';
 import { amountValueToNumber } from '../../utils/expressionAmount';
 import { presentIssuesForRow, resolveEoRowDisplay } from './eoRowCommon';
@@ -767,7 +768,7 @@ export const buildEoSvieSmerteRows = (
     }
 
     return {
-      displayValue: `${formatCurrency(canonicalOutput.totals.svieSmerteOre / 100)} kr.`,
+      displayValue: `${formatCurrency(toKroner(canonicalOutput.totals.svieSmerteOre))} kr.`,
       status: 'ok' as EoRowStatus,
     };
   })();

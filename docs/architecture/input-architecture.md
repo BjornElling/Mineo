@@ -9,7 +9,7 @@ vinder kontrakten.
 `src/__tests__/quality/acceptanceMatrix.test.ts`. En omformulering eller en ændring i antallet gør registret
 rødt – kriterierne skal derfor ændres sammen med testen, ikke i den ene ende alene.
 
-**Scope:** Persisterede sagsinput i formularer og tabeller, feltfejl, beregningsprojektioner, dokument-output,
+**Omfang:** Persisterede sagsinput i formularer og tabeller, feltfejl, beregningsprojektioner, dokument-output,
 `.eo`-save/load, `sessionStorage`, undo/redo og kritiske handlinger.
 
 **Læsevejledning:**

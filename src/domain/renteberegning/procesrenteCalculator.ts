@@ -135,7 +135,7 @@ const calculatePeriodInterest = (amount: number, ratePct: number, startDate: Dat
  * @param {number} amount - Beløb
  * @param {ISODateString} interestStartDate - Startdato (åååå-mm-dd)
  * @param {ISODateString} calculationDate - Slutdato (åååå-mm-dd)
- * @returns {number|null} Samlet rentebeløb afrundet til 2 decimaler, eller null ved fejl
+ * @returns {number|null} Samlet uafrundet rentebeløb i kroner eller null ved fejl
  */
 export const calculateProcessInterestWithRates = (
   amount: number,

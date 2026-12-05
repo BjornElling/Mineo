@@ -2,7 +2,7 @@
  * KL-lønaftaler – periodevise reguleringssatser fra de kommunale lønaftaler.
  *
  * SÆRLIG KL-LØNAFTALER-LOGIK – denne model regulerer trinvist på selve lønnen og har andre
- * visninger end de øvrige reguleringsmodeller. Normativt overblik:
+ * visninger end de øvrige reguleringsmodeller. Faglig reference:
  * docs/domain/taf/kl-loenaftaler-regulering.md
  *
  * Modellen er en enkelt serie af periode-reguleringer (modsat KRL-satstabellen,

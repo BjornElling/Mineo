@@ -49,9 +49,9 @@ import { useContainerKeyboardNavigation } from './containerNavigation/useContain
  *   - Detekteres via ARIA semantik: role="combobox", aria-haspopup, aria-expanded
  *   - Container respekterer deres interne tastatur-håndtering
  *
- * Cross-cutting contract:
- *   - Container er "single owner" af fokus-traversering på en side
- *   - Interaktive subtrees (tabeller med Excel-navigation) skal kalde preventDefault()
+ * Tværgående kontrakt:
+ *   - Container ejer sidens fokusrækkefølge
+ *   - Interaktive undertræer (tabeller med Excel-navigation) skal kalde preventDefault()
  *     + stopPropagation() for de taster de ejer, ellers kan fokus hoppe dobbelt
  *
  * Se src/contracts/keyboard-navigation.md for fuld dokumentation.

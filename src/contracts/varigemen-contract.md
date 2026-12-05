@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Domænekontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md`, `date-contract.md` og `amount-contract.md`.  
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-06
 
 ---
 
@@ -41,8 +41,8 @@ Varige mén er et persisted domæne med sektionen `varigemen`.
    `" kr."`-streng. Reglen er **unik for denne ydelse** og må ikke udbredes til andre domæner, hvor
    to-decimal-standarden i `amount-contract.md` §5 fortsat gælder.
 
-   Beregningen ændres ikke af reglen: kun slutgodtgørelsen afrundes (op, til hele kroner), mens
-   `grundbeloebUdenReduktion` og `aldersreduktionBeloeb` bevares uafrundet i domænet. De tre viste linjer
+   Beregningsresultatets beløb er kroner som `number`. Motoren afrunder slutgodtgørelsen op til hele kroner
+   og bevarer `grundbeloebUdenReduktion` og `aldersreduktionBeloeb` uafrundet. De tre viste linjer
    afstemmer stadig nøjagtigt, også hvis en fremtidig sats får ører: `aldersreduktionBeloeb` er defineret som
    `grundbeloebUdenReduktion − beregnetGodtgoerelse`, så de to uafrundede beløb har samme decimaldel og
    forskydes ens af visningens afrunding.

@@ -82,7 +82,7 @@ feltet og den eksisterende danske advarsel vises kun som sidste sikkerhedsværn.
 `src/document/definition/documentLifecycle.ts` sammenligner det optagne token mod miljøets autoritative
 `readCurrentSourceToken()` på fem punkter: ved afviklingens indgang, efter dev-server-preflighten, efter
 generator-modulets lazy-load, efter writer-modulets lazy-load og **efter selve renderingen, umiddelbart før
-fil-I/O**. Dertil kommer et sjette, andetartet check i `prepareDocument`, hvor barrierens token sammenlignes
+fil-I/O**. Dertil kommer et sjette, særskilt check i `prepareDocument`, hvor barrierens token sammenlignes
 med snapshottets (fase `capture`) – det lukker vinduet mellem settle og capture. Det sidste check er load-bearing: generatoren
 awaiter kanal-renderingen, så inputtet kan ændre sig undervejs, og downloaden er den irreversible handling
 (`critical-action-contract.md` §5). En stale kilde afvises som `stale-source` med den fase, den blev opdaget i.

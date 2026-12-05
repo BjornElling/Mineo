@@ -45,7 +45,7 @@ interface MainLayoutProps {
 const MainLayoutContent = React.memo(({ children }: MainLayoutProps) => {
   const contentScale = useContentUiScale();
   const diagnostics = useInputDiagnostics();
-  // Maskinlæsbar udlæsning af issue-/rejected-tilstanden til e2e og den eksterne interaktionsaudit.
+  // Maskinlæsbar udlæsning af issue-/rejected-tilstanden til e2e-tests.
   // Ren read-only og elimineret af dead-code-fjernelsen i produktionsbuildet (§DEV-gate i modulet).
   useAutomationIntrospectionBridge();
   const criticalActions = useCriticalInputActions();

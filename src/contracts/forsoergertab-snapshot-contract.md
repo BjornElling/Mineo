@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Domænekontrakt
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md` og `snapshot-contract.md`.
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-06
 
 De fælles snapshotregler (inputgrænse, afhængighedsspecifik blokering, runtimefejl, issues og dokumentgate,
 friskhed) står i `snapshot-contract.md` og gentages ikke her.
@@ -16,6 +16,9 @@ friskhed) står i `snapshot-contract.md` og gentages ikke her.
 dokumentprojektion. Den kaldes kun gennem `buildForsoergertabReaderProjection(...)`, som læser alle værdier gennem
 `InputReader`; en rød feltfejl skjuler værdien og føres ind i snapshottet som feltets besked. Projektionen er altid
 `ready` og bærer snapshottet; det er snapshottets egne gates, der afgør konsekvenserne.
+
+EAL-delresultatets beløb er `MoneyOre`. ASL-delresultatets beløb og det samlede krav er kroner som `number`.
+`forsoergertabCalculation.ts` konverterer EAL-kravet til kroner med `toKroner`, når nettokravet dannes.
 
 ---
 

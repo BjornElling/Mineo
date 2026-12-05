@@ -31,7 +31,7 @@ import type { EoModel } from '../erstatningsopgoerelse/snapshot/eoPresentationMo
 import { SFGG_FERIEPENGE_HVIS_IKKE_SKADE_LABEL, SFGG_FERIEPENGE_MODTAGET_LABEL, SFGG_MANUEL_DAGSSATS_MANGLER_MESSAGE, SFGG_TABLE_TOTAL_LABEL, buildSfggOverenskomstManglerBesked, buildSfggReferenceperiodeCountLabel as buildSfggReferenceperiodeCountLabelPresentation, resolveSfggFoerstEfterSygeloen } from '../erstatningsopgoerelse/helpers/sygeferiegodtgoerelseTexts';
 import { shouldRequireSygeferiegodtgoerelseInput } from '../erstatningsopgoerelse/helpers/sygeferiegodtgoerelseEligibility';
 import type { EoCanonicalOutput } from '../erstatningsopgoerelse/snapshot/eoCanonicalOutput';
-import { zeroMoneyOre } from '../money/money';
+import { toKroner, zeroMoneyOre } from '../money/money';
 import type { ErstatningsopgoerelseValues, StamdataValues } from './eoRowShared';
 import { formatRowCount, formatStatusMessage } from './eoRowShared';
 
@@ -448,10 +448,10 @@ export const buildEoSygeferiegodtgoerelseRows = (
           ...(hasReguleringsindeks
             ? [segment.reguleringsindeks === null ? '-' : formatAsAmount(segment.reguleringsindeks, 2)]
             : []),
-          formatCurrency(segment.satsOre / 100),
+          formatCurrency(toKroner(segment.satsOre)),
           `+ ${formatPercent(segment.agPensionPct)}`,
           String(segment.antalDage),
-          formatCurrency(segment.feriepengekravOre / 100),
+          formatCurrency(toKroner(segment.feriepengekravOre)),
         ],
       }));
 
@@ -462,7 +462,7 @@ export const buildEoSygeferiegodtgoerelseRows = (
             cells: [
               'I alt',
               ...Array.from({ length: columns.length - 2 }, () => ''),
-              formatCurrency(result.feriepengekravTotalOre / 100),
+              formatCurrency(toKroner(result.feriepengekravTotalOre)),
             ],
           }]
         : [];
@@ -489,25 +489,25 @@ export const buildEoSygeferiegodtgoerelseRows = (
       rows.push({
         id: `sfgg.eftertabel.feriepengeHvisIkkeSkade.${employment.id}`,
         label: SFGG_FERIEPENGE_HVIS_IKKE_SKADE_LABEL,
-        displayValue: formatCurrency(feriepengeHvisIkkeSkadeOre / 100),
+        displayValue: formatCurrency(toKroner(feriepengeHvisIkkeSkadeOre)),
         status: 'ok',
       });
       rows.push({
         id: `sfgg.eftertabel.feriepengeModtaget.${employment.id}`,
         label: feriepengeModtagetLabel,
-        displayValue: formatCurrency(-(feriepengeModtagetOre / 100)),
+        displayValue: formatCurrency(-toKroner(feriepengeModtagetOre)),
         status: 'ok',
       });
       rows.push({
         id: `sfgg.eftertabel.alleredeBetalt.${employment.id}`,
         label: 'Allerede betalt sygeferiegodtgørelse i perioden',
-        displayValue: formatCurrency(-(alleredeBetaltOre / 100)),
+        displayValue: formatCurrency(-toKroner(alleredeBetaltOre)),
         status: 'ok',
       });
       rows.push({
         id: `sfgg.eftertabel.beregnet.${employment.id}`,
         label: 'Beregnet sygeferiegodtgørelse',
-        displayValue: formatCurrency(beregnetSygeferiegodtgoerelseOre / 100),
+        displayValue: formatCurrency(toKroner(beregnetSygeferiegodtgoerelseOre)),
         status: 'ok',
       });
 

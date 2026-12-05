@@ -8,6 +8,7 @@ import {
   scaleMoneyOre,
   subtractMoneyOre,
   sumMoneyOre,
+  toKroner,
   zeroMoneyOre,
 } from '../../money/money';
 import type { SvieSmerteEngineOutput } from '../engines/svieSmerteEngine';
@@ -66,8 +67,8 @@ const loenudviklingSegmentSchema = z.discriminatedUnion('kind', [
       && wageDisplayMatches(bevis.referenceWageBaseValue, bevis.referenceWageSupplement, bevis.referenceComponents);
     const klLoenMatch = bevis.kind !== 'klLoenaftaler' || (
       segment.reguleretLoenOre !== undefined
-      && bevis.referenceValue === unitLoenOre / 100
-      && bevis.periodValue === segment.reguleretLoenOre / 100
+      && bevis.referenceValue === toKroner(unitLoenOre)
+      && bevis.periodValue === toKroner(segment.reguleretLoenOre)
     );
     if (!componentsMatch || !sourceWageMatches || !klLoenMatch || rawFactor !== bevis.rawFactor
       || !isWithinTolerance((rawFactor - 1) * 100, bevis.rawDeltaPct)
@@ -77,8 +78,8 @@ const loenudviklingSegmentSchema = z.discriminatedUnion('kind', [
     }
   }
   const expectedAmountOre = segment.reguleretLoenOre !== undefined
-    ? fromKroner(roundKroner((segment.reguleretLoenOre / 100) * quantity))
-    : segmentAmountOre(unitLoenOre / 100, quantity, segment.deltaPct);
+    ? fromKroner(roundKroner(toKroner(segment.reguleretLoenOre) * quantity))
+    : segmentAmountOre(toKroner(unitLoenOre), quantity, segment.deltaPct);
   if (segment.amountOre !== expectedAmountOre) {
     ctx.addIssue({
       code: 'custom',

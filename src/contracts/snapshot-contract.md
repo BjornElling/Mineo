@@ -4,7 +4,7 @@
 **Type:** Tværgående kontrakt
 **Prioritet:** Specialiseres af `eo-snapshot-contract.md`, `eet-snapshot-contract.md` og
 `forsoergertab-snapshot-contract.md`.
-**Senest verificeret mod kode:** 2026-11-27
+**Senest verificeret mod kode:** 2026-12-06
 
 Kontrakten er det fælles hjem for reglerne om domænesnapshots. Domænekontrakterne gentager dem ikke, men henviser
 hertil og beskriver kun det domænespecifikke.

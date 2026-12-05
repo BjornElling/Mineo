@@ -16,9 +16,9 @@ import {
 import { stamdataSkadedatoField, stamdataSkadestypeField } from './stamdataDescriptors';
 
 // Produkt-descriptors for `faellesAarsloen`-sektionen (ASL/EAL-årsløn, §2.2). Sektionen har ingen
-// egen route; den redigeres i flere domænekontekster (EET, Forsørgertab, EO). Beløbene er heltal med et hårdt
-// gulv på 1000 og et repræsentationsloft på 9999999 – altid som en afledt canonical bounds-feltvalidator
-// (§1.6), ikke som en codec-afvisning. ASL-feltets skærpede loft (skadesårets ASL-maksimum) er en
+// egen route. EET og Forsørgertab redigerer den, og EO læser ASL-årslønnen gennem EET-importporten.
+// Beløbene er heltal. Grænserne på 1000 og 9999999 håndhæves af feltets bounds-validator (§1.6).
+// ASL-feltets skærpede loft (skadesårets ASL-maksimum) er en
 // DOMÆNEREGEL, ikke en bounds-grænse; se begrundelsen ved `faellesAarsloenAslAarsloenField`.
 // En værdi under gulvet committes canonical med et rødt bounds-issue og kan gemmes i `.eo`. Fortegn ikke tilladt.
 

@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Gælder for:** Alle dokument-downloads i Mineo-hovedappen.
-**Senest verificeret mod kode:** 2026-12-01
+**Senest verificeret mod kode:** 2026-12-06
 
 Denne kontrakt fastlægger reglerne for valg mellem PDF- og Word-downloads. Den er
 **kanal-vælgeren** der ligger *over* `document-output-contract.md`: denne kontrakt bestemmer
@@ -34,7 +34,7 @@ data/gate/komposition og writer-API'et, begge kanaler deler.
 5. Format-routingen ejes af **dokumentmiljøet**, ikke af et servicelag: `resolveFormat` på `DocumentExecutionEnvironment` (`src/document/definition/documentExecutionEnvironment.ts`) oversætter settings-snapshottet til formatet, og `environment.createSession(format)` opretter en immutable `DocumentGenerationSession` med den tilsvarende interne kanalfabrik (`createPdfChannelWriter` eller `createDocxWriter`). Hovedappens binding ligger i `src/document/runtime/mineoDocumentEnvironment.ts`; livscyklussen kalder den ét sted (`documentLifecycle.ts`). Generatorerne bygger kun en kanalneutral `DocumentModel`; sessionen renderer modellen, dokument-kernen importerer aldrig en kanal statisk, og generatorer må aldrig forgrene på formatet selv.
 6. Sessionsdata må ikke ligge i modul-global state. To samtidige genereringer skal kunne afvikles uafhængigt, også hen over `await`.
 
-## 4. Output
+## 4. Resultat
 
 1. PDF og Word skal bygge på samme generator-input og samme toggle-guards.
 2. Word skal være en ægte `.docx`-fil.
