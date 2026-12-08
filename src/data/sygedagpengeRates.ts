@@ -32,6 +32,10 @@ import { getDayAfterIso } from '../utils/isoDateHelpers';
  * Sådan opdateres tabellen årligt: tilføj én række med årets fra-/til-dato, timesats,
  * ATP-timebidrag (videreført eller ny) og OP-procent. Insert-vinduet for "Indsæt maksimal sygedagpengesats"
  * følger automatisk første/sidste række.
+ *
+ * OP-satserne efter § 67 a er lovfastsat frem til 2030, men lægges først ind her sammen med årets
+ * sygedagpengesats. Den lovfastsatte række står som facit i `sygedagpengeObligatoriskPensionFacit.test.ts`,
+ * der fanger afvigende OP-procent, virkningsdato eller beregningsgrundlag, når et nyt satsår tilføjes.
  */
 
 export type DatedSygedagpengeRate = Readonly<{
