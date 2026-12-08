@@ -360,9 +360,9 @@ describe('satserAngivAarYearBounds', () => {
 });
 
 describe('eetYearBounds', () => {
-  it('venter på de øvrige beregningssatser, selv om kapitaliseringstabellerne dækker 2027', () => {
+  it('følger kapitaliseringstabellerne til 2027, når også beregningssatserne dækker året', () => {
     expect(eetKapitaliseringsDatoMaxFraBekendtgoerelser).toBe('2027-12-31');
-    expect(eetYearBounds.maxYear).toBe(2026);
+    expect(eetYearBounds.maxYear).toBe(2027);
   });
 });
 

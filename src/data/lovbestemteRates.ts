@@ -87,6 +87,7 @@ export const getYearBoundsForAnyCoverage = (dicts: ReadonlyArray<YearlyDict>): Y
 
 // Godtgørelse for svie og smerte (§ 3, 1. pkt.)
 export const svieSmertePrDag: YearlyRate = {
+  2027: 255,
   2026: 250,
   2025: 240,
   2024: 230,
@@ -113,6 +114,7 @@ export const svieSmertePrDag: YearlyRate = {
 
 // Maksimum for svie og smerte (§ 3, 3. pkt.)
 export const svieSmerteMax: YearlyRate = {
+  2027: 99000,
   2026: 96000,
   2025: 92000,
   2024: 88500,
@@ -147,6 +149,7 @@ export const svieSmerteMaxYearBounds: YearBounds = (() => {
 
 // Maksimum for erhvervsevnetab (§ 13, stk. 1, 2. pkt.)
 export const erhvervsevnetabEalMax: YearlyRate = {
+  2027: 11918500,
   2026: 11582500,
   2025: 11052000,
   2024: 10637000,
@@ -173,6 +176,7 @@ export const erhvervsevnetabEalMax: YearlyRate = {
 
 // Mindstebeløb for forsørgertab (§ 13, 2. pkt.)
 export const foersoergertabEalMin: YearlyRate = {
+  2027: 1275000,
   2026: 1239000,
   2025: 1182500,
   2024: 1138000,
@@ -202,6 +206,7 @@ export const foersoergertabEalMin: YearlyRate = {
 // bl.a. 2016 (8.600) → 2017 (23.040) og 2020 (24.690) → 2021 (20.120). Tallene er
 // verificeret korrekte; ret dem ikke til at "se mere ensartede ud".
 export const vejledendeUdtalelseEet: YearlyRate = {
+  2027: 28000,
   2026: 26378,
   2025: 25122,
   2024: 24390,
@@ -486,6 +491,7 @@ export const reguleringsprocentErhvervsevnetabFra2024: YearlyRate = {
 
 // Beløbsgrænse for fri proces - enlig
 export const friProcesEnlig: YearlyRate = {
+  2027: 415000,
   2026: 404000,
   2025: 385000,
   2024: 371000,
@@ -512,6 +518,7 @@ export const friProcesEnlig: YearlyRate = {
 
 // Beløbsgrænse for fri proces - samlevende
 export const friProcesSamlevende: YearlyRate = {
+  2027: 528000,
   2026: 513000,
   2025: 490000,
   2024: 471000,
@@ -538,6 +545,7 @@ export const friProcesSamlevende: YearlyRate = {
 
 // Beløbsgrænse for fri proces - tillæg per barn under 18 år
 export const friProcesBarn: YearlyRate = {
+  2027: 72000,
   2026: 70000,
   2025: 67000,
   2024: 64000,
@@ -654,6 +662,7 @@ assertLovbestemteRatesIntegritet();
 // ===== REFERENCER =====
 
 const ealReferenceData: YearlyRetsinfoReferences = {
+  2027: [bkg(1140, 2026)],
   2026: [bkg(1428, 2025)],
   2025: [bkg(1347, 2024)],
   2024: [bkg(1390, 2023)],
@@ -797,6 +806,7 @@ export const kapitaliseringSkadeFoer2007: YearlyReference = toYearlyReferenceTex
 export const kapitaliseringSkadeFoer2007Links = toYearlyRetsinfoLinks(kapitaliseringSkadeFoer2007Data);
 
 const friProcesReferenceData: YearlyRetsinfoReferences = {
+  2027: [bkg(1108, 2026)],
   2026: [bkg(1360, 2025)],
   2025: [bkg(1338, 2024)],
   2024: [bkg(1521, 2023)],

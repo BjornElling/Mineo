@@ -223,9 +223,9 @@ describe('sygedagpengeInsertRows', () => {
 
   it('eksponerer dynamiske min/max-datoer fra første og sidste satsrække', () => {
     expect(SYGEDAGPENGE_RATE_MIN_DATE).toBe(toISODateString('2005-01-03'));
-    expect(SYGEDAGPENGE_RATE_MAX_DATE).toBe(toISODateString('2027-01-03'));
+    expect(SYGEDAGPENGE_RATE_MAX_DATE).toBe(toISODateString('2028-01-02'));
     expect(SYGEDAGPENGE_INSERT_MIN_DATE).toBe(toISODateString('2005-01-03'));
-    expect(SYGEDAGPENGE_INSERT_MAX_DATE).toBe(toISODateString('2027-01-03'));
+    expect(SYGEDAGPENGE_INSERT_MAX_DATE).toBe(toISODateString('2028-01-02'));
   });
 
   it('kaster en dækningsfejl når hele perioden ligger uden for de definerede sygedagpengesatser', () => {
@@ -235,9 +235,9 @@ describe('sygedagpengeInsertRows', () => {
   });
 
   it('kaster en dækningsfejl når blot en del af perioden mangler sygedagpengesatser', () => {
-    // Starter inden for dækningen men rækker ud over INSERT_MAX (2027-01-03) → hele indsættelsen afvises.
+    // Starter inden for dækningen men rækker ud over INSERT_MAX (2028-01-02) → hele indsættelsen afvises.
     expect(() =>
-      buildSygedagpengeRowsForRange(toISODateString('2026-12-01'), toISODateString('2027-02-01'))
+      buildSygedagpengeRowsForRange(toISODateString('2027-12-01'), toISODateString('2028-02-01'))
     ).toThrow(SygedagpengeCoverageError);
 
     // Starter før den tidligste sats (2005-01-03) → afvises ligeledes.
@@ -305,12 +305,12 @@ describe('sygedagpengeInsertRows', () => {
   });
 
   it('trimmer delvist overlap til den del af perioden hvor der findes satser', () => {
-    const segments = splitSygedagpengeRateSegments(toISODateString('2026-12-29'), toISODateString('2027-01-10'));
+    const segments = splitSygedagpengeRateSegments(toISODateString('2027-12-29'), toISODateString('2028-01-10'));
 
     expect(segments).toHaveLength(1);
     expect(segments[0]).toMatchObject({
-      fraDato: toISODateString('2026-12-29'),
-      tilDato: toISODateString('2027-01-03'),
+      fraDato: toISODateString('2027-12-29'),
+      tilDato: toISODateString('2028-01-02'),
     });
   });
 });

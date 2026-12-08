@@ -87,14 +87,14 @@ describe('calculationDataCatalog', () => {
       kapitaliseringstabeller: '4a1ee0dfaca5bccaef5c61fb7b3a79e68a064131b0318d6da68eb5f7f7e1b2c7',
       'kl-loenaftaler': 'c75de1dc16462569b7fcfe4bab5860b4c978d50d0fdb68fe4d4580c66cda9780',
       'krl-satstabeller': '080e201d0300a4354e50ad939a698412cdc4d7af1764192cd79b19c0403e53d6',
-      'lovbestemte-satser': 'e30834b2ecd5a082c6a3b2c0be209e3118974914d224e268c05bc8cc2ec8f420',
+      'lovbestemte-satser': '35c6e46e47d972620826e525e87b1e5549b40d01e2473e98764d0db8ca223b37',
       'offentlig-loen-kl': 'd6b006a41c0a896094f95ae6668d48f808010eb8ed135d769006362400643610',
       'offentlig-loen-rltn': '459d6e3bf7963bfda6c7f94b5a400c4a53c1c71598013649ae8ff59e04994305',
       // Faglærte-overenskomstens fritvalg er 0, ikke null.
       overenskomster: '7475b2e049e7b08af92b7ac10b2cea1cca4841ed598aad4b4f151815b0e0898f',
       procesrenter: 'cc7eab66d41839b6996a2cca1eb7866434ad1ca07f3b4e102c71f3c687602150',
       'statistiske-loenindeks': 'df2ee1847d5944a7b601e4ad702f0d108adbf4a355cf9cd424666fe2931fd4af',
-      sygedagpenge: '3836c2c72bf97809bd7e9a7e62bb9e678e3b920f3886d0dda786b94e2ac2afff',
+      sygedagpenge: '451da9513aa79a496d801bf369480e5dd3efc316129ab75db401c87faa34e2f3',
     });
   });
 

@@ -52,7 +52,7 @@ describe('sygedagpengeRates – samlet satstabel', () => {
 
   it('eksponerer min/max-datoer fra første og sidste satsår', () => {
     expect(SYGEDAGPENGE_RATE_MIN_DATE).toBe(toISODateString('2005-01-03'));
-    expect(SYGEDAGPENGE_RATE_MAX_DATE).toBe(toISODateString('2027-01-03'));
+    expect(SYGEDAGPENGE_RATE_MAX_DATE).toBe(toISODateString('2028-01-02'));
   });
 });
 

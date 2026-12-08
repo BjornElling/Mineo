@@ -116,14 +116,14 @@ const INDEPENDENT_SVIE_SMERTE_SATS_AAR_VALUES: ErstatningsopgoerelseValues = {
 
 describe('svie/smerte-satsår uden tilgængelige satser', () => {
   it('rapporterer ukendt satsår med præcis feltsti, besked og severity', () => {
-    // ASL har satser for 2027, men beskeden skal fortsat afspejle svie/smerte-dækningen.
+    // Beskeden afspejler svie/smerte-dækningen, ikke andre satsserier.
     const result = erstatningsopgoerelseValidator.validateParsed(INDEPENDENT_SVIE_SMERTE_SATS_AAR_VALUES);
 
     expect(result).toEqual({
       isValid: false,
       errors: [{
         path: 'svieSmerteSatserAar',
-        message: 'Satser findes ikke for år 2030 (tilgængelige: 2005–2026)',
+        message: 'Satser findes ikke for år 2030 (tilgængelige: 2005–2027)',
         severity: 'error',
       }],
     });

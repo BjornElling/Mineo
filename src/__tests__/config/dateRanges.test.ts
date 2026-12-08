@@ -185,12 +185,12 @@ describe('dateRanges_erstatningsopgoerelse', () => {
 describe('dateRanges_sygedagpengeIndsaettelse', () => {
   it('afgrænser fra-dato til seneste fælles startdato for sygedagpenge og ATP', () => {
     expect(dateRanges_sygedagpengeIndsaettelse.fraDato.min).toBe(toISODateString('2005-01-03'));
-    expect(dateRanges_sygedagpengeIndsaettelse.fraDato.fallbackMax).toBe(toISODateString('2027-01-03'));
+    expect(dateRanges_sygedagpengeIndsaettelse.fraDato.fallbackMax).toBe(toISODateString('2028-01-02'));
   });
 
   it('afgrænser til-dato til tidligste fælles slutdato for sygedagpenge og ATP', () => {
     expect(dateRanges_sygedagpengeIndsaettelse.tilDato.fallbackMin).toBe(toISODateString('2005-01-03'));
-    expect(dateRanges_sygedagpengeIndsaettelse.tilDato.max).toBe(toISODateString('2027-01-03'));
+    expect(dateRanges_sygedagpengeIndsaettelse.tilDato.max).toBe(toISODateString('2028-01-02'));
   });
 });
 

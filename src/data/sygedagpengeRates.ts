@@ -94,6 +94,7 @@ export const sygedagpengeRates: readonly DatedSygedagpengeRate[] = [
   { fraDato: iso('2024-01-01'), tilDato: iso('2025-01-05'), sygedagpengeTimesats: 126.89, atpTimebidrag: 4.26, obligatoriskPensionProcent: 1.5 },
   { fraDato: iso('2025-01-06'), tilDato: iso('2026-01-04'), sygedagpengeTimesats: 131.49, atpTimebidrag: 4.26, obligatoriskPensionProcent: 1.8 },
   { fraDato: iso('2026-01-05'), tilDato: iso('2027-01-03'), sygedagpengeTimesats: 137.43, atpTimebidrag: 4.26, obligatoriskPensionProcent: 2.1 },
+  { fraDato: iso('2027-01-04'), tilDato: iso('2028-01-02'), sygedagpengeTimesats: 140.41, atpTimebidrag: 4.26, obligatoriskPensionProcent: 2.4 },
 ] as const;
 
 const firstSygedagpengeRate = sygedagpengeRates[0];

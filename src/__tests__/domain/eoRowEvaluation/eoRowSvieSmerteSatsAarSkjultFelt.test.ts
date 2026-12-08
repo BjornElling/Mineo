@@ -88,11 +88,11 @@ describe('buildEoSvieSmerteRows – satsårsadvarslen følger den lovbestemte re
   });
 
   it('peger på det nyeste satsår med satser, når næste års satser endnu ikke findes', () => {
-    // 15-12-2026 + én måned = 2027, hvor der endnu ikke er satser; 2026 er da det bedste år.
-    const row = getSatserAarRow({ opgørelseLavetDen: iso('2026-12-15'), svieSmerteSatserAar: 2024 });
+    // 15-12-2027 + én måned = 2028, hvor der endnu ikke er satser; 2027 er da det bedste år.
+    const row = getSatserAarRow({ opgørelseLavetDen: iso('2027-12-15'), svieSmerteSatserAar: 2024 });
 
     expect(row?.status).toBe('warning');
-    expect(row?.message).toBe('Svie/smerte-satsen for 2026 kan anvendes.');
+    expect(row?.message).toBe('Svie/smerte-satsen for 2027 kan anvendes.');
   });
 });
 
