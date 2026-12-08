@@ -210,14 +210,15 @@ describe('uafhængig facitmatrix for rate- og satsregistre', () => {
   });
 
   it('matcher offentlige løntabellers nyeste partitioner og dækningsintervaller', () => {
-    const kl = getOffentligLoenForDato('KL', d('15-10-2026'), toLoentrin(1), 0);
+    // Facit aflæst i KL-2027-04-01.xlsx: løntrin 13 i gruppe 0 har årsløn 303.318 kr. (303.318 / 12 = 25.276,50).
+    const kl = getOffentligLoenForDato('KL', d('15-04-2027'), toLoentrin(13), 0);
     expect(kl).toEqual({
       overenskomstType: 'KL',
-      effectiveDate: '01-10-2026',
-      loentrin: 1,
+      effectiveDate: '01-04-2027',
+      loentrin: 13,
       loengruppe: 0,
-      maanedsLoen: 20386.58,
-      timeLoen: 127.15,
+      maanedsLoen: 25276.5,
+      timeLoen: 157.65,
     });
 
     const rltn = getOffentligLoenForDato('RLTN', d('15-04-2026'), toLoentrin(10), 2);
@@ -232,11 +233,41 @@ describe('uafhængig facitmatrix for rate- og satsregistre', () => {
 
     expect(getReguleringsDatoIntervalForOffentligLoen('KL')).toEqual({
       fraDato: '01-01-2012',
-      tilDato: '31-03-2027',
+      tilDato: '30-09-2027',
     });
     expect(getReguleringsDatoIntervalForOffentligLoen('RLTN')).toEqual({
       fraDato: '01-01-2012',
-      tilDato: '30-09-2026',
+      tilDato: '30-09-2027',
+    });
+  });
+
+  it('giver RLTN-gruppe 0 gruppe 1-satsen fra sammenlægningen af område 0 og 1 pr. 1. juli 2026', () => {
+    // Facit aflæst i RLTN-2026-04-01.xlsx (løntrin 1: gruppe 0 = 237.051 kr. årligt) og i Socialpædagogernes
+    // «Regionale lønninger pr. 1. juli 2026» (løntrin 1, gruppe 1 = 20.029,50 kr. pr. måned / 124,92 kr. pr. time).
+    expect(getOffentligLoenForDato('RLTN', d('30-06-2026'), toLoentrin(1), 0)).toEqual({
+      overenskomstType: 'RLTN',
+      effectiveDate: '01-04-2026',
+      loentrin: 1,
+      loengruppe: 0,
+      maanedsLoen: 19754.25,
+      timeLoen: 123.21,
+    });
+    expect(getOffentligLoenForDato('RLTN', d('01-07-2026'), toLoentrin(1), 0)).toEqual({
+      overenskomstType: 'RLTN',
+      effectiveDate: '01-07-2026',
+      loentrin: 1,
+      loengruppe: 0,
+      maanedsLoen: 20029.5,
+      timeLoen: 124.92,
+    });
+    // Facit aflæst i RLTN-2027-04-01.xlsx, der kun har gruppe 1-4: løntrin 13 i gruppe 1 = 301.134 kr. årligt.
+    expect(getOffentligLoenForDato('RLTN', d('15-04-2027'), toLoentrin(13), 0)).toEqual({
+      overenskomstType: 'RLTN',
+      effectiveDate: '01-04-2027',
+      loentrin: 13,
+      loengruppe: 0,
+      maanedsLoen: 25094.5,
+      timeLoen: 156.51,
     });
   });
 

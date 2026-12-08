@@ -31,6 +31,17 @@ const checkOnly = process.argv.includes('--check');
 const KL_PATTERN = /^KL-(\d{4})-(\d{2})-(\d{2})\.xlsx?$/i;
 const RLTN_PATTERN = /^RLTN-(\d{4})-(\d{2})-(\d{2})\.xlsx?$/i;
 
+// ===== RLTN: OMRÅDE 0 SAMMENLAGT MED OMRÅDE 1 PR. 1. JULI 2026 =====
+// OK26 (RLTN): områdetillæg tilpasses pr. 1.7.2026, så område 0 og 1 samles i område 1. Fodnoten i
+// RLTN-2026-04-01.xlsx: «Procentreguleringen og satserne i område 1 er uændrede ift. 1.4.2026», og
+// Forhandlingsfællesskabets ark fra 1.10.2026 har derfor kun Gruppe 1-4. KL er ikke omfattet.
+//
+// Mineo bevarer Gruppe 0 som valg (gemte sager kan bære det), men for RLTN fra skæringsdatoen er
+// Gruppe 0 = Gruppe 1. Der findes ikke et Forhandlingsfællesskab-ark pr. 1.7.2026; perioden afledes af
+// den forudgående regulering med Gruppe 0 sat lig Gruppe 1 (kontrolleret mod Socialpædagogernes
+// «Regionale lønninger pr. 1. juli 2026», der har samme satser i Gruppe 1-4 som 1.4.2026).
+const RLTN_OMRAADE_0_SAMMENLAGT_FRA = '01-07-2026';
+
 const normalizeText = (value) =>
   String(value ?? '')
     .replace(/\u00a0/g, ' ')
@@ -154,7 +165,9 @@ const ReguleringSchema = z.object({
  *
  * Gruppekolonner (0-4) scannes eksplicit – ingen antagelse om konsekutive kolonner.
  */
-function detectColumns(sheet, filePath) {
+function detectColumns(sheet, filePath, { gruppe0Udgaaet }) {
+  const forventedeGrupper = gruppe0Udgaaet ? [1, 2, 3, 4] : [0, 1, 2, 3, 4];
+  const antalGrupper = forventedeGrupper.length;
   const ref = sheet['!ref'];
   if (!ref) {
     throw new Error(`Arket mangler !ref (kan ikke læse område): ${filePath}`);
@@ -253,11 +266,22 @@ function detectColumns(sheet, filePath) {
   // 3) Scan hele gruppeRow og saml ALLE "Gruppe N"-celler med deres kolonne-positioner
   //    Resultat: array af { gruppe: 0-4, col: number }, sorteret per kolonne
   const gruppeHits = getGroupHitsForRow(gruppeRow);
-  if (gruppeHits.length < 5) {
+  if (gruppeHits.length < antalGrupper) {
     throw new Error(
-      `Kunne ikke finde alle "Gruppe 0-4" headers (${filePath}). ` +
+      `Kunne ikke finde alle "Gruppe ${forventedeGrupper[0]}-4" headers (${filePath}). ` +
         `Fandt kun ${gruppeHits.length} gruppe-kolonner.`
     );
+  }
+  // Fail-closed i begge retninger: et RLTN-ark efter sammenlægningen må ikke have en Gruppe 0 (så er
+  // skæringsdatoen eller arket forkert), og ethvert andet ark skal have den.
+  const harGruppe0 = gruppeHits.some((hit) => hit.gruppe === 0);
+  if (gruppe0Udgaaet && harGruppe0) {
+    throw new Error(
+      `Arket har en "Gruppe 0", men område 0 er sammenlagt med område 1 fra ${RLTN_OMRAADE_0_SAMMENLAGT_FRA} (${filePath}).`
+    );
+  }
+  if (!gruppe0Udgaaet && !harGruppe0) {
+    throw new Error(`Arket mangler "Gruppe 0" (${filePath}).`);
   }
 
   // 4) Tildel gruppe-hits til sektioner baseret på sektionsoverskrifternes kolonne-positioner.
@@ -293,27 +317,32 @@ function detectColumns(sheet, filePath) {
   const timeCount = countGroups(sectionGrupper.timeLoen);
   const aarsCount = countGroups(sectionGrupper.aarsLoen);
 
-  if (maanedCount !== 5) {
-    throw new Error(`Månedsløn-sektionen skal have præcist 5 gruppekolonner (${filePath}).`);
+  if (maanedCount !== antalGrupper) {
+    throw new Error(`Månedsløn-sektionen skal have præcist ${antalGrupper} gruppekolonner (${filePath}).`);
   }
 
   if (hasTimeLoen) {
-    if (timeCount !== 5) {
-      throw new Error(`Timeløn-sektionen skal have præcist 5 gruppekolonner (${filePath}).`);
+    if (timeCount !== antalGrupper) {
+      throw new Error(`Timeløn-sektionen skal have præcist ${antalGrupper} gruppekolonner (${filePath}).`);
     }
-    if (aarsCount !== 0 && aarsCount !== 5) {
+    if (aarsCount !== 0 && aarsCount !== antalGrupper) {
       throw new Error(`Årsløn-sektionen har uventet antal gruppekolonner (${filePath}).`);
     }
   } else {
-    if (aarsCount !== 5) {
-      throw new Error(`Årsløn-sektionen skal have præcist 5 gruppekolonner (${filePath}).`);
+    if (aarsCount !== antalGrupper) {
+      throw new Error(`Årsløn-sektionen skal have præcist ${antalGrupper} gruppekolonner (${filePath}).`);
     }
   }
 
-  // 5) Byg kolonnearray for hver sektion og validér komplethed (Gruppe 0-4)
+  // 5) Byg kolonnearray (indeks = gruppe 0-4) for hver sektion og validér komplethed. Uden Gruppe 0
+  //    er indeks 0 `null`; parseSheet udfylder den fra Gruppe 1.
   function buildColsArray(sectionMap, sectionLabel) {
     const cols = [];
     for (let g = 0; g <= 4; g++) {
+      if (!forventedeGrupper.includes(g)) {
+        cols.push(null);
+        continue;
+      }
       if (sectionMap[g] === undefined) {
         throw new Error(`Manglende "Gruppe ${g}" i ${sectionLabel}-sektionen (${filePath}).`);
       }
@@ -414,8 +443,9 @@ function round2(value) {
  */
 const TIMER_PR_AAR = 1924;
 
-function parseSheet(sheet, filePath) {
-  const { loentrinCol, maanedCols, timeCols, aarsLoenCols, firstDataRow, lastRow } = detectColumns(sheet, filePath);
+function parseSheet(sheet, filePath, { gruppe0Udgaaet }) {
+  const { loentrinCol, maanedCols, timeCols, aarsLoenCols, firstDataRow, lastRow } =
+    detectColumns(sheet, filePath, { gruppe0Udgaaet });
   const hasDirectTimeLoen = timeCols !== null;
   const entries = [];
 
@@ -437,6 +467,7 @@ function parseSheet(sheet, filePath) {
     const timeLoen = {};
 
     for (let g = 0; g <= 4; g++) {
+      if (maanedCols[g] === null) continue; // Gruppe 0 efter sammenlægningen: udfyldes fra Gruppe 1 nedenfor
       const mCell = sheet[xlsxUtils.encode_cell({ r, c: maanedCols[g] })];
       if (!mCell || typeof mCell.v !== 'number') {
         throw new Error(`Manglende/ugyldig månedsløn for løntrin ${loentrin}, Gruppe ${g} i ${filePath} (række ${r + 1}).`);
@@ -458,6 +489,11 @@ function parseSheet(sheet, filePath) {
         }
         timeLoen[g] = round2(aCell.v / TIMER_PR_AAR);
       }
+    }
+
+    if (gruppe0Udgaaet) {
+      maanedsLoen[0] = maanedsLoen[1];
+      timeLoen[0] = timeLoen[1];
     }
 
     entries.push({ loentrin, maanedsLoen, timeLoen });
@@ -558,7 +594,9 @@ function processFiles(excelDir, pattern, overenskomstType) {
     const sheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[sheetName];
 
-    const entries = parseSheet(sheet, filePath);
+    const gruppe0Udgaaet = overenskomstType === 'RLTN'
+      && danishDateToNumber(effectiveDate) >= danishDateToNumber(RLTN_OMRAADE_0_SAMMENLAGT_FRA);
+    const entries = parseSheet(sheet, filePath, { gruppe0Udgaaet });
     validateEntries(entries, effectiveDate, filePath);
 
     reguleringer.push({ effectiveDate, entries });
@@ -569,7 +607,39 @@ function processFiles(excelDir, pattern, overenskomstType) {
     return danishDateToNumber(b.effectiveDate) - danishDateToNumber(a.effectiveDate);
   });
 
+  if (overenskomstType === 'RLTN') {
+    tilfoejRltnSammenlaegningsperiode(reguleringer);
+  }
+
   return reguleringer;
+}
+
+/**
+ * Indsætter RLTN-perioden pr. 1.7.2026, hvor Gruppe 0 bliver lig Gruppe 1, afledt af den forudgående
+ * regulering (satserne i Gruppe 1-4 er uændrede). Uden den ville 1.7.-30.9.2026 bruge april-arkets
+ * særskilte Gruppe 0-satser. Findes der et kildeark for datoen, bruges det i stedet.
+ */
+function tilfoejRltnSammenlaegningsperiode(reguleringer) {
+  const skaering = danishDateToNumber(RLTN_OMRAADE_0_SAMMENLAGT_FRA);
+  if (reguleringer.some((reg) => danishDateToNumber(reg.effectiveDate) === skaering)) return;
+
+  // Kun relevant, når der findes RLTN-data fra efter skæringsdatoen (ellers rækker tabellen ikke dertil).
+  if (!reguleringer.some((reg) => danishDateToNumber(reg.effectiveDate) > skaering)) return;
+
+  const forudgaaende = reguleringer.find((reg) => danishDateToNumber(reg.effectiveDate) < skaering);
+  if (!forudgaaende) {
+    throw new Error(`Ingen RLTN-regulering før ${RLTN_OMRAADE_0_SAMMENLAGT_FRA} at aflede sammenlægningsperioden af.`);
+  }
+
+  const entries = forudgaaende.entries.map((entry) => ({
+    loentrin: entry.loentrin,
+    maanedsLoen: { ...entry.maanedsLoen, 0: entry.maanedsLoen[1] },
+    timeLoen: { ...entry.timeLoen, 0: entry.timeLoen[1] },
+  }));
+  validateEntries(entries, RLTN_OMRAADE_0_SAMMENLAGT_FRA, `afledt af RLTN ${forudgaaende.effectiveDate}`);
+
+  reguleringer.push({ effectiveDate: RLTN_OMRAADE_0_SAMMENLAGT_FRA, entries });
+  reguleringer.sort((a, b) => danishDateToNumber(b.effectiveDate) - danishDateToNumber(a.effectiveDate));
 }
 
 // ===== KODEGENERERING =====
