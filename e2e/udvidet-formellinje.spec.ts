@@ -69,7 +69,9 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     const feltRamme = felt.locator('xpath=ancestor::*[contains(@class,"MuiInputBase-root")][1]');
     const feltFoer = await feltRamme.boundingBox();
     const linje = await aabnMedToKlik(felt, page);
-    await expect(linje).toHaveValue('400000+5000');
+    // Feltet bærer kladden; linjen viser den med et usynligt brudpunkt efter regnetegnet.
+    await expect(felt).toHaveValue('400000+5000');
+    await expect(linje).toHaveValue('400000+​5000');
 
     // Linjen dækker feltet og er mindst lige så bred – men feltet (og dermed siden) står stille.
     const feltUnder = await feltRamme.boundingBox();
@@ -141,7 +143,7 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await expect(celle).toHaveAttribute('aria-invalid', 'true');
 
     const linje = await aabnMedToKlik(celle, page);
-    await expect(linje).toHaveValue('1000*3+');
+    await expect(celle).toHaveValue('1000*3+');
 
     // Et klik inde i linjen er ikke et klik uden for cellen.
     await linje.click();
@@ -175,7 +177,7 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await setFieldValueAndSettle(celle, langFormel);
 
     const linje = await aabnMedToKlik(celle, page);
-    await expect(linje).toHaveValue(langFormel);
+    await expect(celle).toHaveValue(langFormel);
     const boks = await linje.locator('xpath=ancestor::*[@data-mineo-expanded-formula-editor="true"][1]').boundingBox();
     const vindue = page.viewportSize();
     expect(boks).not.toBeNull();
@@ -191,8 +193,117 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     if (celleBoks === null) throw new Error('Mangler cellens geometri.');
     expect(boks.height).toBeGreaterThan(celleBoks.height * 1.5);
 
+    // Hver visuel linje begynder lige efter et regnetegn – aldrig midt i et tal. Målt i selve tekstfeltet:
+    // Home sætter markøren i starten af den visuelle linje, venstre pil fører videre til linjen før.
+    const sel = () => linje.evaluate((el: HTMLTextAreaElement) => el.selectionStart);
+    await linje.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(el.value.length, el.value.length));
+    const linjestarter: number[] = [];
+    for (let guard = 0; guard < 20; guard += 1) {
+      await linje.press('Home');
+      const start = await sel();
+      linjestarter.push(start);
+      if (start === 0) break;
+      await linje.press('ArrowLeft');
+    }
+    expect(linjestarter.at(-1)).toBe(0);
+    expect(linjestarter.length).toBeGreaterThan(2);
+    const vist = await linje.inputValue();
+    for (const start of linjestarter.filter((s) => s > 0)) {
+      // Tegnet før linjestarten er brudpunktet efter et regnetegn, og linjen starter med et ciffer.
+      expect(vist.slice(start - 2, start)).toBe('+​');
+      expect(vist[start]).toMatch(/\d/);
+    }
+
     await linje.press('Escape');
     await expect(formellinje(page)).toHaveCount(0);
+
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
+  test('markøren går hen over et regnetegn med ét tryk, og indtastning midt i formlen bliver stående', async ({
+    page,
+    runtimeErrors,
+    runtimeSignals,
+    externalRequests,
+  }) => {
+    await login(page);
+    await slaaFormellinjeTil(page);
+    await openPage(page, 'Renteberegning');
+
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    await setFieldValueAndSettle(celle, '10+25');
+    const linje = await aabnMedToKlik(celle, page);
+
+    // Tre tryk til højre fra starten står efter «10+» – ét tryk pr. synligt tegn.
+    await linje.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(0, 0));
+    for (let i = 0; i < 3; i += 1) await linje.press('ArrowRight');
+    await linje.pressSequentially('9');
+    await expect(celle).toHaveValue('10+925');
+
+    // To tryk til venstre står før «+».
+    await linje.press('ArrowLeft');
+    await linje.press('ArrowLeft');
+    await linje.pressSequentially('0');
+    await expect(celle).toHaveValue('100+925');
+
+    // Backspace lige efter regnetegnet sletter regnetegnet.
+    await linje.press('ArrowRight');
+    await linje.press('Backspace');
+    await expect(celle).toHaveValue('100925');
+
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
+  test('fast bredde; højden vokser under redigeringen, skrumper ikke, og tilpasses igen ved næste åbning', async ({
+    page,
+    runtimeErrors,
+    runtimeSignals,
+    externalRequests,
+  }) => {
+    await login(page);
+    await slaaFormellinjeTil(page);
+    await openPage(page, 'Renteberegning');
+
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    await setFieldValueAndSettle(celle, '1000+2000');
+    const boksAf = async (linje: Locator) => {
+      const boks = await linje.locator('xpath=ancestor::*[@data-mineo-expanded-formula-editor="true"][1]').boundingBox();
+      if (boks === null) throw new Error('Mangler geometri.');
+      return boks;
+    };
+
+    const linje = await aabnMedToKlik(celle, page);
+    const aabnet = await boksAf(linje);
+
+    // Mere tekst, der kræver flere linjer: bredden står stille, højden vokser.
+    await linje.press('End');
+    const tilfoejet = Array.from({ length: 30 }, (_, i) => `+${3000 + i}`).join('');
+    await linje.pressSequentially(tilfoejet);
+    const voksede = await boksAf(linje);
+    expect(Math.abs(voksede.width - aabnet.width)).toBeLessThanOrEqual(1);
+    expect(voksede.height).toBeGreaterThan(aabnet.height * 1.5);
+
+    // Sletning til én linje igen: højden bliver stående.
+    for (let i = 0; i < tilfoejet.length; i += 1) await linje.press('Backspace');
+    await expect(celle).toHaveValue('1000+2000');
+    const efterSletning = await boksAf(linje);
+    expect(Math.abs(efterSletning.width - aabnet.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(efterSletning.height - voksede.height)).toBeLessThanOrEqual(1);
+
+    // Næste åbning tilpasser sig indholdet igen.
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+    const genaabnet = await boksAf(await aabnMedToKlik(celle, page));
+    expect(Math.abs(genaabnet.height - aabnet.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs(genaabnet.width - aabnet.width)).toBeLessThanOrEqual(1);
+    await formellinje(page).press('Escape');
 
     expect(runtimeErrors).toEqual([]);
     expect(runtimeSignals).toEqual([]);

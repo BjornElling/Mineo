@@ -16,6 +16,7 @@ import {
   testRowOrigin,
   testLocation,
 } from '../testCatalog';
+import { stripFormulaBreaks, withFormulaBreaks } from '../../../inputCore/react/expandedFormula/formulaLineBreaks';
 import { ExpandedFormulaPreferenceContext } from '../../../inputCore/react/expandedFormula/expandedFormulaPreference';
 import { useGridCoreController } from '../../../components/tables/useGridCoreController';
 import { GridCoreProvider } from '../../../components/tables/gridCore/gridCoreContext';
@@ -81,6 +82,8 @@ const renderForm = (enabled: boolean) => render(
 
 const fieldInput = () => screen.getAllByRole('textbox').find((el) => el.tagName === 'INPUT') as HTMLInputElement;
 const formulaLine = () => document.querySelector('textarea') as HTMLTextAreaElement | null;
+/** Linjens tekst, som kladden ser den – uden de usynlige brudpunkter. */
+const lineDraft = () => stripFormulaBreaks(formulaLine()?.value ?? '');
 
 /** Formularfeltets to-trins-aktivering: klik 1 fokuserer, klik 2 på det fokuserede felt åbner editoren. */
 const openFormFieldByClick = () => {
@@ -108,7 +111,9 @@ describe('udvidet formellinje – formularfelt', () => {
 
     const line = formulaLine();
     expect(line).not.toBeNull();
-    expect(line).toHaveValue('1000+250');
+    expect(lineDraft()).toBe('1000+250');
+    // Linjen VISER formlen med et usynligt brudpunkt efter regnetegnet; kladden har det ikke.
+    expect(line).toHaveValue(withFormulaBreaks('1000+250'));
     expect(document.activeElement).toBe(line);
     // Feltet er stadig åbent med samme draft – fokusovergangen var ikke et settle.
     expect(fieldInput().readOnly).toBe(false);
@@ -121,7 +126,7 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(settledView(field()).rejected).toBeDefined();
     renderForm(true);
     openFormFieldByClick();
-    expect(formulaLine()).toHaveValue('1000+');
+    expect(lineDraft()).toBe('1000+');
   });
 
   it('åbner ikke for et almindeligt beløb', () => {
@@ -152,7 +157,7 @@ describe('udvidet formellinje – formularfelt', () => {
 
     // Et bogstav er ikke et lovligt tegn i et beløbsfelt og må heller ikke komme ind via linjen.
     fireEvent.change(line, { target: { value: '1000+250a' } });
-    expect(formulaLine()).toHaveValue('1000+250');
+    expect(lineDraft()).toBe('1000+250');
 
     fireEvent.change(line, { target: { value: '1000+250+5' } });
     expect(fieldInput()).toHaveValue('1000+250+5');
@@ -197,6 +202,29 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(settledView(field()).canonical).toMatchObject({ kind: 'expression', value: 1250 });
     expect(fieldInput().readOnly).toBe(true);
     expect(registry.getEditing()).toBeNull();
+  });
+
+  it('Backspace lige efter et regnetegn rammer regnetegnet, ikke det usynlige brudpunkt', () => {
+    settle('1000+250');
+    renderForm(true);
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    const afterBreak = withFormulaBreaks('1000+').length + 1;
+    line.setSelectionRange(afterBreak, afterBreak);
+    fireEvent.keyDown(line, { key: 'Backspace' });
+    // Markøren står nu mellem regnetegnet og brudpunktet, så browserens sletning tager regnetegnet.
+    expect(line.selectionStart).toBe(afterBreak - 1);
+  });
+
+  it('kopiering giver formlen uden brudpunkter', () => {
+    settle('1000+250');
+    renderForm(true);
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    line.setSelectionRange(0, line.value.length);
+    const setData = vi.fn();
+    fireEvent.copy(line, { clipboardData: { setData } });
+    expect(setData).toHaveBeenCalledWith('text/plain', '1000+250');
   });
 
   it('fokus tilbage i selve feltet lukker kun linjen; redigeringen fortsætter i feltet', () => {
@@ -277,7 +305,7 @@ describe('udvidet formellinje – tabelcelle', () => {
     await openCellByPointer();
 
     const line = formulaLine();
-    expect(line).toHaveValue('100*3');
+    expect(lineDraft()).toBe('100*3');
     expect(document.activeElement).toBe(line);
     // Tabellens blur-capture lukker en celle i en microtask, og grid-core bekræfter fokuscellens DOM-fokus i
     // en animationsframe. Ingen af dem må lukke redigeringen eller trække fokus tilbage til cellen.
@@ -327,7 +355,7 @@ describe('udvidet formellinje – tabelcelle', () => {
 
     expect(document.activeElement).toBe(line);
     expect(line.selectionStart).toBe(0);
-    expect(line.selectionEnd).toBe('100*3'.length);
+    expect(line.selectionEnd).toBe(withFormulaBreaks('100*3').length);
     expect(gridController?.getEditingCell()).toEqual(AMOUNT_CELL);
   });
 

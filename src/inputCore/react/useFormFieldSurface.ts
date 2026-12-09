@@ -14,7 +14,9 @@ import {
   syncDomValueAfterNormalizedDraft,
   type DraftAdmission,
   type DraftTextElement,
+  type DraftTextTarget,
 } from '../../components/inputs/draftAdmission';
+import type { FormulaLineTarget } from './expandedFormula/formulaLineBreaks';
 import { isFocusTransferKeepingEditorOpen } from './modalFocusTransfer';
 import {
   useExpandedFormulaEditing,
@@ -135,9 +137,10 @@ export const useFormFieldSurface = <T>(
   const inputElementRef = React.useRef<HTMLInputElement>(null);
   // Den udvidede formellinjes tekstfelt, mens den er åben. Så længe den findes, er DEN stedet, brugeren
   // skriver: caret, paste, afviste tegn og programmatisk fokus skal ramme den – ikke det skjulte felt under.
-  const expandedElementRef = React.useRef<HTMLTextAreaElement>(null);
+  // Linjen stilles til rådighed i kladdens positioner (`formulaLineBreaks.ts`).
+  const expandedElementRef = React.useRef<FormulaLineTarget>(null);
   const getEditingElement = React.useCallback(
-    (): DraftTextElement | null => expandedElementRef.current ?? inputElementRef.current,
+    (): DraftTextTarget | null => expandedElementRef.current ?? inputElementRef.current,
     []
   );
   const focusTarget = React.useMemo(
@@ -404,10 +407,8 @@ export const useFormFieldSurface = <T>(
     controller,
     inputElementRef,
     expandedElementRef,
-    maxDraftLength,
     onDraftChange,
     onPaste,
-    keyFilter,
     commitOnBlur: commitOnExpandedBlur,
   });
 

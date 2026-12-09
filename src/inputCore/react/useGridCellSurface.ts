@@ -16,7 +16,9 @@ import {
   syncDomValueAfterNormalizedDraft,
   type DraftAdmission,
   type DraftTextElement,
+  type DraftTextTarget,
 } from '../../components/inputs/draftAdmission';
+import type { FormulaLineTarget } from './expandedFormula/formulaLineBreaks';
 import { isTranslatedSignKey, normalizeSignCharactersForCodec } from './fields/signPolicy';
 import { isFocusTransferKeepingEditorOpen } from './modalFocusTransfer';
 import {
@@ -123,9 +125,10 @@ export const useGridCellSurface = <T, TEntity = unknown>(
   const inputElementRef = React.useRef<HTMLInputElement>(null);
   // Den udvidede formellinjes tekstfelt, mens den er åben. Så længe den findes, er DEN stedet, brugeren
   // skriver: caret, paste, afviste tegn, markér-alt og programmatisk fokus skal ramme den – ikke cellen under.
-  const expandedElementRef = React.useRef<HTMLTextAreaElement>(null);
+  // Linjen stilles til rådighed i kladdens positioner (`formulaLineBreaks.ts`).
+  const expandedElementRef = React.useRef<FormulaLineTarget>(null);
   const getEditingElement = React.useCallback(
-    (): DraftTextElement | null => expandedElementRef.current ?? inputElementRef.current,
+    (): DraftTextTarget | null => expandedElementRef.current ?? inputElementRef.current,
     []
   );
   const focusTarget = React.useMemo(
@@ -311,7 +314,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     // Grid-core bruger elementet til at BEKRÆFTE DOM-fokus på fokuscellen (en RAF efter fokusskift). Er
     // cellens formellinje åben, er det den, der har fokus; en bekræftelse på cellen under den ville trække
     // fokus væk fra linjen midt i redigeringen.
-    getElement: () => getEditingElement(),
+    getElement: () => expandedElementRef.current?.element ?? inputElementRef.current,
     getIsLocked: () => latest.current.locked,
     openCurrent: () => {
       if (latest.current.locked || latest.current.controller.isOpen) return;
@@ -410,10 +413,8 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     controller,
     inputElementRef,
     expandedElementRef,
-    maxDraftLength,
     onDraftChange,
     onPaste,
-    keyFilter,
     commitOnBlur: commitOnExpandedBlur,
   });
 

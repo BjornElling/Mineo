@@ -42,11 +42,22 @@ export const isDraftWithinMaxLength = (draft: string, maxLength: number | undefi
   return draft.length <= maxLength;
 };
 
-/**
- * Det redigerbare tekstelement: feltets eget `<input>` eller den udvidede formellinjes `<textarea>`. Begge
- * har samme `value`/selection-API, så værnene nedenfor gælder ens, uanset hvor brugeren skriver.
- */
+/** Det redigerbare tekstelement, et keydown-filter ser som `currentTarget`. */
 export type DraftTextElement = HTMLInputElement | HTMLTextAreaElement;
+
+/**
+ * Det, værnene nedenfor læser og skriver: kladdens tekst og markering, i KLADDENS positioner. Et `<input>`
+ * er sit eget mål. Den udvidede formellinje viser kladden med usynlige brudpunkter og stiller derfor et
+ * oversættende mål til rådighed (`expandedFormula/formulaLineBreaks.ts`).
+ */
+export type DraftTextTarget = {
+  value: string;
+  readonly selectionStart: number | null;
+  readonly selectionEnd: number | null;
+  setSelectionRange(start: number, end: number): void;
+  focus(options?: FocusOptions): void;
+  select(): void;
+};
 
 type KeyDownEvent = React.KeyboardEvent<DraftTextElement>;
 
@@ -108,7 +119,7 @@ export const keyFilterFromAdmission = (admits: DraftAdmission) => (e: KeyDownEve
  * keydown-filteret undgår ved at blokere før DOM'en.
  */
 export const restoreDomValueAfterRejectedDraft = (
-  element: DraftTextElement | null,
+  element: DraftTextTarget | null,
   admittedDraft: string
 ): void => {
   if (element === null) return;
@@ -134,7 +145,7 @@ export const restoreDomValueAfterRejectedDraft = (
  * overskrive værdien ved næste render og flytte caret'en til feltets slutning i flere browsere.
  */
 export const syncDomValueAfterNormalizedDraft = (
-  element: DraftTextElement | null,
+  element: DraftTextTarget | null,
   normalizedDraft: string
 ): void => {
   if (element === null || element.value === normalizedDraft) return;

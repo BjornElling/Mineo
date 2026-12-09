@@ -321,9 +321,14 @@ formler i beløbsfelter – både formularfelter og tabelceller.
   afslutter straks; ingen af dem åbner linjen.
 - **Placering.** Linjen lægger sig oven på feltet og flytter intet andet indhold. Den vokser mod vinduets midte:
   et felt i vinduets højre halvdel får linjen forankret i sin højre kant, et felt i venstre halvdel i sin venstre.
-  Den er mindst så bred som feltet og ellers så bred som formlen plus luft til at skrive videre. Er der ikke plads i
-  vinduet, flyttes den ind i vinduet; en formel, der er bredere end vinduet, ombrydes over flere linjer og får en
-  lodret rullebjælke efter otte linjer. Er der ikke plads under feltet, åbner linjen opad.
+  Linjen har en fast bredde (40 tegn, dog mindst feltets bredde og højst vinduets) og ændrer ikke bredde under
+  redigeringen. En formel, der ikke kan være i bredden, ombrydes over flere linjer og får en lodret rullebjælke
+  efter otte linjer. Den brydes lige efter et regnetegn mellem to led – aldrig inde i et tal og aldrig mellem et
+  fortegn og dets tal; kun et enkelt tal, der i sig selv er bredere end linjen, brydes inde i tallet. Brudpunkterne
+  er usynlige og findes kun i visningen: kladden, kopiering og klip indeholder dem ikke, og piletaster og Backspace
+  går hen over et regnetegn med ét tryk. Højden tilpasses indholdet ved åbningen og vokser, hvis formlen kræver flere linjer under
+  redigeringen, men skrumper ikke, når der slettes; næste åbning tilpasser sig igen efter indholdet. Er der ikke
+  plads i vinduet, flyttes linjen ind i vinduet. Er der ikke plads under feltet, åbner linjen opad.
 - **Samme felt.** Linjen redigerer feltets egen åbne kladde: samme tegn- og længdeblokering (§1.2), samme paste
   (§1.2a), samme fejlmarkering (rød kant, når feltets afsluttede input har en fejl) og samme fortryd-regler (§1.4).
 - **Afslutning.** Enter, Tab, Shift+Tab og Escape virker præcis som i feltet: Enter og Tab afslutter og går videre,
@@ -819,3 +824,4 @@ Kontraktens testkoblinger er:
 - `src/__tests__/components/inputs/keyboardChoiceUndoSteps.test.tsx` (§2.6–§2.7)
 - `src/__tests__/utils/insertTodayDate.test.ts` («Indsæt dags dato», §2.1)
 - `src/__tests__/inputCore/react/expandedFormulaEditor.test.tsx` (udvidet formellinje, §2.2a)
+- `src/__tests__/inputCore/react/expandedFormula/formulaLineBreaks.test.ts` (formellinjens brudpunkter, §2.2a)

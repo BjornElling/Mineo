@@ -4,6 +4,14 @@ import { CONTENT_SCALE_CSS_VARIABLE } from '../../../utils/uiScale';
 import { EXPANDED_FORMULA_EDITOR_MARKER } from '../../../components/inputs/expandedFormulaEditorMarker';
 import { assignRef } from '../../../utils/refUtils';
 import type { ExpandedFormulaEditorBinding } from '../expandedFormula/useExpandedFormulaEditing';
+import {
+  FORMULA_BREAK,
+  createFormulaLineTarget,
+  displayToDraftOffset,
+  draftToDisplayOffset,
+  stripFormulaBreaks,
+  withFormulaBreaks,
+} from '../expandedFormula/formulaLineBreaks';
 
 // Den udvidede formellinje (`input-field-behavior-contract.md` §2.2a): en større visning af et åbent
 // beløbsfelts draft, som lægger sig OVEN PÅ feltet uden at flytte noget på siden.
@@ -13,8 +21,11 @@ import type { ExpandedFormulaEditorBinding } from '../expandedFormula/useExpande
 // stedet, ville blive skåret af netop i de smalle celler, hvor den gør gavn. Al redigering går gennem
 // `binding`, som er feltets egen surface – linjen ejer kun geometri og visning.
 
-/** Luft efter formlen, målt i tegnbredder, så brugeren kan skrive videre uden at linjen straks ombrydes. */
-const TRAILING_ROOM_CH = 12;
+/**
+ * Linjens faste indholdsbredde i tegnbredder. Bredden følger IKKE formlen: en linje, der voksede og skrumpede
+ * med hvert tegn, ville hoppe under markøren. En længere formel ombrydes i stedet over flere linjer.
+ */
+const FIXED_WIDTH_CH = 40;
 /** Mindsteafstand til vinduets kant. Samme luft som tooltips og menuer holder. */
 const VIEWPORT_MARGIN_PX = 8;
 /** Vandret indre luft i linjen; skal stå i `width`-beregningen, fordi bredden er den ydre. */
@@ -133,20 +144,123 @@ export const ExpandedFormulaEditor = ({
     return () => window.removeEventListener('resize', remeasure);
   }, [getAnchorElement]);
 
-  const widthCh = Math.max(binding.openedDraftLength, binding.draft.length) + TRAILING_ROOM_CH;
-
-  // Linjens størrelse ændrer sig, når formlen bliver længere eller ombrydes til en ny linje. Popper måler
-  // kun ved scroll/resize, så uden en eksplicit opdatering ville en højreforankret linje vokse ud over
-  // feltets højre kant i stedet for mod venstre.
+  // Højden vokser, men skrumper ikke, mens linjen er åben: åbningen giver den højde, formlen kræver; skriver
+  // brugeren en ny linje til, vokser den; sletter brugeren, bliver højden stående, så linjen ikke hopper op og
+  // ned under redigeringen. Næste åbning er en ny montering og tilpasser sig igen efter indholdet.
+  // Højvandsmærket måles på tekstfeltets egen højde (som autosize har sat i samme enhed) og lægges på som
+  // `min-height` direkte på noden – en layout-effekt, så det sker før maling og uden en ekstra render.
+  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const heightHighWaterRef = React.useRef(0);
   React.useLayoutEffect(() => {
+    const node = textareaRef.current;
+    if (node !== null) {
+      const height = node.offsetHeight;
+      if (height > heightHighWaterRef.current) {
+        heightHighWaterRef.current = height;
+        node.style.minHeight = `${height}px`;
+      }
+    }
+    // Popper måler kun ved scroll/resize; vokser linjen, mens den er åbnet opad, skal den flyttes.
     void popperRef.current?.update();
-  }, [widthCh, binding.draft, geometry]);
+  }, [binding.draft, geometry]);
+
+  // ── Ombrydning ved regnetegn (`formulaLineBreaks.ts`) ──
+  // Tekstfeltet viser kladden med usynlige brudpunkter efter regnetegnene, så en lang formel brydes mellem
+  // to led og aldrig midt i et tal. Kladden selv indeholder dem aldrig; nedenfor holdes de to adskilt.
+  const displayValue = withFormulaBreaks(binding.draft);
+
+  // Markeringen fra seneste indtastning i KLADDENS positioner. React skriver tekstfeltet om, når
+  // brudpunkterne flytter sig (fx når et nyt led skrives efter et regnetegn), og browseren sætter så
+  // markøren til sidst; den sættes tilbage her, før der males.
+  const pendingSelectionRef = React.useRef<Readonly<{ start: number; end: number }> | null>(null);
+  React.useLayoutEffect(() => {
+    const node = textareaRef.current;
+    const pending = pendingSelectionRef.current;
+    pendingSelectionRef.current = null;
+    if (node === null || pending === null) return;
+    node.setSelectionRange(
+      draftToDisplayOffset(binding.draft, pending.start),
+      draftToDisplayOffset(binding.draft, pending.end)
+    );
+  }, [displayValue, binding.draft]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+    const node = e.target as HTMLTextAreaElement;
+    const raw = node.value;
+    const nextDraft = stripFormulaBreaks(raw);
+    const selection = {
+      start: displayToDraftOffset(raw, node.selectionStart),
+      end: displayToDraftOffset(raw, node.selectionEnd),
+    };
+    if (nextDraft === binding.draft) {
+      // Kun et brudpunkt forsvandt (fx slettet med en tast, der ikke gik gennem `handleKeyDown`). Kladden
+      // er uændret, så React renderer ikke; den viste tekst genskabes her.
+      node.value = displayValue;
+      node.setSelectionRange(
+        draftToDisplayOffset(nextDraft, selection.start),
+        draftToDisplayOffset(nextDraft, selection.end)
+      );
+      return;
+    }
+    pendingSelectionRef.current = selection;
+    binding.onDraftChange(nextDraft);
+    // Afviste surfacen tegnet eller normaliserede det, har den selv skrevet tekstfeltet og markøren tilbage.
+    if (node.value !== raw) pendingSelectionRef.current = null;
+  };
+
+  // Den seneste tast, så et skridt hen over et usynligt brudpunkt kan fuldføres i tastens retning.
+  const lastKeyRef = React.useRef<string | null>(null);
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    lastKeyRef.current = e.key;
+    const node = e.currentTarget;
+    const caret = node.selectionStart;
+    if (caret === node.selectionEnd) {
+      // Backspace lige efter et regnetegn skal slette regnetegnet, ikke det usynlige brudpunkt bag det.
+      if (e.key === 'Backspace' && node.value[caret - 1] === FORMULA_BREAK) node.setSelectionRange(caret - 1, caret - 1);
+      if (e.key === 'Delete' && node.value[caret] === FORMULA_BREAK) node.setSelectionRange(caret + 1, caret + 1);
+    }
+    binding.onKeyDown(e);
+  };
+
+  // Markøren må aldrig blive stående mellem et regnetegn og dets brudpunkt: dér er den usynligt «det samme
+  // sted» som efter brudpunktet, og næste piletast ville tilsyneladende intet gøre. Den flyttes videre i
+  // tastens retning – venstre pil til før regnetegnet, alt andet (højre pil, klik) til efter brudpunktet.
+  React.useEffect(() => {
+    const onSelectionChange = () => {
+      const node = textareaRef.current;
+      if (node === null || document.activeElement !== node) return;
+      const caret = node.selectionStart;
+      if (caret !== node.selectionEnd || node.value[caret] !== FORMULA_BREAK) return;
+      const target = lastKeyRef.current === 'ArrowLeft' ? caret - 1 : caret + 1;
+      node.setSelectionRange(target, target);
+    };
+    document.addEventListener('selectionchange', onSelectionChange);
+    return () => document.removeEventListener('selectionchange', onSelectionChange);
+  }, []);
+
+  // Kopiering og klip giver kladdens tekst, uden brudpunkter.
+  const writeSelectionToClipboard = (e: React.ClipboardEvent<HTMLTextAreaElement>): boolean => {
+    const node = e.currentTarget;
+    if (node.selectionStart === node.selectionEnd) return false;
+    e.clipboardData.setData('text/plain', stripFormulaBreaks(node.value.slice(node.selectionStart, node.selectionEnd)));
+    e.preventDefault();
+    return true;
+  };
+  const handleCut = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const node = e.currentTarget;
+    const start = displayToDraftOffset(node.value, node.selectionStart);
+    const end = displayToDraftOffset(node.value, node.selectionEnd);
+    if (!writeSelectionToClipboard(e)) return;
+    pendingSelectionRef.current = { start, end: start };
+    binding.onDraftChange(binding.draft.slice(0, start) + binding.draft.slice(end));
+  };
 
   // Fokus og caret sættes, når tekstfeltet FAKTISK er monteret. Portalens indhold monteres en render efter
   // komponenten selv, så en almindelig effect her ville løbe, før der var noget at fokusere.
   const hasFocusedRef = React.useRef(false);
   const assignTextarea = React.useCallback((node: HTMLTextAreaElement | null) => {
-    assignRef(elementRef, node);
+    assignRef(elementRef, node === null ? null : createFormulaLineTarget(node));
+    textareaRef.current = node;
     if (node === null || hasFocusedRef.current) return;
     hasFocusedRef.current = true;
     node.focus({ preventScroll: true });
@@ -180,7 +294,7 @@ export const ExpandedFormulaEditor = ({
           // positionerings-transform; Popper måler boksens zoomede størrelse, så ankeret forbliver rigtigt.
           zoom: `var(${CONTENT_SCALE_CSS_VARIABLE}, 1)`,
           boxSizing: 'border-box',
-          width: `calc(${widthCh}ch + ${2 * HORIZONTAL_PADDING_PX + 2}px)`,
+          width: `calc(${FIXED_WIDTH_CH}ch + ${2 * HORIZONTAL_PADDING_PX + 2}px)`,
           minWidth: `${geometry.minWidthPx}px`,
           maxWidth: `${geometry.maxWidthPx}px`,
           minHeight: `${geometry.minHeightPx}px`,
@@ -199,27 +313,30 @@ export const ExpandedFormulaEditor = ({
           multiline
           maxRows={MAX_VISIBLE_ROWS}
           fullWidth
-          value={binding.draft}
-          onChange={(e) => binding.onDraftChange(e.target.value)}
-          onKeyDown={binding.onKeyDown}
+          value={displayValue}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          onMouseDown={() => { lastKeyRef.current = null; }}
           onPaste={binding.onPaste}
           onBlur={binding.onBlur}
           inputRef={assignTextarea}
+          // Intet `maxLength`: det ville tælle de usynlige brudpunkter med. Længdeværnet ligger i draft-kanalen.
           inputProps={{
             'aria-label': accessibleName,
             'aria-invalid': error,
             inputMode,
             spellCheck: false,
             autoComplete: 'off',
-            ...(binding.maxDraftLength === undefined ? {} : { maxLength: binding.maxDraftLength }),
+            onCopy: (e: React.ClipboardEvent<HTMLTextAreaElement>) => { writeSelectionToClipboard(e); },
+            onCut: handleCut,
           }}
           sx={{
             p: 0,
             '& textarea': {
               fontVariantNumeric: 'tabular-nums',
-              // En lang formel ombrydes hvor som helst – der er ingen mellemrum at bryde ved.
+              // Formlen brydes ved brudpunkterne efter regnetegnene. Kun et enkelt led, der i sig selv er
+              // bredere end linjen, brydes inde i tallet – ellers ville det løbe ud over kanten.
               overflowWrap: 'anywhere',
-              wordBreak: 'break-all',
             },
           }}
         />
