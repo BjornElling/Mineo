@@ -340,7 +340,8 @@ tastaturvej til at åbne den eksisterende formel i linjen.
   fokus lander aldrig i et felt, brugeren ikke kan se.
 - **Samme felt.** Linjen redigerer feltets egen åbne kladde: samme tegn- og længdeblokering (§1.2), samme paste
   (§1.2a), samme fejlmarkering (rød kant, når feltets afsluttede input har en fejl) og samme fejlbeskrivelse til
-  skærmlæser. Feltets hover-tekst (fejlens forklaring eller advarslen) vises på linjen og ikke på det tildækkede
+  skærmlæser. Mens linjen er åben, er det tildækkede felt skjult for skærmlæseren, så den kun møder ét felt med
+  feltets navn; feltet er synligt for skærmlæseren igen, før fokus vender tilbage til det. Feltets hover-tekst (fejlens forklaring eller advarslen) vises på linjen og ikke på det tildækkede
   felt, mens linjen er åben. Et blokeret tegn, en blokeret sletning (Backspace/Delete, også ordsletning med
   Ctrl) og et blokeret paste ændrer intet – heller ikke markeringen, så næste tegn erstatter den stadig. Et paste,
   der giver den tekst, der allerede står, sætter blot markøren efter det indsatte. Et klip, der ville give en

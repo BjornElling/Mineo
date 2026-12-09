@@ -12,6 +12,7 @@ import { resolveAccessibleName } from './accessibleName';
 type AllowedInputAttributes = Pick<
   React.InputHTMLAttributes<HTMLInputElement>,
   | 'aria-describedby'
+  | 'aria-hidden'
   | 'aria-label'
   | 'aria-labelledby'
   | 'autoCapitalize'

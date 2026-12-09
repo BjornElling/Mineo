@@ -18,6 +18,7 @@ import { resolveDraftLengthLimit } from './charLengthPolicy';
 import { AutofillSuggestMarker } from './AutofillSuggestMarker';
 import { copyWholeValueFromReadOnlyField } from '../../../utils/clipboardUtils';
 import { ExpandedFormulaEditor } from './ExpandedFormulaEditor';
+import { COVERED_BY_EXPANDED_FORMULA_ATTRIBUTES } from '../expandedFormula/useExpandedFormulaEditing';
 
 // Grid-celle-basis (§2.5): den ENE tynde `<input>`-skal for en persisteret grid-celle, oven på
 // `useGridCellSurface` (som bro-forbinder grid-core-navigation ↔ editor-motoren). Den er grid-pendanten
@@ -211,6 +212,7 @@ const GridTextCellInner = <T, TEntity>(
               // aktiveringstast hørbare.
               ...(describedByIds.length === 0 ? {} : { 'aria-describedby': describedByIds.join(' ') }),
               ...surface.restoreTargetAttributes,
+              ...(surface.expandedFormula === null ? {} : COVERED_BY_EXPANDED_FORMULA_ATTRIBUTES),
             }}
             sx={{
               ...getTableInputRootStyles({ showError, showWarning, tableKind: gridApi.tableKind, locked: false }),

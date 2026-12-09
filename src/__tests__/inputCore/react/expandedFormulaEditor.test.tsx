@@ -76,7 +76,9 @@ const renderForm = () => render(
   </InputRuntimeProvider>
 );
 
-const fieldInput = () => screen.getAllByRole('textbox').find((el) => el.tagName === 'INPUT') as HTMLInputElement;
+// `hidden: true`: mens linjen er åben, er feltet under den taget ud af tilgængelighedstræet.
+const fieldInput = () =>
+  screen.getAllByRole('textbox', { hidden: true }).find((el) => el.tagName === 'INPUT') as HTMLInputElement;
 const formulaLine = () => document.querySelector('textarea') as HTMLTextAreaElement | null;
 const lineDraft = () => formulaLine()?.value ?? '';
 
@@ -382,6 +384,29 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(document.activeElement).toBe(fieldInput());
   });
 
+  it('skærmlæseren møder kun ét felt med feltets navn, mens linjen er åben', () => {
+    settle('1000+250');
+    renderForm();
+    const name = fieldInput().getAttribute('aria-label');
+    expect(name).toBeTruthy();
+    openFormFieldByClick();
+
+    const named = screen.getAllByRole('textbox', { name: name! });
+    expect(named).toEqual([formulaLine()]);
+    expect(fieldInput()).toHaveAttribute('aria-hidden', 'true');
+
+    // Fokus tilbage i feltet: feltet er igen synligt for skærmlæseren, allerede når det får fokus.
+    let hiddenAtFocus: string | null = 'unset';
+    fieldInput().addEventListener('focus', (e) => {
+      hiddenAtFocus = (e.target as HTMLElement).getAttribute('aria-hidden');
+    }, { once: true });
+    fireEvent.keyDown(formulaLine()!, { key: 'Escape' });
+    expect(formulaLine()).toBeNull();
+    expect(hiddenAtFocus).toBeNull();
+    expect(fieldInput()).not.toHaveAttribute('aria-hidden');
+    expect(screen.getAllByRole('textbox', { name: name! })).toEqual([fieldInput()]);
+  });
+
   it('linjen peger på feltets fejlbeskrivelse, og feltet under den viser ingen tooltip', async () => {
     settle('1000+');
     renderForm();
@@ -502,6 +527,15 @@ describe('udvidet formellinje – tabelcelle', () => {
     });
     expect(gridController?.getEditingCell()).toEqual(AMOUNT_CELL);
     expect(formulaLine()).not.toBeNull();
+  });
+
+  it('cellen under linjen er skjult for skærmlæseren, mens linjen er åben', async () => {
+    settle('100*3');
+    renderGrid();
+    await openCellByPointer();
+    expect(fieldInput()).toHaveAttribute('aria-hidden', 'true');
+    const name = formulaLine()!.getAttribute('aria-label');
+    expect(screen.getAllByRole('textbox', { name: name! })).toEqual([formulaLine()]);
   });
 
   it('settler og lukker cellens redigering, når fokus forlader linjen', async () => {

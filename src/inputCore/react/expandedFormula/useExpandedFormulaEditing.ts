@@ -83,6 +83,15 @@ export type UseExpandedFormulaEditingArgs<T> = Readonly<{
 }>;
 
 /**
+ * Attributter på feltets eget `<input>`, mens formellinjen dækker det. Linjen er det samme felt med samme navn;
+ * stod det tildækkede felt stadig i tilgængelighedstræet, mødte en skærmlæser to felter med samme navn og to
+ * forskellige visninger af kladden. Feltet tages derfor ud af træet, så længe linjen er åben. Det forbliver
+ * fokuserbart: fokus kommer kun dertil gennem linjens egen overlevering ({@link focusField}), som fjerner
+ * attributten først, eller ved et klik på den synlige del af feltet, som lukker linjen.
+ */
+export const COVERED_BY_EXPANDED_FORMULA_ATTRIBUTES: Readonly<{ 'aria-hidden': true }> = { 'aria-hidden': true };
+
+/**
  * Tasterne, der AFSLUTTER eller FLYTTER redigeringen. De udføres ikke i formellinjen, men af feltet selv, så
  * Enter, Tab og Escape gør nøjagtig det samme, som de gør i feltet – også feltets egen navigation videre
  * (formularens «Enter = næste felt», tabellens celle-navigation). Se {@link handOffKeyToField}.
@@ -172,6 +181,9 @@ export const useExpandedFormulaEditing = <T>(
    */
   const focusField = React.useCallback((input: HTMLInputElement) => {
     handingOffRef.current = true;
+    // Linjen lukkes i samme hændelse, men React fjerner først `aria-hidden` ved næste render; fokus må ikke
+    // lande i et felt, der stadig er skjult for skærmlæseren.
+    input.removeAttribute('aria-hidden');
     try {
       input.focus({ preventScroll: true });
     } finally {

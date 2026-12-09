@@ -64,6 +64,13 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await expect(felt).toHaveValue('400000+5000');
     await expect(linje).toHaveValue('400000+5000');
 
+    // Skærmlæseren møder ét felt med feltets navn – linjen – og ikke også det tildækkede felt.
+    const feltNavn = await linje.getAttribute('aria-label');
+    expect(feltNavn).toBeTruthy();
+    await expect(felt).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.getByRole('textbox', { name: feltNavn!, exact: true })).toHaveCount(1);
+    await expect(page.getByRole('textbox', { name: feltNavn!, exact: true })).toBeFocused();
+
     // Linjen dækker feltet og er mindst lige så bred – men feltet (og dermed siden) står stille.
     const feltUnder = await feltRamme.boundingBox();
     const linjeBoks = await linje.locator('xpath=ancestor::*[@data-mineo-expanded-formula-editor="true"][1]').boundingBox();
@@ -84,6 +91,8 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await linje.press('Escape');
     await expect(formellinje(page)).toHaveCount(0);
     await expect(felt).toHaveValue('405.000');
+    await expect(felt).toBeFocused();
+    await expect(felt).not.toHaveAttribute('aria-hidden');
 
     // Enter afslutter og går videre – samme fokusflytning som Enter i feltet.
     const linje2 = await aabnMedToKlik(felt, page);
@@ -125,8 +134,9 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await login(page);
     await openPage(page, 'Renteberegning');
 
-    // Rækkens EGET `<input>`; linjen er portaleret uden for rækken og rammes derfor ikke af opslaget.
-    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    // Rækkens EGET `<input>`; linjen er portaleret uden for rækken og rammes derfor ikke af opslaget. Mens linjen
+    // er åben, er cellen skjult for skærmlæseren (§2.2a) – derfor `includeHidden`.
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb', includeHidden: true });
     // En ufuldstændig formel bevares som fejltekst (§2.2) – netop den, brugeren skal kunne se hele af.
     await setFieldValueAndSettle(celle, '1000*3+');
     await expect(celle).toHaveValue('1000*3+');
@@ -161,7 +171,7 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await login(page);
     await openPage(page, 'Renteberegning');
 
-    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb', includeHidden: true });
     const langFormel = Array.from({ length: 40 }, (_, i) => String(1000 + i)).join('+');
     await setFieldValueAndSettle(celle, langFormel);
 
@@ -199,7 +209,7 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await login(page);
     await openPage(page, 'Renteberegning');
 
-    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb', includeHidden: true });
     await setFieldValueAndSettle(celle, '10+25');
     const linje = await aabnMedToKlik(celle, page);
 
@@ -237,7 +247,7 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await login(page);
     await openPage(page, 'Renteberegning');
 
-    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb', includeHidden: true });
     await setFieldValueAndSettle(celle, '1000+2000');
     const boksAf = async (linje: Locator) => {
       const boks = await linje.locator('xpath=ancestor::*[@data-mineo-expanded-formula-editor="true"][1]').boundingBox();
@@ -285,7 +295,7 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await login(page);
     await openPage(page, 'Renteberegning');
 
-    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb', includeHidden: true });
     const boksAf = (linje: Locator) => linje.locator('xpath=ancestor::*[@data-mineo-expanded-formula-editor="true"][1]');
 
     // Første rettelse i en allerede lang formel: markér alt og tast ét ciffer. Højden bliver stående.
@@ -350,7 +360,7 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await login(page);
     await openPage(page, 'Renteberegning');
 
-    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb', includeHidden: true });
     await setFieldValueAndSettle(celle, '1234+5678');
     let linje = await aabnMedToKlik(celle, page);
 
@@ -478,7 +488,7 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
 
     // Gem afslutter cellens redigering i både feltmotoren og tabellen: næste ciffer åbner cellen igen.
     await openPage(page, 'Renteberegning');
-    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb', includeHidden: true });
     await setFieldValueAndSettle(celle, '10+25');
     const celleLinje = await aabnMedToKlik(celle, page);
     await celleLinje.press('End');

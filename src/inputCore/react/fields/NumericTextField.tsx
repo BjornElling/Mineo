@@ -12,6 +12,7 @@ import type { FieldWarning } from '../../fieldWarning';
 import { keyFilterFromAdmission, type DraftAdmission } from '../../../components/inputs/draftAdmission';
 import { useFieldLabel } from '../useFieldLabel';
 import { ExpandedFormulaEditor } from './ExpandedFormulaEditor';
+import { COVERED_BY_EXPANDED_FORMULA_ATTRIBUTES } from '../expandedFormula/useExpandedFormulaEditing';
 
 // Numerisk tekst-felt (§2.5): den delte TYNDE skal for alle single-`<input>` numeriske
 // codec-familier (år, heltal, beløb, procent, brøk, uge). Præcis som `DateField`, men med et
@@ -149,6 +150,7 @@ const NumericTextFieldInner = <T,>(
           ...(maxDraftLength === undefined ? {} : { maxLength: maxDraftLength }),
           readOnly: surface.readOnly,
           ...surface.restoreTargetAttributes,
+          ...(surface.expandedFormula === null ? {} : COVERED_BY_EXPANDED_FORMULA_ATTRIBUTES),
         }}
         sx={mergeSx({
           '& .MuiInputBase-input': {
