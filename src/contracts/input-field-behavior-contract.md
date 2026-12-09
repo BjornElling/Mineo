@@ -55,6 +55,12 @@ derfor på draft-ændringen (`onDraftChange`) med feltfamiliens prædikat som ki
 ekstra, caret-bevarende værn og afledes af samme prædikat (`keyFilterFromAdmission`), så tastning, paste,
 tabelceller og transiente felter følger samme regel. Prædikaterne bor i `src/components/inputs/draftAdmission.ts`.
 
+**En blokeret ændring flytter ikke markeringen.** Det gælder også en sletning: en Backspace/Delete, der ville give
+en kladde, feltet ikke kan rumme (fx `+` slettet ud af `1234+5678`), blokeres som et tegn. En ændring, der først kan
+vurderes, efter browseren har udført den (ordsletning med Ctrl, skærmtastatur), rulles tilbage til teksten OG
+markeringen fra lige før ændringen. Et paste uden et eneste accepteret tegn rører hverken tekst eller markering.
+Ellers ville næste tegn lande et andet sted end i den markering, brugeren stadig ser.
+
 **Blokeringen omfatter tegnsæt og længde, ikke talværdi.** En korrekt formateret værdi inden for længdegrænsen,
 der bryder en range-, kronologi- eller domænegrænse, kan indtastes og bevares canonical med rød ring efter
 §1.1. En méngrad på `121` eller en dato uden for feltets grænser skal kunne indtastes og give en synlig rød fejl.
@@ -332,10 +338,12 @@ tabelceller. Den er altid aktiv; der er ingen indstilling for den.
   fokus lander aldrig i et felt, brugeren ikke kan se.
 - **Samme felt.** Linjen redigerer feltets egen åbne kladde: samme tegn- og længdeblokering (§1.2), samme paste
   (§1.2a), samme fejlmarkering (rød kant, når feltets afsluttede input har en fejl) og samme fejlbeskrivelse til
-  skærmlæser. Fejlens tooltip vises ikke på det tildækkede felt, mens linjen er åben. Et blokeret tegn, en blokeret
-  sletning (Backspace/Delete) og et blokeret paste ændrer intet – heller ikke markeringen, så næste tegn erstatter
-  den stadig. Et klip, der ville give en kladde, feltet ikke kan rumme, blokeres på samme måde og lægger intet i
-  udklipsholderen.
+  skærmlæser. Feltets hover-tekst (fejlens forklaring eller advarslen) vises på linjen og ikke på det tildækkede
+  felt, mens linjen er åben. Et blokeret tegn, en blokeret sletning (Backspace/Delete, også ordsletning med
+  Ctrl) og et blokeret paste ændrer intet – heller ikke markeringen, så næste tegn erstatter den stadig. Et paste,
+  der giver den tekst, der allerede står, sætter blot markøren efter det indsatte. Et klip, der ville give en
+  kladde, feltet ikke kan rumme, blokeres på samme måde og lægger intet i udklipsholderen. Et tegn, som
+  indtastningsvejen oversætter (typografisk minus), indsættes oversat.
 - **Fortryd.** Programmets fortryd er et no-op, mens linjen er åben (§1.4). Ctrl+Z, Ctrl+Y og Ctrl+Shift+Z er
   browserens egen tekstfortrydelse i linjen, inden for den igangværende redigering – også når den fremkaldes fra
   browserens menu. Linjen skriver aldrig selv i teksten; en blokeret ændring stoppes, før browseren udfører den, og

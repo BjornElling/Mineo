@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Box, InputBase, Popper, type PopperProps } from '@mui/material';
+import { Box, InputBase, Popper, Tooltip, type PopperProps } from '@mui/material';
 import { CONTENT_SCALE_CSS_VARIABLE } from '../../../utils/uiScale';
 import { EXPANDED_FORMULA_EDITOR_MARKER } from '../../../components/inputs/expandedFormulaEditorMarker';
 import { assignRef } from '../../../utils/refUtils';
@@ -134,6 +134,11 @@ export type ExpandedFormulaEditorProps = Readonly<{
   accessibleName: string;
   /** Feltets afsluttede input har en rød fejl (§1.8). Vises uændret under redigering, som i feltet. */
   error: boolean;
+  /**
+   * Feltets hover-tekst (fejlens eller advarslens forklaring). Vises på linjen, hvor brugeren retter, mens
+   * feltet under linjen ikke viser sin egen. Tom tekst: ingen tooltip.
+   */
+  tooltip?: string;
   inputMode?: React.HTMLAttributes<HTMLTextAreaElement>['inputMode'];
 }>;
 
@@ -141,6 +146,7 @@ export const ExpandedFormulaEditor = ({
   binding,
   accessibleName,
   error,
+  tooltip = '',
   inputMode = 'decimal',
 }: ExpandedFormulaEditorProps): React.ReactElement | null => {
   const { getAnchorElement, elementRef } = binding;
@@ -247,6 +253,13 @@ export const ExpandedFormulaEditor = ({
     const { selectionStart: start, selectionEnd: end } = node;
     const plan = binding.planPaste(readClipboardText(e), start, end);
     if (plan.acceptedLength === 0) return;
+    // Er resultatet den tekst, der allerede står (fx `10` sat ind over en markering af `10`), ændres intet:
+    // markøren sættes efter det indsatte i SAMME handling. En ventende markørplacering ville ellers først blive
+    // brugt ved næste reelle ændring og flytte det næste ciffer et andet sted hen.
+    if (plan.draft === node.value) {
+      node.setSelectionRange(plan.caret, plan.caret);
+      return;
+    }
     const inserted = plan.draft.slice(start, plan.caret);
     holdHeight();
     if (insertTextAsUserEdit(node, inserted)) return;
@@ -255,12 +268,44 @@ export const ExpandedFormulaEditor = ({
     binding.onDraftChange(plan.draft);
   };
 
+  // Tekst, browseren selv indsætter (tastatur, skærmtastatur, IME-afslutning, autokorrektur), prøves, FØR den
+  // står i teksten: en afvist indsættelse stoppes, så markeringen står urørt, og et tegn, indtastningsvejen
+  // oversætter (typografisk minus → `-`), indsættes oversat som browserens egen redigering. Ellers skulle
+  // draft-kanalen skrive den oversatte tekst tilbage, og en programmatisk skrivning bryder browserens
+  // fortrydelseshistorik. Lytteren er en DOM-lytter, fordi React ikke giver den rigtige `beforeinput`.
+  const beforeInputRef = React.useRef<(e: InputEvent) => void>(() => undefined);
+  beforeInputRef.current = (e: InputEvent) => {
+    if (e.isComposing) return;
+    if (e.inputType !== 'insertText' && e.inputType !== 'insertReplacementText') return;
+    const data = e.data ?? e.dataTransfer?.getData('text/plain') ?? null;
+    const node = textareaRef.current;
+    if (data === null || node === null) return;
+    const current = bindingRef.current;
+    const normalized = current.normalizeInsertedText(data);
+    const next = node.value.slice(0, node.selectionStart) + normalized + node.value.slice(node.selectionEnd);
+    if (!current.admitsDraft(next)) {
+      e.preventDefault();
+      return;
+    }
+    if (normalized === data) return;
+    e.preventDefault();
+    holdHeight();
+    if (insertTextAsUserEdit(node, normalized)) return;
+    pendingSelectionRef.current = node.selectionStart + normalized.length;
+    current.onDraftChange(next);
+  };
+  const beforeInputListener = React.useCallback((e: Event) => beforeInputRef.current(e as InputEvent), []);
+
   // Fokus og caret sættes, når tekstfeltet FAKTISK er monteret. Portalens indhold monteres en render efter
   // komponenten selv, så en almindelig effect her ville løbe, før der var noget at fokusere.
   const hasFocusedRef = React.useRef(false);
   const assignTextarea = React.useCallback((node: HTMLTextAreaElement | null) => {
     assignRef(elementRef, node);
-    if (node !== null) textareaRef.current = node;
+    textareaRef.current?.removeEventListener('beforeinput', beforeInputListener);
+    if (node !== null) {
+      textareaRef.current = node;
+      node.addEventListener('beforeinput', beforeInputListener);
+    }
     if (node === null || hasFocusedRef.current) return;
     hasFocusedRef.current = true;
     node.focus({ preventScroll: true });
@@ -270,7 +315,7 @@ export const ExpandedFormulaEditor = ({
     } catch {
       // no-op: elementtyper uden selection-API.
     }
-  }, [elementRef]);
+  }, [beforeInputListener, elementRef]);
 
   // Lukkes linjen, mens den har fokus, uden at brugeren har flyttet fokus – fx når Gem afslutter
   // redigeringen – ville fokus falde til siden: næste Tab ramte sidens første mål, og Gem kunne ikke give
@@ -303,68 +348,71 @@ export const ExpandedFormulaEditor = ({
       // under redigeringen, skal dække linjen.
       sx={{ zIndex: (theme) => theme.zIndex.modal - 1 }}
     >
-      <Box
-        {...{ [EXPANDED_FORMULA_EDITOR_MARKER]: 'true' }}
-        // Et klik på linjens kant eller luft må ikke tage fokus fra tekstfeltet: blur'et ville afslutte
-        // redigeringen midt i en ufærdig formel.
-        onMouseDown={(e: React.MouseEvent) => {
-          if (e.target !== textareaRef.current) e.preventDefault();
-        }}
-        sx={{
-          // Linjen er portaleret uden for arbejdsfladens zoom-rod og skal følge dens skala, ligesom
-          // tooltips og menuer. Zoom sættes på BOKSEN og ikke på popper-roden, som bærer Poppers
-          // positionerings-transform; Popper måler boksens zoomede størrelse, så ankeret forbliver rigtigt.
-          zoom: `var(${CONTENT_SCALE_CSS_VARIABLE}, 1)`,
-          boxSizing: 'border-box',
-          width: `calc(${FIXED_WIDTH_CH}ch + ${2 * HORIZONTAL_PADDING_PX + 2}px)`,
-          minWidth: `${geometry.minWidthPx}px`,
-          maxWidth: `${geometry.maxWidthPx}px`,
-          minHeight: `${geometry.minHeightPx}px`,
-          display: 'flex',
-          alignItems: 'center',
-          backgroundColor: 'var(--color-input-bg)',
-          border: '1px solid',
-          borderColor: error ? 'var(--color-input-border-error)' : 'var(--color-input-border-focus)',
-          borderRadius: '10px',
-          boxShadow: 4,
-          px: `${HORIZONTAL_PADDING_PX}px`,
-          py: '4px',
-        }}
-      >
-        <InputBase
-          multiline
-          maxRows={MAX_VISIBLE_ROWS}
-          fullWidth
-          value={binding.draft}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onFocus={() => { hasFocusRef.current = true; }}
-          onBlur={(e: React.FocusEvent<HTMLTextAreaElement | HTMLInputElement>) => {
-            hasFocusRef.current = false;
-            binding.onBlur(e as React.FocusEvent<HTMLTextAreaElement>);
-          }}
-          inputRef={assignTextarea}
-          // Intet `maxLength`: længdeværnet er en del af tegnværnet (`admitsDraft`/draft-kanalen).
-          inputProps={{
-            'aria-label': accessibleName,
-            'aria-invalid': error,
-            ...(binding.describedBy === undefined ? {} : { 'aria-describedby': binding.describedBy }),
-            inputMode,
-            spellCheck: false,
-            autoComplete: 'off',
-            onCut: handleCut,
-            onPaste: handlePaste,
+      {/* Kun ved hover: fokus i linjen er en redigering, ikke et ønske om at se forklaringen. */}
+      <Tooltip title={tooltip} arrow placement="top" disableFocusListener describeChild>
+        <Box
+          {...{ [EXPANDED_FORMULA_EDITOR_MARKER]: 'true' }}
+          // Et klik på linjens kant eller luft må ikke tage fokus fra tekstfeltet: blur'et ville afslutte
+          // redigeringen midt i en ufærdig formel.
+          onMouseDown={(e: React.MouseEvent) => {
+            if (e.target !== textareaRef.current) e.preventDefault();
           }}
           sx={{
-            p: 0,
-            '& textarea': {
-              fontVariantNumeric: 'tabular-nums',
-              // En formel er ét langt «ord» uden mellemrum; uden dette ville den løbe ud over kanten.
-              overflowWrap: 'anywhere',
-            },
+            // Linjen er portaleret uden for arbejdsfladens zoom-rod og skal følge dens skala, ligesom
+            // tooltips og menuer. Zoom sættes på BOKSEN og ikke på popper-roden, som bærer Poppers
+            // positionerings-transform; Popper måler boksens zoomede størrelse, så ankeret forbliver rigtigt.
+            zoom: `var(${CONTENT_SCALE_CSS_VARIABLE}, 1)`,
+            boxSizing: 'border-box',
+            width: `calc(${FIXED_WIDTH_CH}ch + ${2 * HORIZONTAL_PADDING_PX + 2}px)`,
+            minWidth: `${geometry.minWidthPx}px`,
+            maxWidth: `${geometry.maxWidthPx}px`,
+            minHeight: `${geometry.minHeightPx}px`,
+            display: 'flex',
+            alignItems: 'center',
+            backgroundColor: 'var(--color-input-bg)',
+            border: '1px solid',
+            borderColor: error ? 'var(--color-input-border-error)' : 'var(--color-input-border-focus)',
+            borderRadius: '10px',
+            boxShadow: 4,
+            px: `${HORIZONTAL_PADDING_PX}px`,
+            py: '4px',
           }}
-        />
-      </Box>
+        >
+          <InputBase
+            multiline
+            maxRows={MAX_VISIBLE_ROWS}
+            fullWidth
+            value={binding.draft}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            onFocus={() => { hasFocusRef.current = true; }}
+            onBlur={(e: React.FocusEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+              hasFocusRef.current = false;
+              binding.onBlur(e as React.FocusEvent<HTMLTextAreaElement>);
+            }}
+            inputRef={assignTextarea}
+            // Intet `maxLength`: længdeværnet er en del af tegnværnet (`admitsDraft`/draft-kanalen).
+            inputProps={{
+              'aria-label': accessibleName,
+              'aria-invalid': error,
+              ...(binding.describedBy === undefined ? {} : { 'aria-describedby': binding.describedBy }),
+              inputMode,
+              spellCheck: false,
+              autoComplete: 'off',
+              onCut: handleCut,
+              onPaste: handlePaste,
+            }}
+            sx={{
+              p: 0,
+              '& textarea': {
+                fontVariantNumeric: 'tabular-nums',
+                // En formel er ét langt «ord» uden mellemrum; uden dette ville den løbe ud over kanten.
+                overflowWrap: 'anywhere',
+              },
+            }}
+          />
+        </Box>
+      </Tooltip>
     </Popper>
   );
 };

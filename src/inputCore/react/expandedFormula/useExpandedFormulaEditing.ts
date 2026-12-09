@@ -30,6 +30,11 @@ export type ExpandedFormulaEditorBinding = Readonly<{
   admitsDraft: (rawDraft: string) => boolean;
   onDraftChange: (rawDraft: string) => void;
   /**
+   * Indtastningsvejens oversættelse af indsat tekst (typografisk minus → `-`), så linjen kan indsætte den
+   * oversatte tekst som browserens egen redigering i stedet for at lade draft-kanalen skrive den tilbage.
+   */
+  normalizeInsertedText: (text: string) => string;
+  /**
    * Sæt kladden tilbage til en tidligere tilstand fra SAMME redigering (browserens fortryd/gentag i linjen). Går
    * uden om tegnværnet: tilstanden har allerede været feltets kladde, og den første kan være en indlæst formel,
    * som værnet ikke ville lade brugeren taste fra bunden.
@@ -65,6 +70,8 @@ export type UseExpandedFormulaEditingArgs<T> = Readonly<{
   admitsDraft: (rawDraft: string) => boolean;
   /** Surfacens egen draft-kanal (tegn- og længdeværn, §1.2). */
   onDraftChange: (rawDraft: string) => void;
+  /** Se `ExpandedFormulaEditorBinding.normalizeInsertedText`. */
+  normalizeInsertedText: (text: string) => string;
   /** Surfacens egen paste-vej (§1.2a) som plan – se `ExpandedFormulaEditorBinding.planPaste`. */
   planPaste: ExpandedFormulaEditorBinding['planPaste'];
   /**
@@ -116,6 +123,7 @@ export const useExpandedFormulaEditing = <T>(
     expandedElementRef,
     admitsDraft,
     onDraftChange,
+    normalizeInsertedText,
     planPaste,
     commitOnBlur,
   } = args;
@@ -261,6 +269,7 @@ export const useExpandedFormulaEditing = <T>(
     describedBy: inputElementRef.current?.getAttribute('aria-describedby') ?? undefined,
     admitsDraft,
     onDraftChange,
+    normalizeInsertedText,
     restoreDraft,
     planPaste,
     onKeyDown,

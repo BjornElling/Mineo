@@ -164,6 +164,8 @@ const NumericTextFieldInner = <T,>(
           binding={surface.expandedFormula}
           accessibleName={accessibleName}
           error={hasError}
+          // Samme hover-tekst, som feltet ville vise (`StyledTextFieldBase`): fejlens tooltip, ellers advarslen.
+          tooltip={hasError ? (issueText.tooltip ?? issueText.message ?? '') : (warning?.message.trim() ?? '')}
           inputMode={inputMode}
         />
       ) : null}

@@ -275,6 +275,59 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(fieldInput()).toHaveValue('10+7');
   });
 
+  it('paste af den tekst, der allerede står, flytter ikke et senere ciffer', () => {
+    settle('10+25');
+    renderForm();
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    line.setSelectionRange(0, 2);
+    fireEvent.paste(line, { clipboardData: { getData: () => '10' } });
+    expect(line.selectionStart).toBe(2);
+    expect(line.selectionEnd).toBe(2);
+    // Næste ændring står for sig selv: ingen ventende markørplacering fra paste'en flytter markøren tilbage.
+    fireEvent.change(line, { target: { value: '10+251' } });
+    expect(line.selectionStart).toBe(6);
+  });
+
+  it('en afvist ordsletning genskaber hele markeringen', () => {
+    settle('1234+5678');
+    renderForm();
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    line.setSelectionRange(4, 5);
+    // Ordsletning er en genvej, forhåndsprøven ikke kan vurdere; den når browseren og afvises bagefter.
+    expect(fireEvent.keyDown(line, { key: 'Delete', ctrlKey: true })).toBe(true);
+    act(() => {
+      line.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'deleteWordForward' }));
+    });
+    nativeInput(line, '12345678', 'deleteWordForward');
+    expect(lineDraft()).toBe('1234+5678');
+    expect(line.selectionStart).toBe(4);
+    expect(line.selectionEnd).toBe(5);
+  });
+
+  it('et typografisk minus indsættes oversat, og en afvist indsættelse stoppes før teksten ændres', () => {
+    settle('10+25');
+    renderForm();
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    line.setSelectionRange(5, 5);
+    const rejected = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: 'a' });
+    act(() => {
+      line.dispatchEvent(rejected);
+    });
+    expect(rejected.defaultPrevented).toBe(true);
+    expect(lineDraft()).toBe('10+25');
+
+    const minus = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: '−' });
+    act(() => {
+      line.dispatchEvent(minus);
+    });
+    expect(minus.defaultPrevented).toBe(true);
+    expect(lineDraft()).toBe('10+25-');
+    expect(fieldInput()).toHaveValue('10+25-');
+  });
+
   it('et afvist paste bevarer markeringen, så næste ciffer erstatter den', () => {
     settle('10+25');
     renderForm();
@@ -324,6 +377,18 @@ describe('udvidet formellinje – formularfelt', () => {
       await new Promise((resolve) => setTimeout(resolve, 200));
     });
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('fejlens forklaring vises ved hover på linjen, hvor brugeren retter', async () => {
+    settle('10/0');
+    renderForm();
+    openFormFieldByClick();
+    const frame = formulaLine()!.closest('[data-mineo-expanded-formula-editor]')!;
+    fireEvent.mouseOver(frame);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/divideres med 0/);
   });
 
   it('fokus tilbage i selve feltet lukker kun linjen; redigeringen fortsætter i feltet', () => {

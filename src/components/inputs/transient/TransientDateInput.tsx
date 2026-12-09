@@ -197,10 +197,8 @@ const TransientDateInput = React.forwardRef<HTMLDivElement, TransientDateInputPr
       );
       // Et clipboard-event med kun afviste tegn må ikke fungere som en skjult slettehandling.
       // Transientfelter følger samme eksplicitte Delete/Backspace-regel som de persisterede felter.
-      if (spliced.acceptedLength === 0) {
-        restoreDomValueAfterRejectedDraft(inputElementRef.current, draft);
-        return;
-      }
+      // `preventDefault()` har holdt teksten urørt; en tilbageskrivning ville kun opløse markeringen.
+      if (spliced.acceptedLength === 0) return;
       if (!draftState.isOpen) {
         // Lukket paste erstatter værdien og afslutter straks – præcis som et ordinært datofelt.
         draftState.commitDraft(spliced.draft, true);

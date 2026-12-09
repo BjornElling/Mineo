@@ -429,6 +429,10 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     if (closedNow && isEditing) gridApi.closeEditing();
   }, [controller.isOpen, gridApi, isEditing]);
 
+  const normalizeInsertedText = React.useCallback(
+    (text: string) => normalizeSignCharactersForCodec(cellFieldRef.current.descriptor.codec, text),
+    []
+  );
   const planPaste = React.useCallback((raw: string, selectionStart: number, selectionEnd: number) =>
     planPasteIntoOpenDraft(
       raw,
@@ -446,6 +450,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     expandedElementRef,
     admitsDraft,
     onDraftChange,
+    normalizeInsertedText,
     planPaste,
     commitOnBlur: commitOnExpandedBlur,
   });

@@ -120,6 +120,7 @@ const GridTextCellInner = <T, TEntity>(
   const showWarning = !showError && normalizedWarningText !== '';
   const errorMessage = issueText.message ?? '';
   const tooltipMessage = issueText.tooltip ?? '';
+  const cellTooltipText = showError ? tooltipMessage : showWarning ? normalizedWarningText : '';
 
   // Autofill-suggest: ghost-teksten VISES gennem inputtets egen `placeholder`.
   //
@@ -163,10 +164,10 @@ const GridTextCellInner = <T, TEntity>(
 
   return (
     <Box sx={mergeSx({ position: 'relative', width: '100%', height: '100%' }, sx)}>
-      {/* Mens formellinjen dækker cellen, hører fejlbeskeden til linjen (`aria-describedby`); en tooltip på den
-          tildækkede celle ville stå løsrevet ved siden af linjen. */}
+      {/* Mens formellinjen dækker cellen, vises hover-teksten på linjen, hvor brugeren retter; en tooltip på
+          den tildækkede celle ville stå løsrevet ved siden af linjen. */}
       <Tooltip
-        title={surface.expandedFormula !== null ? '' : showError ? tooltipMessage : showWarning ? normalizedWarningText : ''}
+        title={surface.expandedFormula !== null ? '' : cellTooltipText}
         arrow
         placement="top"
       >
@@ -254,6 +255,7 @@ const GridTextCellInner = <T, TEntity>(
           binding={surface.expandedFormula}
           accessibleName={accessibleName}
           error={showError}
+          tooltip={cellTooltipText}
           inputMode={inputMode}
         />
       ) : null}

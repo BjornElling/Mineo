@@ -212,10 +212,8 @@ const TransientAmountInput = React.forwardRef<HTMLDivElement, TransientAmountInp
         MAX_AMOUNT_RAW_LENGTH,
         admission
       );
-      if (spliced.acceptedLength === 0) {
-        restoreDomValueAfterRejectedDraft(inputElementRef.current, draft);
-        return;
-      }
+      // `preventDefault()` har holdt teksten urørt; en tilbageskrivning ville kun opløse markeringen.
+      if (spliced.acceptedLength === 0) return;
       if (!draftState.isOpen) {
         // Lukket paste afslutter straks, så feltet ikke efterlades i en halvåben tilstand.
         draftState.commitDraft(spliced.draft, true);

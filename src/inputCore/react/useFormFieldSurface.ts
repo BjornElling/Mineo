@@ -411,6 +411,10 @@ export const useFormFieldSurface = <T>(
   const commitOnExpandedBlur = React.useCallback(() => {
     latest.current.controller.settle();
   }, []);
+  const normalizeInsertedText = React.useCallback(
+    (text: string) => normalizeSignCharactersForCodec(field.descriptor.codec, text),
+    [field]
+  );
   const planPaste = React.useCallback((raw: string, selectionStart: number, selectionEnd: number) =>
     planPasteIntoOpenDraft(
       raw,
@@ -428,6 +432,7 @@ export const useFormFieldSurface = <T>(
     expandedElementRef,
     admitsDraft,
     onDraftChange,
+    normalizeInsertedText,
     planPaste,
     commitOnBlur: commitOnExpandedBlur,
   });

@@ -113,6 +113,9 @@ const getNextValueFromDeletion = (input: DraftTextTarget, key: 'Backspace' | 'De
  * vurderes af `onDraftChange` bagefter.
  */
 export const nextDraftFromKeyDown = (e: KeyDownEvent, target: DraftTextTarget): string | null => {
+  // Hver tast i et åbent felt passerer her, FØR browseren ændrer teksten – også de genveje og
+  // skærmtastaturtaster, forhåndsprøven ikke selv kan vurdere. Se `trackPreEditSelection`.
+  trackPreEditSelection();
   if (isBypassKeyEvent(e)) return null;
   if (e.key === 'Backspace' || e.key === 'Delete') return getNextValueFromDeletion(target, e.key);
   if (isNonCharacterKey(e)) return null;
@@ -134,6 +137,30 @@ export const keyFilterFromAdmission = (admits: DraftAdmission) => (e: KeyDownEve
   e.stopPropagation();
 };
 
+type PreEditSnapshot = Readonly<{ value: string; start: number | null; end: number | null }>;
+
+/** Teksten og markeringen i hvert tekstfelt lige før browserens seneste ændring. */
+const preEditSnapshots = new WeakMap<EventTarget, PreEditSnapshot>();
+let preEditTrackingInstalled = false;
+
+/**
+ * Notér tekst og markering lige før HVER browserændring i et tekstfelt (`beforeinput`). Forhåndsprøven kan
+ * ikke vurdere alle ændringer – en ordsletning (Ctrl+Backspace/Ctrl+Delete) afhænger af browserens
+ * ordgrænser, og et skærmtastatur melder ikke sin tast – så de afvises først bagefter. Uden snapshot ville
+ * tilbageskrivningen kun kunne gætte en markør, og en markering, brugeren stadig regner med, var væk: næste
+ * ciffer landede et andet sted end i den. Lytteren installeres dovent (ingen bivirkning ved import) og én
+ * gang for hele dokumentet.
+ */
+const trackPreEditSelection = (): void => {
+  if (preEditTrackingInstalled || typeof document === 'undefined') return;
+  preEditTrackingInstalled = true;
+  document.addEventListener('beforeinput', (e) => {
+    const target = e.target;
+    if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLTextAreaElement)) return;
+    preEditSnapshots.set(target, { value: target.value, start: target.selectionStart, end: target.selectionEnd });
+  }, true);
+};
+
 /**
  * Skriver den senest ACCEPTEREDE draft tilbage i `<input>` efter en afvist ændring.
  *
@@ -141,15 +168,25 @@ export const keyFilterFromAdmission = (admits: DraftAdmission) => (e: KeyDownEve
  * værdi uændret, og React skriver derfor ikke elementet tilbage – det afviste tegn ville blive stående i
  * DOM'en med en draft i motoren, der ikke indeholdt det. Altså to samtidige sandheder om feltets indhold.
  *
- * Caret'en sættes til den position, browseren allerede havde flyttet den til, MINUS de tegn, der ikke kom
- * med. Ellers ville markøren hoppe til feltets slutning ved hvert afvist tegn – netop den adfærd,
- * keydown-filteret undgår ved at blokere før DOM'en.
+ * Markeringen genskabes, som den stod før ændringen, når browserens `beforeinput` har noteret den for netop
+ * den accepterede tekst (se `trackPreEditSelection`). Ellers sættes caret'en til den position, browseren
+ * allerede havde flyttet den til, MINUS de tegn, der ikke kom med, så markøren ikke hopper til feltets slutning.
  */
 export const restoreDomValueAfterRejectedDraft = (
   element: DraftTextTarget | null,
   admittedDraft: string
 ): void => {
   if (element === null) return;
+  const snapshot = preEditSnapshots.get(element as unknown as EventTarget);
+  if (snapshot !== undefined && snapshot.value === admittedDraft && snapshot.start !== null && snapshot.end !== null) {
+    element.value = admittedDraft;
+    try {
+      element.setSelectionRange(snapshot.start, snapshot.end);
+    } catch {
+      // no-op: elementtyper uden selection-API.
+    }
+    return;
+  }
   const rejectedLength = element.value.length;
   const caret = element.selectionStart ?? rejectedLength;
   element.value = admittedDraft;

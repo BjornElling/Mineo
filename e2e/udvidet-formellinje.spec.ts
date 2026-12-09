@@ -360,6 +360,12 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await linje.press('Delete');
     await expect(celle).toHaveValue('1234+5678');
     expect(await linje.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([4, 5]);
+    // Ordsletning afvises først efter browserens ændring; markeringen genskabes alligevel helt.
+    for (const genvej of ['Control+Delete', 'Control+Backspace']) {
+      await linje.press(genvej);
+      await expect(celle).toHaveValue('1234+5678');
+      expect(await linje.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([4, 5]);
+    }
     await linje.press('Escape');
     await expect(formellinje(page)).toHaveCount(0);
 
@@ -388,6 +394,15 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
       el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
     }, tekst);
 
+    // Paste af den tekst, der allerede står, flytter ikke et senere ciffer.
+    await linje.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(0, 2));
+    await indsaet('10');
+    await linje.press('End');
+    await linje.pressSequentially('12');
+    await expect(celle).toHaveValue('10+2512');
+    await linje.press('ControlOrMeta+a');
+    await linje.pressSequentially('10+25');
+
     // Et afvist paste over hele formlen lader markeringen stå, så næste ciffer erstatter den.
     await linje.press('ControlOrMeta+a');
     await indsaet('a');
@@ -411,6 +426,20 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await expect(celle).toHaveValue('10+251');
     await linje.pressSequentially('9');
     await expect(celle).toHaveValue('10+9251');
+
+    // Et typografisk minus fra browserens tekstinput indsættes oversat uden at bryde fortrydelseshistorikken.
+    await linje.press('ControlOrMeta+a');
+    await linje.pressSequentially('10+25');
+    await page.keyboard.insertText('−');
+    await linje.pressSequentially('2');
+    await expect(celle).toHaveValue('10+25-2');
+    // Hvordan trinene samles, er browserens; men fortryd kan føre tilbage forbi minusset.
+    const besoegt: string[] = [];
+    for (let i = 0; i < 6 && !besoegt.includes('10+25'); i += 1) {
+      await linje.press('ControlOrMeta+z');
+      besoegt.push(await celle.inputValue());
+    }
+    expect(besoegt).toContain('10+25');
 
     await linje.press('Escape');
     await expect(formellinje(page)).toHaveCount(0);
