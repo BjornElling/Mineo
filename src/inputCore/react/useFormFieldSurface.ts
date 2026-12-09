@@ -7,7 +7,12 @@ import { readClipboardText } from '../../utils/clipboardUtils';
 import type { InputSelectionSnapshot } from '../../utils/inputSelectionUtils';
 import { buildRestoreTargetAttributes, type RestoreTargetAttributes } from './historyRestoreTarget';
 import { serializeFieldAddress } from '../fieldAddress';
-import { normalizePasteForDraft, resolvePasteContextDraft, spliceDraftWithPaste } from './pasteSplice';
+import {
+  normalizePasteForDraft,
+  planPasteIntoOpenDraft,
+  resolvePasteContextDraft,
+  spliceDraftWithPaste,
+} from './pasteSplice';
 import {
   isDraftWithinMaxLength,
   restoreDomValueAfterRejectedDraft,
@@ -16,7 +21,6 @@ import {
   type DraftTextElement,
   type DraftTextTarget,
 } from '../../components/inputs/draftAdmission';
-import type { FormulaLineTarget } from './expandedFormula/formulaLineBreaks';
 import { isFocusTransferKeepingEditorOpen } from './modalFocusTransfer';
 import {
   useExpandedFormulaEditing,
@@ -137,8 +141,7 @@ export const useFormFieldSurface = <T>(
   const inputElementRef = React.useRef<HTMLInputElement>(null);
   // Den udvidede formellinjes tekstfelt, mens den er åben. Så længe den findes, er DEN stedet, brugeren
   // skriver: caret, paste, afviste tegn og programmatisk fokus skal ramme den – ikke det skjulte felt under.
-  // Linjen stilles til rådighed i kladdens positioner (`formulaLineBreaks.ts`).
-  const expandedElementRef = React.useRef<FormulaLineTarget>(null);
+  const expandedElementRef = React.useRef<HTMLTextAreaElement>(null);
   const getEditingElement = React.useCallback(
     (): DraftTextTarget | null => expandedElementRef.current ?? inputElementRef.current,
     []
@@ -373,20 +376,18 @@ export const useFormFieldSurface = <T>(
     // Åben paste: splice ind i draften på caret-positionen – afgrænset af feltets erklærede længde,
     // fordi `<input maxLength>` ikke kan gælde her (se `spliceDraftWithPaste`). Markeringen er den
     // SAMME, konteksten ovenfor blev afgjort af; læstes den om her, kunne de to falde fra hinanden.
-    const input = contextInput;
-    const draft = contextDraftText;
     const spliced = spliceDraftWithPaste(
-      draft,
+      contextDraftText,
       normalized,
       contextStart,
       contextEnd,
       latest.current.maxDraftLength,
       latest.current.draftAdmission
     );
-    if (spliced.acceptedLength === 0) {
-      restoreDomValueAfterRejectedDraft(input, draft);
-      return;
-    }
+    // Intet af det indsatte kunne komme med. `preventDefault()` ovenfor har allerede holdt teksten urørt, så
+    // der er intet at skrive tilbage – og en tilbageskrivning ville opløse markeringen, så næste ciffer
+    // landede et andet sted end i den markering, brugeren stadig ser.
+    if (spliced.acceptedLength === 0) return;
     ctl.changeDraft(spliced.draft);
 
     // Caret'en sættes ALTID efter det indsatte – som i grid-cellen, og ikke som et opt-in (`setPasteCaret`).
@@ -410,6 +411,16 @@ export const useFormFieldSurface = <T>(
   const commitOnExpandedBlur = React.useCallback(() => {
     latest.current.controller.settle();
   }, []);
+  const planPaste = React.useCallback((raw: string, selectionStart: number, selectionEnd: number) =>
+    planPasteIntoOpenDraft(
+      raw,
+      field.descriptor.codec,
+      latest.current.controller.displayText,
+      selectionStart,
+      selectionEnd,
+      latest.current.maxDraftLength,
+      latest.current.draftAdmission
+    ), [field]);
   const expandedFormula = useExpandedFormulaEditing({
     field,
     controller,
@@ -417,7 +428,7 @@ export const useFormFieldSurface = <T>(
     expandedElementRef,
     admitsDraft,
     onDraftChange,
-    onPaste,
+    planPaste,
     commitOnBlur: commitOnExpandedBlur,
   });
 

@@ -141,6 +141,7 @@ const NumericTextFieldInner = <T,>(
         error={hasError}
         helperText={issueText.message ?? ''}
         {...(issueText.tooltip === undefined ? {} : { tooltipText: issueText.tooltip })}
+        suppressTooltip={surface.expandedFormula !== null}
         {...(warning === undefined ? {} : { warning })}
         {...(resolvedEndAdornment === undefined ? {} : { endAdornment: resolvedEndAdornment })}
         htmlInputAttributes={{

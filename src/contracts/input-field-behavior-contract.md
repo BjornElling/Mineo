@@ -311,8 +311,8 @@ heller ikke er tilladt, «<emne> skal være større end 0 kr.».
 
 ### 2.2a Udvidet formellinje
 
-Indstillingen «Vis udvidet formellinje» (Indstillinger → System, standard fra) giver en større redigeringslinje til
-formler i beløbsfelter – både formularfelter og tabelceller.
+Den udvidede formellinje er en større redigeringslinje til formler i beløbsfelter – både formularfelter og
+tabelceller. Den er altid aktiv; der er ingen indstilling for den.
 
 - **Hvornår.** Linjen åbner, når brugeren åbner et beløbsfelt med dets eksisterende indhold (klik på det fokuserede
   felt eller dobbeltklik), hvis feltets afsluttede input er en formel. Det gælder både en gyldig formel og en formel, der er
@@ -322,29 +322,34 @@ formler i beløbsfelter – både formularfelter og tabelceller.
 - **Placering.** Linjen lægger sig oven på feltet og flytter intet andet indhold. Den vokser mod vinduets midte:
   et felt i vinduets højre halvdel får linjen forankret i sin højre kant, et felt i venstre halvdel i sin venstre.
   Linjen har en fast bredde (40 tegn, dog mindst feltets bredde og højst vinduets) og ændrer ikke bredde under
-  redigeringen. En formel, der ikke kan være i bredden, ombrydes over flere linjer og får en lodret rullebjælke
-  efter otte linjer. Den brydes lige efter et regnetegn mellem to led – aldrig inde i et tal og aldrig mellem et
-  fortegn og dets tal; kun et enkelt tal, der i sig selv er bredere end linjen, brydes inde i tallet. Brudpunkterne
-  er usynlige og findes kun i visningen: kladden, kopiering og klip indeholder dem ikke, og piletaster og Backspace
-  går hen over et regnetegn med ét tryk. Højden tilpasses indholdet ved åbningen og vokser, hvis formlen kræver flere linjer under
+  redigeringen. En formel, der ikke kan være i bredden, ombrydes ved linjens kant over flere linjer – også inde i
+  et tal – og får en lodret rullebjælke efter otte linjer. Linjen viser kladden præcis, som den er; der findes
+  ingen skjulte tegn i visningen. Højden tilpasses indholdet ved åbningen og vokser, hvis formlen kræver flere linjer under
   redigeringen, men skrumper ikke, når der slettes; næste åbning tilpasser sig igen efter indholdet. Er der ikke
   plads i vinduet, flyttes linjen ind i vinduet. Er der ikke plads under feltet, åbner linjen opad. Rulles feltet ud af
-  syne under redigeringen, bliver linjen ved vinduets kant, så den åbne kladde altid kan ses.
+  syne under redigeringen, bliver linjen ved vinduets kant, så den åbne kladde altid kan ses. Lukkes linjen, mens
+  fokus vender tilbage til feltet (Escape, eller en handling som Gem), rulles feltet frem, hvis det ikke er synligt:
+  fokus lander aldrig i et felt, brugeren ikke kan se.
 - **Samme felt.** Linjen redigerer feltets egen åbne kladde: samme tegn- og længdeblokering (§1.2), samme paste
   (§1.2a), samme fejlmarkering (rød kant, når feltets afsluttede input har en fejl) og samme fejlbeskrivelse til
-  skærmlæser. Et blokeret tegn ændrer intet – heller ikke markeringen, så næste tegn erstatter den stadig. Et klip,
-  der ville give en kladde, feltet ikke kan rumme, blokeres på samme måde og lægger intet i udklipsholderen.
-- **Fortryd.** Programmets fortryd er et no-op, mens linjen er åben (§1.4). Ctrl+Z, Ctrl+Y og Ctrl+Shift+Z fortryder
-  og gentager i stedet tekstændringer i linjen inden for den igangværende redigering, også klip og paste. Cifre
-  tastet i træk fortrydes samlet; et regnetegn er sit eget trin. Linjen fører selv denne historik, fordi browserens
-  egen tekstfortrydelse ikke kan følge de usynlige brudpunkter.
+  skærmlæser. Fejlens tooltip vises ikke på det tildækkede felt, mens linjen er åben. Et blokeret tegn, en blokeret
+  sletning (Backspace/Delete) og et blokeret paste ændrer intet – heller ikke markeringen, så næste tegn erstatter
+  den stadig. Et klip, der ville give en kladde, feltet ikke kan rumme, blokeres på samme måde og lægger intet i
+  udklipsholderen.
+- **Fortryd.** Programmets fortryd er et no-op, mens linjen er åben (§1.4). Ctrl+Z, Ctrl+Y og Ctrl+Shift+Z er
+  browserens egen tekstfortrydelse i linjen, inden for den igangværende redigering – også når den fremkaldes fra
+  browserens menu. Linjen skriver aldrig selv i teksten; en blokeret ændring stoppes, før browseren udfører den, og
+  et paste indsættes som browserens egen redigering. Hvordan ændringer samles i trin, er derfor browserens (i
+  Chromium er et paste sit eget trin, og markøren vender tilbage, hvor ændringen stod). En tilstand, fortryd fører
+  tilbage til, har allerede været feltets kladde og prøves ikke af tegnværnet.
 - **Piletaster.** Venstre/højre og op/ned flytter markøren i linjen; op/ned flytter mellem linjens visuelle linjer
-  og navigerer ikke i tabellen, som de gør i en celle. Shift+pil markerer et regnetegn med ét tryk.
+  og navigerer ikke i tabellen, som de gør i en celle.
 - **Afslutning.** Enter, Tab, Shift+Tab og Escape virker præcis som i feltet: Enter og Tab afslutter og går videre,
   Escape annullerer. Bruger hverken feltet, siden eller tabellen Tab, går fokus efter browserens egen Tab-rækkefølge
   fra feltet. Et klik uden for linjen afslutter som et blur fra feltet; et klik på linjens egen kant eller luft gør
   ikke. Et klik på den synlige del af feltet under linjen lukker kun linjen; redigeringen fortsætter i feltet.
-  Afslutter en anden handling redigeringen, mens linjen har fokus (fx Gem), får feltet fokus. Linjen forbliver lukket resten af den
+  Afslutter en anden handling redigeringen, mens linjen har fokus (fx Gem), får feltet fokus, og en tabelcelle
+  lukkes også i tabellen, så den straks kan redigeres igen. Linjen forbliver lukket resten af den
   redigering, også hvis brugeren retter formlen til et almindeligt tal.
 
 ### 2.3 Procentfelter
@@ -835,4 +840,3 @@ Kontraktens testkoblinger er:
 - `src/__tests__/components/inputs/keyboardChoiceUndoSteps.test.tsx` (§2.6–§2.7)
 - `src/__tests__/utils/insertTodayDate.test.ts` («Indsæt dags dato», §2.1)
 - `src/__tests__/inputCore/react/expandedFormulaEditor.test.tsx` (udvidet formellinje, §2.2a)
-- `src/__tests__/inputCore/react/expandedFormula/formulaLineBreaks.test.ts` (formellinjens brudpunkter, §2.2a)

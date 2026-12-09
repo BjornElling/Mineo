@@ -4,27 +4,23 @@ import { CONTENT_SCALE_CSS_VARIABLE } from '../../../utils/uiScale';
 import { EXPANDED_FORMULA_EDITOR_MARKER } from '../../../components/inputs/expandedFormulaEditorMarker';
 import { assignRef } from '../../../utils/refUtils';
 import type { ExpandedFormulaEditorBinding } from '../expandedFormula/useExpandedFormulaEditing';
-import { nextDraftFromKeyInsertion } from '../../../components/inputs/draftAdmission';
-import {
-  FORMULA_BREAK,
-  createFormulaLineTarget,
-  displayToDraftOffset,
-  draftToDisplayOffset,
-  stripFormulaBreaks,
-  withFormulaBreaks,
-} from '../expandedFormula/formulaLineBreaks';
+import { nextDraftFromKeyDown } from '../../../components/inputs/draftAdmission';
+import { readClipboardText } from '../../../utils/clipboardUtils';
 
 // Den udvidede formellinje (`input-field-behavior-contract.md` §2.2a): en større visning af et åbent
 // beløbsfelts draft, som lægger sig OVEN PÅ feltet uden at flytte noget på siden.
 //
 // Linjen portaleres til `document.body`. Det er nødvendigt, fordi tabelcellerne, tabellens afrundede
 // ramme og sidens scroll-container alle klipper deres indhold: en linje, der blot blev gjort bredere på
-// stedet, ville blive skåret af netop i de smalle celler, hvor den gør gavn. Al redigering går gennem
-// `binding`, som er feltets egen surface – linjen ejer kun geometri og visning.
+// stedet, ville blive skåret af netop i de smalle celler, hvor den gør gavn. Alt, der afgør kladden, går
+// gennem `binding`, som er feltets egen surface – linjen ejer geometri, visning og tegnværnets forhåndsprøve.
 
 /**
  * Linjens faste indholdsbredde i tegnbredder. Bredden følger IKKE formlen: en linje, der voksede og skrumpede
- * med hvert tegn, ville hoppe under markøren. En længere formel ombrydes i stedet over flere linjer.
+ * med hvert tegn, ville hoppe under markøren. En længere formel ombrydes i stedet over flere linjer – ved
+ * linjens kant, også inde i et tal. Et særligt brudpunkt efter regnetegnene ville kræve tegn i tekstfeltet,
+ * som ikke er en del af kladden, og dermed at linjen selv overtog markering, kopiering og fortrydelse fra
+ * browseren; det har vist sig at koste mere, end pænere linjeskift er værd.
  */
 const FIXED_WIDTH_CH = 40;
 /** Mindsteafstand til vinduets kant. Samme luft som tooltips og menuer holder. */
@@ -35,25 +31,18 @@ const HORIZONTAL_PADDING_PX = 10;
 const MAX_VISIBLE_ROWS = 8;
 
 /**
- * Tegn, der fortsætter et tal. En række af dem, tastet ét ad gangen, fortrydes samlet – som browserens egen
- * fortrydelse samler et ord. Et regnetegn begynder et nyt trin.
+ * Indsæt tekst over markeringen som browserens egen redigering, så den kommer med i browserens
+ * fortrydelseshistorik. `execCommand` er forældet, men stadig den eneste måde at gøre netop det i et
+ * tekstfelt. Returnerer `false`, hvis browseren ikke kunne.
  */
-const OPERAND_TYPING_CHAR = /[0-9,]/;
-
-/**
- * Hvor to kladder adskiller sig: den fælles begyndelse (`prefix`) og hvor den ændrede del slutter i hver af
- * dem, efter den fælles slutning er trukket fra.
- */
-const diffDrafts = (previous: string, next: string) => {
-  let prefix = 0;
-  while (prefix < previous.length && prefix < next.length && previous[prefix] === next[prefix]) prefix += 1;
-  let suffix = 0;
-  while (
-    suffix < previous.length - prefix
-    && suffix < next.length - prefix
-    && previous[previous.length - 1 - suffix] === next[next.length - 1 - suffix]
-  ) suffix += 1;
-  return { prefix, previousEnd: previous.length - suffix, nextEnd: next.length - suffix };
+const insertTextAsUserEdit = (node: HTMLTextAreaElement, text: string): boolean => {
+  if (typeof document.execCommand !== 'function') return false;
+  const before = node.value;
+  try {
+    return document.execCommand('insertText', false, text) && node.value !== before;
+  } catch {
+    return false;
+  }
 };
 
 type Geometry = Readonly<{
@@ -199,196 +188,78 @@ export const ExpandedFormulaEditor = ({
     void popperRef.current?.update();
   }, [binding.draft, geometry]);
 
-  // ── Ombrydning ved regnetegn (`formulaLineBreaks.ts`) ──
-  // Tekstfeltet viser kladden med usynlige brudpunkter efter regnetegnene, så en lang formel brydes mellem
-  // to led og aldrig midt i et tal. Kladden selv indeholder dem aldrig; nedenfor holdes de to adskilt. Linjen
-  // ejer derfor selv ALT, hvor browserens egen tekstbehandling ville se brudpunkterne: afviste tegn, markering,
-  // kopiér/klip/træk og fortryd.
-  const displayValue = withFormulaBreaks(binding.draft);
+  // ── Redigering ──
+  // Tekstfeltet viser kladden, som den er, og al almindelig redigering er browserens egen. Det er bevidst:
+  // så længe teksten kun ændres af browseren, fører browseren selv en hel fortrydelseshistorik – tastede cifre
+  // samles, et paste er sit eget trin, og markøren kommer tilbage, hvor ændringen stod – og dens egne
+  // fortrydelseskommandoer (tastatur, kontekstmenu) går samme vej. Linjen skriver derfor aldrig selv i
+  // tekstfeltet: en ændring, feltet ikke kan rumme, stoppes, FØR browseren udfører den.
 
-  // Markeringen fra seneste indtastning i KLADDENS positioner. React skriver tekstfeltet om, når
-  // brudpunkterne flytter sig (fx når et nyt led skrives efter et regnetegn), og browseren sætter så
-  // markøren til sidst; den sættes tilbage her, før der males.
-  const pendingSelectionRef = React.useRef<Readonly<{ start: number; end: number }> | null>(null);
-
-  // ── Fortryd/gentag i linjen ──
-  // Browserens tekstfortrydelse kan ikke følge linjen: React skriver tekstfeltet om, hver gang brudpunkterne
-  // flytter sig, og sådanne programmatiske skrivninger bryder browserens historik (et klip lod sig fx ikke
-  // fortryde). Linjen fører derfor sin egen tekstfortrydelse over kladdens tilstande i DENNE redigering. Den
-  // erstatter browserens for linjen og rører aldrig programmets fortrydelse (§1.4).
-  const historyRef = React.useRef<{ past: string[]; future: string[] }>({ past: [], future: [] });
-  const recordedDraftRef = React.useRef(binding.draft);
-  /** Slutpositionen for en igangværende række tastede cifre, som fortrydes samlet; ellers `null`. */
-  const typingRunEndRef = React.useRef<number | null>(null);
-  const applyingHistoryRef = React.useRef(false);
-  React.useLayoutEffect(() => {
-    const previous = recordedDraftRef.current;
-    const next = binding.draft;
-    if (previous === next) return;
-    recordedDraftRef.current = next;
-    if (applyingHistoryRef.current) {
-      applyingHistoryRef.current = false;
-      typingRunEndRef.current = null;
-      return;
-    }
-    const change = diffDrafts(previous, next);
-    const typedOperandChar = change.previousEnd === change.prefix
-      && change.nextEnd === change.prefix + 1
-      && OPERAND_TYPING_CHAR.test(next[change.prefix] ?? '');
-    const history = historyRef.current;
-    if (!(typedOperandChar && typingRunEndRef.current === change.prefix)) history.past.push(previous);
-    history.future = [];
-    typingRunEndRef.current = typedOperandChar ? change.prefix + 1 : null;
-  }, [binding.draft]);
-
-  const stepHistory = (direction: 'undo' | 'redo') => {
-    const history = historyRef.current;
-    const from = direction === 'undo' ? history.past : history.future;
-    const to = direction === 'undo' ? history.future : history.past;
-    const target = from.pop();
-    if (target === undefined) return;
-    const current = bindingRef.current.draft;
-    to.push(current);
-    // Markøren sættes efter det, der kom tilbage (eller hvor det fortrudte stod) – som browserens egen fortryd.
-    const caret = diffDrafts(current, target).nextEnd;
-    holdHeight();
-    applyingHistoryRef.current = true;
-    pendingSelectionRef.current = { start: caret, end: caret };
-    bindingRef.current.restoreDraft(target);
-  };
-
+  /** Markeringen efter en ændring, som ikke kunne gå gennem browserens egen redigering (se `handlePaste`). */
+  const pendingSelectionRef = React.useRef<number | null>(null);
   React.useLayoutEffect(() => {
     const node = textareaRef.current;
     const pending = pendingSelectionRef.current;
     pendingSelectionRef.current = null;
     if (node === null || pending === null) return;
-    node.setSelectionRange(
-      draftToDisplayOffset(binding.draft, pending.start),
-      draftToDisplayOffset(binding.draft, pending.end)
-    );
-  }, [displayValue, binding.draft]);
+    node.setSelectionRange(pending, pending);
+  }, [binding.draft]);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
-    const node = e.target as HTMLTextAreaElement;
-    const raw = node.value;
-    const nextDraft = stripFormulaBreaks(raw);
-    const selection = {
-      start: displayToDraftOffset(raw, node.selectionStart),
-      end: displayToDraftOffset(raw, node.selectionEnd),
-    };
-    if (nextDraft === binding.draft) {
-      // Kun et brudpunkt forsvandt (fx slettet med en tast, der ikke gik gennem `handleKeyDown`). Kladden
-      // er uændret, så React renderer ikke; den viste tekst genskabes her.
-      node.value = displayValue;
-      node.setSelectionRange(
-        draftToDisplayOffset(nextDraft, selection.start),
-        draftToDisplayOffset(nextDraft, selection.end)
-      );
+    const nextDraft = e.target.value;
+    holdHeight();
+    const inputType = (e.nativeEvent as Partial<InputEvent>).inputType;
+    // Browserens fortryd/gentag fører kladden tilbage til en tilstand, den allerede har haft i denne redigering.
+    if (inputType === 'historyUndo' || inputType === 'historyRedo') {
+      binding.restoreDraft(nextDraft);
       return;
     }
-    holdHeight();
-    pendingSelectionRef.current = selection;
     binding.onDraftChange(nextDraft);
-    // Afviste surfacen tegnet eller normaliserede det, har den selv skrevet tekstfeltet og markøren tilbage.
-    if (node.value !== raw) pendingSelectionRef.current = null;
   };
 
-  // Den seneste tast, så et skridt hen over et usynligt brudpunkt kan fuldføres i tastens retning.
-  const lastKeyRef = React.useRef<string | null>(null);
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    lastKeyRef.current = e.key;
-    const node = e.currentTarget;
-
-    const key = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
-      // Linjens egen tekstfortrydelse (se `stepHistory`). Programmets globale fortryd er et no-op, mens en
-      // editor er åben, og ser derfor bort fra tasten.
-      e.preventDefault();
-      stepHistory(key === 'y' || e.shiftKey ? 'redo' : 'undo');
-      return;
-    }
-
-    // Tegnværnet prøves FØR browseren ændrer teksten – samme forhåndsprøve som feltets keydown-filter, men i
-    // kladdens positioner. Ellers ville browseren først erstatte en markering med det afviste tegn, og efter
-    // afvisningen stod kun en markør tilbage: næste ciffer blev så sat ind ved markøren i stedet for at
-    // erstatte markeringen, og formlen fik et andet beløb end tiltænkt.
-    const nextDraft = nextDraftFromKeyInsertion(e, createFormulaLineTarget(node));
+    // Tegnværnet prøves FØR browseren ændrer teksten – samme forhåndsprøve som feltets keydown-filter. Ellers
+    // ville browseren først erstatte eller slette markeringen, og efter afvisningen stod kun en markør
+    // tilbage: næste ciffer blev så sat ind ved markøren i stedet for at erstatte markeringen.
+    const nextDraft = nextDraftFromKeyDown(e, e.currentTarget);
     if (nextDraft !== null && !binding.admitsDraft(nextDraft)) {
       e.preventDefault();
       return;
     }
-
-    const caret = node.selectionStart;
-    if (caret === node.selectionEnd) {
-      // Backspace lige efter et regnetegn skal slette regnetegnet, ikke det usynlige brudpunkt bag det.
-      if (e.key === 'Backspace' && node.value[caret - 1] === FORMULA_BREAK) node.setSelectionRange(caret - 1, caret - 1);
-      if (e.key === 'Delete' && node.value[caret] === FORMULA_BREAK) node.setSelectionRange(caret + 1, caret + 1);
-    }
     binding.onKeyDown(e);
   };
 
-  // Hverken markøren eller en markerings ender må blive stående mellem et regnetegn og dets brudpunkt: dér er
-  // den usynligt «det samme sted» som efter brudpunktet, så næste piletast tilsyneladende intet gør, og
-  // Shift+pil ville markere brudpunktet alene. Den ende, der står dér, flyttes videre i tastens retning –
-  // venstre pil til før regnetegnet (som så kommer med i markeringen), alt andet (højre pil, klik) til efter
-  // brudpunktet.
-  React.useEffect(() => {
-    const onSelectionChange = () => {
-      const node = textareaRef.current;
-      if (node === null || document.activeElement !== node) return;
-      const { selectionStart: start, selectionEnd: end, selectionDirection: direction, value } = node;
-      const leftward = lastKeyRef.current === 'ArrowLeft';
-      const settle = (offset: number) => (value[offset] !== FORMULA_BREAK ? offset : leftward ? offset - 1 : offset + 1);
-      const nextStart = settle(start);
-      const nextEnd = settle(end);
-      if (nextStart === start && nextEnd === end) return;
-      node.setSelectionRange(Math.min(nextStart, nextEnd), Math.max(nextStart, nextEnd), direction ?? 'none');
-    };
-    document.addEventListener('selectionchange', onSelectionChange);
-    return () => document.removeEventListener('selectionchange', onSelectionChange);
-  }, []);
-
-  /** Markeringen i kladdens positioner. */
-  const readDraftSelection = (node: HTMLTextAreaElement) => ({
-    start: displayToDraftOffset(node.value, node.selectionStart),
-    end: displayToDraftOffset(node.value, node.selectionEnd),
-  });
-
-  // Kopiering, klip og træk giver kladdens tekst, uden brudpunkter. En markering af brudpunkter alene er
-  // ingen tekst og kopieres ikke.
-  const handleCopy = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const { start, end } = readDraftSelection(e.currentTarget);
-    e.preventDefault();
-    if (start < end) e.clipboardData.setData('text/plain', binding.draft.slice(start, end));
-  };
-  // Klip er en ændring af kladden og prøves af tegnværnet, FØR noget lægges i udklipsholderen: et klip, der
-  // ville give en kladde, feltet ikke kan rumme (fx `+` ud af `1234+5678` → otte heltalscifre i ét led),
-  // afvises tavst og lader både feltet og udklipsholderen urørt.
+  // Klip prøves af tegnværnet, FØR noget lægges i udklipsholderen: et klip, der ville give en kladde, feltet
+  // ikke kan rumme (fx `+` ud af `1234+5678`), afvises tavst og lader både feltet og udklipsholderen urørt.
+  // Et tilladt klip er browserens eget.
   const handleCut = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const { start, end } = readDraftSelection(e.currentTarget);
+    const { value, selectionStart: start, selectionEnd: end } = e.currentTarget;
+    if (start < end && !binding.admitsDraft(value.slice(0, start) + value.slice(end))) e.preventDefault();
+  };
+
+  // Paste følger feltets egen paste-vej (§1.2a): normalisering, afkortning og tegnværn. Resultatet indsættes
+  // som browserens egen tekstindsættelse, så det bliver ét fortrydelsestrin for sig. Kom intet med, er
+  // ændringen afvist, og markeringen står urørt.
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const node = e.currentTarget;
     e.preventDefault();
-    if (start >= end) return;
-    const nextDraft = binding.draft.slice(0, start) + binding.draft.slice(end);
-    if (!binding.admitsDraft(nextDraft)) return;
-    e.clipboardData.setData('text/plain', binding.draft.slice(start, end));
+    e.stopPropagation();
+    const { selectionStart: start, selectionEnd: end } = node;
+    const plan = binding.planPaste(readClipboardText(e), start, end);
+    if (plan.acceptedLength === 0) return;
+    const inserted = plan.draft.slice(start, plan.caret);
     holdHeight();
-    pendingSelectionRef.current = { start, end: start };
-    binding.onDraftChange(nextDraft);
-  };
-  const handleDragStart = (e: React.DragEvent<HTMLTextAreaElement>) => {
-    const { start, end } = readDraftSelection(e.currentTarget);
-    e.dataTransfer.setData('text/plain', binding.draft.slice(start, end));
-  };
-  const handlePaste = (e: React.ClipboardEvent<HTMLElement>) => {
-    holdHeight();
-    binding.onPaste(e);
+    if (insertTextAsUserEdit(node, inserted)) return;
+    // Uden browserens tekstindsættelse (ældre eller testmiljøer) går resultatet direkte gennem draft-kanalen.
+    pendingSelectionRef.current = plan.caret;
+    binding.onDraftChange(plan.draft);
   };
 
   // Fokus og caret sættes, når tekstfeltet FAKTISK er monteret. Portalens indhold monteres en render efter
   // komponenten selv, så en almindelig effect her ville løbe, før der var noget at fokusere.
   const hasFocusedRef = React.useRef(false);
   const assignTextarea = React.useCallback((node: HTMLTextAreaElement | null) => {
-    assignRef(elementRef, node === null ? null : createFormulaLineTarget(node));
+    assignRef(elementRef, node);
     if (node !== null) textareaRef.current = node;
     if (node === null || hasFocusedRef.current) return;
     hasFocusedRef.current = true;
@@ -464,18 +335,16 @@ export const ExpandedFormulaEditor = ({
           multiline
           maxRows={MAX_VISIBLE_ROWS}
           fullWidth
-          value={displayValue}
+          value={binding.draft}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
-          onMouseDown={() => { lastKeyRef.current = null; }}
-          onPaste={handlePaste}
           onFocus={() => { hasFocusRef.current = true; }}
           onBlur={(e: React.FocusEvent<HTMLTextAreaElement | HTMLInputElement>) => {
             hasFocusRef.current = false;
             binding.onBlur(e as React.FocusEvent<HTMLTextAreaElement>);
           }}
           inputRef={assignTextarea}
-          // Intet `maxLength`: det ville tælle de usynlige brudpunkter med. Længdeværnet ligger i draft-kanalen.
+          // Intet `maxLength`: længdeværnet er en del af tegnværnet (`admitsDraft`/draft-kanalen).
           inputProps={{
             'aria-label': accessibleName,
             'aria-invalid': error,
@@ -483,16 +352,14 @@ export const ExpandedFormulaEditor = ({
             inputMode,
             spellCheck: false,
             autoComplete: 'off',
-            onCopy: handleCopy,
             onCut: handleCut,
-            onDragStart: handleDragStart,
+            onPaste: handlePaste,
           }}
           sx={{
             p: 0,
             '& textarea': {
               fontVariantNumeric: 'tabular-nums',
-              // Formlen brydes ved brudpunkterne efter regnetegnene. Kun et enkelt led, der i sig selv er
-              // bredere end linjen, brydes inde i tallet – ellers ville det løbe ud over kanten.
+              // En formel er ét langt «ord» uden mellemrum; uden dette ville den løbe ud over kanten.
               overflowWrap: 'anywhere',
             },
           }}

@@ -11,14 +11,6 @@ import { BROWSER_LANE_TAG } from './support/lanes';
  * egen, rigtige fokusflytning i browseren.
  */
 
-const slaaFormellinjeTil = async (page: Page): Promise<void> => {
-  await openPage(page, 'Indstillinger');
-  const toggle = page.getByRole('checkbox', { name: 'Vis udvidet formellinje', exact: true });
-  await expect(toggle).not.toBeChecked();
-  await toggle.click();
-  await expect(toggle).toBeChecked();
-};
-
 const formellinje = (page: Page): Locator => page.locator('[data-mineo-expanded-formula-editor="true"] textarea:not([aria-hidden="true"])');
 
 /**
@@ -49,7 +41,8 @@ const aabnEetOplysninger = async (page: Page): Promise<void> => {
 };
 
 // `@browsere`: linjen hviler på motorafhængig adfærd – fokusovergang til en portal, Enter/Tab afleveret til
-// feltet som programmatisk keydown, CSS-zoom på en portaleret boks og ombrydning i et tekstområde.
+// feltet som programmatisk keydown, CSS-zoom på en portaleret boks, ombrydning i et tekstområde og browserens
+// egen fortrydelseshistorik.
 test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
   test('formularfelt: lægger sig over feltet uden at flytte siden; Enter, Escape og Tab virker som i feltet', async ({
     page,
@@ -58,7 +51,6 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     externalRequests,
   }) => {
     await login(page);
-    await slaaFormellinjeTil(page);
     await aabnEetOplysninger(page);
 
     const felt = aarsloenFelt(page);
@@ -69,9 +61,8 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     const feltRamme = felt.locator('xpath=ancestor::*[contains(@class,"MuiInputBase-root")][1]');
     const feltFoer = await feltRamme.boundingBox();
     const linje = await aabnMedToKlik(felt, page);
-    // Feltet bærer kladden; linjen viser den med et usynligt brudpunkt efter regnetegnet.
     await expect(felt).toHaveValue('400000+5000');
-    await expect(linje).toHaveValue('400000+​5000');
+    await expect(linje).toHaveValue('400000+5000');
 
     // Linjen dækker feltet og er mindst lige så bred – men feltet (og dermed siden) står stille.
     const feltUnder = await feltRamme.boundingBox();
@@ -132,7 +123,6 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     externalRequests,
   }) => {
     await login(page);
-    await slaaFormellinjeTil(page);
     await openPage(page, 'Renteberegning');
 
     // Rækkens EGET `<input>`; linjen er portaleret uden for rækken og rammes derfor ikke af opslaget.
@@ -169,7 +159,6 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
   }) => {
     await page.setViewportSize({ width: 900, height: 560 });
     await login(page);
-    await slaaFormellinjeTil(page);
     await openPage(page, 'Renteberegning');
 
     const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
@@ -193,27 +182,6 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     if (celleBoks === null) throw new Error('Mangler cellens geometri.');
     expect(boks.height).toBeGreaterThan(celleBoks.height * 1.5);
 
-    // Hver visuel linje begynder lige efter et regnetegn – aldrig midt i et tal. Målt i selve tekstfeltet:
-    // Home sætter markøren i starten af den visuelle linje, venstre pil fører videre til linjen før.
-    const sel = () => linje.evaluate((el: HTMLTextAreaElement) => el.selectionStart);
-    await linje.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(el.value.length, el.value.length));
-    const linjestarter: number[] = [];
-    for (let guard = 0; guard < 20; guard += 1) {
-      await linje.press('Home');
-      const start = await sel();
-      linjestarter.push(start);
-      if (start === 0) break;
-      await linje.press('ArrowLeft');
-    }
-    expect(linjestarter.at(-1)).toBe(0);
-    expect(linjestarter.length).toBeGreaterThan(2);
-    const vist = await linje.inputValue();
-    for (const start of linjestarter.filter((s) => s > 0)) {
-      // Tegnet før linjestarten er brudpunktet efter et regnetegn, og linjen starter med et ciffer.
-      expect(vist.slice(start - 2, start)).toBe('+​');
-      expect(vist[start]).toMatch(/\d/);
-    }
-
     await linje.press('Escape');
     await expect(formellinje(page)).toHaveCount(0);
 
@@ -229,7 +197,6 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     externalRequests,
   }) => {
     await login(page);
-    await slaaFormellinjeTil(page);
     await openPage(page, 'Renteberegning');
 
     const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
@@ -268,7 +235,6 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     externalRequests,
   }) => {
     await login(page);
-    await slaaFormellinjeTil(page);
     await openPage(page, 'Renteberegning');
 
     const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
@@ -317,7 +283,6 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     externalRequests,
   }) => {
     await login(page);
-    await slaaFormellinjeTil(page);
     await openPage(page, 'Renteberegning');
 
     const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
@@ -372,6 +337,142 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
 
     expect(runtimeErrors).toEqual([]);
     expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
+  test('afvist sletning og paste bevarer markeringen; paste og tastning fortrydes hver for sig', async ({
+    page,
+    browserName,
+    runtimeErrors,
+    runtimeSignals,
+    externalRequests,
+  }) => {
+    await login(page);
+    await openPage(page, 'Renteberegning');
+
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    await setFieldValueAndSettle(celle, '1234+5678');
+    let linje = await aabnMedToKlik(celle, page);
+
+    // `+` slettet ville give otte heltalscifre i ét led: afvist, og markeringen står – næste ciffer
+    // erstatter derfor markeringen (og afvises af samme grund) i stedet for at lande efter `+`.
+    await linje.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(4, 5));
+    await linje.press('Delete');
+    await expect(celle).toHaveValue('1234+5678');
+    expect(await linje.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([4, 5]);
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+
+    await setFieldValueAndSettle(celle, '10+25');
+    linje = await aabnMedToKlik(celle, page);
+
+    // Paste fremkaldes syntetisk, og det bærer kun sin tekst i Chromium; fortrydelsens trin er desuden
+    // browserens egne (WebKit samler en indsættelse med den forudgående tastning). De andre motorer måler
+    // derfor den tastede pendant: et afvist tegn over hele formlen lader markeringen stå.
+    if (browserName !== 'chromium') {
+      await linje.press('ControlOrMeta+a');
+      await linje.pressSequentially('a');
+      await linje.pressSequentially('1');
+      await expect(celle).toHaveValue('1');
+      await linje.press('Escape');
+      await expect(formellinje(page)).toHaveCount(0);
+      expect(runtimeErrors).toEqual([]);
+      expect(runtimeSignals).toEqual([]);
+      expect(externalRequests).toEqual([]);
+      return;
+    }
+
+    const indsaet = (tekst: string) => linje.evaluate((el: HTMLTextAreaElement, t: string) => {
+      const data = new DataTransfer();
+      data.setData('text/plain', t);
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    }, tekst);
+
+    // Et afvist paste over hele formlen lader markeringen stå, så næste ciffer erstatter den.
+    await linje.press('ControlOrMeta+a');
+    await indsaet('a');
+    await linje.pressSequentially('1');
+    await expect(celle).toHaveValue('1');
+
+    // Tastning og paste er hver sit fortrydelsestrin.
+    await linje.press('ControlOrMeta+a');
+    await linje.pressSequentially('10+25');
+    await linje.pressSequentially('1');
+    await indsaet('2');
+    await expect(celle).toHaveValue('10+2512');
+    await linje.press('ControlOrMeta+z');
+    await expect(celle).toHaveValue('10+251');
+
+    // Fortryd fører markøren tilbage, hvor ændringen stod: næste ciffer lander dér.
+    await linje.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(3, 3));
+    await indsaet('7');
+    await expect(celle).toHaveValue('10+7251');
+    await linje.press('ControlOrMeta+z');
+    await expect(celle).toHaveValue('10+251');
+    await linje.pressSequentially('9');
+    await expect(celle).toHaveValue('10+9251');
+
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
+  test('Escape efter rulning giver fokus til et synligt felt; Gem lukker også tabelcellens redigering', async ({
+    page,
+    runtimeErrors,
+    runtimeSignals,
+    externalRequests,
+  }) => {
+    await page.setViewportSize({ width: 1181, height: 620 });
+    await login(page);
+    await aabnEetOplysninger(page);
+
+    const felt = aarsloenFelt(page);
+    await setFieldValueAndSettle(felt, '400000+5000');
+    const linje = await aabnMedToKlik(felt, page);
+
+    // Rul feltet helt ud af syne; linjen bliver ved vinduets kant.
+    await felt.evaluate((el) => {
+      const container = el.closest('[data-mineo-scroll-container="true"]');
+      if (container instanceof HTMLElement) container.scrollTop += el.getBoundingClientRect().bottom + 50;
+    });
+    await expect(felt).not.toBeInViewport();
+    await expect(linje).toBeInViewport();
+
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+    await expect(felt).toBeFocused();
+    await expect(felt).toBeInViewport();
+
+    // Gem afslutter cellens redigering i både feltmotoren og tabellen: næste ciffer åbner cellen igen.
+    await openPage(page, 'Renteberegning');
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    await setFieldValueAndSettle(celle, '10+25');
+    const celleLinje = await aabnMedToKlik(celle, page);
+    await celleLinje.press('End');
+    await celleLinje.pressSequentially('1');
+    // Brugeren annullerer filvælgeren; Gem har da allerede afsluttet den åbne redigering.
+    await page.evaluate(() => {
+      Object.defineProperty(window, 'showSaveFilePicker', {
+        configurable: true,
+        value: async () => { throw new DOMException('Annulleret', 'AbortError'); },
+      });
+    });
+    await celleLinje.press('ControlOrMeta+s');
+    await expect(formellinje(page)).toHaveCount(0);
+    await expect(celle).toHaveValue('261,00');
+    await expect(celle).toBeFocused();
+    await celle.press('7');
+    await expect(celle).toHaveValue('7');
+    await celle.press('Escape');
+    await expect(celle).toHaveValue('261,00');
+
+    expect(runtimeErrors).toEqual([]);
+    // Firefox advarer, når en flydende boks følger en rulning (Poppers placering). Rulningen er testens egen.
+    expect(runtimeSignals.filter((signal) => !signal.includes('scroll-linked positioning effect'))).toEqual([]);
     expect(externalRequests).toEqual([]);
   });
 });

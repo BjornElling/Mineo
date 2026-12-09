@@ -8,7 +8,6 @@ import PageNotFound from './components/system/PageNotFound';
 import ErrorBoundary from './components/errors/ErrorBoundary';
 import { useAppSettings } from './contexts/useAppSettings';
 import { buildTheme } from './config/appTheme';
-import { ExpandedFormulaPreferenceContext } from './inputCore/react/expandedFormula/expandedFormulaPreference';
 import {
   ALL_APP_PAGE_ROUTES,
   APP_ROUTES,
@@ -160,22 +159,20 @@ const ThemedApp = ({
       <BrowserRouter>
         <RoutePathnameProvider>
           <ProductionInputRuntimeProvider binding={inputRuntimeBinding}>
-            <ExpandedFormulaPreferenceContext.Provider value={settings.visUdvidetFormellinje}>
-              <Routes>
-                <Route path="/" element={<RootRedirect />} />
-                {/* Alle sider bor under den ÉNE shell-route, så layoutet ikke remountes. */}
-                <Route element={<AppShell />}>
-                  {ALL_APP_PAGE_ROUTES.map((route) => {
-                    const Page = lazyPageByRoute[route]!;
-                    return <Route key={route} path={route} element={<Page />} />;
-                  })}
-                  {/* Catch-all'en ligger INDE i shellen, så en ukendt adresse beholder sidemenuen og
-                      dermed en vej videre. Den står bevidst ikke i `ALL_APP_PAGE_ROUTES`: den er ikke
-                      en side i kataloget, men svaret på alt, kataloget ikke dækker. */}
-                  <Route path="*" element={<PageNotFound />} />
-                </Route>
-              </Routes>
-            </ExpandedFormulaPreferenceContext.Provider>
+            <Routes>
+              <Route path="/" element={<RootRedirect />} />
+              {/* Alle sider bor under den ÉNE shell-route, så layoutet ikke remountes. */}
+              <Route element={<AppShell />}>
+                {ALL_APP_PAGE_ROUTES.map((route) => {
+                  const Page = lazyPageByRoute[route]!;
+                  return <Route key={route} path={route} element={<Page />} />;
+                })}
+                {/* Catch-all'en ligger INDE i shellen, så en ukendt adresse beholder sidemenuen og
+                    dermed en vej videre. Den står bevidst ikke i `ALL_APP_PAGE_ROUTES`: den er ikke
+                    en side i kataloget, men svaret på alt, kataloget ikke dækker. */}
+                <Route path="*" element={<PageNotFound />} />
+              </Route>
+            </Routes>
           </ProductionInputRuntimeProvider>
         </RoutePathnameProvider>
       </BrowserRouter>

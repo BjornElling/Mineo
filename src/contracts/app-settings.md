@@ -80,10 +80,6 @@ Valgene ændres ved brugerens aktive handling, også i andre åbne faner i samme
   - **Head-scriptet gentager reglen i ES5** og kan ikke dele kode med `resolveThemeMode`.
     `themeBootstrapParity.test.ts` måler de to mod hinanden over krydsproduktet af alle gemte valg
     (inkl. ugyldige) og begge systempræferencer, så første paint og runtime ikke kan divergere.
-- **«Vis udvidet formellinje»** (`visUdvidetFormellinje`, standard fra) er en ren UI-præference: den ændrer kun,
-  hvor en formel i et beløbsfelt redigeres (`input-field-behavior-contract.md` §2.2a), og er derfor ikke en del af
-  `SOURCE_SETTINGS_KEYS`. Inputfladerne læser den gennem `ExpandedFormulaPreferenceContext`, som hovedappen
-  leverer; uden provider (MinProcesrente) er den fra.
 - **Miljøafhængige defaults** er kun tilladt for rene visuelle UI-præferencer. De må ikke bruges til sags-, PDF- eller beregningsrelevante settings.
 
 ## Teknisk implementering

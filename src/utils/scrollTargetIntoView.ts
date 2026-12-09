@@ -69,6 +69,8 @@ export const scrollTargetIntoView = (
   // Fallback: mål uden for en kendt scroll-container. Brug native scrollIntoView, men
   // bevar "centrér"-intentionen og "kun hvis nødvendigt" via 'nearest'-block når muligt.
   if (!container) {
+    // jsdom har ingen `scrollIntoView`; scroll er en ren browser-bivirkning (se `isVerticallyWithin`).
+    if (typeof target.scrollIntoView !== 'function') return false;
     target.scrollIntoView({ behavior, block: options.force ? 'center' : 'nearest' });
     return true;
   }

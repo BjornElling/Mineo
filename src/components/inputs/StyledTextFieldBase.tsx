@@ -90,6 +90,11 @@ export type StyledTextFieldBaseProps = {
    * kun, når feltet hverken har fejl eller advarsel; de har altid forrang.
    */
   infoTooltipText?: string;
+  /**
+   * Vis ingen hover-tekst, selv om feltet har en. Bruges, mens den udvidede formellinje dækker feltet: dens
+   * tekstfelt bærer feltets beskrivelse, og en tooltip på det tildækkede felt ville stå løsrevet ved siden af.
+   */
+  suppressTooltip?: boolean;
   disabled?: boolean;
   disabledAppearance?: 'default' | 'locked';
 
@@ -138,6 +143,7 @@ const StyledTextFieldBase = React.forwardRef<HTMLDivElement, StyledTextFieldBase
       helperText = '',
       tooltipText,
       infoTooltipText,
+      suppressTooltip = false,
       warning,
       sx = {},
       disabled,
@@ -342,7 +348,7 @@ const StyledTextFieldBase = React.forwardRef<HTMLDivElement, StyledTextFieldBase
 
     return (
       <Tooltip
-        title={showError ? resolvedTooltipText : showWarning ? normalizedWarningText : showInfoTooltip ? normalizedInfoTooltipText : ''}
+        title={suppressTooltip ? '' : showError ? resolvedTooltipText : showWarning ? normalizedWarningText : showInfoTooltip ? normalizedInfoTooltipText : ''}
         arrow
         placement="top"
         disableHoverListener={!showError && !showWarning && !showInfoTooltip}

@@ -16,8 +16,6 @@ import {
   testRowOrigin,
   testLocation,
 } from '../testCatalog';
-import { stripFormulaBreaks, withFormulaBreaks } from '../../../inputCore/react/expandedFormula/formulaLineBreaks';
-import { ExpandedFormulaPreferenceContext } from '../../../inputCore/react/expandedFormula/expandedFormulaPreference';
 import { useGridCoreController } from '../../../components/tables/useGridCoreController';
 import { GridCoreProvider } from '../../../components/tables/gridCore/gridCoreContext';
 import {
@@ -30,8 +28,8 @@ import {
 import type { GridCellCoord } from '../../../components/tables/gridCore/gridCoreTypes';
 
 // Den udvidede formellinje (`input-field-behavior-contract.md` §1.12). Invarianterne, der pinnes:
-//  - linjen åbner KUN ved åbning af et felt, hvis afsluttede input er en formel (gyldig ELLER ugyldig), og
-//    kun når indstillingen er slået til – aldrig ved tast-initieret åbning;
+//  - linjen åbner KUN ved åbning af et felt, hvis afsluttede input er en formel (gyldig ELLER ugyldig) –
+//    aldrig ved tast-initieret åbning;
 //  - fokusovergangen felt → linje afslutter IKKE redigeringen (formular, celle og tabellens blur-capture);
 //  - linjen redigerer feltets EGEN draft gennem samme tegnværn; settle/cancel giver samme udfald som i feltet.
 
@@ -71,19 +69,24 @@ const field = () => belobField.bind('r1');
 
 const settle = (raw: string) => dispatchInput(store, catalog, settleField(field(), raw));
 
-const renderForm = (enabled: boolean) => render(
+const renderForm = () => render(
   <InputRuntimeProvider binding={makeBinding()}>
-    <ExpandedFormulaPreferenceContext.Provider value={enabled}>
-      <AmountField field={field()} location={testLocation('formula-form')} name="belob" />
-      <button type="button">Andet sted</button>
-    </ExpandedFormulaPreferenceContext.Provider>
+    <AmountField field={field()} location={testLocation('formula-form')} name="belob" />
+    <button type="button">Andet sted</button>
   </InputRuntimeProvider>
 );
 
 const fieldInput = () => screen.getAllByRole('textbox').find((el) => el.tagName === 'INPUT') as HTMLInputElement;
 const formulaLine = () => document.querySelector('textarea') as HTMLTextAreaElement | null;
-/** Linjens tekst, som kladden ser den – uden de usynlige brudpunkter. */
-const lineDraft = () => stripFormulaBreaks(formulaLine()?.value ?? '');
+const lineDraft = () => formulaLine()?.value ?? '';
+
+/** Browserens egen tekstændring i linjen, med den `inputType`, browseren ville give den. */
+const nativeInput = (el: HTMLTextAreaElement, value: string, inputType: string) => {
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(el, value);
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType }));
+  });
+};
 
 /** Formularfeltets to-trins-aktivering: klik 1 fokuserer, klik 2 på det fokuserede felt åbner editoren. */
 const openFormFieldByClick = () => {
@@ -96,24 +99,14 @@ const openFormFieldByClick = () => {
 };
 
 describe('udvidet formellinje – formularfelt', () => {
-  it('åbner ikke, når indstillingen er slået fra', () => {
-    settle('1000+250');
-    renderForm(false);
-    openFormFieldByClick();
-    expect(fieldInput().readOnly).toBe(false);
-    expect(formulaLine()).toBeNull();
-  });
-
   it('åbner med hele formlen og fokus, og overgangen afslutter ikke redigeringen', () => {
     settle('1000+250');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
 
     const line = formulaLine();
     expect(line).not.toBeNull();
     expect(lineDraft()).toBe('1000+250');
-    // Linjen VISER formlen med et usynligt brudpunkt efter regnetegnet; kladden har det ikke.
-    expect(line).toHaveValue(withFormulaBreaks('1000+250'));
     expect(document.activeElement).toBe(line);
     // Feltet er stadig åbent med samme draft – fokusovergangen var ikke et settle.
     expect(fieldInput().readOnly).toBe(false);
@@ -124,14 +117,14 @@ describe('udvidet formellinje – formularfelt', () => {
   it('åbner også for en formel, der er afsluttet som ugyldig råtekst', () => {
     settle('1000+');
     expect(settledView(field()).rejected).toBeDefined();
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     expect(lineDraft()).toBe('1000+');
   });
 
   it('åbner ikke for et almindeligt beløb', () => {
     settle('1250');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     expect(fieldInput().readOnly).toBe(false);
     expect(formulaLine()).toBeNull();
@@ -139,7 +132,7 @@ describe('udvidet formellinje – formularfelt', () => {
 
   it('åbner ikke, når en tast erstatter formlen (tast-initieret åbning)', () => {
     settle('1000+250');
-    renderForm(true);
+    renderForm();
     const input = fieldInput();
     act(() => input.focus());
     act(() => {
@@ -151,7 +144,7 @@ describe('udvidet formellinje – formularfelt', () => {
 
   it('redigerer feltets draft gennem samme tegnværn og settler ved blur væk fra linjen', () => {
     settle('1000+250');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
 
@@ -173,7 +166,7 @@ describe('udvidet formellinje – formularfelt', () => {
 
   it('Enter i linjen afslutter redigeringen præcis som Enter i feltet', () => {
     settle('1000+250');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
     fireEvent.change(line, { target: { value: '2000+1' } });
@@ -189,7 +182,7 @@ describe('udvidet formellinje – formularfelt', () => {
 
   it('Escape i linjen annullerer og lader feltets værdi stå uændret', () => {
     settle('1000+250');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
     fireEvent.change(line, { target: { value: '9+9' } });
@@ -204,32 +197,9 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(registry.getEditing()).toBeNull();
   });
 
-  it('Backspace lige efter et regnetegn rammer regnetegnet, ikke det usynlige brudpunkt', () => {
-    settle('1000+250');
-    renderForm(true);
-    openFormFieldByClick();
-    const line = formulaLine()!;
-    const afterBreak = withFormulaBreaks('1000+').length + 1;
-    line.setSelectionRange(afterBreak, afterBreak);
-    fireEvent.keyDown(line, { key: 'Backspace' });
-    // Markøren står nu mellem regnetegnet og brudpunktet, så browserens sletning tager regnetegnet.
-    expect(line.selectionStart).toBe(afterBreak - 1);
-  });
-
-  it('kopiering giver formlen uden brudpunkter', () => {
-    settle('1000+250');
-    renderForm(true);
-    openFormFieldByClick();
-    const line = formulaLine()!;
-    line.setSelectionRange(0, line.value.length);
-    const setData = vi.fn();
-    fireEvent.copy(line, { clipboardData: { setData } });
-    expect(setData).toHaveBeenCalledWith('text/plain', '1000+250');
-  });
-
   it('et afvist tegn bevarer markeringen, så næste ciffer erstatter den', () => {
     settle('10+200');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
     line.setSelectionRange(0, line.value.length);
@@ -245,7 +215,7 @@ describe('udvidet formellinje – formularfelt', () => {
 
   it('et klip, tegnværnet ville afvise, lader både kladden og udklipsholderen urørt', () => {
     settle('1234+5678');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
     const plus = line.value.indexOf('+');
@@ -256,60 +226,70 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(lineDraft()).toBe('1234+5678');
   });
 
-  it('klip og tastning kan fortrydes og gentages i linjen', () => {
-    settle('1000+250');
-    renderForm(true);
+  it('en afvist sletning bevarer markeringen, så næste ciffer erstatter den', () => {
+    settle('1234+5678');
+    renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
+    line.setSelectionRange(4, 5);
+    // `+` ud af `1234+5678` ville give otte heltalscifre i ét led: afvist, FØR browseren sletter noget.
+    expect(fireEvent.keyDown(line, { key: 'Delete' })).toBe(false);
+    expect(line.selectionStart).toBe(4);
+    expect(line.selectionEnd).toBe(5);
+    expect(fireEvent.keyDown(line, { key: 'Backspace' })).toBe(false);
+    // En sletning, feltet kan rumme, er browserens egen.
+    line.setSelectionRange(9, 9);
+    expect(fireEvent.keyDown(line, { key: 'Backspace' })).toBe(true);
+  });
 
+  it('fortryd og klip er browserens egne; fortryd kan føre en indlæst formel tilbage forbi tegnværnet', () => {
+    settle('1000+250');
+    renderForm();
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    // Linjen overtager ikke fortryd-tasten: browserens egen tekstfortrydelse skal virke.
+    expect(fireEvent.keyDown(line, { key: 'z', ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(line, { key: 'y', ctrlKey: true })).toBe(true);
+    // Et tilladt klip er browserens eget.
     line.setSelectionRange(0, line.value.length);
-    const setData = vi.fn();
-    fireEvent.cut(line, { clipboardData: { setData } });
-    expect(setData).toHaveBeenCalledWith('text/plain', '1000+250');
-    expect(lineDraft()).toBe('');
+    expect(fireEvent.cut(line, { clipboardData: { setData: vi.fn() } })).toBe(true);
 
-    // Tastede cifre i træk fortrydes samlet; regnetegnet er sit eget trin.
-    fireEvent.change(line, { target: { value: '5' } });
-    fireEvent.change(line, { target: { value: '56' } });
-    fireEvent.change(line, { target: { value: '56+' } });
-    expect(lineDraft()).toBe('56+');
-
-    fireEvent.keyDown(line, { key: 'z', ctrlKey: true });
-    expect(lineDraft()).toBe('56');
-    fireEvent.keyDown(line, { key: 'z', ctrlKey: true });
-    expect(lineDraft()).toBe('');
-    fireEvent.keyDown(line, { key: 'z', ctrlKey: true });
-    expect(lineDraft()).toBe('1000+250');
-    expect(fieldInput()).toHaveValue('1000+250');
-
-    fireEvent.keyDown(line, { key: 'y', ctrlKey: true });
-    expect(lineDraft()).toBe('');
-    fireEvent.keyDown(line, { key: 'Z', ctrlKey: true, shiftKey: true });
-    expect(lineDraft()).toBe('56');
-    // Fortrydelsen er linjens egen; programmets afsluttede værdi er urørt.
+    // En tilstand, browserens fortryd fører tilbage til, var feltets kladde i denne redigering – også når
+    // tegnværnet ikke ville lade den tastes fra bunden (otte heltalscifre).
+    nativeInput(line, '12345678+1', 'historyUndo');
+    expect(fieldInput()).toHaveValue('12345678+1');
+    // En almindelig indtastning af samme tekst afvises.
+    nativeInput(line, '123456789+1', 'insertText');
+    expect(fieldInput()).toHaveValue('12345678+1');
     expect(settledView(field()).canonical).toMatchObject({ value: 1250 });
   });
 
-  it('Shift+Venstre markerer regnetegnet, ikke det usynlige brudpunkt alene', () => {
-    settle('10+200');
-    renderForm(true);
+  it('paste i linjen følger feltets paste-vej og indsætter over markeringen', () => {
+    settle('10+25');
+    renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
-    const afterBreak = withFormulaBreaks('10+200').indexOf('2');
-    fireEvent.keyDown(line, { key: 'ArrowLeft', shiftKey: true });
-    // Browseren har flyttet markeringens ende ét tegn – ind mellem regnetegnet og brudpunktet.
-    line.setSelectionRange(afterBreak - 1, afterBreak, 'backward');
-    act(() => {
-      document.dispatchEvent(new Event('selectionchange'));
-    });
-    expect(line.selectionStart).toBe(afterBreak - 2);
-    expect(line.selectionEnd).toBe(afterBreak);
-    expect(line.selectionDirection).toBe('backward');
+    line.setSelectionRange(3, 5);
+    fireEvent.paste(line, { clipboardData: { getData: () => '7' } });
+    expect(lineDraft()).toBe('10+7');
+    expect(fieldInput()).toHaveValue('10+7');
+  });
+
+  it('et afvist paste bevarer markeringen, så næste ciffer erstatter den', () => {
+    settle('10+25');
+    renderForm();
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    line.setSelectionRange(0, line.value.length);
+    expect(fireEvent.paste(line, { clipboardData: { getData: () => 'a' } })).toBe(false);
+    expect(lineDraft()).toBe('10+25');
+    expect(line.selectionStart).toBe(0);
+    expect(line.selectionEnd).toBe(5);
   });
 
   it('et klik på linjens kant tager ikke fokus fra tekstfeltet', () => {
     settle('1000+');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
     const frame = line.closest('[data-mineo-expanded-formula-editor]')!;
@@ -319,7 +299,7 @@ describe('udvidet formellinje – formularfelt', () => {
 
   it('lukkes linjen udefra, mens den har fokus, får feltet fokus tilbage', async () => {
     settle('1000+250');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     expect(document.activeElement).toBe(formulaLine());
 
@@ -332,19 +312,23 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(document.activeElement).toBe(fieldInput());
   });
 
-  it('linjen peger på feltets fejlbeskrivelse og er ikke en tooltip', () => {
+  it('linjen peger på feltets fejlbeskrivelse, og feltet under den viser ingen tooltip', async () => {
     settle('1000+');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     const describedBy = fieldInput().getAttribute('aria-describedby');
     expect(describedBy).toBeTruthy();
     expect(formulaLine()!.getAttribute('aria-describedby')).toBe(describedBy);
+    fireEvent.mouseOver(fieldInput());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('fokus tilbage i selve feltet lukker kun linjen; redigeringen fortsætter i feltet', () => {
     settle('1000+250');
-    renderForm(true);
+    renderForm();
     openFormFieldByClick();
     fireEvent.change(formulaLine()!, { target: { value: '1000+251' } });
 
@@ -397,10 +381,8 @@ const renderGrid = () => {
   );
   return render(
     <InputRuntimeProvider binding={makeBinding()}>
-      <ExpandedFormulaPreferenceContext.Provider value>
-        <GridHarness />
-        <button type="button">Andet sted</button>
-      </ExpandedFormulaPreferenceContext.Provider>
+      <GridHarness />
+      <button type="button">Andet sted</button>
     </InputRuntimeProvider>
   );
 };
@@ -470,8 +452,24 @@ describe('udvidet formellinje – tabelcelle', () => {
 
     expect(document.activeElement).toBe(line);
     expect(line.selectionStart).toBe(0);
-    expect(line.selectionEnd).toBe(withFormulaBreaks('100*3').length);
+    expect(line.selectionEnd).toBe('100*3'.length);
     expect(gridController?.getEditingCell()).toEqual(AMOUNT_CELL);
+  });
+
+  it('Gem (registrets settle) lukker også tabellens redigering, så cellen kan redigeres igen', async () => {
+    settle('10+25');
+    renderGrid();
+    await openCellByPointer();
+    fireEvent.change(formulaLine()!, { target: { value: '10+251' } });
+
+    await act(async () => {
+      await registry.getEditing()?.settle();
+    });
+
+    expect(formulaLine()).toBeNull();
+    expect(settledView(field()).canonical).toMatchObject({ value: 261 });
+    expect(gridController?.getEditingCell()).toBeNull();
+    expect(document.activeElement).toBe(fieldInput());
   });
 
   it('Escape i linjen annullerer cellen gennem tabellens egen tastaturvej', async () => {

@@ -71,6 +71,28 @@ export const normalizePasteForDraft = (
 };
 
 /**
+ * Hele vejen fra udklipsholderens tekst til resultatet i en ÅBEN draft: kontekst, normalisering og splice.
+ * Den udvidede formellinje bruger den til at kende det indsatte FØR teksten ændres, så den kan indsætte det
+ * som browserens egen redigering (se `ExpandedFormulaEditor`).
+ */
+export const planPasteIntoOpenDraft = (
+  raw: string,
+  codec: PasteCodec,
+  draft: string,
+  selectionStart: number,
+  selectionEnd: number,
+  maxLength?: number,
+  admission?: DraftAdmission
+): Readonly<{ draft: string; caret: number; acceptedLength: number }> => {
+  const normalized = normalizePasteForDraft(
+    raw,
+    codec,
+    resolvePasteContextDraft(true, draft, selectionStart, selectionEnd)
+  );
+  return spliceDraftWithPaste(draft, normalized, selectionStart, selectionEnd, maxLength, admission);
+};
+
+/**
  * Indsættelse af paste-tekst i en ÅBEN draft – den ene implementering, formular- og grid-surfacen deler.
  *
  * **Hvorfor længden skal håndhæves her.** Feltets rå længdeloft er i dag udtrykt som `maxLength` på

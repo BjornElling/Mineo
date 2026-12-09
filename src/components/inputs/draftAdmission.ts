@@ -46,9 +46,8 @@ export const isDraftWithinMaxLength = (draft: string, maxLength: number | undefi
 export type DraftTextElement = HTMLInputElement | HTMLTextAreaElement;
 
 /**
- * Det, værnene nedenfor læser og skriver: kladdens tekst og markering, i KLADDENS positioner. Et `<input>`
- * er sit eget mål. Den udvidede formellinje viser kladden med usynlige brudpunkter og stiller derfor et
- * oversættende mål til rådighed (`expandedFormula/formulaLineBreaks.ts`).
+ * Det, værnene nedenfor læser og skriver: kladdens tekst og markering. Både feltets `<input>` og den udvidede
+ * formellinjes `<textarea>` er deres eget mål.
  */
 export type DraftTextTarget = {
   value: string;
@@ -93,12 +92,29 @@ const getNextValueFromInsertion = (input: DraftTextTarget, insertion: string): s
 };
 
 /**
- * Den kladde, et tegn-tastetryk ville give i `target`, eller `null` for en tast, der ikke indsætter et tegn
- * (navigation, genveje, IME). `target` læses i kladdens positioner, så den udvidede formellinje kan stille sit
- * oversættende mål til rådighed og få nøjagtig samme vurdering som feltet.
+ * Den kladde, en enkel Backspace/Delete ville give: en markering slettes; ellers tegnet før (Backspace) eller
+ * efter (Delete) markøren. `null`, når tasten intet sletter (markøren står ved kanten).
  */
-export const nextDraftFromKeyInsertion = (e: KeyDownEvent, target: DraftTextTarget): string | null => {
+const getNextValueFromDeletion = (input: DraftTextTarget, key: 'Backspace' | 'Delete'): string | null => {
+  const current = input.value ?? '';
+  const start = typeof input.selectionStart === 'number' ? input.selectionStart : current.length;
+  const end = typeof input.selectionEnd === 'number' ? input.selectionEnd : start;
+  if (start !== end) return current.slice(0, start) + current.slice(end);
+  if (key === 'Backspace') return start > 0 ? current.slice(0, start - 1) + current.slice(start) : null;
+  return start < current.length ? current.slice(0, start) + current.slice(start + 1) : null;
+};
+
+/**
+ * Den kladde, et tastetryk ville give i `target`, eller `null` for en tast, der ikke ændrer teksten
+ * (navigation, genveje, IME). Dækker både et indsat tegn og en enkel Backspace/Delete: også en sletning kan
+ * give en kladde, feltet ikke kan rumme (`+` slettet ud af `1234+5678` → otte heltalscifre i ét led), og den
+ * skal afvises, FØR browseren ændrer teksten – ellers er markeringen allerede væk, når afvisningen kommer, og
+ * næste ciffer lander et andet sted, end brugeren regner med. Ord-sletning (Ctrl+Backspace) er en genvej og
+ * vurderes af `onDraftChange` bagefter.
+ */
+export const nextDraftFromKeyDown = (e: KeyDownEvent, target: DraftTextTarget): string | null => {
   if (isBypassKeyEvent(e)) return null;
+  if (e.key === 'Backspace' || e.key === 'Delete') return getNextValueFromDeletion(target, e.key);
   if (isNonCharacterKey(e)) return null;
   if (e.key.length !== 1) return null;
   return getNextValueFromInsertion(target, e.key);
@@ -107,11 +123,12 @@ export const nextDraftFromKeyInsertion = (e: KeyDownEvent, target: DraftTextTarg
 /**
  * Afleder et keydown-filter af et draft-prædikat.
  *
- * Filteret er et EKSTRA værn, ikke det bærende: det blokerer tegnet før DOM'en, så caret'en aldrig flytter sig.
- * Går tegnet alligevel ind (skærmtastatur, autofyld, IME-commit), fanger `onDraftChange` det med samme prædikat.
+ * Filteret er et EKSTRA værn, ikke det bærende: det blokerer ændringen før DOM'en, så hverken markør eller
+ * markering flytter sig. Går ændringen alligevel ind (skærmtastatur, autofyld, IME-commit), fanger
+ * `onDraftChange` den med samme prædikat.
  */
 export const keyFilterFromAdmission = (admits: DraftAdmission) => (e: KeyDownEvent): void => {
-  const next = nextDraftFromKeyInsertion(e, e.currentTarget);
+  const next = nextDraftFromKeyDown(e, e.currentTarget);
   if (next === null || admits(next)) return;
   e.preventDefault();
   e.stopPropagation();

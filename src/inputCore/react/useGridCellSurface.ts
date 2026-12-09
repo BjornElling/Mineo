@@ -9,7 +9,12 @@ import { gridCellKey } from '../../components/tables/gridCore/gridCoreUtils';
 import { readClipboardText } from '../../utils/clipboardUtils';
 import { buildRestoreTargetAttributes, type RestoreTargetAttributes } from './historyRestoreTarget';
 import { serializeFieldAddress } from '../fieldAddress';
-import { normalizePasteForDraft, resolvePasteContextDraft, spliceDraftWithPaste } from './pasteSplice';
+import {
+  normalizePasteForDraft,
+  planPasteIntoOpenDraft,
+  resolvePasteContextDraft,
+  spliceDraftWithPaste,
+} from './pasteSplice';
 import {
   isDraftWithinMaxLength,
   restoreDomValueAfterRejectedDraft,
@@ -18,7 +23,6 @@ import {
   type DraftTextElement,
   type DraftTextTarget,
 } from '../../components/inputs/draftAdmission';
-import type { FormulaLineTarget } from './expandedFormula/formulaLineBreaks';
 import { isTranslatedSignKey, normalizeSignCharactersForCodec } from './fields/signPolicy';
 import { isFocusTransferKeepingEditorOpen } from './modalFocusTransfer';
 import {
@@ -125,8 +129,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
   const inputElementRef = React.useRef<HTMLInputElement>(null);
   // Den udvidede formellinjes tekstfelt, mens den er åben. Så længe den findes, er DEN stedet, brugeren
   // skriver: caret, paste, afviste tegn, markér-alt og programmatisk fokus skal ramme den – ikke cellen under.
-  // Linjen stilles til rådighed i kladdens positioner (`formulaLineBreaks.ts`).
-  const expandedElementRef = React.useRef<FormulaLineTarget>(null);
+  const expandedElementRef = React.useRef<HTMLTextAreaElement>(null);
   const getEditingElement = React.useCallback(
     (): DraftTextTarget | null => expandedElementRef.current ?? inputElementRef.current,
     []
@@ -268,20 +271,18 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     // Afgrænset af cellens erklærede længde, fordi `<input maxLength>` ikke kan gælde her
     // (se `spliceDraftWithPaste`). Markeringen er den SAMME, konteksten ovenfor blev afgjort af;
     // læstes den om her, kunne de to falde fra hinanden.
-    const input = contextInput;
-    const draft = contextDraftText;
     const spliced = spliceDraftWithPaste(
-      draft,
+      contextDraftText,
       normalized,
       contextStart,
       contextEnd,
       latest.current.maxDraftLength,
       latest.current.draftAdmission
     );
-    if (spliced.acceptedLength === 0) {
-      restoreDomValueAfterRejectedDraft(input, draft);
-      return;
-    }
+    // Intet af det indsatte kunne komme med. `preventDefault()` ovenfor har allerede holdt teksten urørt, så
+    // der er intet at skrive tilbage – og en tilbageskrivning ville opløse markeringen, så næste ciffer
+    // landede et andet sted end i den markering, brugeren stadig ser.
+    if (spliced.acceptedLength === 0) return;
     ctl.changeDraft(spliced.draft);
     const nextCaret = spliced.caret;
     requestAnimationFrame(() => {
@@ -322,7 +323,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     // Grid-core bruger elementet til at BEKRÆFTE DOM-fokus på fokuscellen (en RAF efter fokusskift). Er
     // cellens formellinje åben, er det den, der har fokus; en bekræftelse på cellen under den ville trække
     // fokus væk fra linjen midt i redigeringen.
-    getElement: () => expandedElementRef.current?.element ?? inputElementRef.current,
+    getElement: () => expandedElementRef.current ?? inputElementRef.current,
     getIsLocked: () => latest.current.locked,
     openCurrent: () => {
       if (latest.current.locked || latest.current.controller.isOpen) return;
@@ -416,6 +417,28 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     latest.current.controller.settle();
     gridApi.closeEditing();
   }, [gridApi]);
+  // Lukker feltmotoren redigeringen uden om tabellen – Gem (Ctrl+S) og andre kritiske handlinger afslutter den
+  // åbne editor gennem registret – skal tabellens redigeringstilstand lukkes med. Ellers stod cellen som
+  // «redigeres» i tabellen med en lukket editor: næste ciffer blev ignoreret, og et klik åbnede intet.
+  // Prøven på `isEditing` i SAMME render er load-bearing: har tabellen i mellemtiden åbnet en anden celle,
+  // er denne celle ikke længere den redigerende, og den andens redigering må ikke lukkes.
+  const wasOpenRef = React.useRef(controller.isOpen);
+  React.useLayoutEffect(() => {
+    const closedNow = wasOpenRef.current && !controller.isOpen;
+    wasOpenRef.current = controller.isOpen;
+    if (closedNow && isEditing) gridApi.closeEditing();
+  }, [controller.isOpen, gridApi, isEditing]);
+
+  const planPaste = React.useCallback((raw: string, selectionStart: number, selectionEnd: number) =>
+    planPasteIntoOpenDraft(
+      raw,
+      cellFieldRef.current.descriptor.codec,
+      latest.current.controller.displayText,
+      selectionStart,
+      selectionEnd,
+      latest.current.maxDraftLength,
+      latest.current.draftAdmission
+    ), []);
   const expandedFormula = useExpandedFormulaEditing({
     field: cellFieldOf(cell),
     controller,
@@ -423,7 +446,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     expandedElementRef,
     admitsDraft,
     onDraftChange,
-    onPaste,
+    planPaste,
     commitOnBlur: commitOnExpandedBlur,
   });
 

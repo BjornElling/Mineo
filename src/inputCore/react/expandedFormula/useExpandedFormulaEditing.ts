@@ -2,12 +2,10 @@ import * as React from 'react';
 import type { FieldRef } from '../../fieldDescriptor';
 import type { FieldEditorController } from '../useFieldEditor';
 import { hasExpressionOperators } from '../../../utils/expressionAmount';
-import type { FormulaLineTarget } from './formulaLineBreaks';
 import { isFocusTransferIntoConfirmationDialog } from '../modalFocusTransfer';
-import { useExpandedFormulaPreference } from './expandedFormulaPreference';
+import { scrollTargetIntoView } from '../../../utils/scrollTargetIntoView';
 
-// Den udvidede formellinje (Indstillinger → «Vis udvidet formellinje»). Normativ beskrivelse:
-// `input-field-behavior-contract.md` §2.2a.
+// Den udvidede formellinje. Normativ beskrivelse: `input-field-behavior-contract.md` §2.2a.
 //
 // Formellinjen er IKKE en ny editor. Den er en anden, større visning af det ÅBNE felts egen draft: samme
 // `FieldEditorController`, samme tegn- og længdeværn, samme paste-splice og samme settle/cancel. Alt, der
@@ -18,8 +16,8 @@ import { useExpandedFormulaPreference } from './expandedFormulaPreference';
 export type ExpandedFormulaEditorBinding = Readonly<{
   /** Den åbne draft – den samme tekst, feltets eget `<input>` er bundet til. */
   draft: string;
-  /** Linjens tekstfelt i kladdens positioner; sættes af `ExpandedFormulaEditor`, mens linjen er monteret. */
-  elementRef: React.RefObject<FormulaLineTarget | null>;
+  /** Linjens tekstfelt; sættes af `ExpandedFormulaEditor`, mens linjen er monteret. */
+  elementRef: React.RefObject<HTMLTextAreaElement | null>;
   /** Feltets synlige ramme, som formellinjen lægger sig oven på. */
   getAnchorElement: () => HTMLElement | null;
   /** Feltets beskrivelse (fejl-/advarselstekst) til skærmlæser: linjen er det samme felt og peger på den samme. */
@@ -27,22 +25,29 @@ export type ExpandedFormulaEditorBinding = Readonly<{
   /**
    * Feltets samlede tegn- og længdeværn på en rå kladde – det SAMME prædikat, `onDraftChange` håndhæver. Linjen
    * prøver et tastetryk og et klip med det, FØR browseren ændrer teksten, så en afvist ændring hverken flytter
-   * markøren eller opløser markeringen.
+   * markøren eller opløser markeringen, og så browserens egen fortrydelseshistorik forbliver hel.
    */
   admitsDraft: (rawDraft: string) => boolean;
   onDraftChange: (rawDraft: string) => void;
   /**
-   * Sæt kladden tilbage til en tidligere tilstand fra SAMME redigering (linjens fortryd/gentag). Går uden om
-   * tegnværnet: tilstanden har allerede været feltets kladde, og den første kan være en indlæst formel, som
-   * værnet ikke ville lade brugeren taste fra bunden.
+   * Sæt kladden tilbage til en tidligere tilstand fra SAMME redigering (browserens fortryd/gentag i linjen). Går
+   * uden om tegnværnet: tilstanden har allerede været feltets kladde, og den første kan være en indlæst formel,
+   * som værnet ikke ville lade brugeren taste fra bunden.
    */
   restoreDraft: (draft: string) => void;
-  onPaste: (e: React.ClipboardEvent<HTMLElement>) => void;
+  /**
+   * Feltets egen paste-vej (§1.2a) som PLAN: kladden efter at have indsat `raw` over markeringen, og hvor mange
+   * tegn der kom med. Linjen indsætter selv resultatet som browserens egen redigering, så paste bliver ét
+   * fortrydelsestrin for sig.
+   */
+  planPaste: (raw: string, selectionStart: number, selectionEnd: number) =>
+    Readonly<{ draft: string; caret: number; acceptedLength: number }>;
   onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   onBlur: (e: React.FocusEvent<HTMLTextAreaElement>) => void;
   /**
    * Linjen lukkes, mens den har fokus, uden at brugeren har flyttet fokus (fx Gem, der afslutter redigeringen).
-   * Fokus føres tilbage til feltet, så det ikke ender på siden og sender næste Tab til sidens begyndelse.
+   * Fokus føres tilbage til feltet, så det ikke ender på siden og sender næste Tab til sidens begyndelse. Er
+   * feltet rullet ud af syne, rulles det frem: brugeren skal kunne se, hvor næste tast lander.
    */
   returnFocusToField: () => void;
 }>;
@@ -53,20 +58,15 @@ export type UseExpandedFormulaEditingArgs<T> = Readonly<{
   /** Feltets eget `<input>`: anker for formellinjen og modtager af de taster, der afslutter redigeringen. */
   inputElementRef: React.RefObject<HTMLInputElement | null>;
   /**
-   * Formellinjens tekstfelt i kladdens positioner. Ejes af surfacen, som også bruger det til caret/paste/fokus,
-   * mens linjen er åben.
+   * Formellinjens tekstfelt. Ejes af surfacen, som også bruger det til caret/paste/fokus, mens linjen er åben.
    */
-  expandedElementRef: React.RefObject<FormulaLineTarget | null>;
+  expandedElementRef: React.RefObject<HTMLTextAreaElement | null>;
   /** Surfacens samlede tegn- og længdeværn – det prædikat, `onDraftChange` håndhæver. */
   admitsDraft: (rawDraft: string) => boolean;
-  /**
-   * Surfacens egen draft-kanal (tegn- og længdeværn, §1.2). Den er linjens ENESTE tegnværn: feltets
-   * keydown-filter læser tekstfeltets rå værdi, som i linjen indeholder usynlige brudpunkter, og kan derfor
-   * ikke bruges her. Draft-kanalen vurderer den samme kladde med det samme prædikat og sætter markøren tilbage.
-   */
+  /** Surfacens egen draft-kanal (tegn- og længdeværn, §1.2). */
   onDraftChange: (rawDraft: string) => void;
-  /** Surfacens egen paste-vej (§1.2a). */
-  onPaste: (e: React.ClipboardEvent<HTMLElement>) => void;
+  /** Surfacens egen paste-vej (§1.2a) som plan – se `ExpandedFormulaEditorBinding.planPaste`. */
+  planPaste: ExpandedFormulaEditorBinding['planPaste'];
   /**
    * Afslut redigeringen, når fokus forlader formellinjen til noget andet end feltet – samme udfald som et
    * blur fra feltets eget `<input>` (settle, og for en tabelcelle også lukning af cellens redigering).
@@ -116,10 +116,9 @@ export const useExpandedFormulaEditing = <T>(
     expandedElementRef,
     admitsDraft,
     onDraftChange,
-    onPaste,
+    planPaste,
     commitOnBlur,
   } = args;
-  const preferenceEnabled = useExpandedFormulaPreference();
   const formulaCapable = field.descriptor.codec.family === 'amount';
 
   // Forløbet afledes UNDER render ved åbningen (Reacts «tilstand fra forrige render»-mønster) og ikke i en
@@ -133,8 +132,7 @@ export const useExpandedFormulaEditing = <T>(
       // indhold med tasten (§1.3) – formlen er så ikke længere det, der redigeres – og et paste i et lukket
       // felt settler straks. Ingen af dem skal åbne formellinjen. Begge kendes på, at draften ved åbningen
       // ikke er feltets genindsættelige tekst.
-      expanded: preferenceEnabled
-        && formulaCapable
+      expanded: formulaCapable
         && controller.displayText === controller.copyText
         && settledInputIsFormula(controller),
     };
@@ -153,6 +151,21 @@ export const useExpandedFormulaEditing = <T>(
 
   const latest = React.useRef({ controller, commitOnBlur, collapse });
   latest.current = { controller, commitOnBlur, collapse };
+
+  /**
+   * Giv fokus tilbage til feltets eget `<input>` uden at afslutte noget. Linjen blev stående ved vinduets kant,
+   * hvis brugeren rullede feltet ud af syne; fokus må ikke lande i et felt, brugeren ikke kan se, så det rulles
+   * frem, hvis det er nødvendigt.
+   */
+  const focusField = React.useCallback((input: HTMLInputElement) => {
+    handingOffRef.current = true;
+    try {
+      input.focus({ preventScroll: true });
+    } finally {
+      handingOffRef.current = false;
+    }
+    scrollTargetIntoView(resolveAnchorElement(input), { behavior: 'auto' });
+  }, []);
 
   /**
    * Giv en afsluttende/navigerende tast videre til feltet.
@@ -176,12 +189,7 @@ export const useExpandedFormulaEditing = <T>(
       latest.current.commitOnBlur();
       return true;
     }
-    handingOffRef.current = true;
-    try {
-      input.focus({ preventScroll: true });
-    } finally {
-      handingOffRef.current = false;
-    }
+    focusField(input);
     try {
       const end = input.value.length;
       input.setSelectionRange(end, end);
@@ -199,7 +207,7 @@ export const useExpandedFormulaEditing = <T>(
       cancelable: true,
     }));
     return !notCancelled;
-  }, [inputElementRef]);
+  }, [focusField, inputElementRef]);
 
   const onKeyDown = React.useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const native = e.nativeEvent as unknown as { isComposing?: boolean };
@@ -219,13 +227,8 @@ export const useExpandedFormulaEditing = <T>(
   const returnFocusToField = React.useCallback(() => {
     const input = inputElementRef.current;
     if (input === null || !input.isConnected) return;
-    handingOffRef.current = true;
-    try {
-      input.focus({ preventScroll: true });
-    } finally {
-      handingOffRef.current = false;
-    }
-  }, [inputElementRef]);
+    focusField(input);
+  }, [focusField, inputElementRef]);
 
   const restoreDraft = React.useCallback((draft: string) => {
     if (latest.current.controller.isOpen) latest.current.controller.changeDraft(draft);
@@ -259,7 +262,7 @@ export const useExpandedFormulaEditing = <T>(
     admitsDraft,
     onDraftChange,
     restoreDraft,
-    onPaste,
+    planPaste,
     onKeyDown,
     onBlur,
     returnFocusToField,

@@ -146,9 +146,6 @@ export const appSettingsSchema = z
     // Fil-placering (IndexedDB handle ID - validering sker runtime, ikke i schema)
     defaultDirectoryHandleId: z.string().optional(),
     documentDownloadFormat: documentDownloadFormatSchema,
-    // Ren UI-præference: et beløbsfelt med en formel åbnes i den udvidede formellinje. Påvirker hverken
-    // sagsdata, validering eller dokumenter og hører derfor bevidst ikke til `SOURCE_SETTINGS_KEYS`.
-    visUdvidetFormellinje: z.boolean(),
     // Brevhoved-indstillinger for PDF-dokumenter
     brevhovedIndstillinger: brevhovedIndstillingerSchema,
   })
@@ -181,7 +178,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   // Fil-placering (undefined = brug desktop som fallback)
   defaultDirectoryHandleId: undefined,
   documentDownloadFormat: DEFAULT_DOCUMENT_DOWNLOAD_FORMAT,
-  visUdvidetFormellinje: false,
   // Brevhoved-indstillinger
   brevhovedIndstillinger: DEFAULT_BREVHOVED_INDSTILLINGER,
 };

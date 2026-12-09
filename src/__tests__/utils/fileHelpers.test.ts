@@ -36,7 +36,6 @@ const baseSettings: AppSettings = {
   allowReguleringMedUdloebMedMaaneder: 6,
   defaultDirectoryHandleId: 'dir-1',
   documentDownloadFormat: 'pdf',
-  visUdvidetFormellinje: false,
   brevhovedIndstillinger: {
     erstatningsopgoerelse: true,
     shDage: false,

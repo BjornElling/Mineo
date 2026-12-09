@@ -163,7 +163,13 @@ const GridTextCellInner = <T, TEntity>(
 
   return (
     <Box sx={mergeSx({ position: 'relative', width: '100%', height: '100%' }, sx)}>
-      <Tooltip title={showError ? tooltipMessage : showWarning ? normalizedWarningText : ''} arrow placement="top">
+      {/* Mens formellinjen dækker cellen, hører fejlbeskeden til linjen (`aria-describedby`); en tooltip på den
+          tildækkede celle ville stå løsrevet ved siden af linjen. */}
+      <Tooltip
+        title={surface.expandedFormula !== null ? '' : showError ? tooltipMessage : showWarning ? normalizedWarningText : ''}
+        arrow
+        placement="top"
+      >
         <Box sx={{ width: '100%', height: '100%' }}>
           <InputBase
             inputRef={assignInputRef}
