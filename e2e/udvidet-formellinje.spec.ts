@@ -309,4 +309,69 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     expect(runtimeSignals).toEqual([]);
     expect(externalRequests).toEqual([]);
   });
+
+  test('tekstredigering: afvist tegn, klip og fortryd, Shift+pil, klik på kanten og første rettelse i en lang formel', async ({
+    page,
+    runtimeErrors,
+    runtimeSignals,
+    externalRequests,
+  }) => {
+    await login(page);
+    await slaaFormellinjeTil(page);
+    await openPage(page, 'Renteberegning');
+
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    const boksAf = (linje: Locator) => linje.locator('xpath=ancestor::*[@data-mineo-expanded-formula-editor="true"][1]');
+
+    // Første rettelse i en allerede lang formel: markér alt og tast ét ciffer. Højden bliver stående.
+    const langFormel = Array.from({ length: 20 }, (_, i) => String(1000 + i)).join('+');
+    await setFieldValueAndSettle(celle, langFormel);
+    let linje = await aabnMedToKlik(celle, page);
+    const hoejdeFoer = (await boksAf(linje).boundingBox())?.height ?? 0;
+    await linje.press('ControlOrMeta+a');
+    // Et afvist tegn bevarer markeringen, så det næste ciffer erstatter HELE formlen.
+    await linje.pressSequentially('a');
+    await linje.pressSequentially('1');
+    await expect(celle).toHaveValue('1');
+    const hoejdeEfter = (await boksAf(linje).boundingBox())?.height ?? 0;
+    expect(hoejdeFoer).toBeGreaterThan(60);
+    expect(Math.abs(hoejdeEfter - hoejdeFoer)).toBeLessThanOrEqual(1);
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+
+    await setFieldValueAndSettle(celle, '10+200+');
+    linje = await aabnMedToKlik(celle, page);
+
+    // Klip af hele formlen kan fortrydes i linjen.
+    await linje.press('ControlOrMeta+a');
+    await linje.press('ControlOrMeta+x');
+    await expect(celle).toHaveValue('');
+    await linje.press('ControlOrMeta+z');
+    await expect(celle).toHaveValue('10+200+');
+
+    // Shift+Venstre lige efter et regnetegn mellem to led markerer regnetegnet; Backspace sletter det.
+    await linje.evaluate((el: HTMLTextAreaElement) => {
+      const efterPlus = el.value.indexOf('2');
+      el.setSelectionRange(efterPlus, efterPlus);
+    });
+    await linje.press('Shift+ArrowLeft');
+    await linje.press('Backspace');
+    await expect(celle).toHaveValue('10200+');
+
+    // Et klik lige inden for linjens øverste kant (midt på, uden for de runde hjørner) afslutter ikke den
+    // ufærdige formel.
+    const boks = await boksAf(linje).boundingBox();
+    if (boks === null) throw new Error('Mangler geometri.');
+    await page.mouse.click(boks.x + boks.width / 2, boks.y + 2);
+    await expect(linje).toBeFocused();
+    await expect(celle).toHaveValue('10200+');
+
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+    await expect(celle).toHaveValue('10+200+');
+
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
 });

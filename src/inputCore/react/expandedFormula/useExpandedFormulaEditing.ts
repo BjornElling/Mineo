@@ -22,10 +22,29 @@ export type ExpandedFormulaEditorBinding = Readonly<{
   elementRef: React.RefObject<FormulaLineTarget | null>;
   /** Feltets synlige ramme, som formellinjen lægger sig oven på. */
   getAnchorElement: () => HTMLElement | null;
+  /** Feltets beskrivelse (fejl-/advarselstekst) til skærmlæser: linjen er det samme felt og peger på den samme. */
+  describedBy: string | undefined;
+  /**
+   * Feltets samlede tegn- og længdeværn på en rå kladde – det SAMME prædikat, `onDraftChange` håndhæver. Linjen
+   * prøver et tastetryk og et klip med det, FØR browseren ændrer teksten, så en afvist ændring hverken flytter
+   * markøren eller opløser markeringen.
+   */
+  admitsDraft: (rawDraft: string) => boolean;
   onDraftChange: (rawDraft: string) => void;
+  /**
+   * Sæt kladden tilbage til en tidligere tilstand fra SAMME redigering (linjens fortryd/gentag). Går uden om
+   * tegnværnet: tilstanden har allerede været feltets kladde, og den første kan være en indlæst formel, som
+   * værnet ikke ville lade brugeren taste fra bunden.
+   */
+  restoreDraft: (draft: string) => void;
   onPaste: (e: React.ClipboardEvent<HTMLElement>) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   onBlur: (e: React.FocusEvent<HTMLTextAreaElement>) => void;
+  /**
+   * Linjen lukkes, mens den har fokus, uden at brugeren har flyttet fokus (fx Gem, der afslutter redigeringen).
+   * Fokus føres tilbage til feltet, så det ikke ender på siden og sender næste Tab til sidens begyndelse.
+   */
+  returnFocusToField: () => void;
 }>;
 
 export type UseExpandedFormulaEditingArgs<T> = Readonly<{
@@ -38,6 +57,8 @@ export type UseExpandedFormulaEditingArgs<T> = Readonly<{
    * mens linjen er åben.
    */
   expandedElementRef: React.RefObject<FormulaLineTarget | null>;
+  /** Surfacens samlede tegn- og længdeværn – det prædikat, `onDraftChange` håndhæver. */
+  admitsDraft: (rawDraft: string) => boolean;
   /**
    * Surfacens egen draft-kanal (tegn- og længdeværn, §1.2). Den er linjens ENESTE tegnværn: feltets
    * keydown-filter læser tekstfeltets rå værdi, som i linjen indeholder usynlige brudpunkter, og kan derfor
@@ -93,6 +114,7 @@ export const useExpandedFormulaEditing = <T>(
     controller,
     inputElementRef,
     expandedElementRef,
+    admitsDraft,
     onDraftChange,
     onPaste,
     commitOnBlur,
@@ -141,16 +163,18 @@ export const useExpandedFormulaEditing = <T>(
    * navigation og Escape-annullering. At efterligne dem her ville være en anden implementering af samme
    * tastaturkontrakt, som kunne drifte fra den rigtige (`keyboard-navigation.md`).
    *
-   * Hændelsen er programmatisk og har derfor ingen browser-standardhandling. Det er uden betydning, fordi
-   * felterne og navigationen udfører al fokusflytning selv (`preventDefault` + `focus()`). Bliver tasten
-   * alligevel ikke brugt, står brugeren i feltet med redigeringen åben – aldrig med et tabt input.
+   * Hændelsen er programmatisk og har derfor ingen browser-standardhandling. Returværdien siger, om en af
+   * feltets handlere brugte tasten (`preventDefault`). Gjorde ingen det, kan kalderen lade den ORIGINALE
+   * tasts standardhandling løbe – for Tab betyder det browserens egen Tab-rækkefølge, regnet fra feltet, som
+   * nu har fokus. Bliver Enter eller Escape ikke brugt, står brugeren i feltet med redigeringen åben – aldrig
+   * med et tabt input.
    */
-  const handOffKeyToField = React.useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handOffKeyToField = React.useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
     const input = inputElementRef.current;
     latest.current.collapse();
     if (input === null) {
       latest.current.commitOnBlur();
-      return;
+      return true;
     }
     handingOffRef.current = true;
     try {
@@ -164,7 +188,7 @@ export const useExpandedFormulaEditing = <T>(
     } catch {
       // no-op: elementtyper uden selection-API.
     }
-    input.dispatchEvent(new KeyboardEvent('keydown', {
+    const notCancelled = input.dispatchEvent(new KeyboardEvent('keydown', {
       key: e.key,
       code: e.code,
       shiftKey: e.shiftKey,
@@ -174,18 +198,38 @@ export const useExpandedFormulaEditing = <T>(
       bubbles: true,
       cancelable: true,
     }));
+    return !notCancelled;
   }, [inputElementRef]);
 
   const onKeyDown = React.useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const native = e.nativeEvent as unknown as { isComposing?: boolean };
     if (native.isComposing === true) return;
     if (FIELD_OWNED_KEYS.has(e.key)) {
-      // Enter må aldrig blive et linjeskift: formellinjen ombryder kun en lang formel visuelt.
-      e.preventDefault();
+      // Linjen er portaleret, men React lader dens hændelser boble op gennem FELTETS forfædre. Tasten må ikke
+      // nå dem to gange – den afleveres til feltet nedenfor.
       e.stopPropagation();
-      handOffKeyToField(e);
+      const handled = handOffKeyToField(e);
+      // Enter må aldrig blive et linjeskift: formellinjen ombryder kun en lang formel visuelt. En Tab, som intet
+      // i feltet brugte, får browserens egen Tab-rækkefølge fra feltet, der nu har fokus.
+      if (handled || e.key !== 'Tab') e.preventDefault();
     }
   }, [handOffKeyToField]);
+
+  // Se `ExpandedFormulaEditorBinding.returnFocusToField`. Fokusflytningen er linjens egen og må ikke afslutte noget.
+  const returnFocusToField = React.useCallback(() => {
+    const input = inputElementRef.current;
+    if (input === null || !input.isConnected) return;
+    handingOffRef.current = true;
+    try {
+      input.focus({ preventScroll: true });
+    } finally {
+      handingOffRef.current = false;
+    }
+  }, [inputElementRef]);
+
+  const restoreDraft = React.useCallback((draft: string) => {
+    if (latest.current.controller.isOpen) latest.current.controller.changeDraft(draft);
+  }, []);
 
   const onBlur = React.useCallback((e: React.FocusEvent<HTMLTextAreaElement>) => {
     if (handingOffRef.current) return;
@@ -211,9 +255,13 @@ export const useExpandedFormulaEditing = <T>(
     draft: controller.displayText,
     elementRef: expandedElementRef,
     getAnchorElement,
+    describedBy: inputElementRef.current?.getAttribute('aria-describedby') ?? undefined,
+    admitsDraft,
     onDraftChange,
+    restoreDraft,
     onPaste,
     onKeyDown,
     onBlur,
+    returnFocusToField,
   };
 };

@@ -314,8 +314,8 @@ heller ikke er tilladt, «<emne> skal være større end 0 kr.».
 Indstillingen «Vis udvidet formellinje» (Indstillinger → System, standard fra) giver en større redigeringslinje til
 formler i beløbsfelter – både formularfelter og tabelceller.
 
-- **Hvornår.** Linjen åbner, når brugeren åbner et beløbsfelt (klik på det fokuserede felt, dobbeltklik, Enter i en
-  tabelcelle), hvis feltets afsluttede input er en formel. Det gælder både en gyldig formel og en formel, der er
+- **Hvornår.** Linjen åbner, når brugeren åbner et beløbsfelt med dets eksisterende indhold (klik på det fokuserede
+  felt eller dobbeltklik), hvis feltets afsluttede input er en formel. Det gælder både en gyldig formel og en formel, der er
   afsluttet som ugyldig fejltekst (fx `5000+`). Et almindeligt beløb (også et negativt) åbner som normalt i feltet.
 - **Ikke ved tastning eller paste.** En tast på et lukket felt erstatter indholdet (§1.3), og paste i et lukket felt
   afslutter straks; ingen af dem åbner linjen.
@@ -328,12 +328,23 @@ formler i beløbsfelter – både formularfelter og tabelceller.
   er usynlige og findes kun i visningen: kladden, kopiering og klip indeholder dem ikke, og piletaster og Backspace
   går hen over et regnetegn med ét tryk. Højden tilpasses indholdet ved åbningen og vokser, hvis formlen kræver flere linjer under
   redigeringen, men skrumper ikke, når der slettes; næste åbning tilpasser sig igen efter indholdet. Er der ikke
-  plads i vinduet, flyttes linjen ind i vinduet. Er der ikke plads under feltet, åbner linjen opad.
+  plads i vinduet, flyttes linjen ind i vinduet. Er der ikke plads under feltet, åbner linjen opad. Rulles feltet ud af
+  syne under redigeringen, bliver linjen ved vinduets kant, så den åbne kladde altid kan ses.
 - **Samme felt.** Linjen redigerer feltets egen åbne kladde: samme tegn- og længdeblokering (§1.2), samme paste
-  (§1.2a), samme fejlmarkering (rød kant, når feltets afsluttede input har en fejl) og samme fortryd-regler (§1.4).
+  (§1.2a), samme fejlmarkering (rød kant, når feltets afsluttede input har en fejl) og samme fejlbeskrivelse til
+  skærmlæser. Et blokeret tegn ændrer intet – heller ikke markeringen, så næste tegn erstatter den stadig. Et klip,
+  der ville give en kladde, feltet ikke kan rumme, blokeres på samme måde og lægger intet i udklipsholderen.
+- **Fortryd.** Programmets fortryd er et no-op, mens linjen er åben (§1.4). Ctrl+Z, Ctrl+Y og Ctrl+Shift+Z fortryder
+  og gentager i stedet tekstændringer i linjen inden for den igangværende redigering, også klip og paste. Cifre
+  tastet i træk fortrydes samlet; et regnetegn er sit eget trin. Linjen fører selv denne historik, fordi browserens
+  egen tekstfortrydelse ikke kan følge de usynlige brudpunkter.
+- **Piletaster.** Venstre/højre og op/ned flytter markøren i linjen; op/ned flytter mellem linjens visuelle linjer
+  og navigerer ikke i tabellen, som de gør i en celle. Shift+pil markerer et regnetegn med ét tryk.
 - **Afslutning.** Enter, Tab, Shift+Tab og Escape virker præcis som i feltet: Enter og Tab afslutter og går videre,
-  Escape annullerer. Et klik uden for linjen afslutter som et blur fra feltet. Et klik på den synlige del af feltet
-  under linjen lukker kun linjen; redigeringen fortsætter i feltet. Linjen forbliver lukket resten af den
+  Escape annullerer. Bruger hverken feltet, siden eller tabellen Tab, går fokus efter browserens egen Tab-rækkefølge
+  fra feltet. Et klik uden for linjen afslutter som et blur fra feltet; et klik på linjens egen kant eller luft gør
+  ikke. Et klik på den synlige del af feltet under linjen lukker kun linjen; redigeringen fortsætter i feltet.
+  Afslutter en anden handling redigeringen, mens linjen har fokus (fx Gem), får feltet fokus. Linjen forbliver lukket resten af den
   redigering, også hvis brugeren retter formlen til et almindeligt tal.
 
 ### 2.3 Procentfelter

@@ -189,11 +189,19 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     [cell]
   );
 
-  const onDraftChange = React.useCallback((rawDraft: string) => {
-    const { controller: ctl, draftAdmission: admits, maxDraftLength } = latest.current;
+  // Cellens samlede tegn- og længdeværn på en rå kladde. Delt af `onDraftChange` og formellinjens forhåndsprøve
+  // af et tastetryk, så de to aldrig kan vurdere samme kladde forskelligt.
+  const admitsDraft = React.useCallback((rawDraft: string): boolean => {
+    const { draftAdmission: admits, maxDraftLength } = latest.current;
     // Typografisk minus → '-' FØR tegnværnet – samme regel som formularfeltet.
     const nextDraft = normalizeSignCharactersForCodec(cellFieldRef.current.descriptor.codec, rawDraft);
-    if (!isDraftWithinMaxLength(nextDraft, maxDraftLength) || (admits !== undefined && !admits(nextDraft))) {
+    return isDraftWithinMaxLength(nextDraft, maxDraftLength) && (admits === undefined || admits(nextDraft));
+  }, []);
+
+  const onDraftChange = React.useCallback((rawDraft: string) => {
+    const { controller: ctl } = latest.current;
+    const nextDraft = normalizeSignCharactersForCodec(cellFieldRef.current.descriptor.codec, rawDraft);
+    if (!admitsDraft(rawDraft)) {
       // §1.2: tegnet blev aldrig en del af værdien, og blokeringen er tavs. Se
       // `restoreDomValueAfterRejectedDraft` for hvorfor DOM'en skal skrives tilbage eksplicit.
       restoreDomValueAfterRejectedDraft(getEditingElement(), ctl.displayText);
@@ -201,7 +209,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     }
     if (nextDraft !== rawDraft) syncDomValueAfterNormalizedDraft(getEditingElement(), nextDraft);
     ctl.changeDraft(nextDraft);
-  }, [getEditingElement]);
+  }, [admitsDraft, getEditingElement]);
 
   // Tegnfilter i åben editor. Enter/Escape ejes af grid-core-navigationen (capture-fase) og når ikke hertil
   // som edit-taster. En aktiv rød fejl ændrer ikke feltets tegn- eller længdepolitik. En tast, der
@@ -413,6 +421,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     controller,
     inputElementRef,
     expandedElementRef,
+    admitsDraft,
     onDraftChange,
     onPaste,
     commitOnBlur: commitOnExpandedBlur,

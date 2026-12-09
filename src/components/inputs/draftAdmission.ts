@@ -85,11 +85,23 @@ const isNonCharacterKey = (e: KeyDownEvent): boolean => {
   return nonCharKeys.has(e.key);
 };
 
-const getNextValueFromInsertion = (input: DraftTextElement, insertion: string): string => {
+const getNextValueFromInsertion = (input: DraftTextTarget, insertion: string): string => {
   const current = input.value ?? '';
   const start = typeof input.selectionStart === 'number' ? input.selectionStart : current.length;
   const end = typeof input.selectionEnd === 'number' ? input.selectionEnd : start;
   return current.slice(0, start) + insertion + current.slice(end);
+};
+
+/**
+ * Den kladde, et tegn-tastetryk ville give i `target`, eller `null` for en tast, der ikke indsætter et tegn
+ * (navigation, genveje, IME). `target` læses i kladdens positioner, så den udvidede formellinje kan stille sit
+ * oversættende mål til rådighed og få nøjagtig samme vurdering som feltet.
+ */
+export const nextDraftFromKeyInsertion = (e: KeyDownEvent, target: DraftTextTarget): string | null => {
+  if (isBypassKeyEvent(e)) return null;
+  if (isNonCharacterKey(e)) return null;
+  if (e.key.length !== 1) return null;
+  return getNextValueFromInsertion(target, e.key);
 };
 
 /**
@@ -99,10 +111,8 @@ const getNextValueFromInsertion = (input: DraftTextElement, insertion: string): 
  * Går tegnet alligevel ind (skærmtastatur, autofyld, IME-commit), fanger `onDraftChange` det med samme prædikat.
  */
 export const keyFilterFromAdmission = (admits: DraftAdmission) => (e: KeyDownEvent): void => {
-  if (isBypassKeyEvent(e)) return;
-  if (isNonCharacterKey(e)) return;
-  if (e.key.length !== 1) return;
-  if (admits(getNextValueFromInsertion(e.currentTarget, e.key))) return;
+  const next = nextDraftFromKeyInsertion(e, e.currentTarget);
+  if (next === null || admits(next)) return;
   e.preventDefault();
   e.stopPropagation();
 };

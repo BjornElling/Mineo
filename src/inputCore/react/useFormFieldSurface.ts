@@ -194,11 +194,19 @@ export const useFormFieldSurface = <T>(
   // holder. Feltfamilier, der normaliserer draften løbende (fx beløbs-tusindpunktummer), tilføjer den mapping
   // i deres egen codec/adapter ved migreringen – den generiske surface holder ingen caret-genskabelse, som
   // ellers ville kunne genskabe en forældet caret ved en senere ekstern revisionsændring.
-  const onDraftChange = React.useCallback((rawDraft: string, _selection?: InputSelectionSnapshot) => {
-    const { controller: ctl, draftAdmission: admits, maxDraftLength } = latest.current;
+  // Feltets samlede tegn- og længdeværn på en rå kladde. Delt af `onDraftChange` og formellinjens forhåndsprøve
+  // af et tastetryk, så de to aldrig kan vurdere samme kladde forskelligt.
+  const admitsDraft = React.useCallback((rawDraft: string): boolean => {
+    const { draftAdmission: admits, maxDraftLength } = latest.current;
     // Typografisk minus → '-' FØR tegnværnet, så tegnet møder præcis samme regler som '-'.
     const nextDraft = normalizeSignCharactersForCodec(field.descriptor.codec, rawDraft);
-    if (!isDraftWithinMaxLength(nextDraft, maxDraftLength) || (admits !== undefined && !admits(nextDraft))) {
+    return isDraftWithinMaxLength(nextDraft, maxDraftLength) && (admits === undefined || admits(nextDraft));
+  }, [field]);
+
+  const onDraftChange = React.useCallback((rawDraft: string, _selection?: InputSelectionSnapshot) => {
+    const { controller: ctl } = latest.current;
+    const nextDraft = normalizeSignCharactersForCodec(field.descriptor.codec, rawDraft);
+    if (!admitsDraft(rawDraft)) {
       // §1.2: tegnet blev aldrig en del af værdien. Blokeringen er TAVS – ingen rød ring, ingen fejltekst.
       // `<input>` er styret af `displayText`, men React skriver ikke elementet tilbage, når den rendrede
       // værdi er uændret. Uden denne linje ville et afvist tegn blive stående i DOM'en, mens draften i
@@ -208,7 +216,7 @@ export const useFormFieldSurface = <T>(
     }
     if (nextDraft !== rawDraft) syncDomValueAfterNormalizedDraft(getEditingElement(), nextDraft);
     ctl.changeDraft(nextDraft);
-  }, [field, getEditingElement]);
+  }, [admitsDraft, field, getEditingElement]);
 
   // ⚠️ FJERN IKKE – caret-limbo-fixet. Ved editor-åbning på et
   // ALLEREDE-fokuseret element etablerer visse browsere (specifikt <textarea>, men vi gør det ensartet)
@@ -407,6 +415,7 @@ export const useFormFieldSurface = <T>(
     controller,
     inputElementRef,
     expandedElementRef,
+    admitsDraft,
     onDraftChange,
     onPaste,
     commitOnBlur: commitOnExpandedBlur,

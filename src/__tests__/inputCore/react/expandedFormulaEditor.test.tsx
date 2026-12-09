@@ -227,6 +227,121 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(setData).toHaveBeenCalledWith('text/plain', '1000+250');
   });
 
+  it('et afvist tegn bevarer markeringen, så næste ciffer erstatter den', () => {
+    settle('10+200');
+    renderForm(true);
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    line.setSelectionRange(0, line.value.length);
+
+    // Tegnværnet prøves FØR browseren ændrer teksten: tasten blokeres, og markeringen står uændret.
+    const notPrevented = fireEvent.keyDown(line, { key: 'a' });
+    expect(notPrevented).toBe(false);
+    expect(line.selectionStart).toBe(0);
+    expect(line.selectionEnd).toBe(line.value.length);
+    // Et lovligt ciffer passerer forhåndsprøven og må gerne nå browseren.
+    expect(fireEvent.keyDown(line, { key: '1' })).toBe(true);
+  });
+
+  it('et klip, tegnværnet ville afvise, lader både kladden og udklipsholderen urørt', () => {
+    settle('1234+5678');
+    renderForm(true);
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    const plus = line.value.indexOf('+');
+    line.setSelectionRange(plus, plus + 1);
+    const setData = vi.fn();
+    fireEvent.cut(line, { clipboardData: { setData } });
+    expect(setData).not.toHaveBeenCalled();
+    expect(lineDraft()).toBe('1234+5678');
+  });
+
+  it('klip og tastning kan fortrydes og gentages i linjen', () => {
+    settle('1000+250');
+    renderForm(true);
+    openFormFieldByClick();
+    const line = formulaLine()!;
+
+    line.setSelectionRange(0, line.value.length);
+    const setData = vi.fn();
+    fireEvent.cut(line, { clipboardData: { setData } });
+    expect(setData).toHaveBeenCalledWith('text/plain', '1000+250');
+    expect(lineDraft()).toBe('');
+
+    // Tastede cifre i træk fortrydes samlet; regnetegnet er sit eget trin.
+    fireEvent.change(line, { target: { value: '5' } });
+    fireEvent.change(line, { target: { value: '56' } });
+    fireEvent.change(line, { target: { value: '56+' } });
+    expect(lineDraft()).toBe('56+');
+
+    fireEvent.keyDown(line, { key: 'z', ctrlKey: true });
+    expect(lineDraft()).toBe('56');
+    fireEvent.keyDown(line, { key: 'z', ctrlKey: true });
+    expect(lineDraft()).toBe('');
+    fireEvent.keyDown(line, { key: 'z', ctrlKey: true });
+    expect(lineDraft()).toBe('1000+250');
+    expect(fieldInput()).toHaveValue('1000+250');
+
+    fireEvent.keyDown(line, { key: 'y', ctrlKey: true });
+    expect(lineDraft()).toBe('');
+    fireEvent.keyDown(line, { key: 'Z', ctrlKey: true, shiftKey: true });
+    expect(lineDraft()).toBe('56');
+    // Fortrydelsen er linjens egen; programmets afsluttede værdi er urørt.
+    expect(settledView(field()).canonical).toMatchObject({ value: 1250 });
+  });
+
+  it('Shift+Venstre markerer regnetegnet, ikke det usynlige brudpunkt alene', () => {
+    settle('10+200');
+    renderForm(true);
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    const afterBreak = withFormulaBreaks('10+200').indexOf('2');
+    fireEvent.keyDown(line, { key: 'ArrowLeft', shiftKey: true });
+    // Browseren har flyttet markeringens ende ét tegn – ind mellem regnetegnet og brudpunktet.
+    line.setSelectionRange(afterBreak - 1, afterBreak, 'backward');
+    act(() => {
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    expect(line.selectionStart).toBe(afterBreak - 2);
+    expect(line.selectionEnd).toBe(afterBreak);
+    expect(line.selectionDirection).toBe('backward');
+  });
+
+  it('et klik på linjens kant tager ikke fokus fra tekstfeltet', () => {
+    settle('1000+');
+    renderForm(true);
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    const frame = line.closest('[data-mineo-expanded-formula-editor]')!;
+    expect(fireEvent.mouseDown(frame)).toBe(false);
+    expect(fireEvent.mouseDown(line)).toBe(true);
+  });
+
+  it('lukkes linjen udefra, mens den har fokus, får feltet fokus tilbage', async () => {
+    settle('1000+250');
+    renderForm(true);
+    openFormFieldByClick();
+    expect(document.activeElement).toBe(formulaLine());
+
+    // Som Gem: den kritiske handling afslutter den åbne editor uden at flytte fokus.
+    await act(async () => {
+      await registry.getEditing()?.settle();
+    });
+
+    expect(formulaLine()).toBeNull();
+    expect(document.activeElement).toBe(fieldInput());
+  });
+
+  it('linjen peger på feltets fejlbeskrivelse og er ikke en tooltip', () => {
+    settle('1000+');
+    renderForm(true);
+    openFormFieldByClick();
+    const describedBy = fieldInput().getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    expect(formulaLine()!.getAttribute('aria-describedby')).toBe(describedBy);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('fokus tilbage i selve feltet lukker kun linjen; redigeringen fortsætter i feltet', () => {
     settle('1000+250');
     renderForm(true);

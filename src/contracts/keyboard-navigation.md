@@ -460,11 +460,17 @@ eller egen lukkevej.
 
 - **Tasterne ejes af feltet.** Enter, Tab, Shift+Tab og Escape udføres ikke af linjen. Fokus føres tilbage til
   feltets eget `<input>`, og tasten afleveres dér, så feltets, sidens og tabellens almindelige handlere afgør
-  udfaldet. Der findes dermed ikke en anden implementering af tastaturreglerne for formler.
+  udfaldet. Der findes dermed ikke en anden implementering af tastaturreglerne for formler. Brugte ingen af dem
+  Tab, får den originale Tab browserens standardhandling fra feltet.
+- **Pil op/ned bliver i linjen.** Linjen kan stå på flere visuelle linjer, så op/ned flytter markøren i den og
+  navigerer ikke i tabellen. Ctrl+Z/Ctrl+Y er linjens egen tekstfortrydelse (`input-field-behavior-contract.md`
+  §2.2a).
 - **Fokusovergangen afslutter ikke redigeringen.** Feltets blur-settle, tabellens blur-capture og tabellens
   klik-udenfor-commit genkender linjen på markøren `data-mineo-expanded-formula-editor`
   (`src/components/inputs/expandedFormulaEditorMarker.ts`); grid-core bekræfter fokuscellens DOM-fokus på
-  linjen, mens den er åben.
+  linjen, mens den er åben. Et klik på linjens kant tager ikke fokus fra linjens tekstfelt.
+- **Lukning udefra giver fokus til feltet.** Afslutter en anden handling redigeringen, mens linjen har fokus (fx
+  Gem), føres fokus til feltets eget `<input>`, så det ikke falder til siden.
 - **Ingen feltidentitet.** Linjen bærer hverken `data-mineo-field-address` eller restore-attributter; feltet
   under den er fortsat det eneste fokus- og restore-mål.
 
