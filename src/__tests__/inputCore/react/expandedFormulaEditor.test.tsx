@@ -122,6 +122,23 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(lineDraft()).toBe('1000+');
   });
 
+  it('åbner ikke på en berøringsskærm', () => {
+    // jsdom kender hverken berøringspunkter eller medieforespørgsler; begge sættes som på en telefon.
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, get: () => 5 });
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', media: query }));
+    try {
+      settle('1000+250');
+      renderForm();
+      openFormFieldByClick();
+      expect(fieldInput().readOnly).toBe(false);
+      expect(fieldInput()).toHaveValue('1000+250');
+      expect(formulaLine()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, 'maxTouchPoints');
+    }
+  });
+
   it('åbner ikke for et almindeligt beløb', () => {
     settle('1250');
     renderForm();

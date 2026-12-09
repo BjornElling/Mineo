@@ -4,6 +4,7 @@ import type { FieldEditorController } from '../useFieldEditor';
 import { hasExpressionOperators } from '../../../utils/expressionAmount';
 import { isFocusTransferIntoConfirmationDialog } from '../modalFocusTransfer';
 import { scrollTargetIntoView } from '../../../utils/scrollTargetIntoView';
+import { isTouchLikeDevice } from '../../../utils/clientDevice';
 
 // Den udvidede formellinje. Normativ beskrivelse: `input-field-behavior-contract.md` §2.2a.
 //
@@ -140,7 +141,11 @@ export const useExpandedFormulaEditing = <T>(
       // indhold med tasten (§1.3) – formlen er så ikke længere det, der redigeres – og et paste i et lukket
       // felt settler straks. Ingen af dem skal åbne formellinjen. Begge kendes på, at draften ved åbningen
       // ikke er feltets genindsættelige tekst.
+      // Ikke på en berøringsskærm (udviklerens beslutning 2026-12-09): på en telefon dækker linjen næsten hele
+      // bredden og nabofelterne, og feltet med skærmtastaturet er det bedre sted at rette. En computer med
+      // berøringsskærm og mus har hover og får linjen som andre computere.
       expanded: formulaCapable
+        && !isTouchLikeDevice()
         && controller.displayText === controller.copyText
         && settledInputIsFormula(controller),
     };

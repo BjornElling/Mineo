@@ -318,7 +318,9 @@ heller ikke er tilladt, «<emne> skal være større end 0 kr.».
 ### 2.2a Udvidet formellinje
 
 Den udvidede formellinje er en større redigeringslinje til formler i beløbsfelter – både formularfelter og
-tabelceller. Den er altid aktiv; der er ingen indstilling for den.
+tabelceller. Den er altid aktiv; der er ingen indstilling for den. På en berøringsskærm uden mus (telefon,
+tablet) åbner den ikke – dér redigeres formlen i feltet som før. Linjen åbnes kun med mus; der er bevidst ingen
+tastaturvej til at åbne den eksisterende formel i linjen.
 
 - **Hvornår.** Linjen åbner, når brugeren åbner et beløbsfelt med dets eksisterende indhold (klik på det fokuserede
   felt eller dobbeltklik), hvis feltets afsluttede input er en formel. Det gælder både en gyldig formel og en formel, der er
