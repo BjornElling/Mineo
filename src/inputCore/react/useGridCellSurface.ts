@@ -15,9 +15,14 @@ import {
   restoreDomValueAfterRejectedDraft,
   syncDomValueAfterNormalizedDraft,
   type DraftAdmission,
+  type DraftTextElement,
 } from '../../components/inputs/draftAdmission';
 import { isTranslatedSignKey, normalizeSignCharactersForCodec } from './fields/signPolicy';
-import { isFocusTransferIntoConfirmationDialog } from './modalFocusTransfer';
+import { isFocusTransferKeepingEditorOpen } from './modalFocusTransfer';
+import {
+  useExpandedFormulaEditing,
+  type ExpandedFormulaEditorBinding,
+} from './expandedFormula/useExpandedFormulaEditing';
 import { useAutofillSuggestion } from './autofillSuggestContext';
 import type { AutofillSuggestion } from '../autofill/autofillSuggestModel';
 
@@ -37,7 +42,7 @@ import type { AutofillSuggestion } from '../autofill/autofillSuggestModel';
 // fingerprint eller epoch-resync; det hører til i motoren/readeren.
 
 /** Familiespecifikt tegnfilter i åben editor (fx `filterIntegerKeyDown`); kaldes efter Enter/Escape/nav. */
-export type GridCellKeyFilter = (e: React.KeyboardEvent<HTMLInputElement>) => void;
+export type GridCellKeyFilter = (e: React.KeyboardEvent<DraftTextElement>) => void;
 
 export type GridCellSurfaceConfig = Readonly<{
   /** Familiespecifikt tegnfilter i åben editor. */
@@ -89,8 +94,13 @@ export type GridCellSurface<T> = Readonly<{
 
   onDraftChange: (nextDraft: string) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
-  onPaste: (e: React.ClipboardEvent<HTMLInputElement>) => void;
+  onPaste: (e: React.ClipboardEvent<HTMLElement>) => void;
   onBlur: (e: React.FocusEvent<HTMLInputElement>) => void;
+  /**
+   * Den udvidede formellinje for den åbne draft, eller `null`. Cellen renderer `ExpandedFormulaEditor` med
+   * den, når den er sat (`input-field-behavior-contract.md` §2.2a).
+   */
+  expandedFormula: ExpandedFormulaEditorBinding | null;
 
   controller: FieldEditorController<T>;
 }>;
@@ -111,9 +121,16 @@ export const useGridCellSurface = <T, TEntity = unknown>(
   const isFocused = useGridCellFocus(gridCell);
 
   const inputElementRef = React.useRef<HTMLInputElement>(null);
-  const focusTarget = React.useMemo(
-    () => ({ focus: () => inputElementRef.current?.focus({ preventScroll: true }) }),
+  // Den udvidede formellinjes tekstfelt, mens den er åben. Så længe den findes, er DEN stedet, brugeren
+  // skriver: caret, paste, afviste tegn, markér-alt og programmatisk fokus skal ramme den – ikke cellen under.
+  const expandedElementRef = React.useRef<HTMLTextAreaElement>(null);
+  const getEditingElement = React.useCallback(
+    (): DraftTextElement | null => expandedElementRef.current ?? inputElementRef.current,
     []
+  );
+  const focusTarget = React.useMemo(
+    () => ({ focus: () => getEditingElement()?.focus({ preventScroll: true }) }),
+    [getEditingElement]
   );
   const controller = useCellEditor<T, TEntity>(cell, focusTarget);
 
@@ -176,12 +193,12 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     if (!isDraftWithinMaxLength(nextDraft, maxDraftLength) || (admits !== undefined && !admits(nextDraft))) {
       // §1.2: tegnet blev aldrig en del af værdien, og blokeringen er tavs. Se
       // `restoreDomValueAfterRejectedDraft` for hvorfor DOM'en skal skrives tilbage eksplicit.
-      restoreDomValueAfterRejectedDraft(inputElementRef.current, ctl.displayText);
+      restoreDomValueAfterRejectedDraft(getEditingElement(), ctl.displayText);
       return;
     }
-    if (nextDraft !== rawDraft) syncDomValueAfterNormalizedDraft(inputElementRef.current, nextDraft);
+    if (nextDraft !== rawDraft) syncDomValueAfterNormalizedDraft(getEditingElement(), nextDraft);
     ctl.changeDraft(nextDraft);
-  }, []);
+  }, [getEditingElement]);
 
   // Tegnfilter i åben editor. Enter/Escape ejes af grid-core-navigationen (capture-fase) og når ikke hertil
   // som edit-taster. En aktiv rød fejl ændrer ikke feltets tegn- eller længdepolitik. En tast, der
@@ -196,13 +213,13 @@ export const useGridCellSurface = <T, TEntity = unknown>(
 
   // Celle-paste. Bevidst valg: en lukket celle committer det indsatte STRAKS (ingen
   // åbn-med-kladde-fase). En åben celle splicer ind i draften på caret-positionen (som formular-surfacen).
-  const onPaste = React.useCallback((e: React.ClipboardEvent<HTMLInputElement>) => {
+  const onPaste = React.useCallback((e: React.ClipboardEvent<HTMLElement>) => {
     const { controller: ctl, locked: isLocked } = latest.current;
     if (isLocked) return;
     const raw = readClipboardText(e);
     // Markeringen læses FØR normaliseringen: dækker den hele draften, erstatter paste'en alt, og
     // konteksten er tom – samme situation som en lukket celle (se `resolvePasteContextDraft`).
-    const contextInput = inputElementRef.current;
+    const contextInput = getEditingElement();
     const contextDraftText = ctl.isOpen ? ctl.displayText : '';
     const contextStart = typeof contextInput?.selectionStart === 'number'
       ? contextInput.selectionStart
@@ -257,7 +274,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     ctl.changeDraft(spliced.draft);
     const nextCaret = spliced.caret;
     requestAnimationFrame(() => {
-      const el = inputElementRef.current;
+      const el = getEditingElement();
       if (!el) return;
       try {
         el.setSelectionRange(nextCaret, nextCaret);
@@ -265,7 +282,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
         // no-op
       }
     });
-  }, []);
+  }, [getEditingElement]);
 
   /**
    * Accepter cellens synlige autofill-forslag. Returnerer `false`, når der intet er at acceptere, så
@@ -291,7 +308,10 @@ export const useGridCellSurface = <T, TEntity = unknown>(
   // metode delegerer til den ENE controlleren. `commitCurrent`/`clearAndCommit`/`cancelEdit` lukker
   // grid-core-editingen bagefter, så grid-core-lifecyclen og editor-lifecyclen holder trit.
   const editorHandle = React.useMemo<GridCellEditorHandle>(() => ({
-    getElement: () => inputElementRef.current,
+    // Grid-core bruger elementet til at BEKRÆFTE DOM-fokus på fokuscellen (en RAF efter fokusskift). Er
+    // cellens formellinje åben, er det den, der har fokus; en bekræftelse på cellen under den ville trække
+    // fokus væk fra linjen midt i redigeringen.
+    getElement: () => getEditingElement(),
     getIsLocked: () => latest.current.locked,
     openCurrent: () => {
       if (latest.current.locked || latest.current.controller.isOpen) return;
@@ -339,7 +359,10 @@ export const useGridCellSurface = <T, TEntity = unknown>(
       return true;
     },
     selectAll: () => {
-      const el = inputElementRef.current;
+      // Dobbeltklik markerer alt i det element, brugeren skriver i. Er formellinjen åben, er det DEN; ellers
+      // ville markeringen trække fokus tilbage til cellen under linjen, og linjens blur ville afslutte
+      // redigeringen.
+      const el = getEditingElement();
       if (el) {
         el.focus();
         try {
@@ -348,10 +371,10 @@ export const useGridCellSurface = <T, TEntity = unknown>(
           // no-op
         }
       }
-      requestAnimationFrame(() => inputElementRef.current?.select());
+      requestAnimationFrame(() => getEditingElement()?.select());
     },
     acceptAutofillSuggestion,
-  }), [acceptAutofillSuggestion, gridApi]);
+  }), [acceptAutofillSuggestion, getEditingElement, gridApi]);
 
   const resolvedGridCellKey = gridCellKey(gridCell);
   React.useEffect(() => {
@@ -368,10 +391,31 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     if (!latest.current.controller.isOpen) return;
     // Dialogens fokusflyt er ikke en normal redigeringsafslutning. Grid-editoren skal derfor blive åben, så
     // Annuller kan genskabe samme draft, og en bekræftet replacement kan kassere den gennem coordinatoren.
-    if (isFocusTransferIntoConfirmationDialog(e.relatedTarget)) return;
+    // Det samme gælder fokus ind i cellens egen udvidede formellinje: den redigerer den samme åbne draft.
+    if (isFocusTransferKeepingEditorOpen(e.relatedTarget)) return;
     latest.current.controller.settle();
     gridApi.closeEditing();
   }, [gridApi]);
+
+  // Et blur fra formellinjen til noget andet end cellen afslutter redigeringen præcis som cellens eget blur.
+  // Prøven på `isOpen` er load-bearing: har et klik i tabellen allerede committet cellen og åbnet en ANDEN
+  // celle, må linjens efterfølgende blur ikke lukke den nye celles redigering.
+  const commitOnExpandedBlur = React.useCallback(() => {
+    if (!latest.current.controller.isOpen) return;
+    latest.current.controller.settle();
+    gridApi.closeEditing();
+  }, [gridApi]);
+  const expandedFormula = useExpandedFormulaEditing({
+    field: cellFieldOf(cell),
+    controller,
+    inputElementRef,
+    expandedElementRef,
+    maxDraftLength,
+    onDraftChange,
+    onPaste,
+    keyFilter,
+    commitOnBlur: commitOnExpandedBlur,
+  });
 
   return {
     displayText: controller.displayText,
@@ -388,6 +432,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     onKeyDown,
     onPaste,
     onBlur,
+    expandedFormula,
     controller,
   };
 };

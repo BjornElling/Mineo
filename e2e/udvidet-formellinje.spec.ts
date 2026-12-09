@@ -1,0 +1,201 @@
+import { type Locator, type Page } from '@playwright/test';
+
+import { expect, login, openPage, setFieldValueAndSettle, test } from './support/mineoTest';
+import { BROWSER_LANE_TAG } from './support/lanes';
+
+/**
+ * Den udvidede formellinje (`input-field-behavior-contract.md` §2.2a).
+ *
+ * Det, jsdom ikke kan måle, og som derfor står her: at linjen faktisk LÆGGER SIG OVEN PÅ feltet uden at
+ * flytte siden, at den holder sig inden for et lille vindue, og at Enter/Tab/Escape i linjen giver feltets
+ * egen, rigtige fokusflytning i browseren.
+ */
+
+const slaaFormellinjeTil = async (page: Page): Promise<void> => {
+  await openPage(page, 'Indstillinger');
+  const toggle = page.getByRole('checkbox', { name: 'Vis udvidet formellinje', exact: true });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+};
+
+const formellinje = (page: Page): Locator => page.locator('[data-mineo-expanded-formula-editor="true"] textarea:not([aria-hidden="true"])');
+
+/**
+ * Åbn et felt med en formel ad totrins-aktiveringen (§1.1a): klik 1 fokuserer, klik 2 på det fokuserede felt
+ * åbner editoren. To adskilte klik frem for et dobbeltklik, så åbningen ikke afhænger af browserens
+ * dobbeltklik-interval.
+ */
+const aabnMedToKlik = async (field: Locator, page: Page): Promise<Locator> => {
+  // Efter Escape står fokus stadig i feltet; så er klik 1 allerede taget.
+  if (!(await field.evaluate((el) => el === document.activeElement))) {
+    await field.click();
+    await expect(field).toBeFocused();
+  }
+  await field.click();
+  const linje = formellinje(page);
+  await expect(linje).toBeVisible();
+  await expect(linje).toBeFocused();
+  return linje;
+};
+
+// Feltets EGET `<input>`. Mens linjen er åben, bærer den samme tilgængelige navn (den ER feltet), så et
+// rolleopslag ville ramme begge.
+const aarsloenFelt = (page: Page): Locator => page.locator("input[name='aslAarsloen']");
+
+const aabnEetOplysninger = async (page: Page): Promise<void> => {
+  await openPage(page, 'Erhvervsevnetab');
+  await page.getByRole('tab', { name: 'EET oplysninger' }).click();
+};
+
+// `@browsere`: linjen hviler på motorafhængig adfærd – fokusovergang til en portal, Enter/Tab afleveret til
+// feltet som programmatisk keydown, CSS-zoom på en portaleret boks og ombrydning i et tekstområde.
+test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
+  test('formularfelt: lægger sig over feltet uden at flytte siden; Enter, Escape og Tab virker som i feltet', async ({
+    page,
+    runtimeErrors,
+    runtimeSignals,
+    externalRequests,
+  }) => {
+    await login(page);
+    await slaaFormellinjeTil(page);
+    await aabnEetOplysninger(page);
+
+    const felt = aarsloenFelt(page);
+    await setFieldValueAndSettle(felt, '400000+5000');
+    await expect(felt).toHaveValue('405.000');
+
+    // Feltets synlige ramme (inkl. «kr.»), som linjen skal dække – ikke kun tekstfeltet inden i den.
+    const feltRamme = felt.locator('xpath=ancestor::*[contains(@class,"MuiInputBase-root")][1]');
+    const feltFoer = await feltRamme.boundingBox();
+    const linje = await aabnMedToKlik(felt, page);
+    await expect(linje).toHaveValue('400000+5000');
+
+    // Linjen dækker feltet og er mindst lige så bred – men feltet (og dermed siden) står stille.
+    const feltUnder = await feltRamme.boundingBox();
+    const linjeBoks = await linje.locator('xpath=ancestor::*[@data-mineo-expanded-formula-editor="true"][1]').boundingBox();
+    expect(feltFoer).not.toBeNull();
+    expect(feltUnder).toEqual(feltFoer);
+    expect(linjeBoks).not.toBeNull();
+    if (feltFoer === null || linjeBoks === null) throw new Error('Mangler geometri.');
+    expect(linjeBoks.width).toBeGreaterThanOrEqual(feltFoer.width - 1);
+    expect(linjeBoks.y).toBeLessThanOrEqual(feltFoer.y + 1);
+    expect(linjeBoks.y + linjeBoks.height).toBeGreaterThanOrEqual(feltFoer.y + feltFoer.height - 1);
+    // Årslønsfeltet står i vinduets højre halvdel: linjen flugter med feltets højre kant og vokser mod venstre.
+    expect(Math.abs((linjeBoks.x + linjeBoks.width) - (feltFoer.x + feltFoer.width))).toBeLessThanOrEqual(2);
+
+    // Escape annullerer: værdien er uændret, og linjen er væk.
+    await linje.press('End');
+    await linje.pressSequentially('+1');
+    await expect(felt).toHaveValue('400000+5000+1');
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+    await expect(felt).toHaveValue('405.000');
+
+    // Enter afslutter og går videre – samme fokusflytning som Enter i feltet.
+    const linje2 = await aabnMedToKlik(felt, page);
+    await linje2.press('End');
+    await linje2.pressSequentially('+1');
+    await linje2.press('Enter');
+    await expect(formellinje(page)).toHaveCount(0);
+    await expect(felt).toHaveValue('405.001');
+    await expect(felt).not.toBeFocused();
+
+    // Tab afslutter og går videre.
+    const linje3 = await aabnMedToKlik(felt, page);
+    await linje3.press('End');
+    await linje3.pressSequentially('-1');
+    await linje3.press('Tab');
+    await expect(formellinje(page)).toHaveCount(0);
+    await expect(felt).toHaveValue('405.000');
+    await expect(felt).not.toBeFocused();
+
+    // Et almindeligt beløb åbner som normalt i feltet.
+    await setFieldValueAndSettle(felt, '400000');
+    await felt.click();
+    await expect(felt).toBeFocused();
+    await felt.click();
+    await expect(felt).toBeEditable();
+    await expect(formellinje(page)).toHaveCount(0);
+
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
+  test('tabelcelle: ugyldig formel åbnes i linjen, klik i linjen beholder redigeringen, klik udenfor afslutter', async ({
+    page,
+    runtimeErrors,
+    runtimeSignals,
+    externalRequests,
+  }) => {
+    await login(page);
+    await slaaFormellinjeTil(page);
+    await openPage(page, 'Renteberegning');
+
+    // Rækkens EGET `<input>`; linjen er portaleret uden for rækken og rammes derfor ikke af opslaget.
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    // En ufuldstændig formel bevares som fejltekst (§2.2) – netop den, brugeren skal kunne se hele af.
+    await setFieldValueAndSettle(celle, '1000*3+');
+    await expect(celle).toHaveValue('1000*3+');
+    await expect(celle).toHaveAttribute('aria-invalid', 'true');
+
+    const linje = await aabnMedToKlik(celle, page);
+    await expect(linje).toHaveValue('1000*3+');
+
+    // Et klik inde i linjen er ikke et klik uden for cellen.
+    await linje.click();
+    await expect(linje).toBeFocused();
+    await linje.press('End');
+    await linje.pressSequentially('1');
+
+    await page.getByText('Renteberegning', { exact: true }).first().click();
+    await expect(formellinje(page)).toHaveCount(0);
+    await expect(celle).toHaveValue('3.001,00');
+    await expect(celle).toHaveAttribute('aria-invalid', 'false');
+
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
+  test('lille vindue: en lang formel holder sig inden for vinduet og ombrydes', async ({
+    page,
+    runtimeErrors,
+    runtimeSignals,
+    externalRequests,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 560 });
+    await login(page);
+    await slaaFormellinjeTil(page);
+    await openPage(page, 'Renteberegning');
+
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb' });
+    const langFormel = Array.from({ length: 40 }, (_, i) => String(1000 + i)).join('+');
+    await setFieldValueAndSettle(celle, langFormel);
+
+    const linje = await aabnMedToKlik(celle, page);
+    await expect(linje).toHaveValue(langFormel);
+    const boks = await linje.locator('xpath=ancestor::*[@data-mineo-expanded-formula-editor="true"][1]').boundingBox();
+    const vindue = page.viewportSize();
+    expect(boks).not.toBeNull();
+    expect(vindue).not.toBeNull();
+    if (boks === null || vindue === null) throw new Error('Mangler geometri.');
+    expect(boks.x).toBeGreaterThanOrEqual(0);
+    expect(boks.x + boks.width).toBeLessThanOrEqual(vindue.width);
+    expect(boks.y).toBeGreaterThanOrEqual(0);
+    expect(boks.y + boks.height).toBeLessThanOrEqual(vindue.height);
+    // Formlen er for lang til én linje i dette vindue og står derfor på flere linjer – hele formlen er synlig
+    // eller kan rulles frem i linjen, men den er ikke klippet af vinduet.
+    const celleBoks = await celle.boundingBox();
+    if (celleBoks === null) throw new Error('Mangler cellens geometri.');
+    expect(boks.height).toBeGreaterThan(celleBoks.height * 1.5);
+
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+});

@@ -8,6 +8,7 @@ import {
   percentAdmission,
   weekAdmission,
   yearAdmission,
+  type DraftTextElement,
   type IntegerDraftConstraints,
 } from './draftAdmission';
 
@@ -19,7 +20,7 @@ export { isIntegerDraftAllowed } from './draftAdmission';
 // mobile skærmtastaturer skriver direkte i `<input>` uden en brugbar `keydown`. Filteret er derfor et
 // ekstra, caret-bevarende værn oven på prædikatet, ikke en parallel sandhed om hvad feltet tillader.
 
-type KeyDownEvent = React.KeyboardEvent<HTMLInputElement>;
+type KeyDownEvent = React.KeyboardEvent<DraftTextElement>;
 
 type IntegerInputConstraints = IntegerDraftConstraints;
 

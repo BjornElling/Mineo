@@ -186,6 +186,17 @@ const Indstillinger = React.memo(() => {
             </Box>
           </Box>
         </Box>
+
+        <LabeledControlRow label="Vis udvidet formellinje">
+          {({ labelledBy, controlId }) => (
+            <StyledToggleSwitch
+              id={controlId}
+              labelledBy={labelledBy}
+              checked={settings.visUdvidetFormellinje}
+              onCommit={(e: CommitEvent<boolean>) => updateSettings({ visUdvidetFormellinje: e.target.value })}
+            />
+          )}
+        </LabeledControlRow>
       </ContentBox>
 
       <ContentBox className="content-box">

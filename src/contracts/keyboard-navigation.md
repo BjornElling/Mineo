@@ -4,7 +4,7 @@
 **Type:** Tværgående kontrakt
 **Gælder for:** Hele Mineo applikationen
 **Målgrænser:** `Container`, fælles felt-editor og grid-navigation
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-09
 
 ---
 
@@ -453,6 +453,24 @@ const handleKeyDown = (e: React.KeyboardEvent) => {
   }
 };
 ```
+
+---
+
+## Udvidet formellinje (normativ)
+
+Den udvidede formellinje (`input-field-behavior-contract.md` §2.2a) er ikke et overlay i denne kontrakts
+forstand: den er en portaleret visning af et ÅBENT felts egen kladde og har hverken fokusfangst, historiktrin
+eller egen lukkevej.
+
+- **Tasterne ejes af feltet.** Enter, Tab, Shift+Tab og Escape udføres ikke af linjen. Fokus føres tilbage til
+  feltets eget `<input>`, og tasten afleveres dér, så feltets, sidens og tabellens almindelige handlere afgør
+  udfaldet. Der findes dermed ikke en anden implementering af tastaturreglerne for formler.
+- **Fokusovergangen afslutter ikke redigeringen.** Feltets blur-settle, tabellens blur-capture og tabellens
+  klik-udenfor-commit genkender linjen på markøren `data-mineo-expanded-formula-editor`
+  (`src/components/inputs/expandedFormulaEditorMarker.ts`); grid-core bekræfter fokuscellens DOM-fokus på
+  linjen, mens den er åben.
+- **Ingen feltidentitet.** Linjen bærer hverken `data-mineo-field-address` eller restore-attributter; feltet
+  under den er fortsat det eneste fokus- og restore-mål.
 
 ---
 

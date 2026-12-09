@@ -17,6 +17,7 @@ import { resolveFieldIssueText } from '../fieldIssueText';
 import { resolveDraftLengthLimit } from './charLengthPolicy';
 import { AutofillSuggestMarker } from './AutofillSuggestMarker';
 import { copyWholeValueFromReadOnlyField } from '../../../utils/clipboardUtils';
+import { ExpandedFormulaEditor } from './ExpandedFormulaEditor';
 
 // Grid-celle-basis (§2.5): den ENE tynde `<input>`-skal for en persisteret grid-celle, oven på
 // `useGridCellSurface` (som bro-forbinder grid-core-navigation ↔ editor-motoren). Den er grid-pendanten
@@ -241,6 +242,15 @@ const GridTextCellInner = <T, TEntity>(
             : overlay}
         </Box>
       </Tooltip>
+      {/* Uden for tooltip-wrapperen: dens fokus-/hover-lyttere må ikke reagere på linjens hændelser. */}
+      {surface.expandedFormula !== null ? (
+        <ExpandedFormulaEditor
+          binding={surface.expandedFormula}
+          accessibleName={accessibleName}
+          error={showError}
+          inputMode={inputMode}
+        />
+      ) : null}
     </Box>
   );
 };

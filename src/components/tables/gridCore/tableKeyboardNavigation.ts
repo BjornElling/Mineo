@@ -9,6 +9,7 @@ import {
   TABLE_FOCUSABLE_SELECTOR,
 } from './tableFocusHelpers';
 import { isInClosedPopupWidget, isPopupWidgetExpanded } from '../../inputs/popupWidgetSemantics';
+import { isInsideExpandedFormulaEditor } from '../../inputs/expandedFormulaEditorMarker';
 import type { GridCellCoord } from './gridCoreTypes';
 import {
   buildGrid,
@@ -513,6 +514,11 @@ export const handleTableClickCapture = (e: React.MouseEvent<HTMLTableElement>) =
 
 export const handleTableBlurCapture = (e: React.FocusEvent<HTMLTableElement>) => {
   const table = e.currentTarget;
+
+  // Fokus ind i cellens udvidede formellinje er ikke et farvel til tabellen: linjen redigerer den åbne
+  // celles draft, men ligger portaleret uden for tabellens DOM. Uden denne prøve ville cellens redigering
+  // blive lukket (og fokuscellen ryddet), mens brugeren stadig skrev i formlen.
+  if (isInsideExpandedFormulaEditor(e.relatedTarget)) return;
 
   const core = getGridCoreForTable(table);
   if (core) {

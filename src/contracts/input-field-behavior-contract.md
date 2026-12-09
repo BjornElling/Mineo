@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Mere specifikke domænekontrakter kan supplere denne kontrakt. Den er underordnet `form-contract.md`, `mineo-field-pattern.md`, `date-contract.md`, `amount-contract.md`, `error-contract.md` og `keyboard-navigation.md` for deres arkitekturelle emner; ved konflikt ejer dette dokument den her beskrevne brugeradfærd for de navngivne felter.  
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-09
 
 Dette dokument beskriver den autoritative brugeradfærd for inputfelter og kontroller. Generelle regler (§1–§2)
 gælder alle felter; feltspecifikke regler (§3–§8) gælder de angivne felter.
@@ -308,6 +308,28 @@ og blokerer de beregninger og dokumenter, hvor beløbet indgår.
 udtryk er ingen vej uden om fortegnsreglen: et negativt resultat (`100-200`) i et felt, der ikke tillader
 negative beløb, bevares canonical med feltets røde grænse – «Værdi skal være 0 kr. eller højere» eller, hvor 0
 heller ikke er tilladt, «<emne> skal være større end 0 kr.».
+
+### 2.2a Udvidet formellinje
+
+Indstillingen «Vis udvidet formellinje» (Indstillinger → System, standard fra) giver en større redigeringslinje til
+formler i beløbsfelter – både formularfelter og tabelceller.
+
+- **Hvornår.** Linjen åbner, når brugeren åbner et beløbsfelt (klik på det fokuserede felt, dobbeltklik, Enter i en
+  tabelcelle), hvis feltets afsluttede input er en formel. Det gælder både en gyldig formel og en formel, der er
+  afsluttet som ugyldig fejltekst (fx `5000+`). Et almindeligt beløb (også et negativt) åbner som normalt i feltet.
+- **Ikke ved tastning eller paste.** En tast på et lukket felt erstatter indholdet (§1.3), og paste i et lukket felt
+  afslutter straks; ingen af dem åbner linjen.
+- **Placering.** Linjen lægger sig oven på feltet og flytter intet andet indhold. Den vokser mod vinduets midte:
+  et felt i vinduets højre halvdel får linjen forankret i sin højre kant, et felt i venstre halvdel i sin venstre.
+  Den er mindst så bred som feltet og ellers så bred som formlen plus luft til at skrive videre. Er der ikke plads i
+  vinduet, flyttes den ind i vinduet; en formel, der er bredere end vinduet, ombrydes over flere linjer og får en
+  lodret rullebjælke efter otte linjer. Er der ikke plads under feltet, åbner linjen opad.
+- **Samme felt.** Linjen redigerer feltets egen åbne kladde: samme tegn- og længdeblokering (§1.2), samme paste
+  (§1.2a), samme fejlmarkering (rød kant, når feltets afsluttede input har en fejl) og samme fortryd-regler (§1.4).
+- **Afslutning.** Enter, Tab, Shift+Tab og Escape virker præcis som i feltet: Enter og Tab afslutter og går videre,
+  Escape annullerer. Et klik uden for linjen afslutter som et blur fra feltet. Et klik på den synlige del af feltet
+  under linjen lukker kun linjen; redigeringen fortsætter i feltet. Linjen forbliver lukket resten af den
+  redigering, også hvis brugeren retter formlen til et almindeligt tal.
 
 ### 2.3 Procentfelter
 
@@ -796,3 +818,4 @@ Kontraktens testkoblinger er:
   (§2.1, §2.5)
 - `src/__tests__/components/inputs/keyboardChoiceUndoSteps.test.tsx` (§2.6–§2.7)
 - `src/__tests__/utils/insertTodayDate.test.ts` («Indsæt dags dato», §2.1)
+- `src/__tests__/inputCore/react/expandedFormulaEditor.test.tsx` (udvidet formellinje, §2.2a)

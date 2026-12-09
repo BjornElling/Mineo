@@ -11,6 +11,7 @@ import { mergeSx } from '../../../utils/mergeSx';
 import type { FieldWarning } from '../../fieldWarning';
 import { keyFilterFromAdmission, type DraftAdmission } from '../../../components/inputs/draftAdmission';
 import { useFieldLabel } from '../useFieldLabel';
+import { ExpandedFormulaEditor } from './ExpandedFormulaEditor';
 
 // Numerisk tekst-felt (§2.5): den delte TYNDE skal for alle single-`<input>` numeriske
 // codec-familier (år, heltal, beløb, procent, brøk, uge). Præcis som `DateField`, men med et
@@ -119,43 +120,53 @@ const NumericTextFieldInner = <T,>(
     : endAdornment;
 
   return (
-    <StyledTextFieldBase
-      ref={ref}
-      accessibleName={accessibleName}
-      name={name}
-      draft={surface.displayText}
-      copyText={surface.copyText}
-      onDraftChange={surface.onDraftChange}
-      inputRef={assignInputRef}
-      onFocus={surface.onFocus}
-      onBlur={surface.onBlur}
-      onKeyDown={surface.onKeyDown}
-      onMouseDown={surface.onMouseDown}
-      onClick={surface.onClick}
-      onPaste={surface.onPaste}
-      placeholder={placeholder}
-      width={width}
-      disabled={disabled}
-      error={hasError}
-      helperText={issueText.message ?? ''}
-      {...(issueText.tooltip === undefined ? {} : { tooltipText: issueText.tooltip })}
-      {...(warning === undefined ? {} : { warning })}
-      {...(resolvedEndAdornment === undefined ? {} : { endAdornment: resolvedEndAdornment })}
-      htmlInputAttributes={{
-        inputMode,
-        ...(maxDraftLength === undefined ? {} : { maxLength: maxDraftLength }),
-        readOnly: surface.readOnly,
-        ...surface.restoreTargetAttributes,
-      }}
-      sx={mergeSx({
-        '& .MuiInputBase-input': {
-          textAlign,
-          ...((tabularNums ?? textAlign === 'right') ? { fontVariantNumeric: 'tabular-nums' } : {}),
-          caretColor: surface.isOpen ? 'auto' : 'transparent',
-          cursor: surface.isOpen ? 'text' : 'pointer',
-        },
-      }, sx)}
-    />
+    <>
+      <StyledTextFieldBase
+        ref={ref}
+        accessibleName={accessibleName}
+        name={name}
+        draft={surface.displayText}
+        copyText={surface.copyText}
+        onDraftChange={surface.onDraftChange}
+        inputRef={assignInputRef}
+        onFocus={surface.onFocus}
+        onBlur={surface.onBlur}
+        onKeyDown={surface.onKeyDown}
+        onMouseDown={surface.onMouseDown}
+        onClick={surface.onClick}
+        onPaste={surface.onPaste}
+        placeholder={placeholder}
+        width={width}
+        disabled={disabled}
+        error={hasError}
+        helperText={issueText.message ?? ''}
+        {...(issueText.tooltip === undefined ? {} : { tooltipText: issueText.tooltip })}
+        {...(warning === undefined ? {} : { warning })}
+        {...(resolvedEndAdornment === undefined ? {} : { endAdornment: resolvedEndAdornment })}
+        htmlInputAttributes={{
+          inputMode,
+          ...(maxDraftLength === undefined ? {} : { maxLength: maxDraftLength }),
+          readOnly: surface.readOnly,
+          ...surface.restoreTargetAttributes,
+        }}
+        sx={mergeSx({
+          '& .MuiInputBase-input': {
+            textAlign,
+            ...((tabularNums ?? textAlign === 'right') ? { fontVariantNumeric: 'tabular-nums' } : {}),
+            caretColor: surface.isOpen ? 'auto' : 'transparent',
+            cursor: surface.isOpen ? 'text' : 'pointer',
+          },
+        }, sx)}
+      />
+      {surface.expandedFormula !== null ? (
+        <ExpandedFormulaEditor
+          binding={surface.expandedFormula}
+          accessibleName={accessibleName}
+          error={hasError}
+          inputMode={inputMode}
+        />
+      ) : null}
+    </>
   );
 };
 

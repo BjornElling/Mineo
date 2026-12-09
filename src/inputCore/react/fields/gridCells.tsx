@@ -25,6 +25,7 @@ import type { FieldWarning } from '../../fieldWarning';
 import type { FieldIssue } from '../../inputIssue';
 import type { CellSpec } from '../useCellEditor';
 import GridTextCell from './GridTextCell';
+import { ExpressionIndicator } from './ExpressionIndicator';
 import {
   resolveAmountCharPolicy,
   resolveFormLengthPolicy,
@@ -59,24 +60,6 @@ type BaseCellProps<T> = Readonly<{
   warning?: FieldWarning;
   inputRef?: React.Ref<HTMLInputElement>;
 }>;
-
-/** Det lille `fx`-mærke, der vises i et beløbsfelt, hvis den committede værdi er et udtryk. */
-const ExpressionIndicator = (): React.ReactElement => (
-  <span
-    className="mineo-expression-indicator"
-    style={{
-      position: 'absolute',
-      right: 2,
-      bottom: 2,
-      fontSize: 8,
-      fontWeight: 700,
-      color: 'var(--mineo-color-expression-indicator)',
-      pointerEvents: 'none',
-    }}
-  >
-    fx
-  </span>
-);
 
 /** Beløbscelle (col2–col5, fpFvShSoBeloeb, pensionBeloeb): "kr."-adornment + `fx`-udtryksmærke. */
 export const GridAmountCell = (

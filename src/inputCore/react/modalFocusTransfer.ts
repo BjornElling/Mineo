@@ -1,3 +1,5 @@
+import { isInsideExpandedFormulaEditor } from '../../components/inputs/expandedFormulaEditorMarker';
+
 /**
  * Markør for den fælles bekræftelsesdialog.
  *
@@ -27,3 +29,13 @@ export const isFocusTransferIntoConfirmationDialog = (relatedTarget: EventTarget
   if (isInsideConfirmationDialog(relatedTarget)) return true;
   return typeof document !== 'undefined' && isInsideConfirmationDialog(document.activeElement);
 };
+
+/**
+ * Den ENE prøve, feltets blur-settle stiller: er dette en fokusovergang, der IKKE afslutter redigeringen?
+ *
+ * To overgange er det: ind i en bekræftelsesdialog (se ovenfor) og ind i feltets egen udvidede formellinje,
+ * som redigerer den samme åbne draft et andet sted på skærmen. Formular- og grid-surfacen kalder begge
+ * denne, så de to kan ikke komme til at svare forskelligt på samme overgang.
+ */
+export const isFocusTransferKeepingEditorOpen = (relatedTarget: EventTarget | null): boolean =>
+  isInsideExpandedFormulaEditor(relatedTarget) || isFocusTransferIntoConfirmationDialog(relatedTarget);

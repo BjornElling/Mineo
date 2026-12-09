@@ -23,6 +23,7 @@ export type FocusPlan = Readonly<{
 }>;
 
 export type GridCellEditorHandle = Readonly<{
+  /** Det element, der skal have DOM-fokus, når cellen er fokuscellen (under redigering evt. formellinjen). */
   getElement: () => HTMLElement | null;
   getIsLocked: () => boolean;
   /** Åbn den underliggende persisted editor synkront med grid-core-lifecyclen. */

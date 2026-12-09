@@ -13,8 +13,13 @@ import {
   restoreDomValueAfterRejectedDraft,
   syncDomValueAfterNormalizedDraft,
   type DraftAdmission,
+  type DraftTextElement,
 } from '../../components/inputs/draftAdmission';
-import { isFocusTransferIntoConfirmationDialog } from './modalFocusTransfer';
+import { isFocusTransferKeepingEditorOpen } from './modalFocusTransfer';
+import {
+  useExpandedFormulaEditing,
+  type ExpandedFormulaEditorBinding,
+} from './expandedFormula/useExpandedFormulaEditing';
 import type { FieldCodec } from '../fieldCodec';
 import { isTranslatedSignKey, normalizeSignCharactersForCodec } from './fields/signPolicy';
 
@@ -44,7 +49,7 @@ export type FormFieldSurfaceConfig = Readonly<{
   /** Åbn editoren ved første klik uden forudgående fokus (touch/mobil). */
   singleStageClick?: boolean;
   /** Tegnfilter i åben editor (fx dato: kun cifre/separatorer). Kaldes efter Enter/Escape-håndtering. */
-  keyFilter?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  keyFilter?: (e: React.KeyboardEvent<DraftTextElement>) => void;
   /**
    * Feltfamiliens tegn- og længdeprædikat (§1.2). Håndhæves i `onDraftChange` og er derved uafhængigt af
    * indtastningsmodaliteten.
@@ -97,7 +102,13 @@ export type FormFieldSurface<T> = Readonly<{
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onMouseDown: (e: React.MouseEvent<HTMLElement>) => void;
   onClick: (e: React.MouseEvent<HTMLElement>) => void;
-  onPaste: (e: React.ClipboardEvent<HTMLInputElement>) => void;
+  onPaste: (e: React.ClipboardEvent<HTMLElement>) => void;
+
+  /**
+   * Den udvidede formellinje for den åbne draft, eller `null`. Feltkomponenten renderer
+   * `ExpandedFormulaEditor` med den, når den er sat (`input-field-behavior-contract.md` §2.2a).
+   */
+  expandedFormula: ExpandedFormulaEditorBinding | null;
 
   /** Den underliggende editor-controller – til immediate-commit-controls (dropdown/toggle) og imperativ brug. */
   controller: FieldEditorController<T>;
@@ -122,9 +133,16 @@ export const useFormFieldSurface = <T>(
   } = config;
 
   const inputElementRef = React.useRef<HTMLInputElement>(null);
-  const focusTarget = React.useMemo(
-    () => ({ focus: () => inputElementRef.current?.focus({ preventScroll: true }) }),
+  // Den udvidede formellinjes tekstfelt, mens den er åben. Så længe den findes, er DEN stedet, brugeren
+  // skriver: caret, paste, afviste tegn og programmatisk fokus skal ramme den – ikke det skjulte felt under.
+  const expandedElementRef = React.useRef<HTMLTextAreaElement>(null);
+  const getEditingElement = React.useCallback(
+    (): DraftTextElement | null => expandedElementRef.current ?? inputElementRef.current,
     []
+  );
+  const focusTarget = React.useMemo(
+    () => ({ focus: () => getEditingElement()?.focus({ preventScroll: true }) }),
+    [getEditingElement]
   );
   const controller = useFieldEditor(field, location, focusTarget);
   const { isOpen } = controller;
@@ -182,12 +200,12 @@ export const useFormFieldSurface = <T>(
       // `<input>` er styret af `displayText`, men React skriver ikke elementet tilbage, når den rendrede
       // værdi er uændret. Uden denne linje ville et afvist tegn blive stående i DOM'en, mens draften i
       // motoren var uden det – altså to forskellige sandheder om hvad feltet indeholder.
-      restoreDomValueAfterRejectedDraft(inputElementRef.current, ctl.displayText);
+      restoreDomValueAfterRejectedDraft(getEditingElement(), ctl.displayText);
       return;
     }
-    if (nextDraft !== rawDraft) syncDomValueAfterNormalizedDraft(inputElementRef.current, nextDraft);
+    if (nextDraft !== rawDraft) syncDomValueAfterNormalizedDraft(getEditingElement(), nextDraft);
     ctl.changeDraft(nextDraft);
-  }, [field]);
+  }, [field, getEditingElement]);
 
   // ⚠️ FJERN IKKE – caret-limbo-fixet. Ved editor-åbning på et
   // ALLEREDE-fokuseret element etablerer visse browsere (specifikt <textarea>, men vi gør det ensartet)
@@ -242,7 +260,8 @@ export const useFormFieldSurface = <T>(
     if (ignoreBlurRef.current) return;
     // En bekræftelsesdialog flytter bevidst fokus væk fra editoren, men må ikke settle draften. Ved Annuller
     // genopretter dialogen fokus til feltet; ved bekræftelse kasserer replacement-flowet editoren atomisk.
-    if (isFocusTransferIntoConfirmationDialog(e.relatedTarget)) return;
+    // Det samme gælder fokus ind i feltets egen udvidede formellinje: den redigerer den samme åbne draft.
+    if (isFocusTransferKeepingEditorOpen(e.relatedTarget)) return;
     // Blur er en settle-sti (§1.3): en åben editor settler; en lukket editor er no-op (controlleren guarder).
     latest.current.controller.settle();
     latest.current.config.onBlur?.(e);
@@ -294,13 +313,13 @@ export const useFormFieldSurface = <T>(
     cfg.onKeyDown?.(e);
   }, [field]);
 
-  const onPaste = React.useCallback((e: React.ClipboardEvent<HTMLInputElement>) => {
+  const onPaste = React.useCallback((e: React.ClipboardEvent<HTMLElement>) => {
     const { controller: ctl, disabled: dis } = latest.current;
     if (dis) return;
     const raw = readClipboardText(e);
     // Markeringen læses FØR normaliseringen: dækker den hele draften, erstatter paste'en alt, og
     // konteksten er tom – samme situation som et lukket felt (se `resolvePasteContextDraft`).
-    const contextInput = inputElementRef.current;
+    const contextInput = getEditingElement();
     const contextDraftText = ctl.isOpen ? ctl.displayText : '';
     const contextStart = typeof contextInput?.selectionStart === 'number'
       ? contextInput.selectionStart
@@ -365,7 +384,7 @@ export const useFormFieldSurface = <T>(
     // handling må ikke opføre sig forskelligt afhængigt af feltfamilie (§1.2a).
     const nextCaret = spliced.caret;
     requestAnimationFrame(() => {
-      const el = inputElementRef.current;
+      const el = getEditingElement();
       if (!el) return;
       try {
         el.setSelectionRange(nextCaret, nextCaret);
@@ -373,7 +392,24 @@ export const useFormFieldSurface = <T>(
         // no-op: elementtyper uden selection-API.
       }
     });
-  }, [field]);
+  }, [field, getEditingElement]);
+
+  // Et blur fra formellinjen til noget andet end feltet afslutter redigeringen – samme udfald som et blur
+  // fra feltet selv. Controlleren er en no-op, hvis editoren allerede er lukket.
+  const commitOnExpandedBlur = React.useCallback(() => {
+    latest.current.controller.settle();
+  }, []);
+  const expandedFormula = useExpandedFormulaEditing({
+    field,
+    controller,
+    inputElementRef,
+    expandedElementRef,
+    maxDraftLength,
+    onDraftChange,
+    onPaste,
+    keyFilter,
+    commitOnBlur: commitOnExpandedBlur,
+  });
 
   return {
     displayText: controller.displayText,
@@ -391,6 +427,7 @@ export const useFormFieldSurface = <T>(
     onMouseDown,
     onClick,
     onPaste,
+    expandedFormula,
     controller,
   };
 };

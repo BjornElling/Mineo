@@ -68,7 +68,12 @@ type Rational = Readonly<{
 
 const isWhitespace = (ch: string): boolean => /\s/.test(ch);
 
-const hasExpressionOperators = (input: string): boolean => {
+/**
+ * Er råteksten et regnestykke (en «formel») frem for et enkelt tal? Et førende minus er et fortegn, ikke en
+ * operator. Den ENE regel – parseren bruger den til at vælge udtryksvejen, og den udvidede formellinje til at
+ * genkende en formel, også når den er afsluttet som ugyldig råtekst.
+ */
+export const hasExpressionOperators = (input: string): boolean => {
   const compact = input.replace(/\s+/g, '');
   if (compact === '') return false;
   for (let i = 0; i < compact.length; i += 1) {

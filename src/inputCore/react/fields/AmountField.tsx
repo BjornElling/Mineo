@@ -10,6 +10,7 @@ import type { EditorLocation } from '../../editor/fieldEditorState';
 import NumericTextField from './NumericTextField';
 import type { FieldWarning } from '../../fieldWarning';
 import { resolveAmountCharPolicy } from './charLengthPolicy';
+import { ExpressionIndicator } from './ExpressionIndicator';
 
 // Beløbs-felt (§2.5, samlet input-enhed): familie-skal over `NumericTextField` med
 // beløbsudtryks-tegnfilteret, den delte "kr."-enheds-adornment (muted når tom) og et `fx`-udtryksmærke, når den
@@ -46,24 +47,6 @@ export type AmountFieldProps = Readonly<{
   inputRef?: React.Ref<HTMLInputElement>;
   sx?: SxProps<Theme>;
 }>;
-
-/** Det lille `fx`-mærke, der vises i et beløbsfelt, hvis den committede værdi er et udtryk. */
-const ExpressionIndicator = (): React.ReactElement => (
-  <span
-    className="mineo-expression-indicator"
-    style={{
-      position: 'absolute',
-      right: 2,
-      bottom: 2,
-      fontSize: 8,
-      fontWeight: 700,
-      color: 'var(--mineo-color-expression-indicator)',
-      pointerEvents: 'none',
-    }}
-  >
-    fx
-  </span>
-);
 
 const AmountField = React.forwardRef<HTMLDivElement, AmountFieldProps>(
   (

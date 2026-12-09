@@ -42,7 +42,13 @@ export const isDraftWithinMaxLength = (draft: string, maxLength: number | undefi
   return draft.length <= maxLength;
 };
 
-type KeyDownEvent = React.KeyboardEvent<HTMLInputElement>;
+/**
+ * Det redigerbare tekstelement: feltets eget `<input>` eller den udvidede formellinjes `<textarea>`. Begge
+ * har samme `value`/selection-API, så værnene nedenfor gælder ens, uanset hvor brugeren skriver.
+ */
+export type DraftTextElement = HTMLInputElement | HTMLTextAreaElement;
+
+type KeyDownEvent = React.KeyboardEvent<DraftTextElement>;
 
 const isBypassKeyEvent = (e: KeyDownEvent): boolean => {
   // IME/composition og kommandoer på OS-/browser-niveau må ikke forstyrres.
@@ -68,7 +74,7 @@ const isNonCharacterKey = (e: KeyDownEvent): boolean => {
   return nonCharKeys.has(e.key);
 };
 
-const getNextValueFromInsertion = (input: HTMLInputElement, insertion: string): string => {
+const getNextValueFromInsertion = (input: DraftTextElement, insertion: string): string => {
   const current = input.value ?? '';
   const start = typeof input.selectionStart === 'number' ? input.selectionStart : current.length;
   const end = typeof input.selectionEnd === 'number' ? input.selectionEnd : start;
@@ -102,7 +108,7 @@ export const keyFilterFromAdmission = (admits: DraftAdmission) => (e: KeyDownEve
  * keydown-filteret undgår ved at blokere før DOM'en.
  */
 export const restoreDomValueAfterRejectedDraft = (
-  element: HTMLInputElement | null,
+  element: DraftTextElement | null,
   admittedDraft: string
 ): void => {
   if (element === null) return;
@@ -128,7 +134,7 @@ export const restoreDomValueAfterRejectedDraft = (
  * overskrive værdien ved næste render og flytte caret'en til feltets slutning i flere browsere.
  */
 export const syncDomValueAfterNormalizedDraft = (
-  element: HTMLInputElement | null,
+  element: DraftTextElement | null,
   normalizedDraft: string
 ): void => {
   if (element === null || element.value === normalizedDraft) return;

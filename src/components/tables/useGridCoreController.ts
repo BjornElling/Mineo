@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { areSameGridCellOrBothNull, gridCellKey } from './gridCore/gridCoreUtils';
 import type { FocusPlan, GridCellCoord, GridCellEditorHandle, GridCoreController, GridCoreStateStore, GridOpenEditSource } from './gridCore/gridCoreTypes';
 import { attachGridCoreToTable, detachGridCoreFromTable } from './gridCore/gridCoreRegistry';
+import { isInsideExpandedFormulaEditor } from '../inputs/expandedFormulaEditorMarker';
 import type { GridCoreProviderValue, GridCoreTableKind } from './gridCore/gridCoreContext.shared';
 
 type UseGridCoreControllerResult = Readonly<{
@@ -216,6 +217,8 @@ export const useGridCoreController = (options: UseGridCoreControllerOptions = {}
       if (!table) return;
       const target = event.target;
       if (target instanceof Node && table.contains(target)) return;
+      // Et klik i den åbne celles udvidede formellinje er et klik i cellens redigering, ikke udenfor.
+      if (isInsideExpandedFormulaEditor(target)) return;
 
       const editingCell = controller.getEditingCell();
       if (!editingCell) return;
