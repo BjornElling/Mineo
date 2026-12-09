@@ -410,7 +410,6 @@ describe('Mineo - License Modal Integration', () => {
       expect(JSON.parse(raw ?? '{}')).toMatchObject({
         themeMode: DEFAULT_APP_SETTINGS.themeMode,
         defaultStartsideErStamdata: true,
-        showContentBoxReportButton: DEFAULT_APP_SETTINGS.showContentBoxReportButton,
         fontStyleColorDebug: DEFAULT_APP_SETTINGS.fontStyleColorDebug,
       });
     });

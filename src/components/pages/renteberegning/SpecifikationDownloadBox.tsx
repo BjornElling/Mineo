@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Button, CircularProgress, Tooltip, Typography } from '@mui/material';
 import { Download } from '@mui/icons-material';
-import type { ContentBoxComponent } from '../../layout/ContentBoxFrame';
+import ContentBox from '../../layout/ContentBox';
 import { DOWNLOAD_DISABLED_TOOLTIP, getDocumentFormatLabel, type DocumentDownloadFormat } from '../../../document/documentFormat';
 import { PageMessageRow } from '../../layout/PageMessageBox';
 import type { PageMessage } from '../../layout/pageMessage';
@@ -20,7 +20,6 @@ interface SpecifikationDownloadBoxProps {
    * eller en ugyldig rentelinje.
    */
   disabledReason?: string;
-  ContentBoxComponent: ContentBoxComponent;
   documentDownloadFormat: DocumentDownloadFormat;
 }
 
@@ -30,13 +29,12 @@ const SpecifikationDownloadBox = React.memo(({
   isLoading,
   disabled = false,
   disabledReason,
-  ContentBoxComponent,
   documentDownloadFormat,
 }: SpecifikationDownloadBoxProps) => {
   const formatLabel = getDocumentFormatLabel(documentDownloadFormat);
 
   return (
-    <ContentBoxComponent className="content-box">
+    <ContentBox className="content-box">
       <Typography className="section-header">Specifikationer</Typography>
       <PageMessageRow message={errorMessage} rightCellHasContentClass />
       <Box>
@@ -56,7 +54,7 @@ const SpecifikationDownloadBox = React.memo(({
           </span>
         </Tooltip>
       </Box>
-    </ContentBoxComponent>
+    </ContentBox>
   );
 });
 

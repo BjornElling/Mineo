@@ -1,6 +1,5 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-import ContentBoxFrame from '../../layout/ContentBoxFrame';
 import RenteberegningTab from '../renteberegning/RenteberegningTab';
 import { referenceRates, surchargeRates } from '../../../data/interestRates';
 import { DEFAULT_DOCUMENT_DOWNLOAD_FORMAT } from '../../../document/documentFormat';
@@ -232,7 +231,6 @@ const MinProcesrenteCalculatorPage = React.memo(() => {
         renteDownload={renteDownload}
         referenceRates={referenceRates}
         surchargeRates={surchargeRates}
-        ContentBoxComponent={ContentBoxFrame}
         isMobile={isMobile}
         renteAlleDownload={renteAlleDownload}
         renteOversigtDownload={renteOversigtDownload}

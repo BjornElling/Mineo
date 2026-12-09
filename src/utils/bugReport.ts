@@ -45,15 +45,6 @@ export interface PreparedBugReport {
   };
 }
 
-export type ContentBoxIdentity = {
-  routePath: string;
-  pageTitle?: string;
-  sectionTitle?: string;
-  boxIndex?: number;
-  boxCount?: number;
-  contentBoxId?: string;
-};
-
 const isPreparedBugReport = (value: unknown): value is PreparedBugReport => {
   if (!value || typeof value !== 'object') return false;
   const record = value as Record<string, unknown>;
@@ -346,13 +337,12 @@ const ensureEncodedBodyWithinLimit = (
  * @param {string} report - Bug report tekst
  * @returns {boolean} Succes-status
  */
-const buildMailtoPayload = (report: string, options?: { subjectPrefix?: string }) => {
+const buildMailtoPayload = (report: string) => {
   try {
     const version = report.match(/Version: (.+)/)?.[1] || 'ukendt';
     const dato = formatISOToDanish(getTodayCopenhagenISO());
 
-    const subjectPrefix = options?.subjectPrefix ?? 'Mineo Fejlrapport';
-    const subject = `${subjectPrefix} - v${version} - ${dato}`;
+    const subject = `Mineo Fejlrapport - v${version} - ${dato}`;
 
     const maxEncodedBodyLength = 1800;
     const shortReport = buildShortReport(report);
@@ -455,63 +445,6 @@ export const prepareBugReport = async (options?: {
     },
     download: {
       filename: `Mineo-fejlrapport-v${version}-${dato}.txt`,
-    },
-  };
-};
-
-/**
- * Forbered rapport for ContentBox (uden automatisk skærmprint).
- */
-export const prepareContentBoxReport = async (options: {
-  identity: ContentBoxIdentity;
-  message?: string;
-}): Promise<PreparedBugReport> => {
-  const version = getVersion();
-  const commitHash = getCommitHash();
-  const activeTestFlags = getActiveTestInjectionsAndFeatureFlags();
-  const browserInfo = getBrowserInfo();
-  const dato = formatCopenhagenTimestampSeconds(new Date());
-  const message = (options.message ?? '').trim();
-
-  let report = '=== Mineo Rapport ===\n';
-  report += `Version: ${version}\n`;
-  report += `Commit/hash: ${commitHash}\n`;
-  report += `Dato: ${dato} (dansk tid)\n`;
-  report += `Browser: ${browserInfo}\n`;
-  report += `Aktive test-injektioner/feature flags: ${activeTestFlags.length > 0 ? activeTestFlags.join(', ') : 'Ingen'}\n`;
-  report += '\n';
-
-  report += '=== Identifikation ===\n';
-  report += `Sti: ${options.identity.routePath}\n`;
-  if (options.identity.pageTitle) report += `Side: ${options.identity.pageTitle}\n`;
-  if (options.identity.sectionTitle) report += `Sektion: ${options.identity.sectionTitle}\n`;
-  if (options.identity.boxIndex != null && options.identity.boxCount != null) {
-    report += `ContentBox: ${options.identity.boxIndex} af ${options.identity.boxCount}\n`;
-  }
-  if (options.identity.contentBoxId) report += `ContentBox ID: ${options.identity.contentBoxId}\n`;
-  report += '\n';
-
-  report += '=== Brugerbesked ===\n';
-  report += message === '' ? '[Ingen besked]\n' : `${message}\n`;
-  report += '\n';
-
-  report += '=== Skærmprint ===\n';
-  report += 'Skærmprint genereres lokalt via "Download skærmprint" i rapport-vinduet.\n';
-
-  const mailto = buildMailtoPayload(report, { subjectPrefix: 'Mineo Rapport' });
-
-  const datoIso = getTodayCopenhagenISO();
-  return {
-    report,
-    email: {
-      to: 'bel@fho.dk',
-      subject: mailto.subject,
-      body: mailto.body,
-      mailtoLink: mailto.mailtoLink,
-      bodyWasTrimmed: mailto.bodyWasTrimmed,
-    },
-    download: {
-      filename: `Mineo-rapport-v${version}-${datoIso}.txt`,
     },
   };
 };

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import PageTabs from '../layout/PageTabs';
-import ContentBox from '../layout/ContentBox';
 import RenteberegningTab from './renteberegning/RenteberegningTab';
 import RentesatserTab from './renteberegning/RentesatserTab';
 import {
@@ -28,7 +27,6 @@ const Renteberegning = React.memo(() => {
           renteDownload={vm.renteDownload}
           referenceRates={vm.referenceRates}
           surchargeRates={vm.surchargeRates}
-          ContentBoxComponent={ContentBox}
           renteOversigtDownload={vm.renteOversigtDownload}
           showOversigtBox
           documentDownloadFormat={vm.documentDownloadFormat}

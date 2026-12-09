@@ -181,21 +181,6 @@ describe('bugReport', () => {
     expect(report).toContain('Almindelig loglinje');
   });
 
-  it('medtager ContentBox-identifikation også når boxIndex er 0', async () => {
-    const { prepareContentBoxReport } = await import('../../utils/bugReport');
-
-    const result = await prepareContentBoxReport({
-      identity: {
-        routePath: '/test',
-        boxIndex: 0,
-        boxCount: 3,
-      },
-      message: 'Hej',
-    });
-
-    expect(result.report).toContain('ContentBox: 0 af 3');
-  });
-
   it('medtager fuld kontekst, stack-trimning, tidsstempel og ekstra oplysninger', async () => {
     const { getRecentLogEntries } = await import('../../utils/logStorage');
     const mockGetRecent = getRecentLogEntries as unknown as Mock;
@@ -273,29 +258,6 @@ describe('bugReport', () => {
     expect(report).toContain(
       'Aktive test-injektioner/feature flags: VITE_ENABLE_TEST_INJECTIONS, VITE_ENABLE_DEBUG_TEST_FLAGS, ekstra-flag',
     );
-  });
-
-  it('forbereder ContentBox-rapport med alle identitetsfelter og tom besked', async () => {
-    const { prepareContentBoxReport } = await import('../../utils/bugReport');
-
-    const result = await prepareContentBoxReport({
-      identity: {
-        routePath: '/erstatningsopgoerelse',
-        pageTitle: 'Erstatningsopgørelse',
-        sectionTitle: 'Stamdata',
-        boxIndex: 2,
-        boxCount: 4,
-        contentBoxId: 'stamdata-box',
-      },
-      message: '  ',
-    });
-
-    expect(result.report).toContain('Side: Erstatningsopgørelse');
-    expect(result.report).toContain('Sektion: Stamdata');
-    expect(result.report).toContain('ContentBox: 2 af 4');
-    expect(result.report).toContain('ContentBox ID: stamdata-box');
-    expect(result.report).toContain('[Ingen besked]');
-    expect(result.email.subject).toContain('Mineo Rapport');
   });
 
   it('forbereder og downloader rapport med både brugerdefineret og standardiseret input', async () => {

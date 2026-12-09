@@ -55,8 +55,7 @@ test.describe('Tilgængelige navne på interaktive kontroller', () => {
       'Fuld løn under ferie',
       'Udkast-stempel på nye dokumenter',
       'Bilagsnumre i erstatningsopgørelser',
-      'Tillad regulering, når tabellen udløber før TAF-periodens slutning',
-      'Vis knap til at rapportere fejl og forbedringsønsker på indholdsbokse',
+      'Tillad brug af reguleringsform, der udløber før TAF-periodens slutning',
     ]) {
       await expect(page.getByRole('checkbox', { name })).toBeVisible();
     }

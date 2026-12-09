@@ -27,7 +27,7 @@ import { collectSourceFiles } from './testUtils';
  *     lazy chunks, så den FORRIGE side bliver stående, indtil chunken er hentet og monteret. Måler den
  *     næste påstand på noget generisk – en `.content-box`, en knap, en dialog – er den forrige side som
  *     regel et gyldigt svar, og testen bliver grøn på det forkerte grundlag. Det er ikke teoretisk:
- *     `content-scale.spec.ts` › «skærmprint …» åbnede rapportdialogen på den stadig viste
+ *     den nu fjernede `content-scale.spec.ts` › «skærmprint …» åbnede rapportdialogen på den stadig viste
  *     Indstillinger-side og brugte derefter 90 s på at vente på en knap i en dialog, som forsvandt igen,
  *     da destinationen monterede. `openPage` fra `e2e/support/mineoTest.ts` venter på sidens egen titel.
  *

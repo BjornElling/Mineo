@@ -372,7 +372,7 @@
   margin-bottom: 0 !important;
 }
 
-.flow--16 > :not(.content-box-report-btn) + :not(.content-box-report-btn) {
+.flow--16 > * + * {
   margin-top: 16px !important;
 }
 

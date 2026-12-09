@@ -196,7 +196,7 @@ export const interactiveControlHasAccessibleNameRule = defineRule({
     minimumMatches: 5,
     requiredPaths: [
       'src/components/layout/SideMenu.tsx',
-      'src/components/layout/ContentBox.tsx',
+      'src/components/errors/BugReportButton.tsx',
       'src/components/pages/indstillinger/DefaultDirectoryRow.tsx',
     ],
   },
@@ -215,7 +215,7 @@ export const interactiveControlHasAccessibleNameRule = defineRule({
       code: 'const R = () => <Tooltip title="Vælg mappe"><IconButton onClick={pick}><FolderOpenIcon /></IconButton></Tooltip>;',
     },
     {
-      relativePath: 'src/components/layout/ContentBox.tsx',
+      relativePath: 'src/components/errors/BugReportButton.tsx',
       code: 'const F = () => <Fab size="small" onClick={open}><BugReportIcon /></Fab>;',
     },
   ],

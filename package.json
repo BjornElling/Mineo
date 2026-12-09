@@ -38,7 +38,6 @@
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
     "docx": "9.7.1",
-    "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "react": "^19.3.1",

@@ -398,11 +398,7 @@ montere den eksplicit; `aria-modal="true"` alene fanger ingenting.
 
 **Triggerens tastaturtilgængelighed.** En popup-åbnende kontrol skal som udgangspunkt kunne
 fokuseres med `Tab` og aktiveres med både `Enter` og mellemrum gennem native knapsemantik
-(jf. §Implementeringsfrihed). Bevidst undtagelse: `Rapportér fejl eller forbedringsønske` på hver
-`ContentBox` står uden for tab-sekvensen (`tabIndex={-1}`), fordi den ellers ville lægge ét ekstra
-tabstop på hver indholdsboks på hver side. Den er en ren muse-affordance, men er fortsat omfattet
-af fokus-restore-reglen ovenfor: `tabIndex={-1}` udelukker kun tab-navigation, ikke programmatisk
-fokus.
+(jf. §Implementeringsfrihed).
 
 ---
 

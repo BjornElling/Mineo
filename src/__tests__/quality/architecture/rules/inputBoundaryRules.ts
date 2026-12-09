@@ -1274,7 +1274,7 @@ export const derivedValuesNotWrittenFromEffects = defineRule({
     probe: (entry) => hasIdentifier(entry, 'useEffect'),
     rationale:
       'React-effects findes i komponentlaget og må ikke bruges som skjult inputskrivevej',
-    requiredPaths: ['src/components/reports/ContentBoxReportDialog.tsx'],
+    requiredPaths: ['src/components/layout/MainLayout.tsx'],
     minimumMatches: 1,
   },
   appliesTo: (relativePath) => (

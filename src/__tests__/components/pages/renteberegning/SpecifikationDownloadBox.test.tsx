@@ -2,14 +2,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import SpecifikationDownloadBox from '../../../../components/pages/renteberegning/SpecifikationDownloadBox';
-import { Box } from '@mui/material';
-import type { ContentBoxFrameProps } from '../../../../components/layout/ContentBoxFrame';
 import { DEFAULT_DOCUMENT_DOWNLOAD_FORMAT } from '../../../../document/documentFormat';
 import { NO_MESSAGE, pageMessage } from '../../../../components/layout/pageMessage';
-
-const MockContentBox = ({ children, className }: ContentBoxFrameProps) => (
-  <Box className={className}>{children}</Box>
-);
 
 describe('SpecifikationDownloadBox', () => {
   it('viser download-knappen', () => {
@@ -18,7 +12,6 @@ describe('SpecifikationDownloadBox', () => {
         onDownloadAll={vi.fn(async () => undefined)}
         errorMessage={NO_MESSAGE}
         isLoading={false}
-        ContentBoxComponent={MockContentBox}
         documentDownloadFormat={DEFAULT_DOCUMENT_DOWNLOAD_FORMAT}
       />
     );
@@ -37,7 +30,6 @@ describe('SpecifikationDownloadBox', () => {
         onDownloadAll={onDownloadAll}
         errorMessage={NO_MESSAGE}
         isLoading={false}
-        ContentBoxComponent={MockContentBox}
         documentDownloadFormat={DEFAULT_DOCUMENT_DOWNLOAD_FORMAT}
       />
     );
@@ -53,7 +45,6 @@ describe('SpecifikationDownloadBox', () => {
         onDownloadAll={vi.fn(async () => undefined)}
         errorMessage={pageMessage('Kunne ikke generere PDF')}
         isLoading={false}
-        ContentBoxComponent={MockContentBox}
         documentDownloadFormat={DEFAULT_DOCUMENT_DOWNLOAD_FORMAT}
       />
     );
@@ -67,7 +58,6 @@ describe('SpecifikationDownloadBox', () => {
         onDownloadAll={vi.fn(async () => undefined)}
         errorMessage={NO_MESSAGE}
         isLoading={true}
-        ContentBoxComponent={MockContentBox}
         documentDownloadFormat={DEFAULT_DOCUMENT_DOWNLOAD_FORMAT}
       />
     );
@@ -83,7 +73,6 @@ describe('SpecifikationDownloadBox', () => {
         onDownloadAll={vi.fn(async () => undefined)}
         errorMessage={pageMessage('   ')}
         isLoading={false}
-        ContentBoxComponent={MockContentBox}
         documentDownloadFormat={DEFAULT_DOCUMENT_DOWNLOAD_FORMAT}
       />
     );
@@ -100,7 +89,6 @@ describe('SpecifikationDownloadBox', () => {
         errorMessage={pageMessage('Kunne ikke generere PDF')}
         isLoading={false}
         disabled={true}
-        ContentBoxComponent={MockContentBox}
         documentDownloadFormat={DEFAULT_DOCUMENT_DOWNLOAD_FORMAT}
       />
     );

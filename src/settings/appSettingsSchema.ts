@@ -126,7 +126,6 @@ export const appSettingsSchema = z
   .object({
     themeMode: themeModeEnum,
     defaultStartsideErStamdata: z.boolean(),
-    showContentBoxReportButton: z.boolean(),
     fontStyleColorDebug: z.boolean(),
     erstatningsopgoerelseAfsluttesMed: z.enum(APP_SETTINGS_AFSLUTTES_MED_OPTIONS),
     // Standardværdier for nye ansættelsesforhold
@@ -168,7 +167,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   // indstilling, også når den skifter midt i en session.
   themeMode: 'system',
   defaultStartsideErStamdata: false,
-  showContentBoxReportButton: false,
   fontStyleColorDebug: false,
   erstatningsopgoerelseAfsluttesMed: 'Bekræftet godkendt',
   // Standardværdier for nye ansættelsesforhold

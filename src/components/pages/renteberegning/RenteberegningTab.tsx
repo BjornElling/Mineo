@@ -7,7 +7,7 @@ import DateField from '../../../inputCore/react/fields/DateField';
 import MultilineTextField from '../../../inputCore/react/fields/MultilineTextField';
 import InsertTodayDateButton from '../../inputs/InsertTodayDateButton';
 import BeregnetRenteTable from '../../tables/BeregnetRenteTable';
-import type { ContentBoxComponent } from '../../layout/ContentBoxFrame';
+import ContentBox from '../../layout/ContentBox';
 import { PageMessageRow } from '../../layout/PageMessageBox';
 import { pageMessage } from '../../layout/pageMessage';
 import type { DocumentDownloadHandle } from '../../../document/definition/react/useDocumentDownload';
@@ -87,7 +87,6 @@ export interface RenteberegningTabProps {
   renteDownload: DocumentDownloadHandle<Readonly<{ rowId: string }>>;
   referenceRates: ReadonlyArray<RateEntry>;
   surchargeRates: ReadonlyArray<RateEntry>;
-  ContentBoxComponent: ContentBoxComponent;
   isMobile?: boolean;
   /** Alle specifikationer i ét dokument. Kun standalone (mobil) har dette output. */
   renteAlleDownload?: DocumentDownloadHandle<void>;
@@ -114,7 +113,6 @@ const RenteberegningTab = React.memo(({
   renteDownload,
   referenceRates,
   surchargeRates,
-  ContentBoxComponent,
   isMobile = false,
   renteAlleDownload,
   renteOversigtDownload,
@@ -223,7 +221,7 @@ const RenteberegningTab = React.memo(({
 
   return (
     <Box>
-      <ContentBoxComponent className="content-box content-box--beregningsdato">
+      <ContentBox className="content-box content-box--beregningsdato">
         <Typography className="section-header">Beregningsdato</Typography>
         <Box className="row--label-right-hover">
           <Typography className="row--text">Rente beregnes til og med</Typography>
@@ -261,9 +259,9 @@ const RenteberegningTab = React.memo(({
             </Box>
           </Box>
         </Box>
-      </ContentBoxComponent>
+      </ContentBox>
 
-      <ContentBoxComponent className="content-box">
+      <ContentBox className="content-box">
         <Typography className="section-header">Beregnet rente</Typography>
         <PageMessageRow message={pageMessage(renteDownload.errorMessage)} rightCellHasContentClass />
         <Box sx={{ width: '100%', overflowX: { xs: 'hidden', sm: 'auto' }, overflowY: 'hidden' }}>
@@ -336,7 +334,7 @@ const RenteberegningTab = React.memo(({
             </Box>
           </Box>
         )}
-      </ContentBoxComponent>
+      </ContentBox>
 
       {showDownloadAllBox && (
         <SpecifikationDownloadBox
@@ -345,12 +343,11 @@ const RenteberegningTab = React.memo(({
           isLoading={downloadAllIsLoading}
           disabled={downloadAllDisabled}
           disabledReason={renteAlleDownload?.disabledReason}
-          ContentBoxComponent={ContentBoxComponent}
           documentDownloadFormat={documentDownloadFormat}
         />
       )}
 
-      <ContentBoxComponent className="content-box">
+      <ContentBox className="content-box">
         <Typography className="section-header">Kommentarer</Typography>
         <MultilineTextField
           field={kommentarerRef}
@@ -362,12 +359,12 @@ const RenteberegningTab = React.memo(({
           placeholder="Indtast eventuelle kommentarer her..."
           sx={isMobile ? { fontSize: 'var(--minprocesrente-mobile-content-font-size)' } : undefined}
         />
-      </ContentBoxComponent>
+      </ContentBox>
 
-      <ContentBoxComponent className="content-box flow--16">
+      <ContentBox className="content-box flow--16">
         <Typography className="section-header">Beregningstekniske forudsætninger</Typography>
         <TechnicalAssumptionsList items={RENTE_CALCULATION_PRINCIPLES} />
-      </ContentBoxComponent>
+      </ContentBox>
 
       {renderClearAllRow && (
         <ConfirmationDialog

@@ -1,4 +1,3 @@
-import { stat } from 'node:fs/promises';
 import { expect, login, openPage, test } from './support/mineoTest';
 
 // Pladsregnskabet fra CONTENT_UI_SCALE_POLICY gentaget uafhængigt: HELE fladen skaleres under ét –
@@ -316,58 +315,6 @@ test.describe('afgrænset skalering af Mineos arbejdsflade', () => {
       }
     }
 
-    expect(runtimeErrors).toEqual([]);
-  });
-
-  // BASISBANEN ALENE – bevidst utagget. `html2canvas` med `scale: 2` er suitens dyreste
-  // enkelthandling: den bygger en bitmap på mange titusinder af pixel i bredden og holder både
-  // klonen og lærredet i hukommelsen. Én kørsel beviser det samme om produktet – at capturen
-  // neutraliserer arbejdsfladens skala og gendanner den – og skal den efterkontrolleres i alle
-  // motorer, ligger den stadig i `test:e2e:full`.
-  //
-  // HISTORIK, fordi symptomet var vildledende: testen hang i sit fulde loft med «venter på
-  // Download skærmprint», hver gang den kørte samtidig med noget andet, og var grøn alene. Det
-  // lignede – og blev først forklaret som – at capturen ikke blev færdig under hukommelsespres.
-  // Målingen viste noget andet: rapportdialogen ÅBNEDE, og forsvandt så igen et kvart sekund efter.
-  // Klikket ramte rapportknappen på den STADIG viste Indstillinger-side, fordi navigationen til
-  // Erstatningsopgørelse kun havde skiftet URL; da EO-chunken landede, blev Indstillinger unmountet
-  // og dialogen med. Se `openPage` i `support/mineoTest.ts`, som nu lukker hele den fældeklasse.
-  test('skærmprint neutraliserer kun arbejdsfladeskaleringen under capture', async ({ page, runtimeErrors }) => {
-    // Capturen måler ~3 sekunder. Loftet er rundhåndet i forhold til det, men lavt nok til at en
-    // stoppet capture melder sig hurtigt i stedet for at æde suitens fulde loft.
-    test.setTimeout(60_000);
-
-    await login(page);
-    await openPage(page, 'Indstillinger');
-    const reportSetting = page.getByRole('checkbox', {
-      name: 'Vis knap til at rapportere fejl og forbedringsønsker på indholdsbokse',
-    });
-    if (!(await reportSetting.isChecked())) await reportSetting.click();
-    await expect(reportSetting).toBeChecked();
-
-    await openPage(page, 'Erstatningsopgørelse');
-    const reportButton = page.getByRole('button', { name: 'Rapportér fejl eller forbedringsønske' }).first();
-    await expect(reportButton).toBeVisible();
-    await reportButton.click();
-
-    const scaleBefore = await page.locator('main[data-mineo-content-scale-root="true"]').evaluate(
-      (element) => getComputedStyle(element).zoom,
-    );
-    const downloadPromise = page.waitForEvent('download');
-    // Dialogen kan få en ufarlig state-opdatering, mens lazy-loaded capture-koden monteres.
-    // Kald browserens click direkte på det fundne element; Playwrights dispatchEvent venter ellers
-    // på portalens erstattede DOM-node i stedet for at måle den brugeraktiverede capture-handler.
-    await page.getByRole('button', { name: 'Download skærmprint' }).evaluate((button) => {
-      (button as HTMLButtonElement).click();
-    });
-    const download = await downloadPromise;
-    const downloadPath = await download.path();
-    expect(downloadPath).not.toBeNull();
-    if (downloadPath === null) throw new Error('Skærmprint-downloadet mangler en midlertidig fil.');
-
-    expect(download.suggestedFilename()).toMatch(/\.png$/);
-    expect((await stat(downloadPath)).size).toBeGreaterThan(1_000);
-    await expect(page.locator('main[data-mineo-content-scale-root="true"]')).toHaveCSS('zoom', scaleBefore);
     expect(runtimeErrors).toEqual([]);
   });
 });
