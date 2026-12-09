@@ -506,7 +506,10 @@ export const ExpandedFormulaEditor = ({
               p: 0,
               '& textarea': {
                 fontVariantNumeric: 'tabular-nums',
-                // En formel er ét langt «ord» uden mellemrum; uden dette ville den løbe ud over kanten.
+                // Hver linje fyldes til kanten, og formlen brydes mellem to vilkårlige tegn. Browserens almindelige
+                // ombrydning ser `-` (og `/`, `)`) som et sted at bryde, men ikke `+`: en formel med et minus brød
+                // derfor tidligt ved minusset og efterlod en halvtom linje, mens resten løb til kanten.
+                wordBreak: 'break-all',
                 overflowWrap: 'anywhere',
               },
             }}

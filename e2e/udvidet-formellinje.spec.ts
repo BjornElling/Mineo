@@ -200,6 +200,60 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     expect(externalRequests).toEqual([]);
   });
 
+  test('ombrydning: hver linje fyldes til kanten, også når formlen indeholder et minus', async ({
+    page,
+    runtimeErrors,
+    runtimeSignals,
+    externalRequests,
+  }) => {
+    await login(page);
+    await openPage(page, 'Renteberegning');
+
+    const celle = page.locator('tbody tr').first().getByRole('textbox', { name: 'Beløb', includeHidden: true });
+    // Et kort led og et minus foran en lang række led: browserens almindelige ombrydning brød lige efter
+    // minusset og lod resten af første linje stå tom.
+    const formel = `1-${Array.from({ length: 30 }, (_, i) => String(1000 + i)).join('+')}`;
+    await setFieldValueAndSettle(celle, formel);
+    const linje = await aabnMedToKlik(celle, page);
+
+    // Tekstfeltet viser ikke sine linjer; en kopi med samme bredde, skrift og ombrydning måler, hvor hvert tegn står.
+    const linjer = await linje.evaluate((el: HTMLTextAreaElement) => {
+      const style = getComputedStyle(el);
+      const kopi = document.createElement('div');
+      for (const egenskab of ['font', 'fontVariantNumeric', 'letterSpacing', 'wordBreak', 'overflowWrap', 'whiteSpace', 'paddingLeft', 'paddingRight', 'boxSizing'] as const) {
+        kopi.style[egenskab] = style[egenskab];
+      }
+      kopi.style.width = `${el.clientWidth}px`;
+      kopi.style.position = 'absolute';
+      kopi.style.visibility = 'hidden';
+      kopi.textContent = el.value;
+      el.ownerDocument.body.appendChild(kopi);
+      const tekst = kopi.firstChild as Text;
+      const range = document.createRange();
+      const toppe: number[] = [];
+      for (let i = 0; i < el.value.length; i += 1) {
+        range.setStart(tekst, i);
+        range.setEnd(tekst, i + 1);
+        toppe.push(Math.round(range.getBoundingClientRect().top));
+      }
+      kopi.remove();
+      const raekker = [...new Set(toppe)];
+      return raekker.map((top) => toppe.filter((t) => t === top).length);
+    });
+    expect(linjer.length).toBeGreaterThan(1);
+    // Alle linjer undtagen den sidste har (næsten) samme antal tegn – ingen halvtom linje ved minusset.
+    const fulde = linjer.slice(0, -1);
+    expect(Math.max(...fulde) - Math.min(...fulde)).toBeLessThanOrEqual(2);
+    expect(linjer[0]).toBeGreaterThan(10);
+
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
   test('markøren går hen over et regnetegn med ét tryk, og indtastning midt i formlen bliver stående', async ({
     page,
     runtimeErrors,
