@@ -85,12 +85,6 @@ Valgene ændres ved brugerens aktive handling, også i andre åbne faner i samme
   `SOURCE_SETTINGS_KEYS`. Inputfladerne læser den gennem `ExpandedFormulaPreferenceContext`, som hovedappen
   leverer; uden provider (MinProcesrente) er den fra.
 - **Miljøafhængige defaults** er kun tilladt for rene visuelle UI-præferencer. De må ikke bruges til sags-, PDF- eller beregningsrelevante settings.
-- **Farvemarkering af font-styles er en DEV-kontrol, ikke en semantisk indholdsfarve.** En markørfarve skal
-  svare til én komplet, kanonisk typografisignatur. Tabelsignaturer skelner mindst mellem 13 px og 14 px og
-  omfatter fontfamilie, vægt, linjehøjde og tabular-nums. Placeholder- og afledte markører er tilsvarende
-  størrelsesbundne. Enhedssuffikser (`kr.`/`%`) er del af feltindholdets signatur og må ikke få
-  placeholderens markør alene, når feltet er tomt. Dermed kan en MUI-fallback eller en størrelsesafvigelse
-  ikke få samme kontrolfarve som den korrekte felt-/tabeltypografi.
 
 ## Teknisk implementering
 - Programindstillinger persisteres i **`localStorage`** under en dedikeret nøgle: `mineo_app_settings_v1`. Nøglen og browser-chromens theme-farver ejes kanonisk af `src/settings/themeBootstrap.ts`; `appSettingsStorage.ts` og runtime-contexten importerer dem herfra.

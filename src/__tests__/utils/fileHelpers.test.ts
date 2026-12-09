@@ -23,7 +23,6 @@ vi.mock('../../utils/logger', () => ({
 const baseSettings: AppSettings = {
   themeMode: 'light',
   defaultStartsideErStamdata: false,
-  fontStyleColorDebug: false,
   erstatningsopgoerelseAfsluttesMed: 'Bekræftet godkendt',
   defaultFuldLoenUnderFerie: true,
   defaultLoenPaaHelligdage: 'Almindelig løn',

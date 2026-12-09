@@ -77,7 +77,7 @@ describe('parseStoredSettings', () => {
   it('bevarer gyldige dokumentsettings når et andet top-level felt er ugyldigt', () => {
     const result = parseStoredSettings({
       ...DEFAULT_APP_SETTINGS,
-      fontStyleColorDebug: 'ugyldig',
+      defaultStartsideErStamdata: 'ugyldig',
       documentDownloadFormat: 'word',
       brevhovedIndstillinger: {
         ...DEFAULT_APP_SETTINGS.brevhovedIndstillinger,
@@ -85,7 +85,7 @@ describe('parseStoredSettings', () => {
       },
     });
 
-    expect(result.fontStyleColorDebug).toBe(DEFAULT_APP_SETTINGS.fontStyleColorDebug);
+    expect(result.defaultStartsideErStamdata).toBe(DEFAULT_APP_SETTINGS.defaultStartsideErStamdata);
     expect(result.documentDownloadFormat).toBe('word');
     expect(result.brevhovedIndstillinger.regulering).toBe(true);
   });
@@ -228,7 +228,7 @@ describe('loadInitialSettings', () => {
     expect(typeof result).toBe('object');
     expect(result).toHaveProperty('themeMode');
     expect(result).toHaveProperty('defaultFuldLoenUnderFerie');
-    expect(result).toHaveProperty('fontStyleColorDebug');
+    expect(result).toHaveProperty('defaultStartsideErStamdata');
   });
 
   // Parse-laget læser IKKE systempræferencen. Skrev det maskinens aktuelle tilstand ind som en konkret

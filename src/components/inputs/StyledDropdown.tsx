@@ -656,7 +656,7 @@ const StyledDropdownInner = <TValue extends StyledDropdownValue>(
       },
     } : {}),
     '& input::placeholder': {
-      color: 'var(--mineo-color-placeholder)',
+      color: 'var(--color-input-placeholder)',
       opacity: 1,
     },
   };
@@ -940,7 +940,7 @@ const StyledDropdownInner = <TValue extends StyledDropdownValue>(
                 {/* En deaktiveret option har ingen typeahead-label (`visualOptionLabels` er tom), så dens egen
                     markup vises – ellers bliver en ikke-valgbar oplysningslinje en tom række. */}
                 {opt.kind === 'empty'
-                  ? <em style={{ color: 'var(--mineo-color-dropdown-option-placeholder)' }}>{placeholder}</em>
+                  ? <em style={{ color: 'var(--color-input-placeholder)' }}>{placeholder}</em>
                   : getOptionLabel && !opt.disabled
                     ? visualOptionLabels[index]
                     : opt.children}

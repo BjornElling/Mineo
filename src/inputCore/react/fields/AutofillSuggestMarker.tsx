@@ -12,7 +12,7 @@ export const AutofillSuggestMarker = (): React.ReactElement => (
       fontWeight: 600,
       letterSpacing: '0.3px',
       lineHeight: 1,
-      color: 'var(--mineo-color-active-grid-autofill)',
+      color: 'var(--color-grid-autofill-suggest)',
       pointerEvents: 'none',
     }}
     aria-hidden="true"

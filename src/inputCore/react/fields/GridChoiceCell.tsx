@@ -204,8 +204,8 @@ const GridChoiceCellInner = <
       color: 'inherit',
       '&::placeholder': {
         color: autofillSuggestion === null
-          ? 'var(--mineo-color-active-grid-placeholder)'
-          : 'var(--mineo-color-active-grid-autofill)',
+          ? 'var(--color-input-placeholder)'
+          : 'var(--color-grid-autofill-suggest)',
         opacity: 1,
       },
       paddingTop: TABLE_INPUT_PADDING_Y,

@@ -115,7 +115,7 @@ const OffentligeYdelserTable = React.memo(({
       const committed = table.committedById.get(row.rowId);
       const derived = committed === undefined ? undefined : derivedByRowId.get(committed.id);
       const gc = (colIndex: number) => ({ rowId: row.rowId, colIndex });
-      const derivedStyle = { ...getStandardGridCellStyle({ align: 'center' }), color: 'var(--mineo-color-active-grid-derived)' };
+      const derivedStyle = { ...getStandardGridCellStyle({ align: 'center' }), color: 'var(--color-grid-derived-text)' };
       return <tr key={row.rowId} data-mineo-row-id={row.rowId} style={getStandardGridBodyRowStyle(rowIndex)}>
         <td style={getStandardGridCellStyle({ align: 'center' })}>{(() => { const cell = table.buildCellSpec(row, eoOffentligeYdelserFraDatoField, 0); return <GridDateCell gridCell={gc(0)} cell={cell} {...warningProps(cell)} />; })()}</td>
         <td style={getStandardGridCellStyle({ align: 'center' })}>{(() => { const cell = table.buildCellSpec(row, eoOffentligeYdelserTilDatoField, 1); return <GridDateCell gridCell={gc(1)} cell={cell} {...warningProps(cell)} />; })()}</td>

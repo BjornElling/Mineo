@@ -52,7 +52,7 @@ export const buildTheme = (mode: ResolvedThemeMode): Theme =>
       fontFamily: 'Montserrat, sans-serif',
       fontSize: 14,
       allVariants: {
-        color: `var(--mineo-color-mui-typography-default, ${
+        color: `var(--color-text-primary, ${
           mode === 'dark' ? 'rgba(255, 255, 255, 0.87)' : 'rgba(0, 0, 0, 0.87)'
         })`,
       },
@@ -120,7 +120,7 @@ export const buildTheme = (mode: ResolvedThemeMode): Theme =>
             fontFamily: 'Montserrat, sans-serif',
             fontSize: '14px',
             fontWeight: 400,
-            color: `var(--mineo-color-input-text, ${
+            color: `var(--color-text-primary, ${
               mode === 'dark' ? 'rgba(255, 255, 255, 0.87)' : 'rgba(0, 0, 0, 0.87)'
             })`,
           },

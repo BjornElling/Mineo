@@ -541,7 +541,7 @@ const OffentligeYdelserTab = React.memo(({ values, midlertidigtEetToggleWarning,
           <LabeledControlRow
             labelSx={harOffentligeYdelserIBeregningsgrundlaget ? {} : {
               // Rækkens fælles typografi har to klasser; nedtoningen skal have samme specificitet.
-              '&&': { color: 'var(--mineo-color-label-disabled)', cursor: 'default' },
+              '&&': { color: 'var(--color-text-disabled)', cursor: 'default' },
             }}
             label={(
               <>

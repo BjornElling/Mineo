@@ -424,16 +424,16 @@ const StyledTextFieldBase = React.forwardRef<HTMLDivElement, StyledTextFieldBase
                 '&.Mui-disabled .MuiInputBase-input': {
                   cursor: 'default',
                   color: useLockedDisabledAppearance
-                    ? 'var(--mineo-color-input-disabled-locked, var(--mineo-color-input-disabled))'
-                    : 'var(--mineo-color-input-disabled)',
+                    ? 'var(--color-input-disabled-locked-text)'
+                    : 'var(--color-input-disabled-text)',
                   WebkitTextFillColor: useLockedDisabledAppearance
-                    ? 'var(--mineo-color-input-disabled-locked, var(--mineo-color-input-disabled))'
-                    : 'var(--mineo-color-input-disabled)',
+                    ? 'var(--color-input-disabled-locked-text)'
+                    : 'var(--color-input-disabled-text)',
                 },
                 '&.Mui-disabled .MuiInputAdornment-root': {
                   color: useLockedDisabledAppearance
-                    ? 'var(--mineo-color-input-disabled-locked, var(--mineo-color-input-disabled))'
-                    : 'var(--mineo-color-input-disabled)',
+                    ? 'var(--color-input-disabled-locked-text)'
+                    : 'var(--color-input-disabled-text)',
                 },
                 '&.Mui-error fieldset': {
                   borderColor: 'var(--color-input-border-error)',
@@ -461,7 +461,7 @@ const StyledTextFieldBase = React.forwardRef<HTMLDivElement, StyledTextFieldBase
                 } : {}),
               },
               '& .MuiInputBase-input::placeholder': {
-                color: 'var(--mineo-color-placeholder)',
+                color: 'var(--color-input-placeholder)',
                 opacity: 1,
               },
               '& .MuiOutlinedInput-root.Mui-focused .MuiInputBase-input:not([readonly])::placeholder': {

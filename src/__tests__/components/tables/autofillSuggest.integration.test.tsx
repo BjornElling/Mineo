@@ -179,7 +179,7 @@ describe('Autofill-suggest i Offentlige ydelser-tabellen', () => {
     expect(ydelse).toHaveAttribute('placeholder', '3.100,00');
     const unit = ydelse.parentElement?.querySelector('.MuiInputAdornment-root');
     expect(unit).not.toBeNull();
-    expect(unit).toHaveStyle('color: var(--mineo-color-active-grid-autofill)');
+    expect(unit).toHaveStyle('color: var(--color-grid-autofill-suggest)');
   });
 
   it('foreslår både dato og beløb hen over et kalenderårsskifte', async () => {

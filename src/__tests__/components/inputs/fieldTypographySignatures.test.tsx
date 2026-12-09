@@ -10,12 +10,12 @@ const renderWithTheme = (node: React.ReactNode) => render(
   <ThemeProvider theme={buildTheme('light')}>{node}</ThemeProvider>
 );
 
-describe('felternes typografisignaturer', () => {
-  it('lader en tom enhed arve feltets kontrolsignatur frem for placeholderens', () => {
+describe('felternes typografi', () => {
+  it('dæmper en tom enhed med placeholderfarven', () => {
     const { container } = renderWithTheme(<InputUnitAdornment unitSuffix=" %" muted />);
     const adornment = container.querySelector('.MuiInputAdornment-root');
 
-    expect(adornment).toHaveStyle({ color: 'var(--mineo-color-input-unit-muted)' });
+    expect(adornment).toHaveStyle({ color: 'var(--color-input-placeholder)' });
   });
 
   it('højrestiller låste afledte procentværdier med tabular-nums', () => {

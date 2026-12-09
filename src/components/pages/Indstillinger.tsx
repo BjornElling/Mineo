@@ -426,28 +426,6 @@ const Indstillinger = React.memo(() => {
           )}
         </LabeledControlRow>
       </ContentBox>
-
-      {/* Kun i udviklingsmiljøet: boksens eneste indstilling vises kun i udviklingsmiljøet
-          (import.meta.env.DEV), så hele boksen er DEV-gated – ellers stod en tom «Kontrol»-boks i
-          produktion. Den forbrugende adfærd er ligeledes DEV-gated (font-style-farver i
-          AppSettingsContext), så en værdi der er gemt i localStorage under en dev-session aldrig kan
-          aktivere adfærden i en produktions-build. */}
-      {import.meta.env.DEV && (
-        <ContentBox className="content-box">
-          <Typography className="section-header">Kontrol</Typography>
-
-          <LabeledControlRow label="Farvemarkering af font-styles">
-            {({ labelledBy, controlId }) => (
-              <StyledToggleSwitch
-                id={controlId}
-                labelledBy={labelledBy}
-                checked={settings.fontStyleColorDebug}
-                onCommit={(e: CommitEvent<boolean>) => updateSettings({ fontStyleColorDebug: e.target.value })}
-              />
-            )}
-          </LabeledControlRow>
-        </ContentBox>
-      )}
     </Box>
   );
 });

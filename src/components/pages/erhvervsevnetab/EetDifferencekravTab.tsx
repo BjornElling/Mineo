@@ -183,7 +183,7 @@ const EetDifferencekravTab = ({ onGoToEetOplysninger, projection, download }: Pr
                     fontSize: '15px',
                     fontWeight: 'var(--font-weight-regular)',
                     lineHeight: 'var(--line-height-base)',
-                    color: 'var(--mineo-color-row-text)',
+                    color: 'var(--color-text-primary)',
                   },
                 }}
               >

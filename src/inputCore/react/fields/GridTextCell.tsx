@@ -217,8 +217,8 @@ const GridTextCellInner = <T, TEntity>(
                 }),
                 '&::placeholder': {
                   color: autofillSuggestion !== null
-                    ? 'var(--mineo-color-active-grid-autofill)'
-                    : 'var(--mineo-color-active-grid-placeholder)',
+                    ? 'var(--color-grid-autofill-suggest)'
+                    : 'var(--color-input-placeholder)',
                   opacity: 1,
                 },
               },

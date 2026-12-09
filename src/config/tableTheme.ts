@@ -11,26 +11,6 @@ import type { CSSProperties } from 'react';
 const tableFontFamily = "'Montserrat', sans-serif";
 const tableFontVariant = 'tabular-nums';
 
-const getTableTypographySignature = (useSmallFont: boolean) => ({
-  '--mineo-color-active-grid-text': useSmallFont
-    ? 'var(--mineo-color-grid-table-text-small)'
-    : 'var(--mineo-color-grid-table-text-regular)',
-  '--mineo-color-active-grid-header': useSmallFont
-    ? 'var(--mineo-color-grid-header-small)'
-    : 'var(--mineo-color-grid-header-regular)',
-  '--mineo-color-active-grid-placeholder': useSmallFont
-    ? 'var(--mineo-color-grid-placeholder-small)'
-    : 'var(--mineo-color-grid-placeholder-regular)',
-  '--mineo-color-active-grid-derived': useSmallFont
-    ? 'var(--mineo-color-grid-derived-small)'
-    : 'var(--mineo-color-grid-derived-regular)',
-  // Autofill-suggests ghost-tekst. Signaturen er delt efter skriftstørrelse som de øvrige
-  // tabelsignaturer, så en typografidrift mellem 13 og 14 px stadig kan ses i debugtilstanden.
-  '--mineo-color-active-grid-autofill': useSmallFont
-    ? 'var(--mineo-color-grid-autofill-small)'
-    : 'var(--mineo-color-grid-autofill-regular)',
-});
-
 /**
  * MUI Table styling generator
  * Bruges til Material-UI Table komponenter
@@ -43,7 +23,6 @@ const getTableTypographySignature = (useSmallFont: boolean) => ({
  * <Table sx={getMuiTableStyles(true)}>...</Table>
  */
 export const getMuiTableStyles = (useSmallFont = false) => ({
-  ...getTableTypographySignature(useSmallFont),
   border: '1px solid var(--color-table-border)',
   borderRadius: '16px',
   overflow: 'clip',
@@ -52,7 +31,7 @@ export const getMuiTableStyles = (useSmallFont = false) => ({
   fontSize: useSmallFont ? 'var(--font-size-text-table)' : 'var(--font-size-text)',
   fontWeight: 400,
   lineHeight: 'normal',
-  color: 'var(--mineo-color-active-grid-text)',
+  color: 'var(--color-text-primary)',
   '& .MuiTableCell-root': {
     border: 'none',
     fontSize: 'inherit', // Arver fra table
@@ -63,7 +42,7 @@ export const getMuiTableStyles = (useSmallFont = false) => ({
   '& thead th': {
     backgroundColor: 'var(--color-table-header-bg)',
     fontWeight: 500,
-    color: 'var(--mineo-color-active-grid-header)',
+    color: 'var(--color-text-primary)',
     borderBottom: '1px solid var(--color-table-border) !important',
   },
   '& tbody tr:nth-of-type(odd)': {
@@ -86,7 +65,6 @@ export const getMuiTableStyles = (useSmallFont = false) => ({
  * <table style={getHtmlTableStyles(true)}>...</table>
  */
 export const getHtmlTableStyles = (useSmallFont = false): CSSProperties => ({
-  ...getTableTypographySignature(useSmallFont),
   border: '1px solid var(--color-table-border)',
   borderRadius: '16px',
   overflow: 'hidden',
@@ -96,7 +74,7 @@ export const getHtmlTableStyles = (useSmallFont = false): CSSProperties => ({
   fontSize: useSmallFont ? 'var(--font-size-text-table)' : 'var(--font-size-text)',
   fontWeight: 400,
   lineHeight: 'normal',
-  color: 'var(--mineo-color-active-grid-text)',
+  color: 'var(--color-text-primary)',
 });
 
 /**

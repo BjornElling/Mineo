@@ -37,115 +37,6 @@
 
   /* Font family */
   --font-family-base: 'Montserrat', sans-serif;
-
-  /*
-    Debug typography coloring (font-style markers)
-    - Default: OFF (normal program colors)
-    - ON: distinkte markørfarver pr. fælles tekstnorm, så al tekst visuelt
-      kan verificeres til at bruge en standardiseret, fælles formatering.
-      Tekst uden markørfarve bruger en norm der endnu ikke er dækket.
-
-    Hver markør er en `--mineo-color-*`-wrapper der i OFF-tilstand peger på
-    den rigtige programfarve (i `layout.css`), og i ON-tilstand erstattes af
-    en markørfarve. Wrapperne defineres KUN her – aldrig i `layout.css` –
-    så de ikke kolliderer med temablokkene (`[data-mineo-theme='dark']`),
-    der har samme specificitet og indlæses efter denne fil.
-
-    Markørlegende (ON):
-      blå        section-header        rød          row--text
-      mørkerød   Mineo row--text       grøn         row--subheading
-      mørkegrøn  underlinet row-tekst  deeppink     MUI Typography
-      magenta    felttekst
-      lilla      grid-tabel-tekst 14 px    violet      grid-tabel-tekst 13 px
-      orange     felt-placeholder 14 px    dyborange   grid-placeholder 14 px
-      mørkorange grid-placeholder 13 px
-      teal       deaktiveret felttekst brun         deaktiveret label
-      goldenrod  afledt tabelværdi     cyan         sekundær tekst
-      turkis     autofill-ghost 14 px  mørk turkis  autofill-ghost 13 px
-  */
-  --mineo-color-section-header: var(--color-text-primary);
-  --mineo-color-row-text: var(--color-text-primary);
-  --mineo-color-row-text-mineo: var(--color-text-primary);
-  --mineo-color-row-text-error: var(--color-text-error);
-  --mineo-color-row-subheading: var(--color-text-primary);
-  --mineo-color-row-subheading-underlined: var(--color-text-primary);
-
-  /* MUI Typography default (debug marker) */
-  --mineo-color-mui-typography-default: var(--color-text-primary);
-
-  /* Input text (shared marker for all field content) */
-  --mineo-color-input-text: var(--mineo-color-mui-typography-default);
-
-  /*
-    Tabelsignaturer er opdelt efter den FAKTISKE skriftstørrelse. En fælles farve på tværs af
-    13/14 px ville skjule netop den typografidrift, kontrollen skal afsløre.
-  */
-  --mineo-color-grid-table-text-regular: var(--color-text-primary);
-  --mineo-color-grid-table-text-small: var(--color-text-primary);
-  --mineo-color-grid-header-regular: var(--color-text-primary);
-  --mineo-color-grid-header-small: var(--color-text-primary);
-  --mineo-color-grid-placeholder-regular: var(--color-input-placeholder);
-  --mineo-color-grid-placeholder-small: var(--color-input-placeholder);
-  --mineo-color-grid-derived-regular: var(--color-grid-derived-text);
-  --mineo-color-grid-derived-small: var(--color-grid-derived-text);
-  --mineo-color-grid-autofill-regular: var(--color-grid-autofill-suggest);
-  --mineo-color-grid-autofill-small: var(--color-grid-autofill-suggest);
-
-  /* Aktiv tabelsignatur sættes af den fælles tabelskal; regular er fail-safe uden for en skal. */
-  --mineo-color-active-grid-text: var(--mineo-color-grid-table-text-regular);
-  --mineo-color-active-grid-header: var(--mineo-color-grid-header-regular);
-  --mineo-color-active-grid-placeholder: var(--mineo-color-grid-placeholder-regular);
-  --mineo-color-active-grid-derived: var(--mineo-color-grid-derived-regular);
-  --mineo-color-active-grid-autofill: var(--mineo-color-grid-autofill-regular);
-
-  /* Placeholder-tekst (felter, adornments, dropdown-placeholder) */
-  --mineo-color-placeholder: var(--color-input-placeholder);
-  --mineo-color-dropdown-option-placeholder: var(--color-input-placeholder);
-  --mineo-color-expression-indicator: var(--color-grid-expression-indicator);
-
-  /* Enheden er feltindhold, ikke placeholdertekst. Kun dens normale, tomme visning er dæmpet. */
-  --mineo-color-input-unit-muted: var(--color-input-placeholder);
-
-  /* Deaktiveret/låst felttekst (samme markør for begge varianter) */
-  --mineo-color-input-disabled: var(--color-input-disabled-text);
-  --mineo-color-input-disabled-locked: var(--color-input-disabled-locked-text);
-
-  /* Deaktiverede/passive labels (samme markør for normal + hover) */
-  --mineo-color-label-disabled: var(--color-text-disabled);
-  --mineo-color-label-disabled-hover: var(--color-text-disabled-hover);
-
-  /* Sekundær brød-/hjælpetekst */
-  --mineo-color-text-secondary: var(--color-text-secondary);
-}
-
-:root[data-mineo-font-style-colors='on'] {
-  --mineo-color-section-header: blue;
-  --mineo-color-row-text: red;
-  --mineo-color-row-text-mineo: #c62828;
-  --mineo-color-row-subheading: green;
-  --mineo-color-row-subheading-underlined: #2e7d32;
-  --mineo-color-mui-typography-default: #ff1493;
-  --mineo-color-input-text: #c2185b;
-  --mineo-color-grid-table-text-regular: #9370db; /* Medium Purple */
-  --mineo-color-grid-table-text-small: #7e57c2; /* Violet */
-  --mineo-color-grid-header-regular: #5e35b1; /* Mørk lilla: 14 px / 500 */
-  --mineo-color-grid-header-small: #512da8; /* Mørk violet: 13 px / 500 */
-  --mineo-color-grid-placeholder-regular: #ef6c00; /* Dyb orange */
-  --mineo-color-grid-placeholder-small: #e65100; /* Mørkorange */
-  --mineo-color-grid-derived-regular: #b8860b; /* Dark Goldenrod */
-  --mineo-color-grid-derived-small: #827717; /* Oliven */
-  --mineo-color-grid-autofill-regular: #00bcd4; /* Turkis: autofill-ghost 14 px */
-  --mineo-color-grid-autofill-small: #0097a7; /* Mørk turkis: autofill-ghost 13 px */
-  --mineo-color-placeholder: #ff8c00; /* Orange */
-  --mineo-color-dropdown-option-placeholder: #f57c00; /* Brændt orange: kursiv menu-placeholder */
-  --mineo-color-expression-indicator: #f9a825; /* Gul: 8 px fed fx-markør */
-  /* `currentColor` gør, at kr./% bærer præcis samme signatur som feltets øvrige indhold. */
-  --mineo-color-input-unit-muted: currentColor;
-  --mineo-color-input-disabled: #00897b; /* Teal */
-  --mineo-color-input-disabled-locked: #00695c; /* Mørk teal */
-  --mineo-color-label-disabled: #6d4c41; /* Brun */
-  --mineo-color-label-disabled-hover: #8d6e63; /* Lys brun */
-  --mineo-color-text-secondary: #00acc1; /* Cyan */
 }
 
 /* ==================== Global neutralisering af MUI Typography ==================== */
@@ -190,7 +81,7 @@
   font-family: var(--font-family-base);
   font-size: var(--font-size-subsection-title);
   font-weight: var(--font-weight-medium);
-  color: var(--mineo-color-section-header);
+  color: var(--color-text-primary);
   margin-bottom: 26px;
   line-height: var(--line-height-base);
 }
@@ -208,7 +99,7 @@
   font-family: var(--font-family-base);
   font-size: var(--font-size-text);
   font-weight: var(--font-weight-regular);
-  color: var(--mineo-color-text-secondary);
+  color: var(--color-text-secondary);
   line-height: var(--line-height-base);
 }
 
@@ -218,34 +109,33 @@
   font-family: var(--font-family-base);
   font-size: 15px;
   font-weight: var(--font-weight-regular);
-  color: var(--mineo-color-row-text);
+  color: var(--color-text-primary);
   line-height: var(--line-height-base);
 }
 
 /* Fejllinje i en række. Klassen er nødvendig: reglen ovenfor har to klasser og slår derfor MUI's
    `sx`-farve (én klasse), så `sx={{ color: 'error.main' }}` på en `row--text` bliver aldrig rød. */
 .MuiTypography-root.row--text.row--text-error {
-  color: var(--mineo-color-row-text-error);
+  color: var(--color-text-error);
 }
 
 /* Mineo-siden: lidt større linjeafstand for bedre læsbarhed af længere tekst */
 .mineo-page .MuiTypography-root.row--text {
   line-height: 1.6;
-  color: var(--mineo-color-row-text-mineo);
 }
 
 .MuiTypography-root.row--subheading {
   font-family: var(--font-family-base);
   font-size: 16px;
   font-weight: var(--font-weight-medium);
-  color: var(--mineo-color-row-subheading);
+  color: var(--color-text-primary);
   line-height: var(--line-height-base);
 }
 
 .MuiTypography-root.row--subheading-underlined {
   font-size: 15px;
   font-weight: var(--font-weight-regular);
-  color: var(--mineo-color-row-subheading-underlined);
+  color: var(--color-text-primary);
   text-decoration-line: underline;
   text-underline-offset: 3px;
 }
@@ -264,7 +154,7 @@
   font-family: var(--font-family-base);
   font-size: var(--font-size-text);
   font-weight: var(--font-weight-regular);
-  color: var(--mineo-color-text-secondary);
+  color: var(--color-text-secondary);
   line-height: var(--line-height-base);
   text-transform: none;
 }
@@ -285,7 +175,7 @@
   font-family: var(--font-family-base);
   font-size: var(--font-size-text);
   font-weight: var(--font-weight-regular);
-  color: var(--mineo-color-text-secondary);
+  color: var(--color-text-secondary);
   text-transform: none;
   transition:
     background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
@@ -322,7 +212,7 @@
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tab-label);
   letter-spacing: var(--letter-spacing-tab-label);
-  color: var(--mineo-color-text-secondary);
+  color: var(--color-text-secondary);
   text-transform: none;
   transition: color 0.2s ease, opacity 0.2s ease;
   opacity: 0.7;
@@ -381,7 +271,7 @@ button.icon-text-link {
 
 /* ==================== Hjælpeklasser ==================== */
 .MuiTypography-root.text-muted {
-  color: var(--mineo-color-text-secondary);
+  color: var(--color-text-secondary);
 }
 
 .MuiTypography-root.text-primary {

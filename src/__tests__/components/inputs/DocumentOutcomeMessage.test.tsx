@@ -152,6 +152,6 @@ describe('DocumentOutcomeMessage', () => {
     expect(text?.classList.contains('row--text-error')).toBe(true);
 
     const css = readFileSync(resolve(process.cwd(), 'src/styles/typography.css'), 'utf-8');
-    expect(css).toMatch(/\.MuiTypography-root\.row--text\.row--text-error\s*\{[^}]*color:\s*var\(--mineo-color-row-text-error\)/);
+    expect(css).toMatch(/\.MuiTypography-root\.row--text\.row--text-error\s*\{[^}]*color:\s*var\(--color-text-error\)/);
   });
 });

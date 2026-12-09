@@ -28,8 +28,8 @@ const InputUnitAdornment = ({ unitSuffix, muted, autofillSuggested = false }: In
       marginLeft: 0,
       pointerEvents: 'none',
       color: autofillSuggested
-        ? 'var(--mineo-color-active-grid-autofill)'
-        : muted ? 'var(--mineo-color-input-unit-muted)' : 'inherit',
+        ? 'var(--color-grid-autofill-suggest)'
+        : muted ? 'var(--color-input-placeholder)' : 'inherit',
       font: 'inherit',
       '& span': { font: 'inherit' },
     }}

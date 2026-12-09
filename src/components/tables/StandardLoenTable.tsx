@@ -497,7 +497,7 @@ const StandardLoenTable = React.memo(React.forwardRef<StandardLoenTableHandle, S
                     />
                   </td>;
                 })() : (
-                  <td style={{ ...getStandardGridCellStyle({ align: 'right' }), padding: '4px', color: 'var(--mineo-color-active-grid-derived)' }}>
+                  <td style={{ ...getStandardGridCellStyle({ align: 'right' }), padding: '4px', color: 'var(--color-grid-derived-text)' }}>
                     {formatDerivedKr(calculated.col6)}
                   </td>
                 )}
@@ -514,7 +514,7 @@ const StandardLoenTable = React.memo(React.forwardRef<StandardLoenTableHandle, S
                     />
                   </td>;
                 })() : (
-                  <td style={{ ...getStandardGridCellStyle({ align: 'right' }), padding: '4px', color: 'var(--mineo-color-active-grid-derived)' }}>
+                  <td style={{ ...getStandardGridCellStyle({ align: 'right' }), padding: '4px', color: 'var(--color-grid-derived-text)' }}>
                     {formatDerivedKr(calculated.col7)}
                   </td>
                 )}
@@ -524,7 +524,7 @@ const StandardLoenTable = React.memo(React.forwardRef<StandardLoenTableHandle, S
                   style={rowDeleteLaneStyle({
                     ...getStandardGridCellStyle({ align: 'right' }),
                     padding: '4px',
-                    color: 'var(--mineo-color-active-grid-derived)',
+                    color: 'var(--color-grid-derived-text)',
                   })}
                 >
                   {formatDerivedKr(calculated.col8)}

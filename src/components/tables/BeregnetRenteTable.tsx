@@ -207,7 +207,7 @@ const BeregnetRenteRow = React.memo(
         {!isMobile && (
           <TableCell align="center" sx={{ paddingTop: 0, paddingBottom: 0 }}>
             <Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Box component="span" sx={{ color: 'var(--mineo-color-active-grid-derived)', textAlign: 'center' }}>
+              <Box component="span" sx={{ color: 'var(--color-grid-derived-text)', textAlign: 'center' }}>
                 {actualInterestDateDanish || '-'}
               </Box>
             </Box>
@@ -216,7 +216,7 @@ const BeregnetRenteRow = React.memo(
 
         <TableCell align="right" sx={{ paddingTop: 0, paddingBottom: 0, ...(isMobile && { paddingRight: '10px' }) }}>
           <Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-            <Box component="span" sx={{ color: 'var(--mineo-color-active-grid-derived)', textAlign: 'right' }}>
+            <Box component="span" sx={{ color: 'var(--color-grid-derived-text)', textAlign: 'right' }}>
               {calculatedInterest !== null ? formatKr(calculatedInterest, 2) : '-'}
             </Box>
           </Box>
@@ -235,7 +235,7 @@ const BeregnetRenteRow = React.memo(
                   ariaLabel={`Download ${formatLabel}-specifikation for række ${rowIndex + 1}`}
                 />
               ) : (
-                <Box component="span" sx={{ color: 'var(--mineo-color-active-grid-derived)' }}>
+                <Box component="span" sx={{ color: 'var(--color-grid-derived-text)' }}>
                   -
                 </Box>
               )}

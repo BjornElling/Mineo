@@ -308,18 +308,18 @@ const StyledTextAreaBase = React.forwardRef<HTMLDivElement, StyledTextAreaBasePr
                 '&.Mui-disabled .MuiInputBase-input': {
                   cursor: 'default',
                   color: useLockedDisabledAppearance
-                    ? 'var(--mineo-color-input-disabled-locked, var(--mineo-color-input-disabled))'
-                    : 'var(--mineo-color-input-disabled)',
+                    ? 'var(--color-input-disabled-locked-text)'
+                    : 'var(--color-input-disabled-text)',
                   WebkitTextFillColor: useLockedDisabledAppearance
-                    ? 'var(--mineo-color-input-disabled-locked, var(--mineo-color-input-disabled))'
-                    : 'var(--mineo-color-input-disabled)',
+                    ? 'var(--color-input-disabled-locked-text)'
+                    : 'var(--color-input-disabled-text)',
                 },
               },
               // Placeholder-politikken er også fælles: samme dæmpede farve, og placeholderen viger for
               // markøren, når feltet redigeres. Uden de to regler havde kommentarfelterne en anden
               // placeholder-farve end alle andre felter og beholdt teksten under skrivning.
               '& .MuiInputBase-input::placeholder': {
-                color: 'var(--mineo-color-placeholder)',
+                color: 'var(--color-input-placeholder)',
                 opacity: 1,
               },
               '& .MuiOutlinedInput-root.Mui-focused .MuiInputBase-input:not([readonly])::placeholder': {

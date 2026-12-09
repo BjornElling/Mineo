@@ -137,15 +137,6 @@ export const AppSettingsProvider = ({ children }: { children: React.ReactNode })
   }, [readLatestSettings]);
 
   React.useEffect(() => {
-    // Tværgående UI-debug-kontrol (CSS-niveau). DEV-only: font-style-farverne er kun
-    // tilgængelige i udviklingsmiljøet. Adfærden gates på import.meta.env.DEV, så en
-    // værdi gemt i localStorage under en dev-session aldrig aktiverer farverne i en
-    // produktions-build. Når slået fra, bruger appen normale typografi-farver.
-    const enabled = import.meta.env.DEV && settings.fontStyleColorDebug;
-    document.documentElement.dataset.mineoFontStyleColors = enabled ? 'on' : 'off';
-  }, [settings.fontStyleColorDebug]);
-
-  React.useEffect(() => {
     // Det RESOLVEREDE tema, ikke valget: `data-mineo-theme="system"` ville ikke matche nogen
     // CSS-regel, og `THEME_COLOR_BY_MODE` har ingen farve for «systemet».
     document.documentElement.dataset.mineoTheme = resolvedThemeMode;
