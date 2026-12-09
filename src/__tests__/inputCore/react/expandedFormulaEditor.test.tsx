@@ -26,6 +26,7 @@ import {
   handleTablePointerDownCapture,
 } from '../../../components/tables/gridCore/tableKeyboardNavigation';
 import type { GridCellCoord } from '../../../components/tables/gridCore/gridCoreTypes';
+import { __resetLastPointerTypeForTests } from '../../../utils/clientDevice';
 
 // Den udvidede formellinje (`input-field-behavior-contract.md` §1.12). Invarianterne, der pinnes:
 //  - linjen åbner KUN ved åbning af et felt, hvis afsluttede input er en formel (gyldig ELLER ugyldig) –
@@ -46,6 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  __resetLastPointerTypeForTests();
   vi.restoreAllMocks();
   sessionStorage.clear();
 });
@@ -135,6 +137,41 @@ describe('udvidet formellinje – formularfelt', () => {
       expect(fieldInput().readOnly).toBe(false);
       expect(fieldInput()).toHaveValue('1000+250');
       expect(formulaLine()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, 'maxTouchPoints');
+    }
+  });
+
+  it('åbningstrykket afgør det på en enhed med både mus og berøring', () => {
+    settle('1000+250');
+    renderForm();
+    // Musen er enhedens primære pegeredskab, men åbningen sker med fingeren: feltet åbner som før.
+    const input = fieldInput();
+    act(() => input.focus());
+    act(() => {
+      fireEvent.pointerDown(input, { pointerType: 'touch' });
+      fireEvent.mouseDown(input);
+      fireEvent.click(input);
+    });
+    expect(fieldInput().readOnly).toBe(false);
+    expect(formulaLine()).toBeNull();
+  });
+
+  it('et museklik åbner linjen, også når berøring er enhedens primære pegeredskab', () => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, get: () => 5 });
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', media: query }));
+    try {
+      settle('1000+250');
+      renderForm();
+      const input = fieldInput();
+      act(() => input.focus());
+      act(() => {
+        fireEvent.pointerDown(input, { pointerType: 'mouse' });
+        fireEvent.mouseDown(input);
+        fireEvent.click(input);
+      });
+      expect(formulaLine()).not.toBeNull();
     } finally {
       vi.unstubAllGlobals();
       Reflect.deleteProperty(navigator, 'maxTouchPoints');
@@ -262,7 +299,8 @@ describe('udvidet formellinje – formularfelt', () => {
   });
 
   it('fortryd og klip er browserens egne; fortryd kan føre en indlæst formel tilbage forbi tegnværnet', () => {
-    settle('1000+250');
+    // Otte heltalscifre i ét led: tegnværnet ville ikke lade formlen tastes fra bunden.
+    settle('12345678+1');
     renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
@@ -273,14 +311,18 @@ describe('udvidet formellinje – formularfelt', () => {
     line.setSelectionRange(0, line.value.length);
     expect(fireEvent.cut(line, { clipboardData: { setData: vi.fn() } })).toBe(true);
 
-    // En tilstand, browserens fortryd fører tilbage til, var feltets kladde i denne redigering – også når
-    // tegnværnet ikke ville lade den tastes fra bunden (otte heltalscifre).
+    // En tilladt ændring, og browserens fortryd tilbage til åbningens formel: den var feltets kladde i denne
+    // redigering og prøves derfor ikke af tegnværnet.
+    nativeInput(line, '2345678+1', 'deleteContentBackward');
+    expect(fieldInput()).toHaveValue('2345678+1');
     nativeInput(line, '12345678+1', 'historyUndo');
     expect(fieldInput()).toHaveValue('12345678+1');
-    // En almindelig indtastning af samme tekst afvises.
+    // En fortrydelsestilstand, feltet aldrig har haft, kommer ikke ind.
+    nativeInput(line, '123456789+1', 'historyRedo');
+    expect(fieldInput()).toHaveValue('12345678+1');
+    // Heller ikke en almindelig indtastning af den.
     nativeInput(line, '123456789+1', 'insertText');
     expect(fieldInput()).toHaveValue('12345678+1');
-    expect(settledView(field()).canonical).toMatchObject({ value: 1250 });
   });
 
   it('paste i linjen følger feltets paste-vej og indsætter over markeringen', () => {
@@ -308,21 +350,35 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(line.selectionStart).toBe(6);
   });
 
-  it('en afvist ordsletning genskaber hele markeringen', () => {
+  it('en ordsletning over en markering prøves, før browseren sletter', () => {
     settle('1234+5678');
     renderForm();
     openFormFieldByClick();
     const line = formulaLine()!;
-    line.setSelectionRange(4, 5);
-    // Ordsletning er en genvej, forhåndsprøven ikke kan vurdere; den når browseren og afvises bagefter.
-    expect(fireEvent.keyDown(line, { key: 'Delete', ctrlKey: true })).toBe(true);
-    act(() => {
-      line.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'deleteWordForward' }));
-    });
-    nativeInput(line, '12345678', 'deleteWordForward');
+    // Markeret baglæns (Shift+Venstre): retningen skal også stå, så næste Shift+Venstre udvider markeringen.
+    line.setSelectionRange(4, 5, 'backward');
+    for (const key of ['Delete', 'Backspace']) {
+      expect(fireEvent.keyDown(line, { key, ctrlKey: true })).toBe(false);
+      expect([line.selectionStart, line.selectionEnd, line.selectionDirection]).toEqual([4, 5, 'backward']);
+    }
     expect(lineDraft()).toBe('1234+5678');
-    expect(line.selectionStart).toBe(4);
-    expect(line.selectionEnd).toBe(5);
+  });
+
+  it('en afvist ordsletning med markør genskaber kladden og markøren', () => {
+    settle('1234+5678');
+    renderForm();
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    line.setSelectionRange(5, 5);
+    // Med markør afhænger udfaldet af browserens ordgrænser; den når browseren og afvises bagefter.
+    expect(fireEvent.keyDown(line, { key: 'Backspace', ctrlKey: true })).toBe(true);
+    act(() => {
+      line.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'deleteWordBackward' }));
+    });
+    line.setSelectionRange(4, 4);
+    nativeInput(line, '12345678', 'deleteWordBackward');
+    expect(lineDraft()).toBe('1234+5678');
+    expect([line.selectionStart, line.selectionEnd]).toEqual([5, 5]);
   });
 
   it('et typografisk minus indsættes oversat, og en afvist indsættelse stoppes før teksten ændres', () => {
@@ -345,6 +401,25 @@ describe('udvidet formellinje – formularfelt', () => {
     expect(minus.defaultPrevented).toBe(true);
     expect(lineDraft()).toBe('10+25-');
     expect(fieldInput()).toHaveValue('10+25-');
+  });
+
+  it('et typografisk minus over det minus, der allerede står, flytter ikke et senere ciffer', () => {
+    settle('10000-25');
+    renderForm();
+    openFormFieldByClick();
+    const line = formulaLine()!;
+    line.setSelectionRange(5, 6);
+    const minus = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: '−' });
+    act(() => {
+      line.dispatchEvent(minus);
+    });
+    expect(minus.defaultPrevented).toBe(true);
+    expect([line.selectionStart, line.selectionEnd]).toEqual([6, 6]);
+    // Næste ændring står for sig selv: ingen ventende markørplacering flytter markøren tilbage.
+    line.setSelectionRange(9, 9);
+    nativeInput(line, '10000-251', 'insertText');
+    expect(line.selectionStart).toBe(9);
+    expect(lineDraft()).toBe('10000-251');
   });
 
   it('et afvist paste bevarer markeringen, så næste ciffer erstatter den', () => {

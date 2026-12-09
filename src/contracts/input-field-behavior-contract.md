@@ -318,9 +318,10 @@ heller ikke er tilladt, «<emne> skal være større end 0 kr.».
 ### 2.2a Udvidet formellinje
 
 Den udvidede formellinje er en større redigeringslinje til formler i beløbsfelter – både formularfelter og
-tabelceller. Den er altid aktiv; der er ingen indstilling for den. På en berøringsskærm uden mus (telefon,
-tablet) åbner den ikke – dér redigeres formlen i feltet som før. Linjen åbnes kun med mus; der er bevidst ingen
-tastaturvej til at åbne den eksisterende formel i linjen.
+tabelceller. Den er altid aktiv; der er ingen indstilling for den. Linjen åbnes kun med mus: det er selve
+åbningstrykket, der afgør det, ikke enheden. Et fingertryk åbner den ikke – heller ikke på en computer med både mus
+og berøringsskærm – og dér redigeres formlen i feltet som før. Der er bevidst ingen tastaturvej til at åbne den
+eksisterende formel i linjen.
 
 - **Hvornår.** Linjen åbner, når brugeren åbner et beløbsfelt med dets eksisterende indhold (klik på det fokuserede
   felt eller dobbeltklik), hvis feltets afsluttede input er en formel. Det gælder både en gyldig formel og en formel, der er
@@ -343,16 +344,20 @@ tastaturvej til at åbne den eksisterende formel i linjen.
   skærmlæser. Mens linjen er åben, er det tildækkede felt skjult for skærmlæseren, så den kun møder ét felt med
   feltets navn; feltet er synligt for skærmlæseren igen, før fokus vender tilbage til det. Feltets hover-tekst (fejlens forklaring eller advarslen) vises på linjen og ikke på det tildækkede
   felt, mens linjen er åben. Et blokeret tegn, en blokeret sletning (Backspace/Delete, også ordsletning med
-  Ctrl) og et blokeret paste ændrer intet – heller ikke markeringen, så næste tegn erstatter den stadig. Et paste,
-  der giver den tekst, der allerede står, sætter blot markøren efter det indsatte. Et klip, der ville give en
+  Ctrl) og et blokeret paste ændrer intet – heller ikke markeringen eller dens retning, så næste tegn erstatter
+  den stadig, og næste Shift+pil udvider den. Et paste eller et oversat tegn, der giver den tekst, der allerede
+  står, sætter blot markøren efter det indsatte. Et klip, der ville give en
   kladde, feltet ikke kan rumme, blokeres på samme måde og lægger intet i udklipsholderen. Et tegn, som
   indtastningsvejen oversætter (typografisk minus), indsættes oversat.
 - **Fortryd.** Programmets fortryd er et no-op, mens linjen er åben (§1.4). Ctrl+Z, Ctrl+Y og Ctrl+Shift+Z er
   browserens egen tekstfortrydelse i linjen, inden for den igangværende redigering – også når den fremkaldes fra
-  browserens menu. Linjen skriver aldrig selv i teksten; en blokeret ændring stoppes, før browseren udfører den, og
-  et paste indsættes som browserens egen redigering. Hvordan ændringer samles i trin, er derfor browserens (i
-  Chromium er et paste sit eget trin, og markøren vender tilbage, hvor ændringen stod). En tilstand, fortryd fører
-  tilbage til, har allerede været feltets kladde og prøves ikke af tegnværnet.
+  browserens menu. Linjen skriver aldrig selv værdien i teksten: en blokeret ændring stoppes, før browseren
+  udfører den; en ændring, der først kan vurderes bagefter (ordsletning med markør), fortrydes med browserens egen
+  fortryd; og et paste eller oversat tegn indsættes som browserens egen redigering. Hvordan ændringer samles i
+  trin, er derfor browserens (i Chromium er et paste sit eget trin, og markøren vender tilbage, hvor ændringen
+  stod). Fortryd og gentag fører kun til tilstande, der har været feltets kladde i redigeringen – de prøves ikke
+  af tegnværnet. En mellemtilstand, feltet aldrig havde (et typografisk minus før oversættelsen, en blokeret
+  ordsletning), springes over.
 - **Piletaster.** Venstre/højre og op/ned flytter markøren i linjen; op/ned flytter mellem linjens visuelle linjer
   og navigerer ikke i tabellen, som de gør i en celle.
 - **Afslutning.** Enter, Tab, Shift+Tab og Escape virker præcis som i feltet: Enter og Tab afslutter og går videre,

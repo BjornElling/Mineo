@@ -4,7 +4,7 @@ import type { FieldEditorController } from '../useFieldEditor';
 import { hasExpressionOperators } from '../../../utils/expressionAmount';
 import { isFocusTransferIntoConfirmationDialog } from '../modalFocusTransfer';
 import { scrollTargetIntoView } from '../../../utils/scrollTargetIntoView';
-import { isTouchLikeDevice } from '../../../utils/clientDevice';
+import { isMousePointerAction, trackLastPointerType } from '../../../utils/clientDevice';
 
 // Den udvidede formellinje. Normativ beskrivelse: `input-field-behavior-contract.md` §2.2a.
 //
@@ -143,6 +143,10 @@ export const useExpandedFormulaEditing = <T>(
   // effect: så vises formellinjen i SAMME frame som den åbne editor, og feltet blinker aldrig kort op med en
   // afkortet formel, før linjen lægger sig over det.
   const [session, setSession] = React.useState<ExpansionSession | null>(null);
+  // Åbningstrykkets pegeredskab skal være kendt, når feltet åbnes; lytteren installeres, før det kan ske.
+  React.useEffect(() => {
+    if (formulaCapable) trackLastPointerType();
+  }, [formulaCapable]);
   let current = session;
   if (controller.isOpen && session === null) {
     current = {
@@ -150,11 +154,11 @@ export const useExpandedFormulaEditing = <T>(
       // indhold med tasten (§1.3) – formlen er så ikke længere det, der redigeres – og et paste i et lukket
       // felt settler straks. Ingen af dem skal åbne formellinjen. Begge kendes på, at draften ved åbningen
       // ikke er feltets genindsættelige tekst.
-      // Ikke på en berøringsskærm (udviklerens beslutning 2026-12-09): på en telefon dækker linjen næsten hele
-      // bredden og nabofelterne, og feltet med skærmtastaturet er det bedre sted at rette. En computer med
-      // berøringsskærm og mus har hover og får linjen som andre computere.
+      // Kun med mus (udviklerens beslutning 2026-12-09): på en telefon dækker linjen næsten hele bredden og
+      // nabofelterne, og feltet med skærmtastaturet er det bedre sted at rette. Det er selve åbningstrykket, der
+      // afgør det: på en computer med både mus og berøringsskærm åbner et museklik linjen, et fingertryk ikke.
       expanded: formulaCapable
-        && !isTouchLikeDevice()
+        && isMousePointerAction()
         && controller.displayText === controller.copyText
         && settledInputIsFormula(controller),
     };

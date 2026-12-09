@@ -14,6 +14,37 @@ export const isTouchLikeDevice = (): boolean => {
   return touchPoints > 0 && (coarsePointer || noHover);
 };
 
+let lastPointerType: string | null = null;
+let pointerTypeTrackingInstalled = false;
+
+/**
+ * Følg, hvilket pegeredskab brugeren senest trykkede med (`pointerdown`). Én lytter for hele dokumentet,
+ * installeret dovent (ingen bivirkning ved import), i capture-fasen, så den ser trykket før feltets egne handlere.
+ */
+export const trackLastPointerType = (): void => {
+  if (pointerTypeTrackingInstalled || typeof document === 'undefined') return;
+  pointerTypeTrackingInstalled = true;
+  document.addEventListener('pointerdown', (e) => {
+    // Et tryk uden kendt redskab (syntetiske hændelser) ændrer intet.
+    if (typeof e.pointerType === 'string' && e.pointerType !== '') lastPointerType = e.pointerType;
+  }, true);
+};
+
+/** Kun til tests: glem det senest sete pegeredskab, så én test ikke arver en andens tryk. */
+export const __resetLastPointerTypeForTests = (): void => {
+  lastPointerType = null;
+};
+
+/**
+ * Blev den handling, der netop sker, udført med en mus? Afgøres af selve trykket og ikke af enhedens primære
+ * pegeredskab: på en computer med både mus og berøringsskærm er et tryk med fingeren berøring, og et klik med
+ * musen er et klik. Er intet tryk set endnu, gælder enhedens primære pegeredskab.
+ */
+export const isMousePointerAction = (): boolean => {
+  if (lastPointerType !== null) return lastPointerType === 'mouse';
+  return !isTouchLikeDevice();
+};
+
 export const getPhysicalScreenShortestSide = (): number | null => {
   if (typeof window === 'undefined') return null;
   const width = readPositiveFiniteNumber(window.screen?.width);

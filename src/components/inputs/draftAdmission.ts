@@ -53,20 +53,30 @@ export type DraftTextTarget = {
   value: string;
   readonly selectionStart: number | null;
   readonly selectionEnd: number | null;
-  setSelectionRange(start: number, end: number): void;
+  readonly selectionDirection?: 'forward' | 'backward' | 'none' | null;
+  setSelectionRange(start: number, end: number, direction?: 'forward' | 'backward' | 'none'): void;
   focus(options?: FocusOptions): void;
   select(): void;
 };
 
 type KeyDownEvent = React.KeyboardEvent<DraftTextElement>;
 
+const isComposingKeyEvent = (e: KeyDownEvent): boolean => {
+  const native = e.nativeEvent as unknown as { isComposing?: boolean };
+  return native.isComposing === true || e.key === 'Process' || e.key === 'Unidentified';
+};
+
 const isBypassKeyEvent = (e: KeyDownEvent): boolean => {
   // IME/composition og kommandoer på OS-/browser-niveau må ikke forstyrres.
-  const native = e.nativeEvent as unknown as { isComposing?: boolean };
-  if (native.isComposing === true || e.key === 'Process' || e.key === 'Unidentified') return true;
+  if (isComposingKeyEvent(e)) return true;
   if (e.ctrlKey || e.metaKey || e.altKey) return true;
   return false;
 };
+
+const hasSelection = (input: DraftTextTarget): boolean =>
+  typeof input.selectionStart === 'number'
+  && typeof input.selectionEnd === 'number'
+  && input.selectionStart !== input.selectionEnd;
 
 const isNonCharacterKey = (e: KeyDownEvent): boolean => {
   // Tillad navigations-/redigeringstaster.
@@ -110,12 +120,19 @@ const getNextValueFromDeletion = (input: DraftTextTarget, key: 'Backspace' | 'De
  * give en kladde, feltet ikke kan rumme (`+` slettet ud af `1234+5678` → otte heltalscifre i ét led), og den
  * skal afvises, FØR browseren ændrer teksten – ellers er markeringen allerede væk, når afvisningen kommer, og
  * næste ciffer lander et andet sted, end brugeren regner med. Ord-sletning (Ctrl+Backspace) er en genvej og
- * vurderes af `onDraftChange` bagefter.
+ * vurderes af `onDraftChange` bagefter – undtagen over en markering, hvor den sletter præcis markeringen.
  */
 export const nextDraftFromKeyDown = (e: KeyDownEvent, target: DraftTextTarget): string | null => {
   // Hver tast i et åbent felt passerer her, FØR browseren ændrer teksten – også de genveje og
   // skærmtastaturtaster, forhåndsprøven ikke selv kan vurdere. Se `trackPreEditSelection`.
   trackPreEditSelection();
+  // En ordsletning (Ctrl/Alt/Cmd+Backspace/Delete) over en MARKERING sletter præcis markeringen i alle
+  // browsere; kun med en markør afhænger resultatet af browserens ordgrænser. Med markering kan den derfor
+  // prøves her, og en afvist sletning stoppes, før browseren ændrer noget: markeringen står med sin retning,
+  // og browserens fortrydelseshistorik er urørt.
+  if ((e.key === 'Backspace' || e.key === 'Delete') && hasSelection(target) && !isComposingKeyEvent(e)) {
+    return getNextValueFromDeletion(target, e.key);
+  }
   if (isBypassKeyEvent(e)) return null;
   if (e.key === 'Backspace' || e.key === 'Delete') return getNextValueFromDeletion(target, e.key);
   if (isNonCharacterKey(e)) return null;
@@ -137,7 +154,14 @@ export const keyFilterFromAdmission = (admits: DraftAdmission) => (e: KeyDownEve
   e.stopPropagation();
 };
 
-type PreEditSnapshot = Readonly<{ value: string; start: number | null; end: number | null }>;
+type SelectionDirection = 'forward' | 'backward' | 'none';
+type PreEditSnapshot = Readonly<{
+  value: string;
+  start: number | null;
+  end: number | null;
+  /** Markeringens retning: hvilken ende Shift+pil flytter. Uden den opløses en genskabt markering af næste Shift+pil. */
+  direction: SelectionDirection | null;
+}>;
 
 /** Teksten og markeringen i hvert tekstfelt lige før browserens seneste ændring. */
 const preEditSnapshots = new WeakMap<EventTarget, PreEditSnapshot>();
@@ -148,7 +172,8 @@ let preEditTrackingInstalled = false;
  * ikke vurdere alle ændringer – en ordsletning (Ctrl+Backspace/Ctrl+Delete) afhænger af browserens
  * ordgrænser, og et skærmtastatur melder ikke sin tast – så de afvises først bagefter. Uden snapshot ville
  * tilbageskrivningen kun kunne gætte en markør, og en markering, brugeren stadig regner med, var væk: næste
- * ciffer landede et andet sted end i den. Lytteren installeres dovent (ingen bivirkning ved import) og én
+ * ciffer landede et andet sted end i den – og uden retningen ville næste Shift+pil opløse den i stedet for at
+ * udvide den. Lytteren installeres dovent (ingen bivirkning ved import) og én
  * gang for hele dokumentet.
  */
 const trackPreEditSelection = (): void => {
@@ -157,8 +182,26 @@ const trackPreEditSelection = (): void => {
   document.addEventListener('beforeinput', (e) => {
     const target = e.target;
     if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLTextAreaElement)) return;
-    preEditSnapshots.set(target, { value: target.value, start: target.selectionStart, end: target.selectionEnd });
+    preEditSnapshots.set(target, {
+      value: target.value,
+      start: target.selectionStart,
+      end: target.selectionEnd,
+      direction: target.selectionDirection,
+    });
   }, true);
+};
+
+/** Markeringen lige før browserens seneste ændring i `element`, hvis den blev noteret for teksten `value`. */
+export const readPreEditSelection = (
+  element: DraftTextTarget | null,
+  value: string
+): Readonly<{ start: number; end: number; direction: SelectionDirection }> | null => {
+  if (element === null) return null;
+  const snapshot = preEditSnapshots.get(element as unknown as EventTarget);
+  if (snapshot === undefined || snapshot.value !== value || snapshot.start === null || snapshot.end === null) {
+    return null;
+  }
+  return { start: snapshot.start, end: snapshot.end, direction: snapshot.direction ?? 'none' };
 };
 
 /**
@@ -177,11 +220,11 @@ export const restoreDomValueAfterRejectedDraft = (
   admittedDraft: string
 ): void => {
   if (element === null) return;
-  const snapshot = preEditSnapshots.get(element as unknown as EventTarget);
-  if (snapshot !== undefined && snapshot.value === admittedDraft && snapshot.start !== null && snapshot.end !== null) {
+  const snapshot = readPreEditSelection(element, admittedDraft);
+  if (snapshot !== null) {
     element.value = admittedDraft;
     try {
-      element.setSelectionRange(snapshot.start, snapshot.end);
+      element.setSelectionRange(snapshot.start, snapshot.end, snapshot.direction);
     } catch {
       // no-op: elementtyper uden selection-API.
     }

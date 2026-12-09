@@ -370,12 +370,70 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await linje.press('Delete');
     await expect(celle).toHaveValue('1234+5678');
     expect(await linje.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([4, 5]);
-    // Ordsletning afvises først efter browserens ændring; markeringen genskabes alligevel helt.
+    // Ordsletning over en markering sletter præcis markeringen og prøves derfor også før browseren.
     for (const genvej of ['Control+Delete', 'Control+Backspace']) {
       await linje.press(genvej);
       await expect(celle).toHaveValue('1234+5678');
       expect(await linje.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([4, 5]);
     }
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+
+    // En markering lavet med Shift+Venstre beholder sin retning efter en afvist ordsletning: næste Shift+Venstre
+    // udvider den, så `9` erstatter `4+` og afvises. Browserens fortrydelseshistorik er urørt.
+    await setFieldValueAndSettle(celle, '1234+56789');
+    linje = await aabnMedToKlik(celle, page);
+    await linje.press('End');
+    await linje.pressSequentially('1');
+    await linje.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(5, 5));
+    await linje.press('Shift+ArrowLeft');
+    await linje.press('Control+Delete');
+    await expect(celle).toHaveValue('1234+567891');
+    await linje.press('Shift+ArrowLeft');
+    await linje.pressSequentially('9');
+    await expect(celle).toHaveValue('1234+567891');
+    await linje.press('ControlOrMeta+z');
+    await expect(celle).toHaveValue('1234+56789');
+
+    // En ordsletning med markør, der ville give et for langt led, fortrydes igen; historikken før den består.
+    // Ordgrænserne er browserens: Chromium sletter kun `+` (afvist), Firefox og WebKit `1234+` (tilladt).
+    await linje.press('End');
+    await linje.pressSequentially('1');
+    await linje.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(5, 5));
+    await linje.press('Control+Backspace');
+    if (browserName === 'chromium') {
+      await expect(celle).toHaveValue('1234+567891');
+      expect(await linje.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([5, 5]);
+      await linje.press('ControlOrMeta+z');
+      await expect(celle).toHaveValue('1234+56789');
+    }
+    await linje.press('Escape');
+    await expect(formellinje(page)).toHaveCount(0);
+
+    // Et typografisk minus over det minus, der allerede står, flytter ikke et senere ciffer.
+    await setFieldValueAndSettle(celle, '10000-25');
+    linje = await aabnMedToKlik(celle, page);
+    await linje.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(5, 6));
+    await page.keyboard.insertText('−');
+    await linje.press('End');
+    await linje.pressSequentially('12');
+    await expect(celle).toHaveValue('10000-2512');
+
+    // Et typografisk minus fra browserens tekstinput (i Firefox en afsluttet komposition, der ikke kan stoppes
+    // først) indsættes oversat uden at bryde fortrydelseshistorikken: fortryd kan føre tilbage forbi minusset,
+    // og mellemtilstanden med det uoversatte tegn ses aldrig.
+    await page.keyboard.insertText('−');
+    await linje.pressSequentially('2');
+    await expect(celle).toHaveValue('10000-2512-2');
+    // Hvordan trinene samles, er browserens (WebKit samler tastningen før og efter minusset i ét trin).
+    const foerMinus = ['10000-2512', '10000-25'];
+    const besoegt: string[] = [];
+    for (let i = 0; i < 6 && !besoegt.some((v) => foerMinus.includes(v)); i += 1) {
+      await linje.press('ControlOrMeta+z');
+      besoegt.push(await celle.inputValue());
+    }
+    expect(besoegt.some((v) => foerMinus.includes(v))).toBe(true);
+    expect(besoegt.some((v) => v.includes('−'))).toBe(false);
     await linje.press('Escape');
     await expect(formellinje(page)).toHaveCount(0);
 
@@ -436,20 +494,6 @@ test.describe('udvidet formellinje', { tag: BROWSER_LANE_TAG }, () => {
     await expect(celle).toHaveValue('10+251');
     await linje.pressSequentially('9');
     await expect(celle).toHaveValue('10+9251');
-
-    // Et typografisk minus fra browserens tekstinput indsættes oversat uden at bryde fortrydelseshistorikken.
-    await linje.press('ControlOrMeta+a');
-    await linje.pressSequentially('10+25');
-    await page.keyboard.insertText('−');
-    await linje.pressSequentially('2');
-    await expect(celle).toHaveValue('10+25-2');
-    // Hvordan trinene samles, er browserens; men fortryd kan føre tilbage forbi minusset.
-    const besoegt: string[] = [];
-    for (let i = 0; i < 6 && !besoegt.includes('10+25'); i += 1) {
-      await linje.press('ControlOrMeta+z');
-      besoegt.push(await celle.inputValue());
-    }
-    expect(besoegt).toContain('10+25');
 
     await linje.press('Escape');
     await expect(formellinje(page)).toHaveCount(0);

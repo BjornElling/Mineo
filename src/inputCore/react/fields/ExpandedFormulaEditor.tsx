@@ -4,7 +4,7 @@ import { CONTENT_SCALE_CSS_VARIABLE } from '../../../utils/uiScale';
 import { EXPANDED_FORMULA_EDITOR_MARKER } from '../../../components/inputs/expandedFormulaEditorMarker';
 import { assignRef } from '../../../utils/refUtils';
 import type { ExpandedFormulaEditorBinding } from '../expandedFormula/useExpandedFormulaEditing';
-import { nextDraftFromKeyDown } from '../../../components/inputs/draftAdmission';
+import { nextDraftFromKeyDown, readPreEditSelection } from '../../../components/inputs/draftAdmission';
 import { readClipboardText } from '../../../utils/clipboardUtils';
 
 // Den udvidede formellinje (`input-field-behavior-contract.md` §2.2a): en større visning af et åbent
@@ -43,6 +43,21 @@ const insertTextAsUserEdit = (node: HTMLTextAreaElement, text: string): boolean 
   } catch {
     return false;
   }
+};
+
+/**
+ * Gå ét trin i browserens egen fortrydelseshistorik. Returnerer, om teksten ændrede sig; den nye tilstand er
+ * da allerede behandlet af linjens `onChange` (browseren melder den synkront).
+ */
+const stepBrowserHistory = (node: HTMLTextAreaElement, command: 'undo' | 'redo'): boolean => {
+  if (typeof document.execCommand !== 'function') return false;
+  const before = node.value;
+  try {
+    document.execCommand(command);
+  } catch {
+    return false;
+  }
+  return node.value !== before;
 };
 
 type Geometry = Readonly<{
@@ -198,27 +213,124 @@ export const ExpandedFormulaEditor = ({
   // Tekstfeltet viser kladden, som den er, og al almindelig redigering er browserens egen. Det er bevidst:
   // så længe teksten kun ændres af browseren, fører browseren selv en hel fortrydelseshistorik – tastede cifre
   // samles, et paste er sit eget trin, og markøren kommer tilbage, hvor ændringen stod – og dens egne
-  // fortrydelseskommandoer (tastatur, kontekstmenu) går samme vej. Linjen skriver derfor aldrig selv i
-  // tekstfeltet: en ændring, feltet ikke kan rumme, stoppes, FØR browseren udfører den.
+  // fortrydelseskommandoer (tastatur, kontekstmenu) går samme vej. Linjen skriver derfor aldrig selv værdien i
+  // tekstfeltet: en ændring, feltet ikke kan rumme, stoppes, FØR browseren udfører den, og en ændring, der først
+  // kan vurderes bagefter, føres tilbage med browserens egen fortryd.
 
-  /** Markeringen efter en ændring, som ikke kunne gå gennem browserens egen redigering (se `handlePaste`). */
-  const pendingSelectionRef = React.useRef<number | null>(null);
+  /**
+   * De kladder, feltet har haft i denne redigering – åbningens og hver accepteret ændring. Browserens historik kan
+   * også rumme tilstande, feltet aldrig har haft: et typografisk minus, før det blev oversat, og en afvist
+   * ordsletning, som blev fortrudt igen. Fortryd og gentag går hen over dem (se `handleChange`).
+   */
+  const knownDraftsRef = React.useRef<Set<string>>(new Set());
+  knownDraftsRef.current.add(binding.draft);
+
+  /**
+   * Markøren efter en ændring, som ikke kunne gå gennem browserens egen redigering. Den hører til en BESTEMT
+   * kladde og bruges kun, når netop den kladde står: ellers kunne en placering, der aldrig blev brugt, blive
+   * anvendt ved en senere ændring og flytte det næste ciffer et andet sted hen.
+   */
+  const pendingSelectionRef = React.useRef<Readonly<{ draft: string; caret: number }> | null>(null);
   React.useLayoutEffect(() => {
     const node = textareaRef.current;
     const pending = pendingSelectionRef.current;
     pendingSelectionRef.current = null;
-    if (node === null || pending === null) return;
-    node.setSelectionRange(pending, pending);
+    if (node === null || pending === null || pending.draft !== binding.draft) return;
+    node.setSelectionRange(pending.caret, pending.caret);
   }, [binding.draft]);
 
+  /**
+   * Erstat markeringen med `inserted`, så kladden bliver `nextDraft`, og stil markøren ved `caret`. Er resultatet
+   * den tekst, der allerede står (fx `10` sat ind over en markering af `10`, eller `−` over et `-`), ændres intet,
+   * og markøren flyttes i SAMME handling. Ellers indsættes teksten som browserens egen redigering, så den bliver
+   * et trin i browserens fortrydelseshistorik.
+   */
+  const insertOverSelection = (node: HTMLTextAreaElement, inserted: string, nextDraft: string, caret: number) => {
+    if (nextDraft === node.value) {
+      node.setSelectionRange(caret, caret);
+      return;
+    }
+    holdHeight();
+    if (insertTextAsUserEdit(node, inserted)) return;
+    // Uden browserens tekstindsættelse (ældre eller testmiljøer) går resultatet direkte gennem draft-kanalen.
+    pendingSelectionRef.current = { draft: nextDraft, caret };
+    bindingRef.current.onDraftChange(nextDraft);
+  };
+
+  /**
+   * En ændring, browseren allerede har udført, og som feltet ikke kan rumme (en ordsletning med markør, hvis
+   * udfald afhænger af browserens ordgrænser): fortryd den med browserens egen fortryd, så den tidligere historik
+   * bevares, og genskab markeringen med retning, som den stod. Lykkes det ikke helt – fx fordi browseren havde
+   * samlet ændringen med en tidligere i ét trin – skrives den accepterede kladde tilbage direkte.
+   */
+  const revertingRef = React.useRef(false);
+  const revertRejectedEdit = (node: HTMLTextAreaElement) => {
+    const admitted = bindingRef.current.draft;
+    // Læses FØR fortrydelsen, som selv er en browserændring og noterer sin egen udgangstilstand.
+    const selection = readPreEditSelection(node, admitted);
+    const caretAfterRejected = node.selectionStart;
+    const rejectedLength = node.value.length;
+    revertingRef.current = true;
+    try {
+      stepBrowserHistory(node, 'undo');
+    } finally {
+      revertingRef.current = false;
+    }
+    if (node.value !== admitted) node.value = admitted;
+    if (selection !== null) {
+      node.setSelectionRange(selection.start, selection.end, selection.direction);
+      return;
+    }
+    const caret = Math.max(0, Math.min(caretAfterRejected - (rejectedLength - admitted.length), admitted.length));
+    node.setSelectionRange(caret, caret);
+  };
+
+  /**
+   * Tekst, browseren har indsat uden at kunne stoppes først (fx et IME-resultat, som Firefox leverer som
+   * afsluttet komposition), og som indtastningsvejen oversætter (typografisk minus → `-`). De oversatte tegn
+   * erstattes som browserens egen redigering, så tidligere fortrydelsestrin bevares. Oversættelsen bevarer
+   * længden, så markeringen kan stå uændret bagefter.
+   */
+  const replaceWithNormalized = (node: HTMLTextAreaElement, raw: string, normalized: string): boolean => {
+    if (raw.length !== normalized.length) return false;
+    let first = 0;
+    while (first < raw.length && raw[first] === normalized[first]) first += 1;
+    let last = raw.length - 1;
+    while (last > first && raw[last] === normalized[last]) last -= 1;
+    const { selectionStart, selectionEnd, selectionDirection } = node;
+    node.setSelectionRange(first, last + 1);
+    const replaced = insertTextAsUserEdit(node, normalized.slice(first, last + 1));
+    node.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? 'none');
+    return replaced;
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+    const node = textareaRef.current;
     const nextDraft = e.target.value;
     holdHeight();
-    const inputType = (e.nativeEvent as Partial<InputEvent>).inputType;
-    // Browserens fortryd/gentag fører kladden tilbage til en tilstand, den allerede har haft i denne redigering.
+    const native = e.nativeEvent as Partial<InputEvent>;
+    const inputType = native.inputType;
     if (inputType === 'historyUndo' || inputType === 'historyRedo') {
-      binding.restoreDraft(nextDraft);
+      if (revertingRef.current) return;
+      // Browserens fortryd/gentag fører kladden tilbage til en tilstand, den allerede har haft i denne redigering.
+      if (knownDraftsRef.current.has(nextDraft) || node === null) {
+        binding.restoreDraft(nextDraft);
+        return;
+      }
+      // En tilstand, feltet aldrig har haft, springes over i samme retning. Gentag efter en fortrudt, afvist
+      // ændring har intet bagved; den fortrydes så igen, så kladden står, hvor den stod.
+      if (stepBrowserHistory(node, inputType === 'historyUndo' ? 'undo' : 'redo')) return;
+      if (inputType === 'historyRedo' && stepBrowserHistory(node, 'undo')) return;
+      binding.onDraftChange(nextDraft);
       return;
+    }
+    if (node !== null && native.isComposing !== true) {
+      if (!binding.admitsDraft(nextDraft)) {
+        revertRejectedEdit(node);
+        return;
+      }
+      const normalized = binding.normalizeInsertedText(nextDraft);
+      if (normalized !== nextDraft && replaceWithNormalized(node, nextDraft, normalized)) return;
     }
     binding.onDraftChange(nextDraft);
   };
@@ -253,26 +365,16 @@ export const ExpandedFormulaEditor = ({
     const { selectionStart: start, selectionEnd: end } = node;
     const plan = binding.planPaste(readClipboardText(e), start, end);
     if (plan.acceptedLength === 0) return;
-    // Er resultatet den tekst, der allerede står (fx `10` sat ind over en markering af `10`), ændres intet:
-    // markøren sættes efter det indsatte i SAMME handling. En ventende markørplacering ville ellers først blive
-    // brugt ved næste reelle ændring og flytte det næste ciffer et andet sted hen.
-    if (plan.draft === node.value) {
-      node.setSelectionRange(plan.caret, plan.caret);
-      return;
-    }
-    const inserted = plan.draft.slice(start, plan.caret);
-    holdHeight();
-    if (insertTextAsUserEdit(node, inserted)) return;
-    // Uden browserens tekstindsættelse (ældre eller testmiljøer) går resultatet direkte gennem draft-kanalen.
-    pendingSelectionRef.current = plan.caret;
-    binding.onDraftChange(plan.draft);
+    insertOverSelection(node, plan.draft.slice(start, plan.caret), plan.draft, plan.caret);
   };
 
   // Tekst, browseren selv indsætter (tastatur, skærmtastatur, IME-afslutning, autokorrektur), prøves, FØR den
   // står i teksten: en afvist indsættelse stoppes, så markeringen står urørt, og et tegn, indtastningsvejen
   // oversætter (typografisk minus → `-`), indsættes oversat som browserens egen redigering. Ellers skulle
   // draft-kanalen skrive den oversatte tekst tilbage, og en programmatisk skrivning bryder browserens
-  // fortrydelseshistorik. Lytteren er en DOM-lytter, fordi React ikke giver den rigtige `beforeinput`.
+  // fortrydelseshistorik. Giver oversættelsen den tekst, der allerede står, er det en uændret tekst som ved
+  // identisk paste (se `insertOverSelection`). Lytteren er en DOM-lytter, fordi React ikke giver den rigtige
+  // `beforeinput`.
   const beforeInputRef = React.useRef<(e: InputEvent) => void>(() => undefined);
   beforeInputRef.current = (e: InputEvent) => {
     if (e.isComposing) return;
@@ -283,16 +385,14 @@ export const ExpandedFormulaEditor = ({
     const current = bindingRef.current;
     const normalized = current.normalizeInsertedText(data);
     const next = node.value.slice(0, node.selectionStart) + normalized + node.value.slice(node.selectionEnd);
-    if (!current.admitsDraft(next)) {
-      e.preventDefault();
+    // Den uændrede tekst er altid tilladt – også når åbningens formel er en, værnet ikke lader blive tastet.
+    const admitted = next === node.value || current.admitsDraft(next);
+    if (normalized === data) {
+      if (!admitted) e.preventDefault();
       return;
     }
-    if (normalized === data) return;
     e.preventDefault();
-    holdHeight();
-    if (insertTextAsUserEdit(node, normalized)) return;
-    pendingSelectionRef.current = node.selectionStart + normalized.length;
-    current.onDraftChange(next);
+    if (admitted) insertOverSelection(node, normalized, next, node.selectionStart + normalized.length);
   };
   const beforeInputListener = React.useCallback((e: Event) => beforeInputRef.current(e as InputEvent), []);
 
