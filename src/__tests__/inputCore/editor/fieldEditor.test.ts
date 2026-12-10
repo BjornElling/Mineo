@@ -356,3 +356,80 @@ describe('hasDraftChanged (åben tekst som arbejde, der kan mistes)', () => {
     expect(hasDraftChanged(cancelEditor(typed), viewOf(aargangRef))).toBe(false);
   });
 });
+
+describe('skrivefejlsrettelse ved settle (input-field-behavior-contract.md §2.2)', () => {
+  const settleBelob = (draft: string): void => {
+    const belob = belobField.bind('row-a');
+    dispatchSettle(settleEditor(changeDraft(
+      openEditor(createClosedEditor(belob, testLocation('grid:belob:row-a')), viewOf(belob), store.getState().replacementGeneration),
+      draft
+    )));
+  };
+
+  beforeEach(() => {
+    dispatchInput(store, catalog, insertRow(rentekravRowsRef(), makeRow('row-a')), { origin: testRowOrigin() });
+  });
+
+  it('gemmer den rettede formel som udtryk', () => {
+    settleBelob('13(4+3)');
+    expect(viewOf(belobField.bind('row-a'))).toEqual({
+      kind: 'canonical',
+      value: { kind: 'expression', expression: '13*(4+3)', value: 91 },
+    });
+  });
+
+  it('bevarer brugerens egen tekst som fejl, når heller ikke det rettede kan beregnes', () => {
+    settleBelob('13(4+');
+    const view = viewOf(belobField.bind('row-a'));
+    expect(view.kind === 'rejected' && view.rejected.raw).toBe('13(4+');
+  });
+
+  it('retter ikke en formel, der åbnes og lukkes uden ændring', () => {
+    // En gemt formel fra før reglen (5000--200 = 5.200) må ikke skifte værdi ved et klik i feltet.
+    const belob = belobField.bind('row-a');
+    const legacy = { kind: 'expression' as const, expression: '5000--200', value: 5200 };
+    const legacyView = { kind: 'canonical' as const, value: legacy };
+    const opened = openEditor(createClosedEditor(belob, LOC), legacyView, store.getState().replacementGeneration);
+    const { intent } = settleEditor(opened);
+    expect(intent.kind === 'settle' && intent.raw).toBe('5000--200');
+
+    const edited = settleEditor(changeDraft(opened, '5000--200+0'));
+    expect(edited.intent.kind === 'settle' && edited.intent.raw).toBe('5000-200+0');
+  });
+
+  it('retter en tast-initieret åbning, selv om den rammer åbningsteksten', () => {
+    const belob = belobField.bind('row-a');
+    const opened = openEditor(createClosedEditor(belob, LOC), viewOf(belob), store.getState().replacementGeneration, '+');
+    const { intent } = settleEditor(changeDraft(opened, '+4'));
+    expect(intent.kind === 'settle' && intent.raw).toBe('4');
+  });
+
+  it('rydder ikke feltet, når draften er et komma eller et plus alene', () => {
+    settleBelob('100');
+    for (const draft of [',', '+']) {
+      settleBelob(draft);
+      const view = viewOf(belobField.bind('row-a'));
+      expect(view.kind === 'rejected' && view.rejected.raw).toBe(draft);
+    }
+  });
+
+  it('regner aldrig -- som to minus, heller ikke når den rettede formel dividerer med 0', () => {
+    settleBelob('100/(3--2)');
+    expect(viewOf(belobField.bind('row-a'))).toEqual({
+      kind: 'canonical',
+      value: { kind: 'expression', expression: '100/(3-2)', value: 100 },
+    });
+    settleBelob('100/(2--2)');
+    const view = viewOf(belobField.bind('row-a'));
+    expect(view.kind === 'rejected' && view.rejected.raw).toBe('100/(2-2)');
+    expect(view.kind === 'rejected' && view.rejected.detail).toBeDefined();
+  });
+
+  it('bevarer brugerens tekst, når det indsatte gangetegn ville gøre formlen længere end 512 tegn', () => {
+    const draft = `${'1+'.repeat(254)}2(3)`;
+    expect(draft).toHaveLength(512);
+    settleBelob(draft);
+    const view = viewOf(belobField.bind('row-a'));
+    expect(view.kind === 'rejected' && view.rejected.raw).toBe(draft);
+  });
+});

@@ -1,3 +1,5 @@
+import { resolveAutocorrectedDraft } from '../../utils/amountExpressionAutocorrect';
+import type { FieldCodec } from '../fieldCodec';
 import type { FieldRef } from '../fieldDescriptor';
 import type { RejectedInput } from '../settledInput';
 
@@ -51,6 +53,11 @@ export type FieldEditorState<T> = Readonly<{
    */
   open: Readonly<{
     draft: string;
+    /**
+     * Teksten, det afsluttede input åbnede med (uden en evt. åbningstast). En draft, der stadig er
+     * denne tekst, settles uden codecets skrivefejlsrettelse – se {@link resolveSettleRaw}.
+     */
+    openingText: string;
     /** Replacement-generationen ved åbning; almindelige inputcommits gør ikke editoren stale. */
     openedAtReplacementGeneration: number;
   }> | null;
@@ -93,6 +100,7 @@ export const openEditor = <T>(
     ...state,
     open: Object.freeze({
       draft: seedDraft(state.field, view, initialKey),
+      openingText: seedDraft(state.field, view),
       openedAtReplacementGeneration: currentReplacementGeneration,
     }),
   });
@@ -124,6 +132,27 @@ export type EditorSettleIntent<T> =
   | Readonly<{ kind: 'none' }>;
 
 /**
+ * Den råtekst, en åben draft settles med: draften gennem codecets skrivefejlsrettelse, når den er ændret
+ * siden åbningen. Valget mellem det rettede og draften er den fælles {@link resolveAutocorrectedDraft}.
+ *
+ * **Kun ændrede drafts.** At åbne og lukke et felt er ikke en rettelse. En gemt formel, som reglerne i dag
+ * ville læse anderledes – `5000--200` regnet som 5.200 – må ikke skifte værdi, fordi brugeren klikkede i
+ * feltet; først en egentlig ændring af teksten retter den.
+ */
+export const resolveSettleRaw = <T>(
+  codec: FieldCodec<T>,
+  open: Readonly<{ draft: string; openingText: string }>
+): string => {
+  const { draft } = open;
+  if (codec.autocorrectDraft === undefined || draft === open.openingText) return draft;
+  return resolveAutocorrectedDraft(
+    draft,
+    codec.autocorrectDraft(draft),
+    (text) => codec.parseForSettle(text).status === 'valid'
+  );
+};
+
+/**
  * Afslutter editoren gennem settle-stien (blur, Enter, kritisk handling). Lukker altid editoren og returnerer
  * det intent, runneren skal udstede. En lukket editor giver `none`.
  */
@@ -133,7 +162,7 @@ export const settleEditor = <T>(
   if (state.open === null) {
     return Object.freeze({ next: state, intent: Object.freeze({ kind: 'none' }) });
   }
-  const raw = state.open.draft;
+  const raw = resolveSettleRaw(state.field.descriptor.codec, state.open);
   return Object.freeze({
     next: createClosedEditor(state.field, state.location),
     intent: Object.freeze({ kind: 'settle', field: state.field, raw, location: state.location }),

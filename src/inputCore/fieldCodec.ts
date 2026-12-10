@@ -123,6 +123,17 @@ export type FieldCodec<T> = Readonly<{
   options?: readonly unknown[];
   /** Parser rå editortekst ved settle. Semantisk tom tekst skal resolve `valid` til feltets tomværdi. */
   parseForSettle: (raw: string) => FieldResolution<T>;
+  /**
+   * Valgfri rettelse af åbenlyse skrivefejl i en ÆNDRET draft, før den settles (beløbsfeltets
+   * `13(4+3)` → `13*(4+3)`). Editoren bruger kun rettelsen, når `parseForSettle` godtager den; se
+   * `resolveSettleRaw`.
+   *
+   * **Hvorfor uden for `parseForSettle`.** Codecet genparser gemte afviste råtekster ved hydrering af
+   * sessionen og kræver samme afvisning. Godtog `parseForSettle` selv det rettede, ville en råtekst afvist
+   * før en programopdatering pludselig parse gyldigt, og sessionen kunne ikke genindlæses (låst med
+   * «Gemte browserdata kunne ikke indlæses sikkert»).
+   */
+  autocorrectDraft?: (raw: string) => string;
   /** Visning af en canonical værdi i lukket tilstand. */
   format: (value: T) => string;
   /** Seed af den åbne draft, når editoren åbnes fra en canonical værdi. */

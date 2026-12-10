@@ -1,6 +1,6 @@
-import type { FieldCodec, FieldSignPolicy } from '../../fieldCodec';
+import type { FieldCodec, FieldCodecFamily, FieldSignPolicy } from '../../fieldCodec';
 import type { FieldRef } from '../../fieldDescriptor';
-import { normalizeMinusCharacters } from '../../../utils/draftNormalization';
+import { normalizeMinusCharacters, normalizeAmountOperatorCharacters } from '../../../utils/draftNormalization';
 
 /**
  * Den ENE vej fra et felts descriptor til dens fortegns-politik.
@@ -42,22 +42,30 @@ export const fieldAllowsNegative = <T>(field: FieldRef<T>): boolean =>
  *
  * Tekst-, dato-, uge- og årsfamilierne erklærer ingen politik og får teksten uændret: i fritekst er en
  * tankestreg indhold, og i dato/uge er ethvert ikke-alfanumerisk tegn allerede en separator.
+ *
+ * **Regneoperatorer i beløbsfamilien.** Af samme grund bliver stort `X` og `×` til beløbsudtrykkets `x`, `÷` til
+ * `/` og `∗` til `*` (`input-field-behavior-contract.md` §2.2): ellers springer tegnfilteret dem over, og et
+ * indsat `2X3` eller `2÷3` bliver tavst beløbet `23`. Kun beløbsfamilien har regneudtryk; i procent- og
+ * heltalsfelter er tegnene fortsat ulovlige.
  */
-export const normalizeSignCharactersForCodec = (
-  codec: Readonly<{ signPolicy?: FieldSignPolicy }>,
+export const normalizeInputCharactersForCodec = (
+  codec: Readonly<{ family?: FieldCodecFamily; signPolicy?: FieldSignPolicy }>,
   text: string
-): string => codec.signPolicy === undefined ? text : normalizeMinusCharacters(text);
+): string => {
+  const signNormalized = codec.signPolicy === undefined ? text : normalizeMinusCharacters(text);
+  return codec.family === 'amount' ? normalizeAmountOperatorCharacters(signNormalized) : signNormalized;
+};
 
 /**
- * `true`, hvis tasten er et enkelt tegn, som {@link normalizeSignCharactersForCodec} oversætter.
+ * `true`, hvis tasten er et enkelt tegn, som {@link normalizeInputCharactersForCodec} oversætter.
  *
  * Keydown-filteret ser det UOVERSATTE tegn og ville derfor afvise det. Surfacerne springer filteret over
  * for netop disse taster og lader `onDraftChange` vurdere den oversatte draft med det samme prædikat.
  */
-export const isTranslatedSignKey = (
-  codec: Readonly<{ signPolicy?: FieldSignPolicy }>,
+export const isTranslatedInputKey = (
+  codec: Readonly<{ family?: FieldCodecFamily; signPolicy?: FieldSignPolicy }>,
   key: string
-): boolean => key.length === 1 && normalizeSignCharactersForCodec(codec, key) !== key;
+): boolean => key.length === 1 && normalizeInputCharactersForCodec(codec, key) !== key;
 
 /** Den erklærede politik, eller `undefined` for en familie uden fortegns-begreb. */
 export const fieldSignPolicy = <T>(field: FieldRef<T>): FieldSignPolicy | undefined =>

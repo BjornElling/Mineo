@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Mere specifikke domænekontrakter kan supplere denne kontrakt. Den er underordnet `form-contract.md`, `mineo-field-pattern.md`, `date-contract.md`, `amount-contract.md`, `error-contract.md` og `keyboard-navigation.md` for deres arkitekturelle emner; ved konflikt ejer dette dokument den her beskrevne brugeradfærd for de navngivne felter.  
-**Senest verificeret mod kode:** 2026-12-09
+**Senest verificeret mod kode:** 2026-12-10
 
 Dette dokument beskriver den autoritative brugeradfærd for inputfelter og kontroller. Generelle regler (§1–§2)
 gælder alle felter; feltspecifikke regler (§3–§8) gælder de angivne felter.
@@ -289,16 +289,40 @@ Erstatningsopgørelsens knap er undtaget (§4.6).
 ### 2.2 Beløbsfelter og beløbsudtryk
 
 - Et beløb må indeholde cifre, komma, matematiske operatorer (`+`, `-`, `*`, `/`, `x`) og parenteser. `x` er
-  multiplikation på lige fod med `*`.
-- Punktum, mellemrum, bogstaver, `kr.` og `%` blokeres ved tastning og springes over ved paste.
-- Minus i begyndelsen er negativt fortegn; minus mellem tal er subtraktion. Plus foran første tal er ugyldigt.
+  multiplikation på lige fod med `*`. Stort `X` og `×` bliver `x`, `÷` bliver `/`, og `∗` bliver `*` ved tastning
+  og paste, ligesom typografiske minustegn bliver `-` (`form-contract.md` §8.2): et indsat `2X3` er 6 og `2÷3` er
+  0,67, ikke `23`.
+- Punktum, mellemrum, øvrige bogstaver og `kr.` blokeres ved tastning og springes over ved paste.
+- `%` tages imod ved tastning og paste og giver rød formatfejl ved settle. Et beløbsfelt har ingen procentregel, og
+  sprang filteret tegnet over, blev `1000*20%` tavst til 20.000 i stedet for de formentlig mente 200 (udviklerens
+  afgørelse: tydelig fejl frem for en ny regneregel).
+- Minus i begyndelsen er negativt fortegn; minus mellem tal er subtraktion. Minus efter `*`, `x`, `/` eller `(`
+  er fortegn på det følgende led (`2*-3`).
 - Hvert talled har højst ét decimalkomma og højst to decimaler. `1,5 + 2,5` er lovligt; `1,2,3` blokeres ved det
   andet komma i samme talled.
 - Et afsluttende komma normaliseres ved settle (`123,` bliver `123,00`). `123` vises som `123,00`, `123,4` som
   `123,40`, og indledende nuller normaliseres.
+- **Skrivefejlsrettelse ved settle.** Åbenlyse skrivefejl rettes, før udtrykket vurderes, i denne rækkefølge:
+  1. Typografiske minustegn og alternative operatortegn oversættes som ved tastning (punktet ovenfor).
+  2. Et komma, der afslutter et tal, udgår: `4,+3` bliver `4+3`. Et komma uden tal foran (`,` alene) står urørt.
+  3. To eller flere plus- og minustegn i træk bliver ét: `+-`, `--` og `-+` bliver `-`; `++` bliver `+`. Et dobbelt
+     minus er et dobbelttryk, ikke et fortegn: `5000--200` er 4.800 (udviklerens afgørelse).
+  4. Et plus foran et tal udgår forrest og efter `(`, `*`, `x` og `/`: `+4+3` bliver `4+3`, `2*+3` bliver `2*3`.
+  5. Et gangetegn indsættes mellem et tal eller `)` og `(` og mellem `)` og et tal: `13(4+3)` bliver `13*(4+3)`,
+     `(4+3)13` bliver `(4+3)*13`, og `(1)(2)` bliver `(1)*(2)`. Ikke efter en division: `12/3(2+2)` kan læses som
+     16 og som 1, så det står med rød formatfejl, til brugeren skriver operatoren eller parentesen.
+
+  Rettelsen er tavs. Den rettede formel er det gemte udtryk og ses ved næste redigering og i den udvidede
+  formellinje. Kan det rettede udtryk ikke beregnes, bevares brugerens egen tekst uændret som fejltekst – medmindre
+  brugerens tekst selv kan beregnes med en anden læsning. Så er det rettede fejlteksten, fordi samme tegnfølge skal
+  betyde det samme: `100/(3--2)` er 100, og `100/(2--2)` bliver fejlteksten `100/(2-2)` med tooltippen for division
+  med 0 – ikke 25. Rettelsen gør aldrig en ikke-tom tekst tom: `,` eller `+` alene er en formatfejl, ikke en
+  rydning af feltet. Den rammer kun en ændret tekst: åbnes og lukkes et felt uden ændring, bevares dets udtryk og
+  værdi, også en gemt formel som `5000--200`, der fra før reglen har værdien 5.200. Fortegnsfilteret i et felt
+  uden negative beløb vurderer det rettede udtryk, så `4+-3` kan tastes som subtraktion.
 - Ufuldstændige eller syntaktisk ugyldige udtryk bevares som fejltekst ved settle – fx `5000-`, `5000+`,
-  `5000*`, `5000/`, `(5000` og `5000)`. Gentagne operatorer (`5000--200`, `5000+-200`) og et alene stående minus
-  giver rød formatfejl. `0` er et gyldigt beløb.
+  `5000*`, `5000/`, `(5000` og `5000)`. Hverken en afsluttende operator eller en manglende parentes rettes: hensigten
+  er ikke entydig. Et alene stående minus giver rød formatfejl. `0` er et gyldigt beløb.
 - Division med nul bevares som fejltekst med tooltippen «Beløbet kan ikke beregnes, fordi der divideres med 0»
   og blokerer, hvor beløbet indgår.
 - Hele udtrykket må højst være 512 tegn («Det indtastede må højst være 512 tegn langt»).

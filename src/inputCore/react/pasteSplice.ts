@@ -1,7 +1,7 @@
 import type { DraftAdmission } from '../../components/inputs/draftAdmission';
 import type { FieldCodecFamily, FieldSignPolicy } from '../fieldCodec';
 import { normalizeClipboardText, takeFirstPastedEntry } from '../../utils/inputPasteNormalization';
-import { normalizeSignCharactersForCodec } from './fields/signPolicy';
+import { normalizeInputCharactersForCodec } from './fields/signPolicy';
 
 type PasteCodec = Readonly<{
   family: FieldCodecFamily;
@@ -64,7 +64,7 @@ export const normalizePasteForDraft = (
   // Reglen gælder uanset draftkontekst, så samme paste giver samme resultat (§1.2a punkt 7 og 8).
   const genericNormalized = codec.family === 'text' || codec.family === 'optionalText'
     ? normalizeClipboardText(raw, { preservesLineBreaks: codec.preservesLineBreaks })
-    : normalizeSignCharactersForCodec(codec, takeFirstPastedEntry(raw));
+    : normalizeInputCharactersForCodec(codec, takeFirstPastedEntry(raw));
   return existingDraft === ''
     ? (codec.normalizePaste?.(genericNormalized) ?? genericNormalized)
     : genericNormalized;

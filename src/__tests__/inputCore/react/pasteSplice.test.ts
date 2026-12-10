@@ -167,3 +167,27 @@ describe('spliceDraftWithPaste', () => {
       .toEqual({ draft: '2020', caret: 4, acceptedLength: 0 });
   });
 });
+
+describe('gangetegn i beløbsfelter (input-field-behavior-contract.md §2.2)', () => {
+  const amountCodec = rentekravBelobField.codec;
+
+  it.each(['2X3', '2\u00d73'])('indsætter %s som multiplikation, ikke som 23', (pasted) => {
+    expect(normalizePasteForDraft(pasted, amountCodec, '')).toBe('2x3');
+    expect(normalizePasteForDraft(pasted, amountCodec, '1+')).toBe('2x3');
+  });
+
+  it.each([['2\u00f73', '2/3'], ['2\u22173', '2*3']])('indsætter %s med operatoren bevaret', (pasted, expected) => {
+    expect(normalizePasteForDraft(pasted, amountCodec, '')).toBe(expected);
+  });
+
+  it('lader X være et bogstav i felter uden multiplikation', () => {
+    expect(normalizePasteForDraft('2X3', createOptionalTextFieldCodec({ maxLength: 64 }), '')).toBe('2X3');
+  });
+
+  it('bevarer % i et indsat beløbsudtryk, så det giver en synlig fejl frem for et forkert beløb', () => {
+    expect(normalizePasteForDraft('1000*20%', amountCodec, '')).toBe('1000*20%');
+    expect(normalizePasteForDraft('20 %', amountCodec, '')).toBe('20%');
+    expect(amountCodec.parseForSettle('1000*20%').status).toBe('rejected');
+    expect(amountCodec.parseForSettle('20%').status).toBe('rejected');
+  });
+});

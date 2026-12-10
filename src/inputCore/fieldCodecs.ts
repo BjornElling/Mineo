@@ -11,6 +11,7 @@ import {
   amountValueToDisplayString,
   amountValueToDraftString,
 } from '../utils/expressionAmount';
+import { autocorrectAmountExpression } from '../utils/amountExpressionAutocorrect';
 import { parseIntegerDraftForCommit, type IntegerDraftParseConfig } from '../utils/integerDraftCore';
 import { parseFractionString, type FractionParseOptions } from '../utils/fraction';
 import { isSafeCanonicalInteger, isSafeCanonicalDecimal, isSafeCanonicalNumber } from '../utils/numericSafety';
@@ -419,6 +420,7 @@ export const createAmountFieldCodec = (options: Readonly<{
       if (parsed.value === undefined && raw.trim() !== '') return rejectedResolution('format');
       return validResolution(integerAmountExpressionWithRemainderAsNumber(parsed.value, raw, displayPrecision));
     },
+    autocorrectDraft: autocorrectAmountExpression,
     format: (value) => amountValueToDisplayString(value, displayPrecision),
     formatForEdit: (value) => amountValueToDraftString(value, displayPrecision),
     // Et komma åbner editoren i alle beløbsfelter. Et decimalløst felt tager imod decimaldelen og afrunder
@@ -539,6 +541,7 @@ export const createStringBackedFieldCodec = <T extends string | number>(
   // fire er string-backede – deres erklærede loft.
   ...(sourceCodec.maxLength === undefined ? {} : { maxLength: sourceCodec.maxLength }),
   ...(sourceCodec.normalizePaste === undefined ? {} : { normalizePaste: sourceCodec.normalizePaste }),
+  ...(sourceCodec.autocorrectDraft === undefined ? {} : { autocorrectDraft: sourceCodec.autocorrectDraft }),
 });
 
 export const createYearFieldCodec = (config: YearDraftParseConfig): FieldCodec<number | undefined> => {

@@ -3,6 +3,7 @@ import { InputAdornment } from '@mui/material';
 import StyledTextFieldBase from '../StyledTextFieldBase';
 import type { AmountValue } from '../../../schemas/amountExpressionSchema';
 import { parseAmountInput, amountValueToDraftString } from '../../../utils/expressionAmount';
+import { autocorrectAmountExpression, resolveAutocorrectedDraft } from '../../../utils/amountExpressionAutocorrect';
 import { useTransientDraft } from './useTransientDraft';
 import {
   amountExpressionAdmission,
@@ -10,7 +11,7 @@ import {
   restoreDomValueAfterRejectedDraft,
   syncDomValueAfterNormalizedDraft,
 } from '../draftAdmission';
-import { isTranslatedSignKey, normalizeSignCharactersForCodec } from '../../../inputCore/react/fields/signPolicy';
+import { isTranslatedInputKey, normalizeInputCharactersForCodec } from '../../../inputCore/react/fields/signPolicy';
 import { readClipboardText } from '../../../utils/clipboardUtils';
 import {
   normalizePasteForDraft,
@@ -85,26 +86,35 @@ const TransientAmountInput = React.forwardRef<HTMLDivElement, TransientAmountInp
       maxDecimalDigits: DEFAULT_AMOUNT_PRECISION,
     }), [allowDecimals, allowNegative]);
     const settlePrecision = allowDecimals ? DEFAULT_AMOUNT_PRECISION : 0;
-    // Samme fortegns-politik og dermed samme minus-normalisering som de persisterede beløbsfelter:
-    // `10−1` er subtraktion, ikke `101`. Helperen er den ene, de persisterede flader også bruger.
+    // Samme familie og fortegns-politik og dermed samme tegnoversættelse som de persisterede beløbsfelter:
+    // `10−1` er subtraktion, ikke `101`, og `2X3` er multiplikation, ikke `23`. Helperen er den ene, de
+    // persisterede flader også bruger.
     const signPolicy = React.useMemo(
-      () => ({ signPolicy: allowNegative ? 'signed' as const : 'nonNegative' as const }),
+      () => ({ family: 'amount' as const, signPolicy: allowNegative ? 'signed' as const : 'nonNegative' as const }),
       [allowNegative]
     );
     const normalizeInput = React.useCallback(
-      (text: string) => normalizeSignCharactersForCodec(signPolicy, text),
+      (text: string) => normalizeInputCharactersForCodec(signPolicy, text),
       [signPolicy]
     );
     const draftState = useTransientDraft<AmountValue | undefined>({
       value,
       format: (v) => amountValueToDraftString(v, DEFAULT_AMOUNT_PRECISION),
       parse: (draft) => {
-        const parsed = parseAmountInput(draft, {
+        const parseOptions = {
           precision: settlePrecision,
           allowNegative,
           maxIntegerDigits: MAX_AMOUNT_INPUT_INTEGER_DIGITS,
           maxRawLength: MAX_AMOUNT_RAW_LENGTH,
-        });
+        };
+        // Samme skrivefejlsrettelse og samme valg mellem det rettede og draften som de persisterede beløbsfelter
+        // (`resolveSettleRaw`); den fælles beslutning gør, at de to flader ikke kan svare forskelligt.
+        const text = resolveAutocorrectedDraft(
+          draft,
+          autocorrectAmountExpression(draft),
+          (candidate) => parseAmountInput(candidate, parseOptions).ok
+        );
+        const parsed = parseAmountInput(text, parseOptions);
         if (!parsed.ok) return { ok: false, message: parsed.error.message };
         return { ok: true, value: parsed.value };
       },
@@ -183,7 +193,7 @@ const TransientAmountInput = React.forwardRef<HTMLDivElement, TransientAmountInp
       // Tegnfilteret gælder kun den ÅBNE editor. I lukket tilstand ejer `onKeyDown` selv tasten:
       // den afgør, om et tegn åbner editoren, og et filter oveni ville afvise åbningstasten.
       // En tast, der oversættes (typografisk minus), vurderes af `handleDraftChange` på den oversatte draft.
-      if (draftState.isOpen && !event.defaultPrevented && !isTranslatedSignKey(signPolicy, event.key)) {
+      if (draftState.isOpen && !event.defaultPrevented && !isTranslatedInputKey(signPolicy, event.key)) {
         keyFilter(event);
       }
     }, [draftState, keyFilter, signPolicy]);
@@ -199,7 +209,7 @@ const TransientAmountInput = React.forwardRef<HTMLDivElement, TransientAmountInp
       // teksten frem til første tabulator/linjeskift.
       const normalized = normalizePasteForDraft(
         readClipboardText(event),
-        { family: 'amount', ...signPolicy },
+        signPolicy,
         resolvePasteContextDraft(draftState.isOpen, draft, start, end)
       );
       const spliced = spliceDraftWithPaste(

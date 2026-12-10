@@ -23,7 +23,7 @@ import {
   type DraftTextElement,
   type DraftTextTarget,
 } from '../../components/inputs/draftAdmission';
-import { isTranslatedSignKey, normalizeSignCharactersForCodec } from './fields/signPolicy';
+import { isTranslatedInputKey, normalizeInputCharactersForCodec } from './fields/signPolicy';
 import { isFocusTransferKeepingEditorOpen } from './modalFocusTransfer';
 import {
   useExpandedFormulaEditing,
@@ -197,13 +197,13 @@ export const useGridCellSurface = <T, TEntity = unknown>(
   const admitsDraft = React.useCallback((rawDraft: string): boolean => {
     const { draftAdmission: admits, maxDraftLength } = latest.current;
     // Typografisk minus → '-' FØR tegnværnet – samme regel som formularfeltet.
-    const nextDraft = normalizeSignCharactersForCodec(cellFieldRef.current.descriptor.codec, rawDraft);
+    const nextDraft = normalizeInputCharactersForCodec(cellFieldRef.current.descriptor.codec, rawDraft);
     return isDraftWithinMaxLength(nextDraft, maxDraftLength) && (admits === undefined || admits(nextDraft));
   }, []);
 
   const onDraftChange = React.useCallback((rawDraft: string) => {
     const { controller: ctl } = latest.current;
-    const nextDraft = normalizeSignCharactersForCodec(cellFieldRef.current.descriptor.codec, rawDraft);
+    const nextDraft = normalizeInputCharactersForCodec(cellFieldRef.current.descriptor.codec, rawDraft);
     if (!admitsDraft(rawDraft)) {
       // §1.2: tegnet blev aldrig en del af værdien, og blokeringen er tavs. Se
       // `restoreDomValueAfterRejectedDraft` for hvorfor DOM'en skal skrives tilbage eksplicit.
@@ -221,7 +221,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
     const { controller: ctl, keyFilter: filter } = latest.current;
     if (!ctl.isOpen) return;
     if (!filter) return;
-    if (isTranslatedSignKey(cellFieldRef.current.descriptor.codec, e.key)) return;
+    if (isTranslatedInputKey(cellFieldRef.current.descriptor.codec, e.key)) return;
     filter(e);
   }, []);
 
@@ -355,7 +355,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
       if (latest.current.locked) return false;
       const codec = cellFieldRef.current.descriptor.codec;
       // Første tegn normaliseres som enhver anden indtastning (typografisk minus → '-').
-      const seed = normalizeSignCharactersForCodec(codec, key);
+      const seed = normalizeInputCharactersForCodec(codec, key);
       if (!codec.acceptsInitialKey(seed)) return false;
       // Tast-initieret åbning (§1.3): editoren seedes med det første tegn (overwrite-all-semantik).
       latest.current.controller.open(seed);
@@ -430,7 +430,7 @@ export const useGridCellSurface = <T, TEntity = unknown>(
   }, [controller.isOpen, gridApi, isEditing]);
 
   const normalizeInsertedText = React.useCallback(
-    (text: string) => normalizeSignCharactersForCodec(cellFieldRef.current.descriptor.codec, text),
+    (text: string) => normalizeInputCharactersForCodec(cellFieldRef.current.descriptor.codec, text),
     []
   );
   const planPaste = React.useCallback((raw: string, selectionStart: number, selectionEnd: number) =>

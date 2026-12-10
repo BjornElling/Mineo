@@ -3,6 +3,8 @@
  * læser samme prædikater, så en indsættelse ikke kan få et tegn ind, som en tastning ville afvise.
  */
 
+import { autocorrectAmountExpression } from './amountExpressionAutocorrect';
+
 export type AmountDraftConstraints = Readonly<{
   allowNegative?: boolean;
   maxDecimalDigits?: number;
@@ -15,9 +17,16 @@ export type PercentDraftConstraints = Readonly<{
   maxIntegerDigits?: number;
 }>;
 
+/**
+ * Om beløbsudtrykket rummer et minus, der er FORTEGN og ikke subtraktion.
+ *
+ * Vurderes på udtrykket EFTER skrivefejlsrettelsen, fordi det er det, der settles: `4+-3` og `4--3` rettes
+ * til subtraktionen `4-3` og er derfor ikke et fortegn – heller ikke i et felt uden negative beløb. Vurderet
+ * på råteksten blev minusset tavst afvist, og `4+-3` endte som `4+3`.
+ */
 export const containsUnaryMinusToken = (input: string): boolean => {
-  const compact = input.replace(/\s+/g, '');
-  return /(^|[+\-*/x(])-/.test(compact);
+  const compact = autocorrectAmountExpression(input).replace(/\s+/g, '');
+  return /(^|[*/x(])-/.test(compact);
 };
 
 const exceedsAmountTokenDigits = (
@@ -83,7 +92,10 @@ export const isAmountExpressionDraftAllowed = (
     return false;
   }
 
-  return /^[0-9+\-*/x(),]*$/.test(draft);
+  // `%` er ikke en regneoperator, men tages imod, så parseren kan afvise det med rød fejl. Sprang filteret det
+  // over, blev et indsat `1000*20%` tavst til 20.000 i stedet for de formentlig mente 200 (udviklerens
+  // afgørelse: tydelig fejl frem for en ny procentregel).
+  return /^[0-9+\-*/x(),%]*$/.test(draft);
 };
 
 /**

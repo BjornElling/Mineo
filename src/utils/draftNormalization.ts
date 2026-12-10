@@ -52,6 +52,17 @@ export const normalizeMinusCharacters = (text: string): string =>
   text.replace(ANY_MINUS_REGEX, '-');
 
 /**
+ * Erstat beløbsudtrykkets alternative operatortegn med dem, tegnfilteret kender: stort `X` og `×` (U+00D7)
+ * bliver `x`, `÷` (U+00F7) bliver `/`, og `∗` (U+2217) bliver `*`.
+ *
+ * Kun for beløbsfamilien, hvor tegnene er regneoperatorer. Uden den sprang tegnfilteret tegnet over, og et
+ * indsat `2X3`, `2×3` eller `2÷3` blev tavst til beløbet `23`. Alle tegnene er ét UTF-16-tegn, så længden og
+ * caret-positionen er uændret.
+ */
+export const normalizeAmountOperatorCharacters = (text: string): string =>
+  text.replace(/[X×]/g, 'x').replace(/÷/g, '/').replace(/∗/g, '*');
+
+/**
  * Fjern whitespace før det første tegn og efter det sidste tegn.
  */
 export const trimWhitespaceEdges = (draft: string): string => {

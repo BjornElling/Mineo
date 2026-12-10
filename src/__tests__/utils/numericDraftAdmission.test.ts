@@ -18,6 +18,18 @@ describe('isAmountExpressionDraftAllowed', () => {
 
   it('afviser unært minus når negative beløb ikke er tilladt', () => {
     expect(isAmountExpressionDraftAllowed('-1')).toBe(false);
+    expect(isAmountExpressionDraftAllowed('+-1')).toBe(false);
+    expect(isAmountExpressionDraftAllowed('2*-1')).toBe(false);
+    expect(isAmountExpressionDraftAllowed('(-1')).toBe(false);
+  });
+
+  it('tager imod %, så settle kan afvise det synligt', () => {
+    expect(isAmountExpressionDraftAllowed('1000*20%')).toBe(true);
+  });
+
+  it('tillader minus efter plus eller minus, fordi skrivefejlsrettelsen gør det til subtraktion', () => {
+    expect(isAmountExpressionDraftAllowed('4+-3')).toBe(true);
+    expect(isAmountExpressionDraftAllowed('4--3')).toBe(true);
   });
 });
 

@@ -248,7 +248,7 @@ export const restoreDomValueAfterRejectedDraft = (
  * Skriver en NORMALISERET, men ellers accepteret draft tilbage i `<input>` og bevarer markeringen.
  *
  * Bruges, når indtastningsvejen har erstattet tegn med en ækvivalent af samme længde (typografisk minus
- * → ASCII '-', se `normalizeSignCharactersForCodec`). Skrives elementet ikke her, ville React selv
+ * → ASCII '-', se `normalizeInputCharactersForCodec`). Skrives elementet ikke her, ville React selv
  * overskrive værdien ved næste render og flytte caret'en til feltets slutning i flere browsere.
  */
 export const syncDomValueAfterNormalizedDraft = (

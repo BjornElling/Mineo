@@ -27,7 +27,7 @@ import {
   type ExpandedFormulaEditorBinding,
 } from './expandedFormula/useExpandedFormulaEditing';
 import type { FieldCodec } from '../fieldCodec';
-import { isTranslatedSignKey, normalizeSignCharactersForCodec } from './fields/signPolicy';
+import { isTranslatedInputKey, normalizeInputCharactersForCodec } from './fields/signPolicy';
 
 // React-laget (§2.5): den ENE UI-mekanik-lag for et persisteret single-`<input>` formularfelt.
 // Den parrer `useFieldEditor`-controlleren (som ejer draft/settle/cancel/clear/commit + dispatch, §2.6) med
@@ -47,7 +47,7 @@ const isPrintableActivationKey = <T>(
   if (native.isComposing === true || e.key === 'Process' || e.key === 'Unidentified') return false;
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
   if (e.key.length !== 1) return false;
-  return codec.acceptsInitialKey(normalizeSignCharactersForCodec(codec, e.key));
+  return codec.acceptsInitialKey(normalizeInputCharactersForCodec(codec, e.key));
 };
 
 export type FormFieldSurfaceConfig = Readonly<{
@@ -202,13 +202,13 @@ export const useFormFieldSurface = <T>(
   const admitsDraft = React.useCallback((rawDraft: string): boolean => {
     const { draftAdmission: admits, maxDraftLength } = latest.current;
     // Typografisk minus → '-' FØR tegnværnet, så tegnet møder præcis samme regler som '-'.
-    const nextDraft = normalizeSignCharactersForCodec(field.descriptor.codec, rawDraft);
+    const nextDraft = normalizeInputCharactersForCodec(field.descriptor.codec, rawDraft);
     return isDraftWithinMaxLength(nextDraft, maxDraftLength) && (admits === undefined || admits(nextDraft));
   }, [field]);
 
   const onDraftChange = React.useCallback((rawDraft: string, _selection?: InputSelectionSnapshot) => {
     const { controller: ctl } = latest.current;
-    const nextDraft = normalizeSignCharactersForCodec(field.descriptor.codec, rawDraft);
+    const nextDraft = normalizeInputCharactersForCodec(field.descriptor.codec, rawDraft);
     if (!admitsDraft(rawDraft)) {
       // §1.2: tegnet blev aldrig en del af værdien. Blokeringen er TAVS – ingen rød ring, ingen fejltekst.
       // `<input>` er styret af `displayText`, men React skriver ikke elementet tilbage, når den rendrede
@@ -298,7 +298,7 @@ export const useFormFieldSurface = <T>(
         // anden indtastning, så et typografisk minus åbner og seeder som '-'.
         e.preventDefault();
         e.stopPropagation();
-        ctl.open(normalizeSignCharactersForCodec(field.descriptor.codec, e.key));
+        ctl.open(normalizeInputCharactersForCodec(field.descriptor.codec, e.key));
         return;
       }
       cfg.onKeyDown?.(e);
@@ -323,7 +323,7 @@ export const useFormFieldSurface = <T>(
     // En tast, indtastningsvejen oversætter (typografisk minus → '-'), kan keydown-filteret ikke vurdere,
     // fordi det ser det uoversatte tegn. Den vurderes i stedet af `onDraftChange` på den oversatte draft
     // – med det SAMME prædikat – så værnet er intakt.
-    if (!isTranslatedSignKey(field.descriptor.codec, e.key)) filter?.(e);
+    if (!isTranslatedInputKey(field.descriptor.codec, e.key)) filter?.(e);
     cfg.onKeyDown?.(e);
   }, [field]);
 
@@ -412,7 +412,7 @@ export const useFormFieldSurface = <T>(
     latest.current.controller.settle();
   }, []);
   const normalizeInsertedText = React.useCallback(
-    (text: string) => normalizeSignCharactersForCodec(field.descriptor.codec, text),
+    (text: string) => normalizeInputCharactersForCodec(field.descriptor.codec, text),
     [field]
   );
   const planPaste = React.useCallback((raw: string, selectionStart: number, selectionEnd: number) =>

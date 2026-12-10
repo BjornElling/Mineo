@@ -3,7 +3,7 @@
 **Version:** 1.0
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-10
 
 **Formål:** At fastlægge én ensartet model for input, redigering, validering og beregningsgrænser i Mineo.
 
@@ -339,14 +339,17 @@ fra en tolerant `.eo`-load, er en anden vej end brugerens tastning og committes 
 frem for at få fortegnet stille fjernet.
 
 Beløbsfelter er den ene bevidste nuance: `-` er også subtraktion i et udtryk (`5000-200`), så et ikke-negativt
-beløbsfelt tillader tegnet og blokerer kun det **unære** minus. Et negativt udtryksresultat fanges af feltets
-grænse som en canonical rød fejl (`input-field-behavior-contract.md` §2.2).
+beløbsfelt tillader tegnet og blokerer kun det **unære** minus. Et minus lige efter `+` eller `-` er ikke unært:
+skrivefejlsrettelsen gør `4+-3` og `4--3` til subtraktionen `4-3`, og fortegnsvurderingen sker på det rettede
+udtryk (`input-field-behavior-contract.md` §2.2). Et negativt udtryksresultat fanges af feltets grænse som en
+canonical rød fejl (`input-field-behavior-contract.md` §2.2).
 
 Typografiske minustegn (U+2212 minus, U+2013 tankestreg, U+2014 em-dash og U+2011 hård bindestreg) er i
 enhver familie med en `signPolicy` det SAMME tegn som `-`: de normaliseres til ASCII `-` FØR tegnfilteret ved
-tastning, paste og første tast, på både formularfelt og tabelcelle (`normalizeSignCharactersForCodec`).
+tastning, paste og første tast, på både formularfelt og tabelcelle (`normalizeInputCharactersForCodec`).
 Reglerne ovenfor gælder derefter uændret – også at et unært minus springes over i et felt uden negative værdier,
-uden varsel (`input-field-behavior-contract.md` §1.2a).
+uden varsel (`input-field-behavior-contract.md` §1.2a). Samme oversættelse gør i beløbsfamilien stort `X` og `×`
+til gangetegnet `x`, `÷` til `/` og `∗` til `*` (`input-field-behavior-contract.md` §2.2).
 
 ### 8.2a Længdepolitikken ejes af feltets codec
 

@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående komponent-/adapterkontrakt  
 **Prioritet:** Supplement til `form-contract.md`; ejer feltdescriptors, codecs, felt-editor og surface-adaptere.
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-10
 
 Denne kontrakt fastlægger ét fælles feltmønster for formularfelter og tabelceller. Mønstret ER den
 implementerede arkitektur; der findes ingen parallel inputmodel ved siden af den – se §10 og
@@ -66,7 +66,9 @@ lokal state, men afledes direkte af `SettledFieldView`:
 - rejected rå tekst vises ordret,
 - canonical værdi vises med `codec.format`,
 - åbning starter draften med rejected tekst eller `codec.formatForEdit`,
-- blur, Enter og kritisk handling udsteder samme `settleField(FieldRef, raw)`,
+- blur, Enter og kritisk handling udsteder samme `settleField(FieldRef, raw)`; `raw` er draften, eller
+  `codec.autocorrectDraft(draft)`, når draften er ændret siden åbningen, efter den fælles beslutning i
+  `resolveAutocorrectedDraft` (`resolveSettleRaw`),
 - Escape lukker uden command og undertrykker det efterfølgende blur-settle.
 
 Der findes ingen lukket draftkopi, touched-kopi af input, pending-prop-guard, fingerprint eller epoch-resync. En
@@ -86,9 +88,15 @@ type FieldCodec<T> = Readonly<{
   formatForEdit(value: T): string;
   acceptsInitialKey(key: string): boolean;
   normalizePaste?(raw: string): string;
+  autocorrectDraft?(raw: string): string;
   signPolicy?: FieldSignPolicy;
 }>;
 ```
+
+`autocorrectDraft` retter åbenlyse skrivefejl uden selv at afvise noget (beløbsfamiliens regler står i
+`input-field-behavior-contract.md` §2.2). Den ligger bevidst uden for `parseForSettle`: codecet genparser gemte
+afviste råtekster ved hydrering af sessionen og kræver samme afvisning, så en rettelse inde i parseren ville gøre en
+råtekst afvist før en programopdatering gyldig og sessionen umulig at genindlæse.
 
 `decimalPolicy` er decimalpolitikken (`form-contract.md` §8.3 ejer reglen). `options` er den
 maskinlæsbare opregning af et valgfelts mulige tilstande og er ikke kosmetik: den er det eneste sted,
