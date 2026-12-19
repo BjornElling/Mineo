@@ -323,7 +323,7 @@ const offentligeOverenskomstSatser: ReadonlyArray<OffentligOverenskomstSatser> =
     ),
   },
   {
-    // KL/HK Kommunal 30.11 – O.24: § 13 (pension) og § 15 (frit valg); O.26: § 8 (fritvalgslønkonto),
+    // KL/HK 30.11 – O.24: § 13 (pension) og § 15 (frit valg); O.26: § 8 (fritvalgslønkonto),
     // § 14 (pension) og § 16 (frit valg).
     // Pensionen afhænger af grundlønstrinnet; tabellen bærer hovedgruppen (trin 14–42) og dens samlede
     // pensionsbidrag (udviklerens historiske oversigt), afgrænset til 1.1.2005 (satsen fra 1.4.2003).
