@@ -966,7 +966,8 @@ Skift mellem valgene bevarer indtastninger uden at kopiere satser mellem de to g
   Før en privat aftales første sats gælder gul advarsel og 0 for aftalens tillæg.
 - Lønrækkens fulde periode kræver dækning, hvis grundlaget for tillæg eller pension er forskelligt fra nul.
   ATP alene kræver ingen satser. Pension ved sygeferiegodtgørelse følger hver beregnet sygedag,
-  også uden løn. Dage med brugerbestemt pension indgår i samme dækningskontrol.
+  også uden løn. Dage med brugerbestemt pension indgår i samme dækningskontrol. Et segment slår sin sats op
+  på første beregnede sygedag og vises fra den dag, ikke fra periodens første kalenderdag (godkendt 2026-12-19).
 - Manglende dækning spærrer afhængige beregninger og dokumenter. Første udækkede periode vises på
   den tidligste rækkes dato eller på den tomme datocelle. En udateret række kræver først dato ved behov.
   Dubletdatoen markeres på den senere række. Sletning sker uden dialog og kan fortrydes i ét trin.
