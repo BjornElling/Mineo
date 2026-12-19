@@ -3,6 +3,7 @@ import { moneyOre } from '../../../../../domain/money/money';
 // @vitest-environment jsdom
 import { renderReguleringSection } from '../../../../../document/generators/eo/sections/reguleringSection';
 import { ILON12_DISCONTINUED_NOTE } from '../../../../../data/statistikNotes';
+import { HK_KL_FRITVALG_VIA_PENSION_TEKST, HK_KL_FRITVALGSTILLAEG_OK26_TEKST } from '../../../../../data/overenskomstRates';
 import { createDefaultLoenindkomstAnsaettelsesforhold, createErstatningsopgoerelseInitialValues } from '../../../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { STAMDATA_INITIAL_VALUES } from '../../../../../domain/stamdata/stamdataInitialValues';
 import { PDF_CONTENT_WIDTH_MM } from '../../../../../document/layout/pdfConfig';
@@ -455,6 +456,56 @@ describe('renderReguleringSection – reguleringstekst', () => {
     expect(safeAddWrappedText).toHaveBeenCalledWith(
       expect.stringContaining('Regulering foretages på baggrund af den procentuelle udvikling i grundløn.')
     );
+  });
+
+  it.each([
+    ['Overenskomst', 'hk-kl-administration-it', true],
+    ['Manuelt angivet', 'hk-kl-administration-it', false],
+    ['Overenskomst', 'laerer-overenskomsten', false],
+  ] as const)('HK/KL-fritvalgsteksten vises kun med HK/KL som reguleringsgrundlag (%s, %s)', (grundlag, overenskomstId, vises) => {
+    const eoValues = createErstatningsopgoerelseInitialValues();
+    eoValues.beregnesUdFra = 'Beregningsperiode';
+    eoValues.loenindkomstAnsaettelsesforhold = [
+      {
+        ...createDefaultLoenindkomstAnsaettelsesforhold(),
+        id: 'af-hk',
+        navnPaaArbejdssted: 'Kommunen',
+        loenudviklingBeregningsgrundlag: grundlag,
+        harOverenskomst: true,
+        overenskomstId,
+      },
+    ];
+    const { safeAddWrappedText, ctx } = makeContext(eoValues);
+    ctx.resolveTafDateBounds = vi.fn(() => ({ foerste: iso('2023-07-01'), sidste: iso('2025-12-21') }));
+
+    renderReguleringSection(ctx);
+
+    const texts = safeAddWrappedText.mock.calls.map(([text]) => text);
+    expect(texts.includes(HK_KL_FRITVALG_VIA_PENSION_TEKST)).toBe(vises);
+  });
+
+  it.each([
+    ['2027-03-31', HK_KL_FRITVALG_VIA_PENSION_TEKST],
+    ['2027-04-01', `${HK_KL_FRITVALG_VIA_PENSION_TEKST} ${HK_KL_FRITVALGSTILLAEG_OK26_TEKST}`],
+  ] as const)('HK/KL-teksten nævner OK26-fritvalgstillægget kun, når reguleringen rækker til 1.4.2027 (sidste %s)', (sidste, forventet) => {
+    const eoValues = createErstatningsopgoerelseInitialValues();
+    eoValues.beregnesUdFra = 'Beregningsperiode';
+    eoValues.loenindkomstAnsaettelsesforhold = [
+      {
+        ...createDefaultLoenindkomstAnsaettelsesforhold(),
+        id: 'af-hk',
+        navnPaaArbejdssted: 'Kommunen',
+        loenudviklingBeregningsgrundlag: 'Overenskomst',
+        harOverenskomst: true,
+        overenskomstId: 'hk-kl-administration-it',
+      },
+    ];
+    const { safeAddWrappedText, ctx } = makeContext(eoValues);
+    ctx.resolveTafDateBounds = vi.fn(() => ({ foerste: iso('2025-07-01'), sidste: iso(sidste) }));
+
+    renderReguleringSection(ctx);
+
+    expect(safeAddWrappedText).toHaveBeenCalledWith(forventet);
   });
 
   it('medtager fritvalg og pension for Manuelt angivet når reguleringsværdierne stiger', () => {

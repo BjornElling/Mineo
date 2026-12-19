@@ -157,7 +157,7 @@ Oplysningen ligger i overenskomstens `sfggPolicy` (`src/data/overenskomstRates.t
 (`assertValidSfggPolicy`).
 
 Domæneregler:
-- KL-overenskomsten, RLTN-overenskomsten og Læreroverenskomsten fraviger ikke ferielovens regler om SFGG
+- KL-overenskomsten, RLTN-overenskomsten, Læreroverenskomsten og HK/KL's overenskomst for administration og IT fraviger ikke ferielovens regler om SFGG
 - fremtidige overenskomster koblet op på KL-overenskomsten behandles også som ikke-fravigende, indtil andet fastlægges
 
 #### 3.2. To typer fravigelse

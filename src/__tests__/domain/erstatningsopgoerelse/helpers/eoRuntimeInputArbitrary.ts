@@ -147,6 +147,7 @@ export const OVERENSKOMST_IDS = [
   'kl-overenskomst',
   'rltn-overenskomst',
   'laerer-overenskomsten',
+  'hk-kl-administration-it',
 ];
 
 const loenRow = (ctx: Context, id: string): StandardLoenTableRow => {

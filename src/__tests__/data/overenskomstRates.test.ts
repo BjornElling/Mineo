@@ -1105,6 +1105,18 @@ describe('getOffentligTillaegsSatserForDato', () => {
       fraDato: '01-04-2022',
     });
   });
+
+  it('HK/KL administration og IT: hovedgruppens samlede pension fra 1.1.2005 og fritvalg efter O.26', () => {
+    const id = 'hk-kl-administration-it';
+    expect(getOffentligTillaegsSatserForDato(id, d('31-12-2004'))).toBeUndefined();
+    expect(getOffentligTillaegsSatserForDato(id, d('01-01-2005'))).toMatchObject({ fritvalg: 0, agPension: 0.143 });
+    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2009'))).toMatchObject({ fritvalg: 0, agPension: 0.155 });
+    expect(getOffentligTillaegsSatserForDato(id, d('31-03-2022'))).toMatchObject({ fritvalg: 0, agPension: 0.1595 });
+    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2022'))).toMatchObject({ fritvalg: 0, agPension: 0.1668, shSoSats: null });
+    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2025'))).toMatchObject({ fritvalg: 0, agPension: 0.17 });
+    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2027'))).toMatchObject({ fritvalg: 0.0112, agPension: 0.18 });
+    expect(getOffentligTillaegsSatserForDato(id, d('01-01-2028'))).toMatchObject({ fritvalg: 0.0108, agPension: 0.18 });
+  });
 });
 
 // ─── getOffentligTillaegsSatserForPeriode ────────────────────────────────────

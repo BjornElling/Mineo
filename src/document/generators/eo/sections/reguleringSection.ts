@@ -3,6 +3,7 @@ import { type ColumnSpec, type RowSpec } from '../../../layout/tableSpec';
 import {
   getGrundloenAngivetPerForOverenskomst,
   getOffentligOverenskomstTypeById,
+  getOverenskomstReguleringsNote,
 } from '../../../../data/overenskomstRates';
 import type { DocumentComposer } from '../../../model/documentModel';
 import {
@@ -513,6 +514,11 @@ export const renderReguleringSection = (ctx: ReguleringSectionContext): void => 
         : 'Regulering foretages på baggrund af den procentuelle udvikling i grundløn.';
       writer.addSectionSpacer();
       safeAddWrappedText(text);
+      // Kun når overenskomsten selv er reguleringsgrundlaget – ikke ved «Manuelt angivet».
+      const overenskomstNote = loenudviklingGrundlag === 'Overenskomst'
+        ? getOverenskomstReguleringsNote(ansaettelsesforhold.overenskomstId, coverageBounds.sidste)
+        : undefined;
+      if (overenskomstNote) safeAddWrappedText(overenskomstNote);
     }
 
     if (ansaettelsesforhold.loenudviklingBeregningsgrundlag === 'KRL satstabel') {

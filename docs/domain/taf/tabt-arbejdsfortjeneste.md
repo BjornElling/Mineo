@@ -289,8 +289,10 @@ efter TAF-årene nedreguleres med den årlige satsregulering spejlet fra basiså
   overenskomst er valgt; et tillæg, overenskomsten ikke giver, er 0 % og stadig låst. Brugeren kan ikke tilføje
   tillæg ud over overenskomstens. Satsdata håndhæver det ved modul-load
   (`assertPrivatOverenskomstFastsaetterTillaeg` i `src/data/overenskomstRates.ts`).
-- **De offentlige overenskomster er undtagelsen:** et tillæg uden sats (KL/RLTN helt, Læreroverenskomstens SH/SO)
-  angiver brugeren selv.
+- **De offentlige overenskomster er undtagelsen:** et tillæg uden sats (KL/RLTN helt, Læreroverenskomstens og HK/KL
+  administration og IT's SH/SO) angiver brugeren selv. HK/KL's låste pension er hovedgruppens samlede
+  pensionsbidrag (grundlønstrin 14–42, fra 1.1.2005); fritvalgsopsparing sker ved fradrag i pensionsbidraget, så
+  fritvalg er 0 indtil OK26's fritvalgstillæg (1.4.2027). EO'en forklarer fradraget, når HK/KL er reguleringsgrundlag.
 - **Programmet har ingen satser før overenskomstens første satsperiode.** Det skelnes fra 0 %
   (`OverenskomstSatsBinding.kind === 'utilgaengelig'` i `loenindkomstSatser.ts`):
   - Ligger datoen, satserne slås op på (reguleringsdatoen), før dækningen, kan beregningsgrundlaget ikke regnes.

@@ -280,12 +280,28 @@ const offentligeOverenskomster: ReadonlyArray<OffentligOverenskomstMeta> = [
       referenceperiodeLabel: '4 uger',
     },
   },
+  {
+    offentligType: 'KL',
+    id: toOverenskomstId('hk-kl-administration-it'),
+    navn: 'Overenskomst for administration og IT mv.',
+    loenmodtagerOrg: ['HK Kommunal'],
+    arbejdsgiverOrg: ['KL'],
+    grundloenAngivetPer: 'Måned',
+    sfggPolicy: {
+      fravigerFerielov: false,
+      model: 'ferielov',
+      direkteSatsErDifferentieret: false,
+      bortfalderUnderArbejdsgiverbetaltSygeloen: false,
+      referenceperiodeLabel: '4 uger',
+    },
+  },
 ];
 
 const offentligeOverenskomstSatser: ReadonlyArray<OffentligOverenskomstSatser> = [
   // KL og RLTN har ikke særskilte tillægssatser i denne tabel.
   // For de to overenskomster betyder manglende entry, at felterne er brugerredigerbare.
-  // Læreroverenskomsten er undtagelsen, fordi den har autoritative fritvalg-/pensionssatser.
+  // Læreroverenskomsten og HK/KL's overenskomst for administration og IT er undtagelserne, fordi de har
+  // autoritative fritvalg-/pensionssatser.
   {
     id: toOverenskomstId('laerer-overenskomsten'),
     satser: satserFromTable(
@@ -303,6 +319,46 @@ const offentligeOverenskomstSatser: ReadonlyArray<OffentligOverenskomstSatser> =
         ['01-04-2022',       null,         0.0138,    0.1730 ],
         ['01-04-2019',       null,         0.0083,    0.1730 ],
         ['01-01-2012',       null,         0.0064,    0.1730 ],
+      ]
+    ),
+  },
+  {
+    // KL/HK Kommunal 30.11 – O.24: § 13 (pension) og § 15 (frit valg); O.26: § 8 (fritvalgslønkonto),
+    // § 14 (pension) og § 16 (frit valg).
+    // Pensionen afhænger af grundlønstrinnet; tabellen bærer hovedgruppen (trin 14–42) og dens samlede
+    // pensionsbidrag (udviklerens historiske oversigt), afgrænset til 1.1.2005 (satsen fra 1.4.2003).
+    // Trin 43–49 ligger højere (O.26: 18,71 % → 19,71 %), og 1.4.2019–31.3.2022 havde grundløn 32 til
+    // 42 + 3.900 kr. 16,31 % (O.18 § 11, stk. 1); begge dele angives ikke her (bevidst valg).
+    // Fritvalg: fritvalgsopsparing sker ved et tilsvarende fradrag i pensionsbidraget (den del, der overstiger
+    // 15,10 % / fra 1.1.2022 15,00 %) – allerede indeholdt i pensionssatsen, derfor 0. Tærskelskiftet 1.1.2022
+    // ændrer ikke det samlede bidrag og har ingen egen række. 1.4.–31.12.2027 midlertidigt løntillæg 1,12 %
+    // (særlig feriegodtgørelse og forhøjet ferietillæg er indeholdt – motoren lægger fritvalg additivt til og
+    // beregner ikke ferie af det); fra 1.1.2028 supplerende fritvalgsbidrag 1,08 %.
+    // De generelle fritvalgsbidrag efter Aftale om fritvalgsordning (05.17, § 4) medregnes ikke her: det
+    // månedlige bidrag på 2,42 % afløser særlig feriegodtgørelse (forhøjet ferietillæg), og det årlige bidrag
+    // på 2,35 % afløser 6. ferieuge. Begge er eksisterende ferieydelser, der hører til den særskilte
+    // ferieberegning – ikke til overenskomsttabellen.
+    // EO'ens forklarende tekster: `HK_KL_FRITVALG_VIA_PENSION_TEKST` og `HK_KL_FRITVALGSTILLAEG_OK26_TEKST`.
+    id: toOverenskomstId('hk-kl-administration-it'),
+    satser: satserFromTable(
+      {
+        shSoSats: null,
+        sfgg: null,
+        sfggFaglKbh: null,
+        sfggFaglProv: null,
+        sfggUfaglKbh: null,
+        sfggUfaglProv: null,
+      },
+      [
+        // fraDato          │ Grundløn   │ Fritvalg │ AG-pens.
+        ['01-01-2028',       null,         0.0108,    0.1800 ],
+        ['01-04-2027',       null,         0.0112,    0.1800 ],
+        ['01-04-2025',       null,         0,         0.1700 ],
+        ['01-04-2022',       null,         0,         0.1668 ],
+        ['01-04-2016',       null,         0,         0.1595 ],
+        ['01-04-2009',       null,         0,         0.1550 ],
+        ['01-04-2006',       null,         0,         0.1510 ],
+        ['01-01-2005',       null,         0,         0.1430 ],
       ]
     ),
   },
@@ -1728,6 +1784,42 @@ export const getOffentligOverenskomstTypeById = (rawId: string): OffentligOveren
   const ref = resolveOverenskomstRefFromString(rawId);
   if (!ref) return undefined;
   return offentligOverenskomstTypeById.get(ref.baseId);
+};
+
+export const HK_KL_FRITVALG_VIA_PENSION_TEKST =
+  'På HK/KL-overenskomstens område sker fritvalgsopsparing gennem et tilsvarende fradrag i pensionsbidraget.';
+
+/** OK26-tillægget oven i pensionsbidraget; følger fritvalgskolonnens rækker 01-04-2027 og 01-01-2028. */
+export const HK_KL_FRITVALGSTILLAEG_OK26_TEKST =
+  'Fra den 1. april 2027 ydes desuden et fritvalgstillæg ud over pensionsbidraget på 1,12 % frem til den '
+  + '31. december 2027 og derefter et fritvalgsbidrag på 1,08 %.';
+
+type ReguleringsNote = Readonly<{
+  tekst: string;
+  /** Tilføjes, når reguleringen rækker ind i perioden fra `fraIso`. */
+  tillaeg?: Readonly<{ fraIso: string; tekst: string }>;
+}>;
+
+const reguleringsNoteByOverenskomstId: ReadonlyMap<OverenskomstId, ReguleringsNote> = new Map([
+  [toOverenskomstId('hk-kl-administration-it'), {
+    tekst: HK_KL_FRITVALG_VIA_PENSION_TEKST,
+    tillaeg: { fraIso: '2027-04-01', tekst: HK_KL_FRITVALGSTILLAEG_OK26_TEKST },
+  }],
+]);
+
+/**
+ * Erstatningsopgørelsens forklarende tekst, når overenskomsten er reguleringsgrundlag; ellers `undefined`.
+ * `sidsteIso` er den seneste dato, reguleringen dækker (ISO); tillægsteksten medtages kun, når den rækker
+ * ind i tillæggets periode.
+ */
+export const getOverenskomstReguleringsNote = (
+  rawId: string | undefined,
+  sidsteIso: string
+): string | undefined => {
+  const ref = rawId === undefined ? undefined : resolveOverenskomstRefFromString(rawId);
+  const note = ref ? reguleringsNoteByOverenskomstId.get(ref.baseId) : undefined;
+  if (!note) return undefined;
+  return note.tillaeg && sidsteIso >= note.tillaeg.fraIso ? `${note.tekst} ${note.tillaeg.tekst}` : note.tekst;
 };
 
 export const getOverenskomstSfggPolicy = (rawId: string): OverenskomstSfggPolicy | undefined => {
