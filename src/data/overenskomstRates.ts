@@ -502,6 +502,46 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
     ),
   },
 
+  // Emballageoverenskomsten
+  // Mindstebetalingsoverenskomst. Søgnehelligdagsbetaling udbetales som løn (§ 30) og indgår ikke i
+  // Fritvalgs Lønkontoen, så SH/SO er 0 og fritvalg er den rene fritvalgssats (§ 97 stk. 2).
+  // Feriegodtgørelse under sygdom beregnes af sygelønnen (§ 79) – ingen fravigelse af ferieloven.
+  // Satser før 2017 er ikke medtaget: overenskomstteksterne 2012–2017 er ikke fundet.
+  {
+    meta: {
+      id:               toOverenskomstId('emballageoverenskomsten'),
+      navn:             'Emballageoverenskomsten',
+      loenmodtagerOrg:  ['3F', 'HK Privat'],
+      arbejdsgiverOrg:  ['Dansk Industri'],
+      grundloenAngivetPer: 'Time',
+      sfggPolicy: {
+        fravigerFerielov: false,
+        model: 'ferielov',
+        direkteSatsErDifferentieret: false,
+        bortfalderUnderArbejdsgiverbetaltSygeloen: false,
+        referenceperiodeLabel: '4 uger',
+      },
+    },
+    satser: satserFromTable(
+      { shSoSats: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
+      [
+        // fraDato          │ Grundløn         │ Fritvalg            │ AG-pens.
+        ['01-03-2027',            146.90,            0.1100,            0.1100 ],
+        ['01-03-2026',            143.40,            0.1000,            0.1100 ],
+        ['01-05-2025',            139.90,            0.0900,            0.1100 ],
+        ['01-03-2024',            136.15,            0.0900,            0.1000 ],
+        ['01-06-2023',            131.65,            0.0700,            0.1000 ],
+        ['01-03-2023',            131.65,            0.0700,            0.0800 ],
+        ['01-03-2022',            127.15,            0.0700,            0.0800 ],
+        ['01-03-2021',            124.65,            0.0600,            0.0800 ],
+        ['01-03-2020',            122.15,            0.0500,            0.0800 ],
+        ['01-03-2019',            119.65,            0.0400,            0.0800 ],
+        ['01-03-2018',            117.65,            0.0340,            0.0800 ],
+        ['01-03-2017',            115.65,            0.0270,            0.0800 ]
+      ]
+    ),
+  },
+
   // Faglærte-overenskomsten
   {
     meta: {
