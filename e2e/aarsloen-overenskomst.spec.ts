@@ -1,6 +1,22 @@
 import { expect, login, openPage, setFieldValueAndSettle, setVerbatimFieldValueAndSettle, test } from './support/mineoTest';
 
 test.describe('Årsløn med overenskomstens satser på én dato', () => {
+  test('HK viser både kommunale og private overenskomster', async ({ page, runtimeErrors }, testInfo) => {
+    await login(page);
+    await openPage(page, 'Årslønsberegning');
+    await page.getByRole('combobox', { name: 'Tillæg beregnes på baggrund af', exact: true }).click();
+    await page.getByRole('option', { name: 'Overenskomst', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Lønmodtagerorganisation', exact: true }).click();
+    await expect(page.getByRole('option', { name: /^HK/ })).toHaveText(['HK']);
+    await page.getByRole('option', { name: 'HK', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Vælg overenskomst', exact: true }).click();
+    await expect(page.getByRole('option', { name: 'Overenskomst for administration og IT mv. (HK / KL)', exact: true })).toBeVisible();
+    await expect(page.getByRole('option', { name: /Emballageoverenskomsten/ })).toBeVisible();
+    await expect(page.getByRole('option', { name: /Industriens overenskomst/ })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('hk.png'), animations: 'disabled' });
+    expect(runtimeErrors).toEqual([]);
+  });
+
   test('bevarer indtastninger ved skift, navigation, genindlæsning og undo', async ({ page, runtimeErrors, externalRequests }, testInfo) => {
     await login(page);
     await openPage(page, 'Årslønsberegning');

@@ -142,6 +142,12 @@ describe('appSettingsSchema', () => {
 });
 
 describe('parseStoredSettings', () => {
+  it.each(['HK Privat', 'HK Kommunal'])('bruger HK i nye sager med %s som gemt standard', (navn) => {
+    const settings = parseStoredSettings({ defaultOverenskomstLoenmodtager: navn });
+    expect(settings.defaultOverenskomstLoenmodtager).toBe('HK');
+    expect(resolveDefaultOverenskomstFilter(settings).loenmodtager).toBe('HK');
+  });
+
   it('bevarer gemte regulerings-settings sammen med øvrige gyldige indstillinger', () => {
     const settings = parseStoredSettings({
       ...DEFAULT_APP_SETTINGS,

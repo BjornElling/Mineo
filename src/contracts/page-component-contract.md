@@ -2,7 +2,7 @@
 
 **Status:** Normativ og gældende
 **Prioritet:** Underordnet samtlige tværgående kontrakter jf. `contract-topology.json` (`subordinateContracts`), som alle går forud ved konflikt. App-entry/-shell-laget (§3.1) er specifikt underordnet `app-shell-contract.md`.
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-19
 
 Dette dokument er **normativt**.
 Kode, der afviger fra denne kontrakt, betragtes som **arkitektonisk fejl**.
@@ -493,7 +493,9 @@ bruger `lockedOn` (altid markeret), ikke `disabled` (altid umarkeret).
    ingen handling (`FloatingActionButton`); tastaturaktivering virker altid. Sletedialogen navngiver kortet med
    dets overskrift.
 7. **Overenskomstvælgeren** (`OverenskomstVaelger`) er fælles for Lønindkomst, Årsløn og angivet løn med
-   lønudvikling. Giver organisationsfiltrene ingen match, viser listen den ikke-valgbare linje «Ingen overenskomster
+   lønudvikling. HK vises samlet som lønmodtagerorganisation, også i Indstillinger. Ved indlæsning af sager
+   og indstillinger bliver «HK Privat» og «HK Kommunal» tavst til «HK» i lønmodtagerfilteret. Valgt overenskomst
+   og arbejdsgiverorganisation bevares. Giver organisationsfiltrene ingen match, viser listen den ikke-valgbare linje «Ingen overenskomster
    matcher de valgte filtre» og bevarer valget. Filtrene har tooltippene «Lønmodtagerorganisation» og
    «Arbejdsgiverorganisation», og en låst sats har tooltippen «Fastsat af overenskomsten på <dato>». Låste satser
    skal være læsbare i begge temaer.

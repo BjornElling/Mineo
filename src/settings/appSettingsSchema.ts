@@ -1,3 +1,4 @@
+import { normaliserLoenmodtagerorganisation } from '../domain/loen/loenmodtagerorganisation';
 import { z } from 'zod';
 import {
   afsluttesMedEnum,
@@ -131,7 +132,7 @@ export const appSettingsSchema = z
     defaultLoenIndtastesSom: z.enum(APP_SETTINGS_LOEN_INDTASTES_SOM_OPTIONS),
     defaultFuldLoenUnderFerie: z.boolean(),
     defaultLoenPaaHelligdage: z.enum(APP_SETTINGS_LOEN_PAA_HELLIGDAGE_OPTIONS),
-    defaultOverenskomstLoenmodtager: z.string(),
+    defaultOverenskomstLoenmodtager: z.string().transform(normaliserLoenmodtagerorganisation),
     defaultOverenskomstArbejdsgiver: z.string(),
     defaultSvieSmerteDelvisSygemeldingSats: z.enum(APP_SETTINGS_SVIE_SMERTE_DELVIS_SYGEMELDING_SATS_OPTIONS),
     defaultIndsaetUdkastStempel: z.boolean(),

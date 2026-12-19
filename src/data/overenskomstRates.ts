@@ -284,7 +284,7 @@ const offentligeOverenskomster: ReadonlyArray<OffentligOverenskomstMeta> = [
     offentligType: 'KL',
     id: toOverenskomstId('hk-kl-administration-it'),
     navn: 'Overenskomst for administration og IT mv.',
-    loenmodtagerOrg: ['HK Kommunal'],
+    loenmodtagerOrg: ['HK'],
     arbejdsgiverOrg: ['KL'],
     grundloenAngivetPer: 'Måned',
     sfggPolicy: {
@@ -567,7 +567,7 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
     meta: {
       id:               toOverenskomstId('emballageoverenskomsten'),
       navn:             'Emballageoverenskomsten',
-      loenmodtagerOrg:  ['3F', 'HK Privat'],
+      loenmodtagerOrg:  ['3F', 'HK'],
       arbejdsgiverOrg:  ['Dansk Industri'],
       grundloenAngivetPer: 'Time',
       sfggPolicy: {
@@ -863,7 +863,7 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
     meta: {
       id:               toOverenskomstId('industriens-overenskomst'),
       navn:             'Industriens overenskomst',
-      loenmodtagerOrg:  ['CO-Industri', '3F', 'Blik&Rør', 'Dansk El-Forbund', 'Dansk Metal', 'HK Privat', 'Malerforbundet', 'Teknisk Landsforbund', 'Serviceforbundet', 'Dansk Jernbaneforbund'],
+      loenmodtagerOrg:  ['CO-Industri', '3F', 'Blik&Rør', 'Dansk El-Forbund', 'Dansk Metal', 'HK', 'Malerforbundet', 'Teknisk Landsforbund', 'Serviceforbundet', 'Dansk Jernbaneforbund'],
       arbejdsgiverOrg:  ['Dansk Industri'],
       grundloenAngivetPer: 'Time',
       sfggPolicy: {

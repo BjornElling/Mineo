@@ -480,6 +480,13 @@ describe('getOverenskomsterByOrg', () => {
 // ─── getAlleLoenmodtagerOrg / getAlleArbejdsgiverOrg ──────────────────────────
 
 describe('getAlleLoenmodtagerOrg', () => {
+  it('samler alle HK-overenskomster under HK uden sektornavne', () => {
+    expect(getAlleLoenmodtagerOrg().filter((org) => /\bHK/i.test(org))).toEqual(['HK']);
+    expect(getOverenskomsterByOrg('HK').map(({ id }) => id)).toEqual(expect.arrayContaining([
+      'hk-kl-administration-it', 'emballageoverenskomsten', 'industriens-overenskomst',
+    ]));
+  });
+
   it('returnerer liste med mindst én org', () => {
     const orgs = getAlleLoenmodtagerOrg();
     expect(orgs.length).toBeGreaterThan(0);

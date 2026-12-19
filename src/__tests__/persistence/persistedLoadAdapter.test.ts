@@ -1,9 +1,35 @@
+import { PERSISTED_DATA_VERSION } from '../../config/persistenceVersion';
 import {
   adaptPersistedFileDataForLoad,
   adaptPersistedSectionForLoad,
 } from '../../persistence/persistedLoadAdapter';
 
 describe('persistedLoadAdapter', () => {
+  it.each([...new Set(['3.17', PERSISTED_DATA_VERSION])])('samler kun HK-sektorer i lønmodtagerfiltre uden advarsel (%s)', (version) => {
+    const aarsloen = { overenskomstLoenmodtager: 'HK Kommunal', overenskomstId: 'hk-kl-administration-it' };
+    expect(adaptPersistedSectionForLoad('aarsloen', aarsloen, version)).toEqual({
+      value: { ...aarsloen, overenskomstLoenmodtager: 'HK' },
+      preflightMissingFields: [],
+    });
+
+    const loen = (loenmodtager: string) => ({
+      overenskomstFilter: { loenmodtager, arbejdsgiver: 'Dansk Industri' },
+      overenskomstId: 'emballageoverenskomsten',
+      beregnStoreBededagstillaeg: false,
+    });
+    const eo = {
+      loenindkomstAnsaettelsesforhold: [loen('HK Privat'), loen('3F'), loen('HK Ukendt')],
+      eoAngivetLoenLoenudvikling: loen('HK Privat'),
+    };
+    expect(adaptPersistedSectionForLoad('erstatningsopgoerelse', eo, version)).toEqual({
+      value: {
+        loenindkomstAnsaettelsesforhold: [loen('HK'), loen('3F'), loen('HK Ukendt')],
+        eoAngivetLoenLoenudvikling: loen('HK'),
+      },
+      preflightMissingFields: [],
+    });
+  });
+
   it.each(['__proto__', 'constructor', 'toString', 'hasOwnProperty'])(
     'behandler versionsstrengen %s som ukendt frem for et arvet adaptertrin',
     (version) => {

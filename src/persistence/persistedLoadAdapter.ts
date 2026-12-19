@@ -1,3 +1,4 @@
+import { normaliserLoenmodtagerorganisation } from '../domain/loen/loenmodtagerorganisation';
 import type { PersistedSectionKey } from '../config/persistenceRegistry';
 import {
   LEGACY_PERSISTED_DATA_VERSION,
@@ -450,8 +451,31 @@ const adaptLegacyFileDataForLoad = (
   ? migrateLegacyCrossSectionFields(value)
   : { ...value };
 
+const mapLoenmodtagerAlias = (value: unknown, key: 'loenmodtager' | 'overenskomstLoenmodtager'): unknown => {
+  if (!isRecord(value) || typeof value[key] !== 'string') return value;
+  const navn = normaliserLoenmodtagerorganisation(value[key]);
+  return navn === value[key] ? value : { ...value, [key]: navn };
+};
+
+const mapOverenskomstFilter = (value: unknown): unknown => {
+  if (!isRecord(value)) return value;
+  const filter = mapLoenmodtagerAlias(value.overenskomstFilter, 'loenmodtager');
+  return filter === value.overenskomstFilter ? value : { ...value, overenskomstFilter: filter };
+};
+
+const mapEoLoenmodtagerAliases = (value: unknown): unknown => {
+  if (!isRecord(value)) return value;
+  const ansaettelser = value.loenindkomstAnsaettelsesforhold;
+  const angivet = value.eoAngivetLoenLoenudvikling;
+  return {
+    ...value,
+    ...(Array.isArray(ansaettelser) && { loenindkomstAnsaettelsesforhold: ansaettelser.map(mapOverenskomstFilter) }),
+    ...(isRecord(angivet) && { eoAngivetLoenLoenudvikling: mapOverenskomstFilter(angivet) }),
+  };
+};
+
 const adaptErstatningsopgoerelseForLoad = (value: unknown, sourceVersion: string): PersistedLoadAdaptation => {
-  const withAliases = mapKnownEoFieldAliases(value).value;
+  const withAliases = mapEoLoenmodtagerAliases(mapKnownEoFieldAliases(value).value);
   const withoutHistoricalDevelopmentData = removeApprovedHistoricalDevelopmentFields(withAliases);
   const withStoreBededagToggle = migrateMissingStoreBededagToggle(withoutHistoricalDevelopmentData);
   // Versionsspecifik, ikke idempotent: en 3.15-fils anciennitetsenhed ved angivet løn er brugerens valg og må
@@ -467,6 +491,15 @@ const adaptErstatningsopgoerelseForLoad = (value: unknown, sourceVersion: string
 // historikpunkt synligt i versionsværnet. Hver entry binder sin egen kildeversion, så versionsspecifikke
 // migreringer (fx kronetillæggenes enheder) kan afgøres uden at gætte ud fra payloadens form.
 const PERSISTED_LOAD_ADAPTER_REGISTRY = {
+  aarsloen: Object.fromEntries(
+    PERSISTED_DATA_VERSION_HISTORY.map((fromVersion) => [
+      fromVersion,
+      {
+        toVersion: PERSISTED_DATA_VERSION,
+        adapt: (value: unknown) => ({ value: mapLoenmodtagerAlias(value, 'overenskomstLoenmodtager') }),
+      },
+    ])
+  ),
   erstatningsopgoerelse: Object.fromEntries(
     PERSISTED_DATA_VERSION_HISTORY.map((fromVersion) => [
       fromVersion,
