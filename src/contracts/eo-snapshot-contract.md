@@ -7,7 +7,7 @@
 invariant-klassificering, snapshot-livscyklus og projektionsgarantier i EO-domænet.
 
 **Prioritet:** Underordnet samtlige tværgående kontrakter jf. `contract-topology.json` (herunder `form-contract.md`, `domain-boundary-contract.md`, `persistence-contract.md` og `snapshot-contract.md`), som alle går forud ved konflikt.
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-19
 
 ---
 
@@ -951,3 +951,26 @@ Afsnittet er normativt (udviklerens afgørelser).
   (X kr.)» (`resolveSvieSmerteTidligereTotalOverMaxWarning`), fordi beløbet kan være korrekt. Ingen advarsel ved
   lighed, i satsår uden maksimum eller når feltet er skjult.
 - «(reduceret til max)» trykkes kun, når beløbet faktisk er skåret ned (sammenligning i hele øre).
+
+## 18. Satser for faktisk lønindkomst ved angivet løn
+
+Ved «Angivet dagsløn» og «Angivet månedsløn» med «Procent» gælder ansættelsesforholdets satstabel
+for faktisk løn, uanset ansættelse på skadedatoen. Den påvirker ikke den angivne løns egen udvikling.
+«Beregningsperiode» bruger fortsat de faste satser. «Beløb» bruger lønrækkens tillægsbeløb.
+Skift mellem valgene bevarer indtastninger uden at kopiere satser mellem de to grundlag.
+
+- Hver række gælder fra og med sin redigerbare dato til næste skift. Ingen arv mellem rækker.
+  En helt tom tillægskolonne betyder 0 %. Ellers skal hver ulåst celle udfyldes, også ved ophør (0 %).
+  Ferien følger de almindelige krav til feriesatsen. Overenskomsten bestemmer kilden pr. felt og dato.
+  Celler, den overtager i hele perioden, viser «Overenskomst» og bevarer brugerens egne værdier ved gem.
+  Før en privat aftales første sats gælder gul advarsel og 0 for aftalens tillæg.
+- Lønrækkens fulde periode kræver dækning, hvis grundlaget for tillæg eller pension er forskelligt fra nul.
+  ATP alene kræver ingen satser. Pension ved sygeferiegodtgørelse følger hver beregnet sygedag,
+  også uden løn. Dage med brugerbestemt pension indgår i samme dækningskontrol.
+- Manglende dækning spærrer afhængige beregninger og dokumenter. Første udækkede periode vises på
+  den tidligste rækkes dato eller på den tomme datocelle. En udateret række kræver først dato ved behov.
+  Dubletdatoen markeres på den senere række. Sletning sker uden dialog og kan fortrydes i ét trin.
+- Brugerens satsskift, overenskomstens skift og det tilvalgte Store Bededagstillægs start deler
+  lønperioden ved de samme grænser i beregning og bilag. Ved angivet løn vises valget ved «Procent»,
+  almindelig løn på helligdage og faktisk løn fra tillæggets start eller senere.
+  Bilagets satsperioder omfatter kun viste lønrækker med satsbehov og viser også ophør ved 0 %.

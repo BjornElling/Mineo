@@ -17,6 +17,7 @@ import {
   createErstatningsopgoerelseInitialValues,
 } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { buildIncomeForRanges } from '../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
+import { medSatstabelFraFasteSatser } from '../../utils/loenindkomstSatsTabelTestSupport';
 
 const asAmount = (value: number): AmountValue => ({ kind: 'number', value });
 const iso = (value: string) => toISODateString(value);
@@ -75,26 +76,26 @@ describe('buildIncomeForRanges – per-række/per-måned-periodisering (lønindk
 
   it('summerer begge måneder når hele perioden er med', () => {
     const values = makeValuesWithTwoMonthlyLoenRows();
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-02-29') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-02-29') }]);
     expect(income.employers).toHaveLength(1);
     expect(income.employers[0]?.amount).toBeCloseTo(15000, 8);
   });
 
   it('kun februar-perioden ⇒ kun februar-lønnen (januar-rækken bidrager ikke)', () => {
     const values = makeValuesWithTwoMonthlyLoenRows();
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-02-01'), til: iso('2024-02-29') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-02-01'), til: iso('2024-02-29') }]);
     expect(income.employers[0]?.amount).toBeCloseTo(5000, 8);
   });
 
   it('kun januar-perioden ⇒ kun januar-lønnen (februar-rækken bidrager ikke)', () => {
     const values = makeValuesWithTwoMonthlyLoenRows();
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }]);
     expect(income.employers[0]?.amount).toBeCloseTo(10000, 8);
   });
 
   it('halvdelen af januar ⇒ januar-lønnen fordeles på JANUARS dage (15/31), ikke gennemsnit over jan+feb', () => {
     const values = makeValuesWithTwoMonthlyLoenRows();
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-01-15') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-01-15') }]);
     // Korrekt: 10.000 fordeles kun på januars 31 dage → 15 af dem.
     expect(income.employers[0]?.amount).toBeCloseTo(10000 * (15 / 31), 8);
     // Forkert ("sum 15.000 spredt over 60 dage"): må ALDRIG ske.
@@ -130,21 +131,21 @@ describe('buildIncomeForRanges – per-række/per-måned-periodisering (offentli
 
   it('summerer begge måneder (samme ydelsestype aggregeres EFTER periodisering) når hele perioden er med', () => {
     const values = makeValuesWithTwoMonthlyBenefitRows();
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-02-29') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-02-29') }]);
     const kontanthjaelp = income.benefits.find((b) => b.typeKey === 'kontanthjaelp');
     expect(kontanthjaelp?.amount).toBeCloseTo(15000, 8);
   });
 
   it('kun februar-perioden ⇒ kun februar-ydelsen', () => {
     const values = makeValuesWithTwoMonthlyBenefitRows();
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-02-01'), til: iso('2024-02-29') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-02-01'), til: iso('2024-02-29') }]);
     const kontanthjaelp = income.benefits.find((b) => b.typeKey === 'kontanthjaelp');
     expect(kontanthjaelp?.amount).toBeCloseTo(5000, 8);
   });
 
   it('halvdelen af januar ⇒ januar-ydelsen fordeles på JANUARS dage (15/31), ikke gennemsnit over jan+feb', () => {
     const values = makeValuesWithTwoMonthlyBenefitRows();
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-01-15') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-01-15') }]);
     const kontanthjaelp = income.benefits.find((b) => b.typeKey === 'kontanthjaelp');
     // Korrekt: hver række periodiseres på sit eget interval FØR aggregering →
     // kun januar-rækken (10.000/31) rammer januar 1-15; februar-rækken bidrager 0.

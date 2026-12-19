@@ -1,3 +1,4 @@
+import { medSatstabelFraFasteSatser } from '../../utils/loenindkomstSatsTabelTestSupport';
 import { moneyOre } from '../../../domain/money/money';
 import type { ErstatningsopgoerelseValues, StamdataValues } from '../../../schemas/formSchemas';
 import type { AmountValue } from '../../../schemas/amountExpressionSchema';
@@ -64,7 +65,7 @@ const buildSnapshotData = (
   eoValues: ErstatningsopgoerelseValues,
   opts: Readonly<{ dagsDatoISO: ReturnType<typeof iso> }> = { dagsDatoISO }
 ): EoSnapshotComputedData => {
-  const snapshot = computeEoSnapshot({ revision: 'test', stamdataValues: stamdata, eoValues: withSfggIngenForEmployments(eoValues), dagsDatoISO: opts.dagsDatoISO });
+  const snapshot = computeEoSnapshot({ revision: 'test', stamdataValues: stamdata, eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(eoValues)), dagsDatoISO: opts.dagsDatoISO });
   if (!snapshot.data) {
     const message = snapshot.invariants[0]?.message ?? 'Snapshot fejlede';
     throw new Error(message);

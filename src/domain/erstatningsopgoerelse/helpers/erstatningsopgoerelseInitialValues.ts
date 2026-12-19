@@ -53,6 +53,8 @@ export const createDefaultLoenindkomstAnsaettelsesforhold = (
     tillaegAngivesSom: TILLAEG_ANGIVES_SOM.PROCENT,
     loenperiode: safeSettings.defaultLoenIndtastesSom,
     indtaegtsoplysningerTableData: [],
+    // Tom: et nyt kort viser én tom indtastningsrække, og der opfindes ingen dato (`loenindkomstSatsTabel.ts`).
+    loenindkomstSatsTableData: [],
     fuldLoenUnderFerie: safeSettings.defaultFuldLoenUnderFerie ? 'Ja' : 'Nej',
     loenPaaHelligdage: safeSettings.defaultLoenPaaHelligdage,
     // Altid slået TIL på et nyt kort – også når «Løn på helligdage» starter som SH-udbetaling, hvor knappen er

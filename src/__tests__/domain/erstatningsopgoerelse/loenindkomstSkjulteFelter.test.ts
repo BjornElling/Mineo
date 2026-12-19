@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { satsRaekkerFraFasteSatser } from '../../utils/loenindkomstSatsTabelTestSupport';
 import { buildErstatningsopgoerelseReaderProjection } from '../../../domain/erstatningsopgoerelse/erstatningsopgoerelseReaderProjection';
 import {
   createDefaultLoenindkomstAnsaettelsesforhold,
@@ -23,7 +24,7 @@ import {
   eoSfggReferenceperiodeTilField,
   eoSfggSatsvalgField,
 } from '../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
-import { eoStandardRowFields } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
+import { eoLoenindkomstSatsFields, eoStandardRowFields } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
 import { erSfggFeltRelevant, type SfggRelevansInput } from '../../../domain/erstatningsopgoerelse/helpers/eoLoenindkomstRelevance';
 import { toISODateString, type ISODateString } from '../../../types/branded';
 import type {
@@ -89,6 +90,8 @@ const employment = (patch: Partial<LoenindkomstAnsaettelsesforhold> = {}): Loeni
     fpFvShSoBeloeb: undefined,
     pensionBeloeb: undefined,
   }],
+  // Satserne ved angivet løn (satstabellen) – samme som de faste felter ovenfor.
+  loenindkomstSatsTableData: satsRaekkerFraFasteSatser({ id: AF, feriePct: 12.5, fritvalgPct: undefined, shSoPct: undefined, pensionPct: 0 }),
   ...patch,
 });
 
@@ -409,4 +412,17 @@ describe('skjulte felter på Lønindkomst-fanen', () => {
       expect(cell(beloeb, 'pensionBeloeb')).toEqual(asAmount(800));
     });
   });
+});
+
+it('ser bort fra en ugyldig pensionssats, mens overenskomsten låser cellen', () => {
+  const felt = eoLoenindkomstSatsFields.pensionPct.bind(AF, 'sats');
+  const medAftale = (harOverenskomst: boolean) => project(sag({
+    loenindkomstAnsaettelsesforhold: [employment({
+      harOverenskomst,
+      overenskomstId: 'bygge-anlaeg',
+      loenindkomstSatsTableData: [{ id: 'sats', dato: iso('2023-12-01'), pensionPct: 150, feriePct: 12.5 }],
+    })],
+  }));
+  expect(medAftale(false).issueAt(felt)?.severity).toBe('error');
+  expect(medAftale(true).issueAt(felt)).toBeUndefined();
 });

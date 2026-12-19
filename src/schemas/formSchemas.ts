@@ -88,6 +88,8 @@ export {
   type LoenudviklingManuelRow,
   loenudviklingManuelProcentsatsRowSchema,
   type LoenudviklingManuelProcentsatsRow,
+  loenindkomstSatsRowSchema,
+  type LoenindkomstSatsRow,
   loenudviklingOgSatserSchema,
   type LoenudviklingOgSatser,
   loenindkomstAnsaettelsesforholdSchema,

@@ -10,7 +10,13 @@ import { PERSISTED_DATA_VERSION } from '../../config/persistenceVersion';
 import { toISODateString } from '../../types/branded';
 import { FileSelectionError } from '../../utils/fileLoadSource';
 import { logError } from '../../utils/logger';
-import { createErstatningsopgoerelseInitialValues } from '../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
+import { getProductionInputCatalog } from '../../inputCore/catalog/productionCatalog';
+import { createEmptyPersistedInputSections } from '../../inputCore/settledInput';
+import { projectEoSave } from '../../persistence/eoSaveProjection';
+import {
+  createDefaultLoenindkomstAnsaettelsesforhold,
+  createErstatningsopgoerelseInitialValues,
+} from '../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 
 vi.mock('../../utils/fileSystemAccess', async (importOriginal) => {
   // Bevar de ægte exports (bl.a. FileHandleAccessError + ensureFileHandleReadPermission, som
@@ -79,6 +85,83 @@ const makeValidContainer = async (overrides: Record<string, unknown> = {}): Prom
 
 describe('fileLoad – normalLoadFlow', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it.each(['procent', 'beloeb'] as const)('bevarer både faste og daterede satser under overenskomst ved %s', async (tillaegAngivesSom) => {
+    const catalog = getProductionInputCatalog();
+    const input = catalog.validateSettledInput({
+      sections: {
+        ...createEmptyPersistedInputSections(),
+        erstatningsopgoerelse: {
+          ...createErstatningsopgoerelseInitialValues(),
+          kravPaaTabtArbejdsfortjeneste: 'Ja',
+          beregnesUdFra: 'Angivet månedsløn',
+          angivetMaanedsloenOpreguleresFraDato: toISODateString('2023-01-01'),
+          loenindkomstAnsaettelsesforhold: [{
+            ...createDefaultLoenindkomstAnsaettelsesforhold(),
+            tillaegAngivesSom,
+            harOverenskomst: true,
+            overenskomstId: 'hk-kl-administration-it',
+            fritvalgPct: 4,
+            pensionPct: 8,
+            loenindkomstSatsTableData: [{
+              id: 'sats-1', dato: toISODateString('2023-01-01'), feriePct: 12.5, fritvalgPct: 7, pensionPct: 10, shSoPct: undefined,
+            }],
+          }],
+        },
+      },
+      rejectedInputs: {},
+    });
+    const saved = projectEoSave(input, catalog);
+    expect(saved.status).toBe('ready');
+    if (saved.status !== 'ready') return;
+    const content = await encryptLoadContainer(saved.snapshot);
+    selectFileMock.mockResolvedValueOnce(new File([content], 'overenskomst.eo'));
+    readFileMock.mockResolvedValueOnce(content);
+    const result = await loadFromFile();
+    expect(result.status).toBe('loaded');
+    if (result.status !== 'loaded') return;
+    expect(result.snapshot.erstatningsopgoerelse).toEqual(input.sections.erstatningsopgoerelse);
+  });
+
+  it('omlægger kun faste satser i den gamle fil og lader en slettet tabel forblive tom', async () => {
+    const { loenindkomstSatsTableData: _tabel, ...af } = createDefaultLoenindkomstAnsaettelsesforhold();
+    const ansaettelse = {
+      ...af,
+      harOverenskomst: false,
+      feriePct: 12.5,
+      fritvalgPct: 9,
+      indtaegtsoplysningerTableData: [{
+        id: 'jan', col0_maaned: '1', col1_maaned: '2024', col0_uge: '', col1_uge: '',
+        col2: { kind: 'number', value: 10000 },
+      }],
+    };
+    for (const version of ['3.17', PERSISTED_DATA_VERSION]) {
+      const historisk = version === '3.17';
+      const content = await encryptLoadContainer({
+        erstatningsopgoerelse: {
+          ...createErstatningsopgoerelseInitialValues(),
+          kravPaaTabtArbejdsfortjeneste: 'Ja',
+          beregnesUdFra: 'Angivet dagsløn',
+          loenindkomstAnsaettelsesforhold: [historisk ? ansaettelse : { ...ansaettelse, loenindkomstSatsTableData: [] }],
+        },
+      }, version);
+      selectFileMock.mockResolvedValueOnce(new File([content], 'satser.eo'));
+      readFileMock.mockResolvedValueOnce(content);
+      const result = await loadFromFile();
+      expect(result).toMatchObject({
+        status: 'loaded',
+        snapshot: {
+          erstatningsopgoerelse: {
+            loenindkomstAnsaettelsesforhold: [{
+              feriePct: 12.5,
+              fritvalgPct: 9,
+              loenindkomstSatsTableData: historisk ? [{ dato: '2024-01-01', feriePct: 12.5, fritvalgPct: 9 }] : [],
+            }],
+          },
+        },
+      });
+    }
+  });
 
   it('returnerer success med snapshot ved gyldig fil', async () => {
     const content = await makeValidContainer();

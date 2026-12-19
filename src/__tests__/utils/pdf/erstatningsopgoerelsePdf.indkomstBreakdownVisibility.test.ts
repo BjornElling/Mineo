@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { medSatstabelFraFasteSatser } from '../loenindkomstSatsTabelTestSupport';
 import { createDefaultLoenindkomstAnsaettelsesforhold, createErstatningsopgoerelseInitialValues } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { computeEoSnapshot } from '../../../domain/erstatningsopgoerelse/snapshot/eoSnapshot';
 import { STAMDATA_INITIAL_VALUES } from '../../../domain/stamdata/stamdataInitialValues';
@@ -84,7 +85,7 @@ const buildProjectedDocument = (
   const snapshot = computeEoSnapshot({
     revision: 'test-erstatningsopgoerelsePdf.indkomstBreakdownVisibility',
     stamdataValues: stamdata,
-    eoValues: withSfggIngenForEmployments(eo),
+    eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(eo)),
   });
 
   if (!snapshot.data) {

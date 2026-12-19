@@ -141,13 +141,31 @@ describe('en tom feriesats regnes ikke stille som 0 %', () => {
   );
 
   it('blokerer også ved angivet månedsløn, hvor kortets rækker indgår i fradraget efter skaden', () => {
+    // Ved angivet løn står satsen i satstabellen; en dateret række uden feriesats mangler den.
     const result = project(sag({
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: amount(30000),
-      loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: undefined, indtaegtsoplysningerTableData: loenRaekker({ maaned: 1, aar: 2024 }) })],
+      loenindkomstAnsaettelsesforhold: [ansaettelse({
+        feriePct: undefined,
+        indtaegtsoplysningerTableData: loenRaekker({ maaned: 1, aar: 2024 }),
+        loenindkomstSatsTableData: [{ id: 'sats-1', dato: toISODateString('2024-01-01') }],
+      })],
     }));
 
     expect(result.errorLinjer.some((linje) => linje.endsWith('Feriegodtgørelse/-tillæg er ikke udfyldt'))).toBe(true);
+  });
+
+  it('ved angivet løn uden satsrækker spærrer de manglende satser for lønnens dage', () => {
+    const result = project(sag({
+      beregnesUdFra: 'Angivet månedsløn',
+      maanedsloenenUdgoer: amount(30000),
+      loenindkomstAnsaettelsesforhold: [ansaettelse({
+        feriePct: 12.5,
+        indtaegtsoplysningerTableData: loenRaekker({ maaned: 1, aar: 2024 }),
+      })],
+    }));
+
+    expect(result.errorLinjer.some((linje) => linje.includes('Der mangler satser for 01-01-2024 til '))).toBe(true);
   });
 
   it('kræver ikke satsen uden lønoplysninger eller i beløb-tilstand', () => {

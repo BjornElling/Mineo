@@ -41,7 +41,7 @@ import type { ErstatningsopgoerelseValues, ReguleringsRange } from './eoRowShare
 import { formatStatusMessage, calculateElapsedWholeMonths, buildReguleringsMangelMessage } from './eoRowShared';
 import { clampTafRange, getValidTafRange, resolveTafConstraintBounds, resolveMidlertidigEetDato } from '../erstatningsopgoerelse/validation/tafPeriodConstraints';
 import { erMidlertidigtEetYdelsestype } from '../../data/ydelsestyper';
-import { eoAngivetLoenFields, eoEmploymentFields } from '../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
+import { eoAngivetLoenFields, eoEmploymentFields, eoLoenindkomstSatsFields } from '../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
 import {
   eoOffentligeYdelserFraDatoField,
   eoOffentligeYdelserTillaegField,
@@ -256,6 +256,8 @@ export const buildEoIndkomstRows = (
   loenindkomstTableCellIssues: Readonly<Record<string, readonly FieldIssue[]>> = {},
   /** Den angivne løns egne felter med en rød værdi. */
   angivetLoenFieldIssues: readonly FieldIssue[] = [],
+  /** Satstabellens røde celler pr. ansættelsesforhold (angivet løn). */
+  loenindkomstSatsTabelFieldIssues: Readonly<Record<string, readonly FieldIssue[]>> = {},
 ): EoRowModel[] => {
   const today = getToday();
   const rows: EoRowModel[] = [];
@@ -263,7 +265,7 @@ export const buildEoIndkomstRows = (
   const overenskomstUdloebMaanederGraense = rowPolicy.allowReguleringMedUdloebMedMaaneder;
   const tafBoundaryDates = resolveTafBoundaryDatesInSkadetPeriode(values);
 
-  const sections = buildIndkomstSectionStatuses(values, loenindkomstKortFieldIssues);
+  const sections = buildIndkomstSectionStatuses(values, loenindkomstKortFieldIssues, loenindkomstSatsTabelFieldIssues);
   // Et ansættelsesforhold med samlet negativ løn i en periode spærrer (`negativeIndkomstkilder.ts`).
   const negativeIndkomstkilder = resolveNegativeIndkomstkilder(values, skadedato);
   sections.forEach((section) => {
@@ -296,17 +298,56 @@ export const buildEoIndkomstRows = (
       status: section.arbejdsstedNavnStatus,
     });
 
-    // Linjen hedder som satsafsnittets overskrift på skærmen, og beskeden er feltets egen regeltekst – ikke en fast
-    // overskrift, skærmen ikke viser, eller en fejl uden den regel, feltet forklarer i sin tooltip.
-    rows.push({
-      id: `loenindkomst.${section.id}.satserSkadestidspunkt`,
-      employmentId: section.id,
-      label: employment === undefined
-        ? 'Satser'
-        : resolveSatserHeadingForAnsaettelsesforhold({ values, ansaettelsesforhold: employment, skadedato, skadestype }),
-      displayValue: section.satserStatus === 'ok' ? 'Ja' : formatStatusMessage(section.satserStatus, section.satserMessage),
-      status: section.satserStatus,
-    });
+    // Hver satsrække har sit eget link. En advarsel må ikke skjule en blokerende fejl i en anden række.
+    const satsLabel = employment === undefined
+      ? 'Satser'
+      : resolveSatserHeadingForAnsaettelsesforhold({ values, ansaettelsesforhold: employment, skadedato, skadestype });
+    for (const fund of section.satsFund.length === 0 ? [undefined] : section.satsFund) {
+      const rowId = fund?.satsRaekkeId;
+      const index = employment?.loenindkomstSatsTableData?.findIndex((row) => row.id === rowId) ?? -1;
+      rows.push({
+        id: rowId === undefined
+          ? `loenindkomst.${section.id}.satserSkadestidspunkt`
+          : `loenindkomst.${section.id}.satstabel.${rowId}.feriePct`,
+        employmentId: section.id,
+        label: index < 0 ? satsLabel
+          : `${satsLabel}, ${formatManualRegulationRowName(employment?.loenindkomstSatsTableData[index], index)}`,
+        displayValue: fund === undefined ? 'Ja' : formatStatusMessage(fund.severity, fund.message),
+        status: fund?.severity ?? 'ok',
+        ...(rowId === undefined ? {} : {
+          focusTarget: { kind: 'fieldAddress' as const, address: eoLoenindkomstSatsFields.feriePct.bind(section.id, rowId).address },
+        }),
+      });
+    }
+
+    // Satstabellens røde celler (angivet løn): én linje pr. celle med rækkens navn, cellens egen tekst og link –
+    // i samme form som de manuelle lønudviklingstabeller.
+    if (employment !== undefined) {
+      const satsRows = employment.loenindkomstSatsTableData ?? [];
+      (loenindkomstSatsTabelFieldIssues[section.id] ?? []).forEach((issue) => {
+        const rowSegment = issue.field.address.path.find(
+          (segment): segment is Extract<typeof segment, { kind: 'entity' }> =>
+            segment.kind === 'entity' && segment.collection === 'loenindkomstSatsTableData'
+        );
+        const rowIndex = satsRows.findIndex((row) => row.id === rowSegment?.entityId);
+        // En rød dato giver ikke et brugbart navn; da bruges rækkens plads – og den tomme indtastningsrække er række 1.
+        const rowName = formatManualRegulationRowName(
+          issue.field.address.field === 'dato' ? undefined : satsRows[rowIndex],
+          Math.max(rowIndex, 0),
+        );
+        const label = `Satser, ${rowName}`;
+        rows.push({
+          id: `loenindkomst.${section.id}.satstabel.${rowSegment?.entityId ?? 'ny'}.${issue.field.address.field}.${issue.code}`,
+          employmentId: section.id,
+          label,
+          displayValue: formatStatusMessage('error', issue.message),
+          status: 'error',
+          message: issue.message,
+          summaryText: `${label}: ${issue.message}`,
+          focusTarget: { kind: 'fieldAddress', address: issue.field.address },
+        });
+      });
+    }
 
     // Kortets egne felter med en rød eller gul værdi får hver sin linje med feltets navn og link. Ellers når fx en
     // pensionssats på 150 kun boksen gennem sikkerhedsnettet – uden feltnavn og link – og forsvinder, så snart en

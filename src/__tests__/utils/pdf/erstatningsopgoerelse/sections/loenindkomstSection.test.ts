@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { createDefaultLoenindkomstAnsaettelsesforhold, createErstatningsopgoerelseInitialValues } from '../../../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
+import { isEffectivelyZero } from '../../../../../utils/numberComparison';
+import { formatPercent } from '../../../../../utils/formatUtils';
 import { getStandardLoenTableHeaders } from '../../../../../domain/aarsloen/standardLoenTableColumns';
 import { toISODateString } from '../../../../../types/branded';
 import { renderLoenindkomstSection } from '../../../../../document/generators/eo/sections/loenindkomstSection';
@@ -120,6 +122,24 @@ const makeContext = (includeRangeFromDates: ReadonlySet<ReturnType<typeof toISOD
 // ─── Gate: selectedElements.loenindkomst = false ──────────────────────────────
 
 describe('renderLoenindkomstSection – gate', () => {
+  it('viser lønnens satsperiode selv om en tidligere række kun indeholder ATP', () => {
+    const { ctx } = makeContext(new Set([iso('2022-10-01')]));
+    ctx.eoValues.beregnesUdFra = 'Angivet månedsløn';
+    const af = ctx.eoValues.loenindkomstAnsaettelsesforhold[0]!;
+    af.loenperiode = 'maaned';
+    af.loenindkomstSatsTableData = [{ id: 'sats', dato: iso('2022-10-01'), feriePct: 12.5 }];
+    af.indtaegtsoplysningerTableData.unshift({
+      ...af.indtaegtsoplysningerTableData[0]!, id: 'atp', col0_maaned: '09',
+      col2: undefined, col5: { kind: 'number', value: 100 },
+    });
+    renderLoenindkomstSection({
+      ...ctx, selectedElements: { ...selectedElements, okSatser: true },
+      isZeroPct: isEffectivelyZero, formatPctFromInput: (value) => formatPercent(value ?? 0),
+    });
+    expect(vi.mocked(ctx.writer.addTable).mock.calls[0]?.[0].rows.map((row) =>
+      row.cells.map((cell) => cell.text))).toEqual([['Fra', 'Til', 'Feriegodtgørelse/-tillæg'], ['01-10-2022', '31-10-2022', formatPercent(12.5)]]);
+  });
+
   it('returnerer tidligt uden at kalde startEoBilagPage når loenindkomst=false', () => {
     const { ctx, startEoBilagPage } = makeContext(new Set([toISODateString('2022-10-01')]));
 
@@ -236,7 +256,6 @@ describe('renderLoenindkomstSection periode-underoverskrifter', () => {
     ctx.eoValues.loenindkomstAnsaettelsesforhold[0] = {
       ...ctx.eoValues.loenindkomstAnsaettelsesforhold[0],
       loenperiode: 'dag',
-      loenudviklingBeregningsgrundlag: 'Manuelt angivet',
       shSoPct: 0,
       // Kolonnen hedder «FP/FV/SH/SO/St.B.»: Store Bededagstillægget ER en del af det målte tal, og
       // det er et eksplicit tilvalg (indskudte-loentillaeg-contract.md §2a).
@@ -256,9 +275,10 @@ describe('renderLoenindkomstSection periode-underoverskrifter', () => {
           col5: undefined,
         },
       ],
-      loenudviklingManuelTableData: [
-        { id: 'base', dato: undefined, grundloen: { kind: 'number', value: 0 }, feriepenge: undefined, shSoSats: 0, fritvalg: undefined, agPension: undefined },
-        { id: 'step', dato: toISODateString('2024-01-15'), grundloen: { kind: 'number', value: 0 }, feriepenge: undefined, shSoSats: 10, fritvalg: undefined, agPension: undefined },
+      // Ved angivet løn følger satserne tiden i satstabellen.
+      loenindkomstSatsTableData: [
+        { id: 'base', dato: toISODateString('2024-01-01'), shSoPct: 0 },
+        { id: 'step', dato: toISODateString('2024-01-15'), shSoPct: 10 },
       ],
     };
     renderLoenindkomstSection({
@@ -268,8 +288,9 @@ describe('renderLoenindkomstSection periode-underoverskrifter', () => {
     });
 
     expect(autoTableMock).toHaveBeenCalled();
-    const firstCall = autoTableMock.mock.calls[0]?.[1];
-    const body = firstCall?.body as Array<Array<{ content: string }>>;
+    // Ved angivet løn står satsperiodernes tabel før lønrækkerne; lønrækkernes tabel er den sidste.
+    const lastCall = autoTableMock.mock.calls.at(-1)?.[1];
+    const body = lastCall?.body as Array<Array<{ content: string }>>;
     expect(body[1]?.some((cell) => cell.content === '183,95')).toBe(true);
     expect(body[1]?.some((cell) => cell.content === '3.283,95')).toBe(true);
   });
@@ -291,7 +312,6 @@ describe('renderLoenindkomstSection periode-underoverskrifter', () => {
     ctx.eoValues.loenindkomstAnsaettelsesforhold[0] = {
       ...ctx.eoValues.loenindkomstAnsaettelsesforhold[0],
       loenperiode: 'dag',
-      loenudviklingBeregningsgrundlag: 'Manuelt angivet',
       shSoPct: 0,
       // Kolonnen hedder «FP/FV/SH/SO/St.B.»: Store Bededagstillægget ER en del af det målte tal, og
       // det er et eksplicit tilvalg (indskudte-loentillaeg-contract.md §2a).
@@ -311,9 +331,10 @@ describe('renderLoenindkomstSection periode-underoverskrifter', () => {
           col5: undefined,
         },
       ],
-      loenudviklingManuelTableData: [
-        { id: 'base', dato: undefined, grundloen: { kind: 'number', value: 0 }, feriepenge: undefined, shSoSats: 0, fritvalg: undefined, agPension: undefined },
-        { id: 'step', dato: toISODateString('2024-01-10'), grundloen: { kind: 'number', value: 0 }, feriepenge: undefined, shSoSats: 10, fritvalg: undefined, agPension: undefined },
+      // Ved angivet løn følger satserne tiden i satstabellen.
+      loenindkomstSatsTableData: [
+        { id: 'base', dato: toISODateString('2024-01-01'), shSoPct: 0 },
+        { id: 'step', dato: toISODateString('2024-01-10'), shSoPct: 10 },
       ],
     };
     renderLoenindkomstSection({
@@ -323,8 +344,9 @@ describe('renderLoenindkomstSection periode-underoverskrifter', () => {
     });
 
     expect(autoTableMock).toHaveBeenCalled();
-    const firstCall = autoTableMock.mock.calls[0]?.[1];
-    const body = firstCall?.body as Array<Array<{ content: string }>>;
+    // Ved angivet løn står satsperiodernes tabel før lønrækkerne; lønrækkernes tabel er den sidste.
+    const lastCall = autoTableMock.mock.calls.at(-1)?.[1];
+    const body = lastCall?.body as Array<Array<{ content: string }>>;
     expect(body[1]?.some((cell) => cell.content === '37,83')).toBe(true);
     expect(body[1]?.some((cell) => cell.content === '1.037,83')).toBe(true);
   });

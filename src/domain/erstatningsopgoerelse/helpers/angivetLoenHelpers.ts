@@ -92,6 +92,8 @@ export const resolveLoenudviklingKilde = (
     beregnStoreBededagstillaeg: eo.beregnStoreBededagstillaeg,
     saerligFraDatoRegulering: eo.saerligFraDatoRegulering,
     indtaegtsoplysningerTableData: [],
+    // Angivet løn har ingen faktisk lønindkomst og dermed ingen satstabel.
+    loenindkomstSatsTableData: [],
     loenudviklingBeregningsgrundlag: eo.loenudviklingBeregningsgrundlag,
     loenudviklingStatistikModel: eo.loenudviklingStatistikModel,
     loenudviklingKRLSatstabel: eo.loenudviklingKRLSatstabel,

@@ -94,6 +94,7 @@ const INDEPENDENT_PENSION_PCT_VALUES: ErstatningsopgoerelseValues = {
     tillaegAngivesSom: 'procent',
     loenperiode: 'maaned',
     indtaegtsoplysningerTableData: [],
+    loenindkomstSatsTableData: [],
     fuldLoenUnderFerie: 'Nej',
     loenPaaHelligdage: 'Almindelig løn',
     beregnStoreBededagstillaeg: false,

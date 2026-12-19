@@ -9,7 +9,7 @@ import { activeEditorRegistry } from '../runtime/activeEditorRegistry';
 import {
   initializeInputRuntime,
   type InputRuntimeStartup,
-  type NewCaseSeed,
+  type InitializeInputRuntimeOptions,
 } from '../runtime/initializeInputRuntime';
 import { bumpInputSettingsRevision } from '../runtime/dispatchInput';
 import {
@@ -186,13 +186,10 @@ let bootstrappedRuntime: InputRuntimeBootstrap | null = null;
  */
 export const bootstrapInputRuntime = (config: Readonly<{
   catalog: InputCatalog;
-  seedNewCase?: NewCaseSeed;
-}>): InputRuntimeBootstrap => {
+}> & InitializeInputRuntimeOptions): InputRuntimeBootstrap => {
   if (bootstrappedRuntime !== null) return bootstrappedRuntime;
   configureInputRuntimeHost(config.catalog);
-  const startup = initializeInputRuntime(slimInputStore, config.catalog, {
-    seedNewCase: config.seedNewCase,
-  });
+  const startup = initializeInputRuntime(slimInputStore, config.catalog, config);
   bootstrappedRuntime = Object.freeze({
     binding: createInputRuntimeHostBinding(),
     startup,

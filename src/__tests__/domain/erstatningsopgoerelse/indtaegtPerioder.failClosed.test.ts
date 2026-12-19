@@ -5,6 +5,7 @@ import {
   createErstatningsopgoerelseInitialValues,
 } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { buildIncomeCalculationContext, buildIncomeForRanges } from '../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
+import { medSatstabelFraFasteSatser } from '../../utils/loenindkomstSatsTabelTestSupport';
 
 const asAmount = (value: number): AmountValue => ({ kind: 'number', value });
 const iso = (value: string) => toISODateString(value);
@@ -41,7 +42,7 @@ describe('buildIncomeForRanges fail-closed', () => {
       },
     ];
 
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-03-01'), til: iso('2024-03-05') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-03-01'), til: iso('2024-03-05') }]);
     expect(income.employers).toHaveLength(1);
     expect(income.employers[0]?.amount).toBeCloseTo(727.54075, 8);
   });
@@ -68,8 +69,8 @@ describe('buildIncomeForRanges fail-closed', () => {
     ];
 
     const ranges = [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }] as const;
-    expect(() => buildIncomeForRanges(values, ranges)).not.toThrow();
-    const income = buildIncomeForRanges(values, ranges);
+    expect(() => buildIncomeForRanges(medSatstabelFraFasteSatser(values), ranges)).not.toThrow();
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), ranges);
     expect(income.employers).toHaveLength(0);
   });
 
@@ -95,8 +96,8 @@ describe('buildIncomeForRanges fail-closed', () => {
     ];
 
     const ranges = [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }] as const;
-    expect(() => buildIncomeForRanges(values, ranges)).not.toThrow();
-    const income = buildIncomeForRanges(values, ranges);
+    expect(() => buildIncomeForRanges(medSatstabelFraFasteSatser(values), ranges)).not.toThrow();
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), ranges);
     expect(income.employers).toHaveLength(0);
   });
 
@@ -155,7 +156,7 @@ describe('buildIncomeForRanges fail-closed', () => {
     ];
 
     const ranges = [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }] as const;
-    const income = buildIncomeForRanges(values, ranges);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), ranges);
 
     expect(income.employers).toHaveLength(1);
     expect(income.employers[0]?.amount).toBeCloseTo(100, 8);
@@ -187,7 +188,7 @@ describe('buildIncomeForRanges fail-closed', () => {
       },
     ];
 
-    const income = buildIncomeForRanges(values, [
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [
       { fra: iso('2024-01-01'), til: iso('2024-01-15') },
       { fra: iso('2024-01-10'), til: iso('2024-01-20') },
     ]);
@@ -219,7 +220,7 @@ describe('buildIncomeForRanges fail-closed', () => {
       },
     ];
 
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-01-01') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-01-01') }]);
 
     expect(income.employers).toHaveLength(1);
     expect(income.employers[0]?.amount).toBeCloseTo(100.45, 8);
@@ -239,7 +240,7 @@ describe('buildIncomeForRanges fail-closed', () => {
       col2: asAmount(100), col3: undefined, col4: undefined, col5: undefined,
     }];
 
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-01-01') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-01-01') }]);
 
     expect(income.employers[0]?.amount).toBeCloseTo(100, 8);
   });
@@ -266,7 +267,7 @@ describe('buildIncomeForRanges fail-closed', () => {
       },
     ];
 
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-01-01') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-01-01') }]);
 
     expect(income.employers).toHaveLength(1);
     expect(income.employers[0]?.amount).toBeCloseTo(100, 8);
@@ -293,7 +294,7 @@ describe('buildIncomeForRanges fail-closed', () => {
       },
     ];
 
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }]);
     expect(income.employers).toHaveLength(0);
   });
 
@@ -318,7 +319,7 @@ describe('buildIncomeForRanges fail-closed', () => {
       },
     ];
 
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }]);
     expect(income.benefits).toHaveLength(0);
   });
 
@@ -336,8 +337,8 @@ describe('buildIncomeForRanges fail-closed', () => {
     ];
 
     const ranges = [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }] as const;
-    expect(() => buildIncomeForRanges(values, ranges)).not.toThrow();
-    const income = buildIncomeForRanges(values, ranges);
+    expect(() => buildIncomeForRanges(medSatstabelFraFasteSatser(values), ranges)).not.toThrow();
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), ranges);
     expect(income.benefits).toHaveLength(0);
   });
 
@@ -354,7 +355,7 @@ describe('buildIncomeForRanges fail-closed', () => {
       },
     ];
 
-    const income = buildIncomeForRanges(values, [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }]);
+    const income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }]);
     expect(income.benefits).toHaveLength(1);
     expect(income.benefits[0]?.typeKey).toBe('sygedagpenge');
     expect(income.benefits[0]?.label).toBe('Sygedagpenge');
@@ -376,9 +377,9 @@ describe('buildIncomeForRanges fail-closed', () => {
 
     const fullRange = [{ fra: iso('2024-12-23'), til: iso('2025-01-10') }] as const;
     const context = buildIncomeCalculationContext(values, fullRange);
-    const fullRangeIncome = buildIncomeForRanges(values, fullRange, context);
-    const year2024Income = buildIncomeForRanges(values, [{ fra: iso('2024-12-23'), til: iso('2024-12-31') }], context);
-    const year2025Income = buildIncomeForRanges(values, [{ fra: iso('2025-01-01'), til: iso('2025-01-10') }], context);
+    const fullRangeIncome = buildIncomeForRanges(medSatstabelFraFasteSatser(values), fullRange, context);
+    const year2024Income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-12-23'), til: iso('2024-12-31') }], context);
+    const year2025Income = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2025-01-01'), til: iso('2025-01-10') }], context);
 
     const fullAmount = fullRangeIncome.benefits[0]?.amount ?? 0;
     const splitAmount = (year2024Income.benefits[0]?.amount ?? 0) + (year2025Income.benefits[0]?.amount ?? 0);

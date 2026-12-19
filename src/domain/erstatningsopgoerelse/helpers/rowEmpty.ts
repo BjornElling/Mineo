@@ -1,4 +1,5 @@
 import type {
+  LoenindkomstSatsRow,
   LoenudviklingManuelProcentsatsRow,
   LoenudviklingManuelRow,
   OffentligeYdelserRow,
@@ -56,3 +57,11 @@ export const isLoenudviklingManuelRowEmpty = (row: LoenudviklingManuelRow): bool
 export const isLoenudviklingManuelProcentsatsRowEmpty = (
   row: LoenudviklingManuelProcentsatsRow
 ): boolean => row.dato === undefined && row.procent === undefined;
+
+/** En satsrække uden dato og uden satser er den tomme indtastningsrække. */
+export const isLoenindkomstSatsRowEmpty = (row: LoenindkomstSatsRow): boolean =>
+  row.dato === undefined
+  && row.feriePct === undefined
+  && row.fritvalgPct === undefined
+  && row.shSoPct === undefined
+  && row.pensionPct === undefined;

@@ -1,8 +1,6 @@
-import type {
-  LoenindkomstAnsaettelsesforhold,
-  SygeferiegodtgoerelseAnsaettelsesforholdRow,
-} from '../../../schemas/formSchemas';
+import type { LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 import type { TafCalculationValues } from './tafCalculationInput';
+import { erLoenindkomstSatsTabelAktiv } from '../helpers/loenindkomstSatsTabel';
 import type { StamdataValues } from '../../policies/stamdataCalculations';
 import { amountValueToNumber } from '../../../utils/expressionAmount';
 import { parseISODate, type ISODateString } from '../../../types/branded';
@@ -24,8 +22,6 @@ import type { ReguleringOpslag } from './regulering/reguleringOpslag';
 import { splitRangesAtBoundaryStarts } from './isoRangeAlgebra';
 import {
   getSfggKildeSpec,
-  resolveSfggDayBasis,
-  resolveSfggSource,
   sfggKildeUsesReferenceperiode,
   type SfggSourceKind,
 } from './sfggKilde';
@@ -36,10 +32,10 @@ import {
   notCalculableSfggReferencesats,
   resolveSfggBaseRate,
 } from './sfggReferencesats';
-import { buildSfggPeriode, type SfggAfkortning } from './sfggPeriodisering';
+import { type SfggAfkortning } from './sfggPeriodisering';
+import { buildEligibleDatesForSfggRange, resolveSfggPeriodeForAnsaettelse } from './sfggBeregningsdage';
 import {
   allocateOreByWeights,
-  buildEligibleDatesForSfggRange,
   buildSfggGrossOre,
   buildYearAllocationsForGroupedSegment,
   resolveSfggSegmentBoundaryStarts,
@@ -59,7 +55,6 @@ import {
   buildSfggLovbestemtFeriepengeNote,
   buildSfggFirstTafDayExcludedText,
   buildSfggIntroText,
-  resolveSfggFoerstEfterSygeloen,
   resolveSfggDifferentieretSatsLabel,
   resolveSfggReferenceperiodeAuthorityText,
 } from '../helpers/sygeferiegodtgoerelseTexts';
@@ -70,11 +65,6 @@ const resolveSfggOphoerVerb = (
 ): 'bortfaldt' | 'bortfalder' => (
   ophoersdato <= opgoerelsesdato ? 'bortfaldt' : 'bortfalder'
 );
-const getSfggRowForEmployment = (
-  values: TafCalculationValues,
-  ansaettelsesforholdId: string
-): SygeferiegodtgoerelseAnsaettelsesforholdRow | undefined =>
-  values.sfggAnsaettelsesforhold.find((row) => row.ansaettelsesforholdId === ansaettelsesforholdId);
 
 const getEmploymentName = (
   values: TafCalculationValues,
@@ -150,56 +140,24 @@ export const planSfggForAnsaettelsesforhold = (
   const {
     values,
     employment,
-    tafRanges,
     opgoerelsesdato,
-    tafBeregningsenhed,
-    firstExcludedDate,
     capReachedDate,
-    tafDateSetIncludingFirstExcluded,
-    tafArbejdsdageSetIncludingFirstExcluded,
     employmentCalculator,
     reguleringOpslag,
     skadestype,
   } = context;
 
-  const sfggRow = getSfggRowForEmployment(values, employment.id);
-  const sfggSource = resolveSfggSource(sfggRow, employment);
-  if (sfggSource.kind === 'ingen') return { status: 'skipped' };
-
-  const sfggDayBasis = resolveSfggDayBasis(sfggSource, tafBeregningsenhed);
-  const ansaettelsesophorDate =
-    employment.ansaettelsesforholdOphoert && employment.sidsteArbejdsdag
-      ? employment.sidsteArbejdsdag
-      : null;
-  const employmentHadFirstExcludedDate =
-    firstExcludedDate !== null
-    && (
-      sfggDayBasis === 'kalenderdage'
-        ? tafDateSetIncludingFirstExcluded.has(firstExcludedDate)
-        : tafArbejdsdageSetIncludingFirstExcluded.has(firstExcludedDate)
-    );
-
-  const overenskomstPolicy = employment.overenskomstId ? getOverenskomstSfggPolicy(employment.overenskomstId) : undefined;
-  const manualFoerstEfterSygeloen = sfggSource.kind === 'manuel' && sfggRow?.sfggManuelFoerstEfterSygeloen === 'Ja';
-  const foerstEfterSygeloen = resolveSfggFoerstEfterSygeloen({
-    sfggSourceKind: sfggSource.kind,
+  const sfggPeriode = resolveSfggPeriodeForAnsaettelse(context);
+  if (sfggPeriode === null) return { status: 'skipped' };
+  const {
+    sfggRow,
+    sfggSource,
+    sfggDayBasis,
+    overenskomstPolicy,
     manualFoerstEfterSygeloen,
-    overenskomstBortfalderUnderArbejdsgiverbetaltSygeloen:
-      overenskomstPolicy?.bortfalderUnderArbejdsgiverbetaltSygeloen === true,
-  });
-
-  // Perioden bygges af én navngiven pipeline med fast, betydningsbærende rækkefølge (G3-G5);
-  // se buildSfggPeriode. Læse-siden formatterer de strukturerede afkortninger – den genudleder dem ikke.
-  const periode = buildSfggPeriode({
-    tafRanges,
-    firstExcludedDate,
-    employmentHadFirstExcludedDate,
-    capReachedDate,
-    ansaettelsesophorDate,
     foerstEfterSygeloen,
-    employment,
-    ferieperioder: values.ferieperioder ?? [],
-  });
+    periode,
+  } = sfggPeriode;
   const sfggVisningsperiode = periode.visningsperiode;
   const eligibleRanges = periode.eligibleRanges;
   const afterEmployerSickPayExcludedAny = periode.afkortninger.some((afkortning) => afkortning.aarsag === 'sygeloen');
@@ -237,9 +195,12 @@ export const planSfggForAnsaettelsesforhold = (
   // feriepengesats for lønindkomsten, der afviger fra de lovbestemte 12,5 %, oplyses
   // det udtrykkeligt, at SFGG uanset den indtastede sats beregnes med 12,5 %.
   const sfggBeregnesSomProcentAfLoen = sfggKildeUsesReferenceperiode(sfggSource.kind);
-  const harAfvigendeFeriepengesats =
-    employment.feriePct !== undefined
-    && Math.abs(employment.feriePct - SFGG_LOVBESTEMT_FERIEPENGE_PCT) > 1e-9;
+  // Ved angivet løn står feriesatsen i satstabellen (én pr. række); en afvigelse i én af dem udløser noten.
+  const indtastedeFeriesatser = erLoenindkomstSatsTabelAktiv(values.beregnesUdFra)
+    ? (employment.loenindkomstSatsTableData ?? []).flatMap((row) => row.feriePct === undefined ? [] : [row.feriePct])
+    : employment.feriePct === undefined ? [] : [employment.feriePct];
+  const harAfvigendeFeriepengesats = indtastedeFeriesatser
+    .some((feriePct) => Math.abs(feriePct - SFGG_LOVBESTEMT_FERIEPENGE_PCT) > 1e-9);
   const sfggLovbestemtFeriepengeNote =
     sfggBeregnesSomProcentAfLoen && harAfvigendeFeriepengesats
       ? buildSfggLovbestemtFeriepengeNote()
@@ -302,26 +263,28 @@ export const planSfggForAnsaettelsesforhold = (
       employment,
       sfggSource,
       reguleringOpslag,
+      beregnesUdFra: values.beregnesUdFra,
     })
   ).flatMap((range) => {
-    const rate = resolveSfggSegmentRateForDate({
-      iso: range.fra,
-      employment,
-      sfggRow,
-      sfggSource,
-      sfggBaseRate,
-      reguleringOpslag,
-    });
     const dates = buildEligibleDatesForSfggRange({
       range,
       sfggDayBasis,
       ferieperioder: values.ferieperioder ?? [],
     });
-    if (dates.length === 0) return [];
+    const foerste = dates[0];
+    if (foerste === undefined) return [];
+    const rate = resolveSfggSegmentRateForDate({
+      iso: foerste,
+      employment,
+      sfggRow,
+      sfggSource,
+      sfggBaseRate,
+      reguleringOpslag,
+      beregnesUdFra: values.beregnesUdFra,
+    });
     if (rate === null) {
       // Dagene har krav, men ingen sats. De kan ikke regnes, og de må ikke forsvinde uden besked.
-      const foerste = dates[0];
-      if (foerste !== undefined && (foersteDagUdenSats === undefined || foerste < foersteDagUdenSats)) {
+      if (foersteDagUdenSats === undefined || foerste < foersteDagUdenSats) {
         foersteDagUdenSats = foerste;
       }
       return [];

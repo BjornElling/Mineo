@@ -110,6 +110,7 @@ const INDEPENDENT_INCOME_INFORMATION_VALUES: ErstatningsopgoerelseValues = {
     tillaegAngivesSom: 'procent',
     loenperiode: 'maaned',
     indtaegtsoplysningerTableData: [],
+    loenindkomstSatsTableData: [],
     fuldLoenUnderFerie: 'Nej',
     loenPaaHelligdage: 'Almindelig løn',
     beregnStoreBededagstillaeg: true,

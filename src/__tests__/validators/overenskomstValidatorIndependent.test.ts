@@ -135,6 +135,7 @@ const INDEPENDENT_OVERENSKOMST_MODSTRIDENDE_VALG_VALUES: ErstatningsopgoerelseVa
     pensionPct: undefined,
     tillaegAngivesSom: 'procent',
     loenperiode: 'maaned',
+    loenindkomstSatsTableData: [],
     indtaegtsoplysningerTableData: [{
       id: 'loen-overenskomst',
       col0_maaned: '1',

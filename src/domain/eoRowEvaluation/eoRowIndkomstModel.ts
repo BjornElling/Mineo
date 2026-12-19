@@ -1,5 +1,5 @@
 import type { ErstatningsopgoerelseValues, OffentligeYdelserRow } from '../../schemas/formSchemas';
-import { assessLoenindkomstSatser } from '../erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
+import { assessLoenindkomstSatser, type SatsFinding } from '../erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
 import { resolveFieldIssueSummaryText, type FieldIssue } from '../../inputCore/inputIssue';
 import { isStandardLoenTableValueEffectivelyEmptyForValidation } from '../standardLoen/standardLoenTableValidation';
 import {
@@ -27,8 +27,7 @@ export type IndkomstSectionStatus = Readonly<{
   id: string;
   arbejdsstedNavnDisplay: string;
   arbejdsstedNavnStatus: EoRowStatus;
-  satserStatus: EoRowStatus;
-  satserMessage: string;
+  satsFund: readonly SatsFinding[];
 }>;
 
 export type OffentligeYdelserStatusRow = Readonly<{
@@ -172,7 +171,9 @@ const collectOffentligeYdelserCellErrorsByRow = (
  */
 export const buildIndkomstSectionStatuses = (
   values: ErstatningsopgoerelseValues,
-  kortFieldIssues: Readonly<Record<string, readonly FieldIssue[]>> = {}
+  kortFieldIssues: Readonly<Record<string, readonly FieldIssue[]>> = {},
+  /** Satstabellens røde celler pr. ansættelsesforhold (angivet løn). */
+  satsTabelFieldIssues: Readonly<Record<string, readonly FieldIssue[]>> = {},
 ): ReadonlyArray<IndkomstSectionStatus> => {
   const ansaettelsesforhold = values.loenindkomstAnsaettelsesforhold ?? [];
 
@@ -181,20 +182,15 @@ export const buildIndkomstSectionStatuses = (
 
     // Samme vurdering som feltets ring (`assessLoenindkomstSatser`). Har feriefeltet sin egen røde fejl, læser
     // readeren det som tomt; vurderingen får det at vide, så en ugyldig værdi ikke også meldes «ikke udfyldt».
-    const feriePctHarFeltfejl = (kortFieldIssues[af.id] ?? [])
-      .some((issue) => issue.field.address.field === 'feriePct');
-    const satserFinding = assessLoenindkomstSatser(af, { beregnesUdFra: values.beregnesUdFra, feriePctHarFeltfejl })[0];
-    const satserStatus: EoRowStatus = satserFinding === undefined
-      ? 'ok'
-      : satserFinding.severity === 'error' ? 'error' : 'warning';
-    const satserMessage = satserFinding?.message ?? 'Ok';
-
+    const feriePctHarFeltfejl = (satsRaekkeId: string | undefined): boolean => satsRaekkeId === undefined
+      ? (kortFieldIssues[af.id] ?? []).some((issue) => issue.field.address.field === 'feriePct')
+      : (satsTabelFieldIssues[af.id] ?? []).some((issue) => issue.field.address.field === 'feriePct'
+        && issue.field.address.path.some((segment) => segment.kind === 'entity' && segment.collection === 'loenindkomstSatsTableData' && segment.entityId === satsRaekkeId));
     return {
       id: af.id,
       arbejdsstedNavnDisplay: arbejdsstedNavn !== '' ? arbejdsstedNavn : '-',
       arbejdsstedNavnStatus: arbejdsstedNavn !== '' ? 'ok' : (values.beregnesUdFra === 'Beregningsperiode' ? 'warning' : 'ok'),
-      satserStatus,
-      satserMessage,
+      satsFund: assessLoenindkomstSatser(af, { beregnesUdFra: values.beregnesUdFra, feriePctHarFeltfejl }),
     };
   });
 };

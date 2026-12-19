@@ -112,6 +112,7 @@ const INDEPENDENT_SVIE_SMERTE_MENAFOERELSE_CUTOFF: ErstatningsopgoerelseValues =
     tillaegAngivesSom: 'procent',
     loenperiode: 'maaned',
     indtaegtsoplysningerTableData: [],
+    loenindkomstSatsTableData: [],
     fuldLoenUnderFerie: 'Nej',
     loenPaaHelligdage: 'Almindelig løn',
     beregnStoreBededagstillaeg: false,

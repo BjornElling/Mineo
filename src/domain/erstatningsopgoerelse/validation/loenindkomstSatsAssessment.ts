@@ -10,6 +10,8 @@ import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } fro
 import { formatPercent } from '../../../utils/formatUtils';
 import { erFuldLoenUnderFerieRelevant } from '../helpers/eoInputRelevance';
 import { TILLAEG_ANGIVES_SOM } from '../../../types/loen';
+import { erLoenindkomstSatsTabelAktiv } from '../helpers/loenindkomstSatsTabel';
+import { isLoenindkomstSatsRowEmpty } from '../helpers/rowEmpty';
 
 /**
  * ÉN sats-vurdering for et lønindkomst-ansættelsesforhold.
@@ -53,6 +55,11 @@ export type SatsFinding = Readonly<{
   message: string;
   kind: 'missing' | 'deviation' | 'unusual';
   severity: 'error' | 'warning';
+  /**
+   * Satstabellens række ved angivet løn (`loenindkomstSatsTabel.ts`). Uden id gælder fundet ansættelsesforholdets
+   * faste satsfelt.
+   */
+  satsRaekkeId?: string;
 }>;
 
 type FeriePctRequirementInput = Pick<LoenindkomstAnsaettelsesforhold, 'tillaegAngivesSom' | 'indtaegtsoplysningerTableData'>;
@@ -119,8 +126,8 @@ export const resolveEoFuldLoenUnderFerieSvar = (
 /**
  * Vurderer satserne for ét ansættelsesforhold. Højst ét fund pr. felt (§1.8).
  *
- * `beregnesUdFra`: «Fuld løn under ferie» stilles kun ved beregningsperiode; et skjult valg læses som tomværdien
- * «Nej» og må ikke gøre et ferietillæg rødt.
+ * `beregnesUdFra`: «Fuld løn under ferie» stilles kun ved beregningsperiode; et skjult valg læses som ubesvaret
+ * og må ikke gøre et ferietillæg rødt.
  * `feriePctHarFeltfejl`: feltet har allerede sin egen røde fejl (fx over 25 %). Readeren giver da feltet som tomt
  * til alle læsere, og vurderingen må ikke kalde en ugyldig indtastning for «ikke udfyldt».
  */
@@ -128,25 +135,44 @@ export const assessLoenindkomstSatser = (
   af: LoenindkomstAnsaettelsesforhold,
   options: Readonly<{
     beregnesUdFra: ErstatningsopgoerelseValues['beregnesUdFra'];
-    feriePctHarFeltfejl?: boolean;
+    /**
+     * Har feriefeltet sin egen røde fejl? Ved angivet løn spørges pr. satsrække (`satsRaekkeId`), ellers for
+     * ansættelsesforholdets faste felt (`undefined`).
+     */
+    feriePctHarFeltfejl?: (satsRaekkeId: string | undefined) => boolean;
   }>,
 ): readonly SatsFinding[] => {
   if (af.tillaegAngivesSom === TILLAEG_ANGIVES_SOM.BELOEB) return [];
 
-  const finding = (message: string, kind: SatsFinding['kind']): SatsFinding =>
+  const finding = (message: string, kind: SatsFinding['kind'], satsRaekkeId: string | undefined): SatsFinding =>
     Object.freeze({
       field: 'feriePct' as const,
       label: SATS_FIELD_LABELS.feriePct,
       message,
       kind,
       severity: kind === 'unusual' ? 'warning' as const : 'error' as const,
+      ...(satsRaekkeId === undefined ? {} : { satsRaekkeId }),
     });
+  const vurder = (feriePct: number | undefined, satsRaekkeId: string | undefined): SatsFinding | undefined => {
+    if (feriePct === undefined) {
+      if (options.feriePctHarFeltfejl?.(satsRaekkeId) === true) return undefined;
+      return isFeriePctPaakraevet(af) ? finding(FERIE_PCT_MANGLER_BESKED, 'missing', satsRaekkeId) : undefined;
+    }
+    const fund = vurderEoFeriesats(feriePct, resolveEoFuldLoenUnderFerieSvar(af, options.beregnesUdFra));
+    return fund === undefined ? undefined : finding(fund.message, fund.kind, satsRaekkeId);
+  };
 
-  if (af.feriePct === undefined) {
-    if (options.feriePctHarFeltfejl === true) return [];
-    return isFeriePctPaakraevet(af) ? Object.freeze([finding(FERIE_PCT_MANGLER_BESKED, 'missing')]) : [];
+  // Ved angivet løn står feriesatsen i hver satsrække; hver række er et komplet sæt, så hver række vurderes. En helt
+  // tom række er den tomme indtastningsrække og ikke en manglende sats.
+  if (erLoenindkomstSatsTabelAktiv(options.beregnesUdFra)) {
+    return Object.freeze((af.loenindkomstSatsTableData ?? [])
+      .filter((row) => !isLoenindkomstSatsRowEmpty(row))
+      .flatMap((row) => {
+        const fund = vurder(row.feriePct, row.id);
+        return fund === undefined ? [] : [fund];
+      }));
   }
 
-  const fund = vurderEoFeriesats(af.feriePct, resolveEoFuldLoenUnderFerieSvar(af, options.beregnesUdFra));
-  return fund === undefined ? [] : Object.freeze([finding(fund.message, fund.kind)]);
+  const fund = vurder(af.feriePct, undefined);
+  return fund === undefined ? [] : Object.freeze([fund]);
 };

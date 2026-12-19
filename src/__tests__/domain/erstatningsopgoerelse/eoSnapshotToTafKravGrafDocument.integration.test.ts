@@ -1,3 +1,4 @@
+import { medSatstabelFraFasteSatser } from '../../utils/loenindkomstSatsTabelTestSupport';
 import type { AmountValue } from '../../../schemas/amountExpressionSchema';
 import { createDefaultLoenindkomstAnsaettelsesforhold, createErstatningsopgoerelseInitialValues } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { computeEoSnapshot } from '../../../domain/erstatningsopgoerelse/snapshot/eoSnapshot';
@@ -56,7 +57,7 @@ describe('eoSnapshotToTafKravGrafDocument – fælles indkomstgrundlag', () => {
       indtaegtsoplysningerTableData: [{ ...first.indtaegtsoplysningerTableData[0], id: 'loen-2', col2: amount(2_000) }],
     }];
     const project = () => eoSnapshotToTafKravGrafDocument(computeEoSnapshot({
-      revision: 'graf-samme-navn', dagsDatoISO: iso('2024-12-31'), eoValues: withSfggIngenForEmployments(eoValues),
+      revision: 'graf-samme-navn', dagsDatoISO: iso('2024-12-31'), eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(eoValues)),
       stamdataValues: { ...STAMDATA_INITIAL_VALUES, skadestype: 'Arbejdsulykke', skadedato: iso('2024-01-01'), skadelidteFodselsdato: iso('1980-01-01') },
     }));
     const graf = project();
@@ -87,7 +88,7 @@ describe('eoSnapshotToTafKravGrafDocument – fælles indkomstgrundlag', () => {
     };
     const before = structuredClone(eoValues);
     const snapshot = computeEoSnapshot({
-      revision: 'graf-betalt-ferie', dagsDatoISO: iso('2024-12-31'), eoValues,
+      revision: 'graf-betalt-ferie', dagsDatoISO: iso('2024-12-31'), eoValues: medSatstabelFraFasteSatser(eoValues),
       stamdataValues: { ...STAMDATA_INITIAL_VALUES, skadestype: 'Arbejdsulykke', skadedato: iso('2024-01-01'), skadelidteFodselsdato: iso('1980-01-01') },
     });
     expect(snapshot.status).toBe('ok');
@@ -113,7 +114,7 @@ describe('eoSnapshotToTafKravGrafDocument – fælles indkomstgrundlag', () => {
       revision: 'graf-samtidige-indkomster',
       dagsDatoISO: iso('2024-12-31'),
       stamdataValues: { ...STAMDATA_INITIAL_VALUES, skadestype: 'Arbejdsulykke', skadedato: iso('2024-01-01'), skadelidteFodselsdato: iso('1980-01-01') },
-      eoValues,
+      eoValues: medSatstabelFraFasteSatser(eoValues),
     });
     const graf = eoSnapshotToTafKravGrafDocument(snapshot);
     expect(graf.kind).toBe('ok');
@@ -156,7 +157,7 @@ describe('eoSnapshotToTafKravGrafDocument – fælles indkomstgrundlag', () => {
         }],
       },
     }, [{ fra: iso('2024-02-01'), til: iso('2024-02-29') }]);
-    const snapshot = computeEoSnapshot({ revision: 'graf-import', dagsDatoISO: iso('2024-12-31'), eoValues, stamdataValues, midlertidigtEetImportContext });
+    const snapshot = computeEoSnapshot({ revision: 'graf-import', dagsDatoISO: iso('2024-12-31'), eoValues: medSatstabelFraFasteSatser(eoValues), stamdataValues, midlertidigtEetImportContext });
     const graf = eoSnapshotToTafKravGrafDocument(snapshot);
     expect(graf.kind).toBe('ok');
     if (graf.kind !== 'ok') throw new Error(graf.message);

@@ -86,6 +86,8 @@ const ansaettelse = (fuldLoenUnderFerie: 'Ja' | 'Nej', patch: Partial<Erstatning
   fuldLoenUnderFerie,
   loenudviklingBeregningsgrundlag: 'Ingen' as const,
   indtaegtsoplysningerTableData: loenRaekker(),
+  // Satserne ved angivet løn (satstabellen); ved «Beregningsperiode» læses de faste felter ovenfor.
+  loenindkomstSatsTableData: [{ id: 'af-1-satsraekke', dato: iso('2005-01-01'), feriePct: 12.5 }],
   ...patch,
 });
 

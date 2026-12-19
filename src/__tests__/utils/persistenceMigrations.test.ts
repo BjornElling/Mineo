@@ -35,6 +35,7 @@ const historicalEmployment = (
   tillaegAngivesSom: 'procent',
   loenperiode: 'maaned',
   indtaegtsoplysningerTableData: [],
+  loenindkomstSatsTableData: [],
   fuldLoenUnderFerie: 'Ja',
   harAnciennitetstillaegEfterSkadedatoen: false,
   anciennitetstillaegDato: undefined,

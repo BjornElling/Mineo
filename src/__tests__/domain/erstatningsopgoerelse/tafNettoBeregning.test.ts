@@ -1,3 +1,4 @@
+import { medSatstabelFraFasteSatser } from '../../utils/loenindkomstSatsTabelTestSupport';
 import { createSfggIngenRow } from '../../utils/sfggTestSupport';
 import { moneyOre } from '../../../domain/money/money';
 import type { AmountValue } from '../../../schemas/amountExpressionSchema';
@@ -55,6 +56,7 @@ const createEmployment = (
   offentligLoenEkstraGrundloen: patch.offentligLoenEkstraGrundloen,
   offentligLoenEkstraGrundloenAngivesPer: patch.offentligLoenEkstraGrundloenAngivesPer ?? 'Måned',
   indtaegtsoplysningerTableData: patch.indtaegtsoplysningerTableData ?? [],
+  loenindkomstSatsTableData: patch.loenindkomstSatsTableData ?? [],
   ...patch,
   loenudviklingManuelProcentsatsTableData: patch.loenudviklingManuelProcentsatsTableData ?? [],
 });
@@ -70,12 +72,13 @@ describe('computeTafNettoBeregning', () => {
     values.eoAngivetLoenLoenudvikling.loenudviklingStatistikModel = 'SBLON2 (Danmarks Statistik)';
     values.loenindkomstAnsaettelsesforhold = [createEmployment({
       indtaegtsoplysningerTableData: [{ id: 'reference', col0_maaned: '1', col1_maaned: '2022', col0_uge: '', col1_uge: '', col0_dag: undefined, col1_dag: undefined, col2: asAmount(62000), col3: undefined, col4: undefined, col5: undefined }],
+      loenindkomstSatsTableData: [],
     })];
     values.sfggAnsaettelsesforhold = [{
       ...createSfggIngenRow('af-1'), sfggBeregningskilde: 'Ferieloven',
       sfggReferenceperiodeFra: iso('2022-01-01'), sfggReferenceperiodeTil: iso('2022-01-31'),
     }];
-    const result = computeTafNettoBeregning(values, { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2022-01-01') }, {
+    const result = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2022-01-01') }, {
       tafRanges: [2022, 2023, 2024, 2025].map((year) => ({ fra: iso(`${year}-02-01`), til: iso(`${year}-02-07`) })),
     });
     // 250 × [111,9; 115,7; 119,6; 125,4] / 111,9, afrundet til øre.
@@ -83,7 +86,7 @@ describe('computeTafNettoBeregning', () => {
       .toEqual([25000, 25849, 26720, 28016]);
     values.sfggAnsaettelsesforhold[0].sfggBeregningskilde = 'Manuelt angivet';
     values.sfggAnsaettelsesforhold[0].sfggManuelDagssats = asAmount(250);
-    const manuel = computeTafNettoBeregning(values, { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2022-01-01') }, {
+    const manuel = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2022-01-01') }, {
       tafRanges: [2022, 2023, 2024, 2025].map((year) => ({ fra: iso(`${year}-02-01`), til: iso(`${year}-02-07`) })),
     });
     expect(manuel.sygeferiegodtgoerelse.perAnsaettelsesforhold[0]?.segments.map((segment) => segment.satsOre))
@@ -100,7 +103,7 @@ describe('computeTafNettoBeregning', () => {
     values.eoAngivetLoenLoenudvikling.loenudviklingKRLSatstabel = 'KTO (kommuner)';
     values.loenindkomstAnsaettelsesforhold = [createEmployment({ harOverenskomst: true, overenskomstId: 'bygge-anlaeg' })];
     values.sfggAnsaettelsesforhold = [{ ...createSfggIngenRow('af-1'), sfggBeregningskilde: 'Overenskomst', sfggSatsvalg: 'Ufaglaert-Koebenhavn' }];
-    const result = computeTafNettoBeregning(values, { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-01-01') }, {
+    const result = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-01-01') }, {
       tafRanges: [{ fra: iso('2024-01-15'), til: iso('2024-01-15') }],
     });
     expect(result.sygeferiegodtgoerelse.perAnsaettelsesforhold[0]?.segments[0])
@@ -118,12 +121,13 @@ describe('computeTafNettoBeregning', () => {
     values.tafPerioder = [{ id: 'taf', fra: iso('2024-09-23'), til: iso('2024-10-04'), loseFeriedage: 6 }];
     values.loenindkomstAnsaettelsesforhold = [createEmployment({
       indtaegtsoplysningerTableData: [{ id: 'reference', col0_maaned: '1', col1_maaned: '2023', col0_uge: '', col1_uge: '', col0_dag: undefined, col1_dag: undefined, col2: asAmount(10000), col3: undefined, col4: undefined, col5: undefined }],
+      loenindkomstSatsTableData: [],
     })];
     values.sfggAnsaettelsesforhold = [{
       ...createSfggIngenRow('af-1'), sfggBeregningskilde: 'Ferieloven',
       sfggReferenceperiodeFra: iso('2023-01-01'), sfggReferenceperiodeTil: iso('2023-01-31'),
     }];
-    const result = computeTafNettoBeregning(values, { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-01-01') }, {
+    const result = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-01-01') }, {
       tafRanges: [{ fra: iso('2024-09-23'), til: iso('2024-10-04') }],
     });
     expect(result.loenudvikling?.beregnedeSegmenter.map((segment) => segment.fra)).toEqual([iso('2024-10-01')]);
@@ -144,13 +148,14 @@ describe('computeTafNettoBeregning', () => {
       loenudviklingBeregningsgrundlag: 'Statistik', loenudviklingStatistikModel: 'ILON12 (Danmarks Statistik)',
       saerligFraDatoRegulering: iso(dato),
       indtaegtsoplysningerTableData: [{ id: `loen-${index}`, col0_maaned: '1', col1_maaned: '2022', col0_uge: '', col1_uge: '', col0_dag: undefined, col1_dag: undefined, col2: asAmount(10000), col3: undefined, col4: undefined, col5: undefined }],
+      loenindkomstSatsTableData: [],
     }));
     values.offentligeYdelserRows = [{ id: 'dagpenge', fraDato: iso('2022-01-01'), tilDato: iso('2022-12-31'), ydelse: asAmount(120000), tillaeg: undefined, ydelsestype: 'dagpenge' }];
     const stamdata = { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-01-15') };
     const options = { tafRanges: [{ fra: iso('2025-01-01'), til: iso('2025-12-31') }] };
-    const foer = computeTafNettoBeregning(values, stamdata, options);
+    const foer = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), stamdata, options);
     values.loenindkomstAnsaettelsesforhold.reverse();
-    const efter = computeTafNettoBeregning(values, stamdata, options);
+    const efter = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), stamdata, options);
     expect(foer.offentligeYdelserUdvikling?.total).toEqual({ status: 'ok', value: 13291200 });
     expect(efter.offentligeYdelserUdvikling?.total).toEqual({ status: 'ok', value: 13291200 });
     expect(foer.tabtArbejdsfortjenesteOre).toBe(15443442);
@@ -166,13 +171,14 @@ describe('computeTafNettoBeregning', () => {
     values.loenindkomstAnsaettelsesforhold = [createEmployment({
       loenudviklingBeregningsgrundlag: 'Statistik', loenudviklingStatistikModel: 'SBLON2 (Danmarks Statistik)',
       indtaegtsoplysningerTableData: [{ id: 'reference', col0_maaned: '1', col1_maaned: '2022', col0_uge: '', col1_uge: '', col0_dag: undefined, col1_dag: undefined, col2: asAmount(62000), col3: undefined, col4: undefined, col5: undefined }],
+      loenindkomstSatsTableData: [],
     })];
     values.offentligeYdelserRows = [{ id: 'dagpenge', fraDato: iso('2023-01-01'), tilDato: iso('2023-01-31'), ydelse: asAmount(12000), tillaeg: undefined, ydelsestype: 'dagpenge' }];
     values.sfggAnsaettelsesforhold = [{
       ...createSfggIngenRow('af-1'), sfggBeregningskilde: 'Ferieloven',
       sfggReferenceperiodeFra: iso('2022-01-01'), sfggReferenceperiodeTil: iso('2022-01-31'),
     }];
-    const result = computeTafNettoBeregning(values, { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-02-01') }, {
+    const result = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-02-01') }, {
       tafRanges: [{ fra: iso('2024-02-01'), til: iso('2024-02-01') }],
     });
     expect(result.loenudvikling?.loenudviklingTotal).toEqual({ status: 'ok', value: 0 });
@@ -181,14 +187,15 @@ describe('computeTafNettoBeregning', () => {
     values.loenindkomstAnsaettelsesforhold.push(createEmployment({
       id: 'af-bp', loenudviklingBeregningsgrundlag: 'Ingen',
       indtaegtsoplysningerTableData: [{ id: 'loen-bp', col0_maaned: '1', col1_maaned: '2023', col0_uge: '', col1_uge: '', col0_dag: undefined, col1_dag: undefined, col2: asAmount(1000), col3: undefined, col4: undefined, col5: undefined }],
+      loenindkomstSatsTableData: [],
     }));
-    const medAndetJob = computeTafNettoBeregning(values, { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-02-01') }, {
+    const medAndetJob = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-02-01') }, {
       tafRanges: [{ fra: iso('2024-02-01'), til: iso('2024-02-01') }],
     });
     expect(medAndetJob.sygeferiegodtgoerelse.perAnsaettelsesforhold[0]?.segments[0])
       .toMatchObject({ satsOre: 26720, reguleringsindeks: 106.88 });
     values.loenindkomstAnsaettelsesforhold[0].loenudviklingBeregningsgrundlag = 'KL-lønaftaler';
-    const klUdenLoengrundlag = computeTafNettoBeregning(values, { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-02-01') }, {
+    const klUdenLoengrundlag = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2023-02-01') }, {
       tafRanges: [{ fra: iso('2024-02-01'), til: iso('2024-02-01') }],
     });
     expect(klUdenLoengrundlag.sygeferiegodtgoerelse.perAnsaettelsesforhold[0]?.segments[0])
@@ -216,7 +223,7 @@ describe('computeTafNettoBeregning', () => {
     }];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2025-01-01'), til: iso('2025-01-31') }] }
     );
@@ -258,7 +265,7 @@ describe('computeTafNettoBeregning', () => {
     }];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2025-01-01'), til: iso('2025-01-31') }] }
     );
@@ -284,7 +291,7 @@ describe('computeTafNettoBeregning', () => {
     }];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2025-01-01'), til: iso('2026-01-31') }] }
     );
@@ -326,7 +333,7 @@ describe('computeTafNettoBeregning', () => {
     }];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2025-01-01'), til: iso('2025-01-31') }] }
     );
@@ -364,7 +371,7 @@ describe('computeTafNettoBeregning', () => {
     }];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2025-01-01'), til: iso('2025-01-31') }] }
     );
@@ -389,7 +396,7 @@ describe('computeTafNettoBeregning', () => {
     }];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2025-01-01'), til: iso('2025-01-31') }] }
     );
@@ -429,7 +436,7 @@ describe('computeTafNettoBeregning', () => {
     })];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }] }
     );
@@ -468,7 +475,7 @@ describe('computeTafNettoBeregning', () => {
     ];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }] }
     );
@@ -515,7 +522,7 @@ describe('computeTafNettoBeregning', () => {
     }];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2024-01-08'), til: iso('2024-01-12') }] }
     );
@@ -570,7 +577,7 @@ describe('computeTafNettoBeregning', () => {
     }];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2024-02-26'), til: iso('2024-03-05') }] }
     );
@@ -637,7 +644,7 @@ describe('computeTafNettoBeregning', () => {
     }];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2024-02-26'), til: iso('2024-03-05') }] }
     );
@@ -703,7 +710,7 @@ describe('computeTafNettoBeregning', () => {
     ];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2025-01-01'), til: iso('2025-01-31') }] }
     );
@@ -843,7 +850,7 @@ describe('computeTafNettoBeregning', () => {
       sfggAlleredeBetaltBeloeb: undefined,
     }));
 
-    const result = computeTafNettoBeregning(values, stamdata, { tafRanges });
+    const result = computeTafNettoBeregning(medSatstabelFraFasteSatser(values), stamdata, { tafRanges });
 
     const tafBeregningsenhed = computeTafBeregningsenhed(values);
     const expectedIndkomstSkadestidspunkt = buildIndkomstSkadestidspunkt(values, stamdata, tafBeregningsenhed);
@@ -895,7 +902,7 @@ describe('computeTafNettoBeregning', () => {
     values.sfggAnsaettelsesforhold = [];
 
     const result = computeTafNettoBeregning(
-      values,
+      medSatstabelFraFasteSatser(values),
       { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-01-01') },
       { tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-12-31') }] }
     );

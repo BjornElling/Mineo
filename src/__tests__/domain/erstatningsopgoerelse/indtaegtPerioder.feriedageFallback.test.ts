@@ -15,6 +15,7 @@ import {
   createErstatningsopgoerelseInitialValues,
 } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { buildIncomeForRanges } from '../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
+import { medSatstabelFraFasteSatser } from '../../utils/loenindkomstSatsTabelTestSupport';
 import { buildLoenArbejdsdageSet } from '../../../domain/erstatningsopgoerelse/engines/periodiseringsMotor';
 
 const asAmount = (value: number): AmountValue => ({ kind: 'number', value });
@@ -54,7 +55,7 @@ describe('buildIncomeForRanges – feriedage-fald-tilbage (lønindkomst)', () =>
     // Kontrol: perioden har reelt ingen arbejdsdage – så dagene tælles ikke som arbejdsdage.
     expect(buildLoenArbejdsdageSet({ fra: iso('2024-07-01'), til: iso('2024-07-31') }, values.ferieperioder).size).toBe(0);
 
-    const result = buildIncomeForRanges(values, [{ fra: iso('2024-07-01'), til: iso('2024-07-31') }]);
+    const result = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-07-01'), til: iso('2024-07-31') }]);
 
     expect(result.employers).toHaveLength(1);
     expect(result.employers[0]?.amount).toBeCloseTo(10000, 6);
@@ -65,7 +66,7 @@ describe('buildIncomeForRanges – feriedage-fald-tilbage (lønindkomst)', () =>
     af.indtaegtsoplysningerTableData = [julyLoenRow()];
     // Ingen ferieperioder ⇒ juli har normale arbejdsdage.
 
-    const result = buildIncomeForRanges(values, [{ fra: iso('2024-07-01'), til: iso('2024-07-31') }]);
+    const result = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-07-01'), til: iso('2024-07-31') }]);
 
     expect(result.employers).toHaveLength(1);
     expect(result.employers[0]?.amount).toBeCloseTo(10000, 6);
@@ -84,7 +85,7 @@ describe('buildIncomeForRanges – fald-tilbage for arbejdsdags-ydelse i ren wee
     };
     values.offentligeYdelserRows = [weekendRow];
 
-    const result = buildIncomeForRanges(values, [{ fra: iso('2024-07-06'), til: iso('2024-07-07') }]);
+    const result = buildIncomeForRanges(medSatstabelFraFasteSatser(values), [{ fra: iso('2024-07-06'), til: iso('2024-07-07') }]);
 
     const sygedagpenge = result.benefits.find((benefit) => benefit.typeKey === 'sygedagpenge');
     expect(sygedagpenge?.amount).toBeCloseTo(2000, 6);

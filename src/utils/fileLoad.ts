@@ -2,7 +2,7 @@ import { countFilledFields, countMeaningfulFields } from './dataCollection';
 import { type FilePickerDirectory } from './fileHelpers';
 import { logError } from './logger';
 import { LEGACY_PERSISTED_DATA_VERSION } from '../config/persistenceVersion';
-import { persistenceSchemas, PERSISTED_SECTION_KEYS, type PersistedSectionKey } from '../config/persistenceRegistry';
+import { persistenceSchemas, PERSISTED_SECTION_KEYS, type PersistedSectionKey, type PersistedSectionMap } from '../config/persistenceRegistry';
 import { toFileHandleAccessError } from './fileSystemAccess';
 import type { LoadFileResult, LoadIssue } from '../types/fileOperations';
 import { type EoFileContainerLoad } from '../schemas/eoFileSchema';
@@ -11,6 +11,7 @@ import { CalculationError } from './errorMessages';
 import { type UnknownPath } from './persistenceLoadSanitization';
 import { parseInboundPersistedSection } from './inboundPersistedSection';
 import { adaptPersistedFileDataForLoad } from '../persistence/persistedLoadAdapter';
+import { omlaegLoenindkomstSatsTabel } from '../persistence/loenindkomstSatsTabelMigrering';
 import {
   assertLoadableEoFile,
   createManualLoadSource,
@@ -182,6 +183,17 @@ const processDecryptedContainer = (args: {
         });
       }
     }
+  }
+
+  // Tværsektionel omlægning, der kræver både stamdata og EO-oplysninger (satstabellens dato kommer fra samme
+  // behovsfunktion som dækningskontrollen). Den bevarer sagens tal og giver hverken preflight eller advarsel.
+  const eoSnapshot = snapshot.erstatningsopgoerelse as PersistedSectionMap['erstatningsopgoerelse'] | undefined;
+  if (eoSnapshot !== undefined) {
+    snapshot.erstatningsopgoerelse = omlaegLoenindkomstSatsTabel({
+      sourceVersion: sourcePersistedDataVersion,
+      erstatningsopgoerelse: eoSnapshot,
+      stamdata: snapshot.stamdata as PersistedSectionMap['stamdata'] | undefined,
+    }).erstatningsopgoerelse;
   }
 
   const loadedFieldCount = countFilledFields(snapshot as unknown as Record<string, unknown>);

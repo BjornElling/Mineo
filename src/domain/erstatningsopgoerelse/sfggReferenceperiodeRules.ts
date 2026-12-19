@@ -121,7 +121,7 @@ export const collectSfggReferenceperiodeIssues = (
     // Uden værnet bliver en korrekt referenceperiode rød med en opfordring til at flytte den.
     if ((roedeLoencellerPrAnsaettelse[employment.id]?.length ?? 0) > 0) return [];
     const loen = roundKroner(
-      buildEmploymentSfggCalculator(employment, values.ferieperioder ?? []).sumLoenInRangesKroner([{ fra, til }])
+      buildEmploymentSfggCalculator(employment, values.ferieperioder ?? [], values.beregnesUdFra).sumLoenInRangesKroner([{ fra, til }])
     );
     if (loen === 0) return [issue(fraField, 'udenLoen', buildSfggReferenceperiodeUdenLoenBesked(fra, til))];
     return [];

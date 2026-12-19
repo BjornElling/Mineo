@@ -5,8 +5,8 @@ import type {
 } from '../../../schemas/formSchemas';
 import { roundByMethod } from '../../../utils/rounding';
 import { formatDanishDate } from '../../../utils/dateFormatting';
-import { danishToISO, dateToISO, isoToDanish, parseISODate, toDanishDateString, type ISODateString } from '../../../types/branded';
-import { sortIsoDates } from '../../../utils/isoDateHelpers';
+import { dateToISO, isoToDanish, parseISODate, toDanishDateString, type ISODateString } from '../../../types/branded';
+import { getDayBeforeIso } from '../../../utils/isoDateHelpers';
 import { calculateStandardLoenRowDerived } from '../../aarsloen/standardLoenRowCalculations';
 import {
   addMoneyOre,
@@ -22,24 +22,24 @@ import {
 } from '../../money/money';
 import { parseAarsloenRowInterval } from '../helpers/indtaegtPerioder';
 import { resolvePctDecimalFromSatsOrInput } from '../helpers/eoSharedUtils';
+import { buildLoenindkomstRateSegments, resolveOverenskomstSatsStarts } from '../helpers/loenindkomstSatser';
+import { resolveOverenskomstSatsBindings } from '../../loen/overenskomstSatser';
 import { resolveAktivOverenskomst } from '../../loen/aktivOverenskomst';
+import { erLoenindkomstSatsTabelAktiv, resolveSatsSkiftDatoer } from '../helpers/loenindkomstSatsTabel';
+import type { Beregningsmetode } from '../../../schemas/formSchemas/enumSchemas';
 import { isKlNulbasis } from './regulering/reguleringsbevis';
 import { kraevReguleringPaaDato, type ReguleringOpslag, type ReguleringsVaerdi } from './regulering/reguleringOpslag';
 import { buildKlLoenaftalerReguleretLoenResolver } from './klLoenaftalerReguleretLoen';
 import type { SygeferiegodtgoerelseSegment } from './sfggResult';
 import type { IsoRange } from '../validation/tafPeriodConstraints';
 import { buildLoenArbejdsdageSet, resolveIncomeAllocationDays } from './periodiseringsMotor';
-import { buildDatoSetInclusiveFromDates } from './tafDaySets';
 import {
   getSfggKildeSpec,
   sfggKildeUsesReferenceperiode,
-  type SfggDayBasis,
   type SfggSourceKind,
 } from './sfggKilde';
 import {
   getEffektiveSatserForDato,
-  getEffektiveSatserForPeriode,
-  getOffentligTillaegsSatserForPeriode,
   getOffentligOverenskomstTypeById,
   getOverenskomstSfggPolicy,
   resolveOverenskomstRef,
@@ -60,18 +60,20 @@ export type EmploymentSfggCalculator = Readonly<{
 const calculateSfggFeriepengeMedPensionOreFromLoenKroner = (
   loenPlusLoen2PlusIkkePensLoenKroner: number,
   employment: LoenindkomstAnsaettelsesforhold,
-  iso: ISODateString
+  iso: ISODateString,
+  beregnesUdFra: Beregningsmetode | undefined,
 ): MoneyOre => {
   if (loenPlusLoen2PlusIkkePensLoenKroner <= 0) return zeroMoneyOre();
   // SFGG bruger altid den lovbestemte feriepengesats (12,5 %), aldrig employment.feriePct.
   const feriepengeKroner = loenPlusLoen2PlusIkkePensLoenKroner * SFGG_LOVBESTEMT_FERIEPENGE_DECIMAL;
-  const pensionMultiplier = 1 + resolveSfggAgPensionPctDecimalForDate(employment, iso);
+  const pensionMultiplier = 1 + resolveSfggAgPensionPctDecimalForDate(employment, iso, beregnesUdFra);
   return fromKroner(roundKroner(feriepengeKroner * pensionMultiplier));
 };
 
 export const buildEmploymentSfggCalculator = (
   employment: LoenindkomstAnsaettelsesforhold,
-  ferieperioder: ErstatningsopgoerelseValues['ferieperioder']
+  ferieperioder: ErstatningsopgoerelseValues['ferieperioder'],
+  beregnesUdFra: Beregningsmetode | undefined,
 ): EmploymentSfggCalculator => {
   const feriepengeOreByDate = new Map<ISODateString, MoneyOre>();
   const precomputedRows: Array<Readonly<{
@@ -164,7 +166,7 @@ export const buildEmploymentSfggCalculator = (
     const cached = feriepengeOreByDate.get(iso);
     if (cached !== undefined) return cached;
 
-    const result = calculateSfggFeriepengeMedPensionOreFromLoenKroner(sumSingleDate(iso), employment, iso);
+    const result = calculateSfggFeriepengeMedPensionOreFromLoenKroner(sumSingleDate(iso), employment, iso, beregnesUdFra);
     feriepengeOreByDate.set(iso, result);
     return result;
   };
@@ -251,34 +253,63 @@ const resolveOverenskomstDagssatsOre = (
     : null;
 };
 
+/**
+ * Arbejdsgiverpensionen på en sygedag: den sats, der gælder på dagen – uanset om den kommer fra brugerens satser
+ * (faste felter, manuel lønudvikling eller satstabellen ved angivet løn) eller fra en privat eller offentlig
+ * overenskomst. Opslaget er lønrækkernes eget (`buildLoenindkomstRateSegments`), så sygeferiegodtgørelsen og
+ * lønindkomsten ikke kan give to svar på samme spørgsmål. Før en privat overenskomsts første satsperiode regnes
+ * pensionen som 0 – samme regel som lønrækkerne.
+ */
+const findSfggAgPensionPctDecimalForDate = (
+  employment: LoenindkomstAnsaettelsesforhold,
+  iso: ISODateString,
+  beregnesUdFra: Beregningsmetode | undefined,
+): number | null => {
+  // Leverer overenskomsten pensionen på dagen, er brugerens satser uden betydning – også når der ingen satsrække er.
+  // En privat overenskomsts sats læses som decimaltal direkte fra satsdataene (ingen omregning via procent), og før
+  // dens første satsperiode er pensionen 0.
+  const aktiv = resolveAktivOverenskomst(employment);
+  const privatRef = aktiv.aktiv && !getOffentligOverenskomstTypeById(aktiv.overenskomstId)
+    ? resolveOverenskomstRef(aktiv.overenskomstId)
+    : undefined;
+  const dato = isoToDanish(iso);
+  if (privatRef !== undefined && dato !== undefined) {
+    const satser = getEffektiveSatserForDato({
+      overenskomstId: privatRef.baseId,
+      dato,
+      applyAlmindeligLoenPaaShDageRegel: employment.loenPaaHelligdage === 'Almindelig løn',
+    });
+    return resolvePctDecimalFromSatsOrInput(satser?.agPension ?? 0, undefined);
+  }
+  const binding = resolveOverenskomstSatsBindings(employment, iso).pensionPct;
+  if (binding.kind === 'overenskomst') return binding.value / 100;
+  if (binding.kind === 'utilgaengelig') return 0;
+  const segment = buildLoenindkomstRateSegments({
+    ansaettelsesforhold: employment,
+    beregnesUdFra,
+    skadedato: undefined,
+    fra: iso,
+    til: iso,
+  });
+  return segment === null ? null : resolvePctDecimalFromSatsOrInput(undefined, toFinitePct(segment[0]?.satser.pensionPct));
+};
+
 const resolveSfggAgPensionPctDecimalForDate = (
   employment: LoenindkomstAnsaettelsesforhold,
-  iso: ISODateString
+  iso: ISODateString,
+  beregnesUdFra: Beregningsmetode | undefined,
 ): number => {
-  // Aktiv-prædikatet (toggle OG id), ikke id'et alene: med «Overenskomst» slået fra, men et id stående, regnede
-  // sygeferiegodtgørelsen før med overenskomstens pension, mens kortet viste og regnede med brugerens egen.
-  const aktiv = resolveAktivOverenskomst(employment);
-  if (!aktiv.aktiv || getOffentligOverenskomstTypeById(aktiv.overenskomstId)) {
-    return resolvePctDecimalFromSatsOrInput(undefined, employment.pensionPct);
+  const pension = findSfggAgPensionPctDecimalForDate(employment, iso, beregnesUdFra);
+  if (pension === null) {
+    // Dækningskontrollen kræver satser for hver sygedag, der regnes (`loenindkomstSatsBehov.ts`), og spærrer
+    // beregningen, før den når hertil.
+    throw new Error(`SFGG kan ikke beregnes: ingen satser for ${iso}`);
   }
-  const overenskomstRef = resolveOverenskomstRef(aktiv.overenskomstId);
-  if (!overenskomstRef) {
-    return resolvePctDecimalFromSatsOrInput(undefined, employment.pensionPct);
-  }
-  const date = parseISODate(iso);
-  if (!date) {
-    return resolvePctDecimalFromSatsOrInput(undefined, employment.pensionPct);
-  }
-  const satser = getEffektiveSatserForDato({
-    overenskomstId: overenskomstRef.baseId,
-    dato: toDanishDateString(formatDanishDate(date)),
-    applyAlmindeligLoenPaaShDageRegel: employment.loenPaaHelligdage === 'Almindelig løn',
-  });
-  // En privat overenskomst låser pensionen. Før dens første satsperiode har programmet ingen sats, og den
-  // regnes da som 0 – samme regel som lønrækkerne. Kortets pensionsfelt er ikke et fald-tilbage: det er enten
-  // tomt eller satsen på en helt anden dato.
-  return resolvePctDecimalFromSatsOrInput(satser?.agPension ?? 0, employment.pensionPct);
+  return pension;
 };
+
+const toFinitePct = (value: string | number | undefined): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
 export const buildSfggGrossOre = (
   satsOre: MoneyOre,
@@ -517,50 +548,33 @@ const resolveAdjustedRate = (
   };
 };
 
-const resolveSfggOverenskomstBoundaryStarts = (
-  employment: LoenindkomstAnsaettelsesforhold,
-  fra: ISODateString,
-  til: ISODateString
-): readonly ISODateString[] => {
-  const overenskomstId = employment.overenskomstId?.trim();
-  if (!overenskomstId) return [];
-
-  const fraDa = isoToDanish(fra);
-  const tilDa = isoToDanish(til);
-  if (!fraDa || !tilDa) return [];
-
-  const applyShRegel = employment.loenPaaHelligdage === 'Almindelig løn';
-  const offentligType = getOffentligOverenskomstTypeById(overenskomstId);
-  const periodSatser = offentligType
-    ? getOffentligTillaegsSatserForPeriode(overenskomstId, fraDa, tilDa, applyShRegel)
-    : (() => {
-      const ref = resolveOverenskomstRef(overenskomstId);
-      if (!ref) return [];
-      return getEffektiveSatserForPeriode({
-        overenskomstId: ref.baseId,
-        fraDato: fraDa,
-        tilDato: tilDa,
-        applyAlmindeligLoenPaaShDageRegel: applyShRegel,
-      });
-    })();
-
-  return periodSatser
-    .map((sats) => danishToISO(sats.fraDato))
-    .filter((start): start is ISODateString => start !== undefined)
-    .filter((start) => start >= fra && start <= til);
-};
-
 export const resolveSfggSegmentBoundaryStarts = (args: Readonly<{
   ranges: readonly IsoRange[];
   employment: LoenindkomstAnsaettelsesforhold;
   sfggSource: Readonly<{ kind: SfggSourceKind }>;
   reguleringOpslag: ReguleringOpslag | undefined;
+  beregnesUdFra: Beregningsmetode | undefined;
 }>): readonly ISODateString[] => {
   const starts = new Set<ISODateString>();
 
-  for (const range of args.ranges) {
-    resolveSfggOverenskomstBoundaryStarts(args.employment, range.fra, range.til)
-      .forEach((start) => starts.add(start));
+  const { employment, beregnesUdFra, ranges } = args;
+  const pensionsdatoer = new Set(erLoenindkomstSatsTabelAktiv(beregnesUdFra)
+    ? resolveSatsSkiftDatoer(employment.loenindkomstSatsTableData ?? [])
+    : employment.loenudviklingBeregningsgrundlag === 'Manuelt angivet'
+      ? employment.loenudviklingManuelTableData.flatMap((row) => row.dato === undefined ? [] : [row.dato])
+      : []);
+  for (const range of ranges) {
+    for (const dato of resolveOverenskomstSatsStarts(employment, range.fra, range.til)) {
+      // En direkte dagssats kan skifte uden en samtidig ændring af pensionen.
+      if (getSfggKildeSpec(args.sfggSource.kind).rateModel === 'per_periode_overenskomst') starts.add(dato);
+      else pensionsdatoer.add(dato);
+    }
+  }
+  // Uændret pension må ikke opdele beløbet ved fx et fritvalgsskift, da hver gruppe afrundes for sig.
+  for (const dato of pensionsdatoer) {
+    if (!ranges.some((range) => dato > range.fra && dato <= range.til)) continue;
+    const foer = findSfggAgPensionPctDecimalForDate(employment, getDayBeforeIso(dato), beregnesUdFra);
+    if (foer !== findSfggAgPensionPctDecimalForDate(employment, dato, beregnesUdFra)) starts.add(dato);
   }
 
   // Reguleringens brudpunkter fra opslaget – alle trin, også trin uden TAF-arbejdsdage.
@@ -571,21 +585,6 @@ export const resolveSfggSegmentBoundaryStarts = (args: Readonly<{
   }
 
   return [...starts].sort();
-};
-
-export const buildEligibleDatesForSfggRange = (args: Readonly<{
-  range: IsoRange;
-  sfggDayBasis: SfggDayBasis;
-  ferieperioder: ErstatningsopgoerelseValues['ferieperioder'];
-}>): readonly ISODateString[] => {
-  if (args.sfggDayBasis === 'kalenderdage') {
-    const start = parseISODate(args.range.fra);
-    const end = parseISODate(args.range.til);
-    if (!start || !end || start > end) return [];
-    return sortIsoDates(buildDatoSetInclusiveFromDates(start, end));
-  }
-
-  return sortIsoDates(buildLoenArbejdsdageSet(args.range, args.ferieperioder ?? []));
 };
 
 export const resolveSfggSegmentRateForDate = (args: Readonly<{
@@ -599,6 +598,7 @@ export const resolveSfggSegmentRateForDate = (args: Readonly<{
     sfggReferencesatsFormula: SfggReferencesatsFormula | null;
   }>;
   reguleringOpslag: ReguleringOpslag | undefined;
+  beregnesUdFra: Beregningsmetode | undefined;
 }>): SfggReguleretSats & Readonly<{ agPensionPct: number }> | null => {
   const {
     iso,
@@ -607,12 +607,13 @@ export const resolveSfggSegmentRateForDate = (args: Readonly<{
     sfggSource,
     sfggBaseRate,
     reguleringOpslag,
+    beregnesUdFra,
   } = args;
 
   if (getSfggKildeSpec(sfggSource.kind).rateModel === 'per_periode_overenskomst') {
     const satsOre = resolveOverenskomstDagssatsOre(employment, iso, sfggRow?.sfggSatsvalg);
     if (satsOre === null) return null;
-    const agPensionPctDecimal = resolveSfggAgPensionPctDecimalForDate(employment, iso);
+    const agPensionPctDecimal = resolveSfggAgPensionPctDecimalForDate(employment, iso, beregnesUdFra);
     return {
       satsOre,
       agPensionPct: roundByMethod(agPensionPctDecimal * 100, 2, 'halfAwayFromZero'),
@@ -631,7 +632,7 @@ export const resolveSfggSegmentRateForDate = (args: Readonly<{
     reguleringOpslag,
     sfggBaseRate.sfggReferenceperiode?.til
   );
-  const agPensionPctDecimal = resolveSfggAgPensionPctDecimalForDate(employment, iso);
+  const agPensionPctDecimal = resolveSfggAgPensionPctDecimalForDate(employment, iso, beregnesUdFra);
   return {
     ...adjusted,
     agPensionPct: roundByMethod(agPensionPctDecimal * 100, 2, 'halfAwayFromZero'),

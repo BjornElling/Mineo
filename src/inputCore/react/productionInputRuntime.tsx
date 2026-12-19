@@ -1,3 +1,4 @@
+import { omlaegLoenindkomstSatsTabel } from '../../persistence/loenindkomstSatsTabelMigrering';
 import { getProductionInputCatalog } from '../catalog/productionCatalog';
 import type { InputEvaluation } from '../inputReader';
 import type { InputRuntimeStartup } from '../runtime/initializeInputRuntime';
@@ -60,6 +61,7 @@ export const captureProductionEvaluationSource = (): Readonly<{
  */
 export const bootstrapProductionInputRuntime = (): InputRuntimeBootstrap => bootstrapInputRuntime({
   catalog: getProductionInputCatalog(),
+  migrateEo: omlaegLoenindkomstSatsTabel,
   seedNewCase: createProductionNewCaseSeed(loadInitialSettings()),
 });
 

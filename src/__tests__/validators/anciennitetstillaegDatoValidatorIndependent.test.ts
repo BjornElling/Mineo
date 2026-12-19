@@ -110,6 +110,7 @@ const INDEPENDENT_ANCIENNITETSTILLAEG_DATO_VALUES: ErstatningsopgoerelseValues =
     pensionPct: undefined,
     tillaegAngivesSom: 'procent',
     loenperiode: 'maaned',
+    loenindkomstSatsTableData: [],
     indtaegtsoplysningerTableData: [{
       id: 'loen-anciennitetstillaeg-dato',
       col0_maaned: '1',

@@ -1,3 +1,4 @@
+import { medSatstabelFraFasteSatser } from '../../utils/loenindkomstSatsTabelTestSupport';
 import { moneyOre } from '../../../domain/money/money';
 import type { ErstatningsopgoerelseValues, StamdataValues } from '../../../schemas/formSchemas';
 import type { AmountValue } from '../../../schemas/amountExpressionSchema';
@@ -132,7 +133,7 @@ const buildPdfModel = (
   eoValues: ErstatningsopgoerelseValues,
   options: Readonly<{ dagsDatoISO: ReturnType<typeof iso> }>
 ): EoModel => {
-  const snapshot = computeEoSnapshot({ revision: 'test', stamdataValues: stamdata, eoValues: withSfggIngenForEmployments(eoValues), dagsDatoISO: options.dagsDatoISO });
+  const snapshot = computeEoSnapshot({ revision: 'test', stamdataValues: stamdata, eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(eoValues)), dagsDatoISO: options.dagsDatoISO });
   if (!snapshot.data) {
     const firstInvariant = snapshot.invariants[0];
     const message = snapshot.failClosedReason === 'runtime_exception'
@@ -771,7 +772,7 @@ describe('eoPdfModel', () => {
     });
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2024-01-01') });
 
-    const snapshot = computeEoSnapshot({ revision: 'test', stamdataValues: stamdata, eoValues, dagsDatoISO: iso('2026-02-04') });
+    const snapshot = computeEoSnapshot({ revision: 'test', stamdataValues: stamdata, eoValues: medSatstabelFraFasteSatser(eoValues), dagsDatoISO: iso('2026-02-04') });
     expect(snapshot.data).toBeNull();
     expect(snapshot.invariants.some((inv) => inv.message.includes('Til-dato mangler'))).toBe(true);
   });
@@ -804,7 +805,7 @@ describe('eoPdfModel', () => {
     });
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2024-01-01') });
 
-    const snapshot = computeEoSnapshot({ revision: 'test', stamdataValues: stamdata, eoValues, dagsDatoISO: iso('2026-02-04') });
+    const snapshot = computeEoSnapshot({ revision: 'test', stamdataValues: stamdata, eoValues: medSatstabelFraFasteSatser(eoValues), dagsDatoISO: iso('2026-02-04') });
     expect(snapshot.data).toBeNull();
     expect(snapshot.invariants.some((inv) => inv.message.includes('overlapper'))).toBe(true);
   });
@@ -1275,7 +1276,7 @@ describe('eoPdfModel', () => {
 
     eoValues.kravPaaTabtArbejdsfortjeneste = 'Ja';
     const snapshot = computeEoSnapshot({ revision: 'coverage-test', stamdataValues: stamdata,
-      eoValues: withSfggIngenForEmployments(eoValues), dagsDatoISO: iso('2026-02-24') });
+      eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(eoValues)), dagsDatoISO: iso('2026-02-24') });
     expect(snapshot.data).toBeNull();
     expect(snapshot.status).toBe('error');
     expect(snapshot.failClosedReason).not.toBe('runtime_exception');
@@ -2743,7 +2744,7 @@ describe('eoPdfModel', () => {
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2015-01-01') });
     eoValues.kravPaaTabtArbejdsfortjeneste = 'Ja';
     const snapshot = computeEoSnapshot({ revision: 'coverage-test', stamdataValues: stamdata,
-      eoValues: withSfggIngenForEmployments(eoValues), dagsDatoISO: iso('2026-02-24') });
+      eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(eoValues)), dagsDatoISO: iso('2026-02-24') });
     expect(snapshot.data).toBeNull();
     expect(snapshot.status).toBe('error');
     expect(snapshot.failClosedReason).not.toBe('runtime_exception');
@@ -2796,7 +2797,7 @@ describe('eoPdfModel', () => {
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2024-01-01') });
     eoValues.kravPaaTabtArbejdsfortjeneste = 'Ja';
     const snapshot = computeEoSnapshot({ revision: 'coverage-test', stamdataValues: stamdata,
-      eoValues: withSfggIngenForEmployments(eoValues), dagsDatoISO: iso('2026-02-24') });
+      eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(eoValues)), dagsDatoISO: iso('2026-02-24') });
     expect(snapshot.data).toBeNull();
     expect(snapshot.status).toBe('error');
     expect(snapshot.failClosedReason).not.toBe('runtime_exception');
@@ -2867,7 +2868,7 @@ describe('eoPdfModel', () => {
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2009-01-01') });
     eoValues.kravPaaTabtArbejdsfortjeneste = 'Ja';
     const snapshot = computeEoSnapshot({ revision: 'coverage-test', stamdataValues: stamdata,
-      eoValues: withSfggIngenForEmployments(eoValues), dagsDatoISO: iso('2026-02-24') });
+      eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(eoValues)), dagsDatoISO: iso('2026-02-24') });
     expect(snapshot.data).toBeNull();
     expect(snapshot.status).toBe('error');
     expect(snapshot.failClosedReason).not.toBe('runtime_exception');
@@ -2897,7 +2898,7 @@ describe('eoPdfModel', () => {
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2010-01-01') });
     eoValues.kravPaaTabtArbejdsfortjeneste = 'Ja';
     const snapshot = computeEoSnapshot({ revision: 'coverage-test', stamdataValues: stamdata,
-      eoValues: withSfggIngenForEmployments(eoValues), dagsDatoISO: iso('2026-02-24') });
+      eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(eoValues)), dagsDatoISO: iso('2026-02-24') });
     expect(snapshot.data).toBeNull();
     expect(snapshot.status).toBe('error');
     expect(snapshot.failClosedReason).not.toBe('runtime_exception');

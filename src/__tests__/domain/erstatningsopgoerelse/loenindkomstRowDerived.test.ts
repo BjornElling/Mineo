@@ -1,4 +1,6 @@
-import { calculateLoenindkomstRowDerived } from '../../../domain/erstatningsopgoerelse/helpers/loenindkomstRowDerived';
+import { calculateLoenindkomstRowDerived as calculateDirekte } from '../../../domain/erstatningsopgoerelse/helpers/loenindkomstRowDerived';
+import type { LoenindkomstSatsRow } from '../../../schemas/formSchemas';
+import { satsRaekkerFraFasteSatser, SATS_TABEL_TEST_START } from '../../utils/loenindkomstSatsTabelTestSupport';
 import {
   createDefaultLoenindkomstAnsaettelsesforhold,
   createErstatningsopgoerelseInitialValues,
@@ -35,6 +37,32 @@ const createEmptyRow = (): StandardLoenTableRow => ({
   col4: undefined,
   col5: undefined,
 });
+
+
+type DerivedArgs = Parameters<typeof calculateDirekte>[0];
+const pct = (value: string | number | undefined): number | undefined => typeof value === 'number' ? value : undefined;
+/**
+ * Ved angivet løn læses satserne fra satstabellen. Fixturerne beskriver satsskiftene som en manuel lønudvikling;
+ * her bliver de til satsrækker (basisrækken gælder fra en dato før lønrækkerne) – samme satser på samme datoer.
+ */
+const medSatstabel = (af: DerivedArgs['ansaettelsesforhold']): DerivedArgs['ansaettelsesforhold'] => {
+  if (af.loenindkomstSatsTableData.length > 0) return af;
+  const manuelle = af.loenudviklingBeregningsgrundlag === 'Manuelt angivet' ? af.loenudviklingManuelTableData : [];
+  const rows: LoenindkomstSatsRow[] = manuelle.length === 0
+    ? satsRaekkerFraFasteSatser(af)
+    : manuelle.map((row, index) => ({
+      id: `${af.id}-sats-${String(index)}`,
+      dato: row.dato ?? SATS_TABEL_TEST_START,
+      feriePct: pct(row.feriepenge) ?? af.feriePct,
+      fritvalgPct: pct(row.fritvalg) ?? af.fritvalgPct,
+      shSoPct: pct(row.shSoSats) ?? af.shSoPct,
+      pensionPct: pct(row.agPension) ?? af.pensionPct,
+    }));
+  return { ...af, loenindkomstSatsTableData: rows };
+};
+const calculateLoenindkomstRowDerived = (args: DerivedArgs) => args.context.beregnesUdFra === 'Beregningsperiode'
+  ? calculateDirekte(args)
+  : calculateDirekte({ ...args, ansaettelsesforhold: medSatstabel(args.ansaettelsesforhold) });
 
 describe('calculateLoenindkomstRowDerived', () => {
   it('fordeler manuel satsændring efter kalenderdage når TAF beregnes som måneder', () => {

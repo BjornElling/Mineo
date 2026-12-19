@@ -17,7 +17,14 @@ import {
   eoEmploymentFields,
   eoEmploymentFilterFields,
   eoEmploymentManual,
+  loenindkomstSatsRowsOf,
 } from '../../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
+import LoenindkomstSatsTable from '../../../tables/LoenindkomstSatsTable';
+import {
+  erLoenindkomstSatsTabelAktiv,
+  harFaktiskLoenFraStoreBededagStart,
+  resolveFoersteSatsRaekkeId,
+} from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatsTabel';
 import { serializeFieldAddress, type CollectionRef } from '../../../../inputCore/fieldAddress';
 import type { FieldRef } from '../../../../inputCore/fieldDescriptor';
 import { createEoStandardLoenFieldSet } from '../../../../domain/erstatningsopgoerelse/eoStandardLoenFieldSet';
@@ -97,8 +104,10 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
     skadestype,
     satsIssues,
     feriePctAdvarselByAfId,
+    satsTabelWarnings,
+    getSatsTabelLaasning,
     tableCellWarningsByAfId,
-    feriePctManglerByAfId,
+    ukendteSatserByAfId,
     loenudviklingWarnings,
     manualBaseRowErrorsByAfId,
     loenudviklingIssues,
@@ -236,6 +245,8 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
   });
   const anvendtReguleringsdatoReferenceLabel = capitalizeFirstCharDa(anvendtReguleringsdatoReferenceText);
   const satserHeading = getSatserHeadingForAnsaettelsesforhold(af);
+  const satsTabelAktiv = erLoenindkomstSatsTabelAktiv(beregnesUdFra);
+  const satsTabelLaasning = getSatsTabelLaasning(af);
   const loenudviklingBasis = af.loenudviklingBeregningsgrundlag;
   /**
    * Satsfelt der er BRUGERINPUT når det er frit, og AFLEDT når overenskomsten låser det.
@@ -490,6 +501,9 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
         reguleringsform: af.loenudviklingBeregningsgrundlag,
         reguleringsdato: af.saerligFraDatoRegulering ?? tafBeregningsperiodeTil,
         tillaegAngivesSom: af.tillaegAngivesSom,
+        ansaettelsesforholdVedAngivetLoen: satsTabelAktiv
+          ? { harLoenFraStart: harFaktiskLoenFraStoreBededagStart(af) }
+          : undefined,
       }) ? (
         <LabeledControlRow label="Beregn Store Bededagstillæg fra 1. januar 2024:">
           {({ labelledBy, controlId }) => (
@@ -544,7 +558,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
         </Box>
       </Box>
 
-      {af.tillaegAngivesSom !== TILLAEG_ANGIVES_SOM.BELOEB ? (
+      {af.tillaegAngivesSom !== TILLAEG_ANGIVES_SOM.BELOEB && !satsTabelAktiv ? (
         <>
           <Typography className="row--subheading">{satserHeading}</Typography>
 
@@ -633,7 +647,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
         loenperiode={af.loenperiode}
         tillaegAngivesSom={af.tillaegAngivesSom}
         satser={satserByAfId.get(af.id) ?? {}}
-        satserUkendte={feriePctManglerByAfId.has(af.id)}
+        satserUkendte={ukendteSatserByAfId.has(af.id)}
         calculateDerivedRow={derivedCalculatorByAfId.get(af.id)}
         cellWarnings={tableCellWarningsByAfId.get(af.id)}
         useSmallFont={true}
@@ -641,6 +655,26 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
         // route + tabKey er eksplicit navigation-metadata (§2.7); tabellen bor på Lønindkomstfanen.
         locationNav={{ route: APP_ROUTES.erstatningsopgoerelse, tabKey: EO_TAB_KEYS.LOENINDKOMST }}
       />
+
+      {/* Ved angivet løn følger satserne tiden: de gælder den faktisk optjente løn ovenfor, ikke den angivne løns
+          dato. Tabellen erstatter derfor de faste satsfelter og står under lønindkomsten. */}
+      {satsTabelAktiv && af.tillaegAngivesSom !== TILLAEG_ANGIVES_SOM.BELOEB ? (
+        <Box data-mineo-row-id={`${af.id}:satstabel`}>
+          <Typography className="row--subheading">{satserHeading}</Typography>
+          <LoenindkomstSatsTable
+            collection={loenindkomstSatsRowsOf(af.id)}
+            committedRows={af.loenindkomstSatsTableData}
+            foersteRaekkeId={resolveFoersteSatsRaekkeId(af.id)}
+            ruleIssues={loenudviklingIssues}
+            cellWarnings={satsTabelWarnings}
+            erCelleLaast={satsTabelLaasning.erCelleLaast}
+            erKolonneLaast={satsTabelLaasning.erKolonneLaast}
+            useSmallFont={true}
+            saveOrderPath={`erstatningsopgoerelse.loenindkomstAnsaettelsesforhold.${af.id}.loenindkomstSatsTableData`}
+            locationNav={{ route: APP_ROUTES.erstatningsopgoerelse, tabKey: EO_TAB_KEYS.LOENINDKOMST }}
+          />
+        </Box>
+      ) : null}
 
       {beregnesUdFra === 'Beregningsperiode' ? (
         <LoenudviklingFields

@@ -1,16 +1,10 @@
 import { getToday } from '../../../config/dateRanges';
 import type { StamdataValues } from '../../../schemas/formSchemas';
 import type { TafCalculationValues } from './tafCalculationInput';
-import { sortIsoDates } from '../../../utils/isoDateHelpers';
-import type { ISODateString } from '../../../types/branded';
 import { addMoneyOre, sumMoneyOre, zeroMoneyOre, type MoneyOre } from '../../money/money';
-import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
 import type { IsoRange } from '../validation/tafPeriodConstraints';
-import { erDetteFoersteErstatningsopgoerelse } from '../validation/eoNummerValidering';
 import { planSfggForAnsaettelsesforhold } from './sfggAnsaettelsesforhold';
-import { buildDateSetFromRanges } from './isoRangeAlgebra';
-import { buildLoenArbejdsdageSet } from './periodiseringsMotor';
-import { resolveSfggCapCutoffDate } from './sfggPeriodisering';
+import { buildSfggFaellesKontekst } from './sfggBeregningsdage';
 import {
   buildEmploymentSfggCalculator,
   buildSfggFeriepengeFradrag,
@@ -21,20 +15,6 @@ import type {
   SygeferiegodtgoerelseAnsaettelsesforholdResult,
   SygeferiegodtgoerelseResult,
 } from './sfggResult';
-
-/** Dagene, 4-månedersgrænsen tæller – i TAF-enhedens dage. Første sygedag tælles altid med her. */
-const buildSfggCapCountedDates = (
-  ranges: readonly IsoRange[],
-  ferieperioder: TafCalculationValues['ferieperioder'],
-  tafBeregningsenhed: ReturnType<typeof computeTafBeregningsenhed>,
-): ISODateString[] => {
-  if (tafBeregningsenhed === TAF_BEREGNES_SOM.MAANEDER) return sortIsoDates(buildDateSetFromRanges(ranges));
-  const arbejdsdage = new Set<ISODateString>();
-  for (const range of ranges) {
-    for (const iso of buildLoenArbejdsdageSet(range, ferieperioder ?? [])) arbejdsdage.add(iso);
-  }
-  return sortIsoDates(arbejdsdage);
-};
 
 const EMPTY_RESULT: SygeferiegodtgoerelseResult = {
   totalOre: zeroMoneyOre(),
@@ -59,30 +39,14 @@ export const computeSygeferiegodtgoerelse = (args: Readonly<{
   const { values, stamdata, tafRanges } = args;
   if (tafRanges.length === 0) return EMPTY_RESULT;
 
-  const tafDateSetIncludingFirstExcluded = buildDateSetFromRanges(tafRanges);
-  const firstExcludedDate =
-    stamdata.skadedato !== undefined
-    && stamdata.skadedato >= '2015-01-01'
-    && erDetteFoersteErstatningsopgoerelse(values.eoNummer)
-      ? sortIsoDates(tafDateSetIncludingFirstExcluded)[0] ?? null
-      : null;
-  const tafDateSet = new Set<ISODateString>(tafDateSetIncludingFirstExcluded);
-  if (firstExcludedDate) tafDateSet.delete(firstExcludedDate);
-
-  const tafBeregningsenhed = computeTafBeregningsenhed(values);
-  const tafArbejdsdageSetIncludingFirstExcluded = new Set<ISODateString>();
-  for (const range of tafRanges) {
-    for (const iso of buildLoenArbejdsdageSet(range, values.ferieperioder ?? [])) {
-      if (tafDateSetIncludingFirstExcluded.has(iso)) tafArbejdsdageSetIncludingFirstExcluded.add(iso);
-    }
-  }
-  const capReachedDate =
-    stamdata.skadedato !== undefined && stamdata.skadedato < '2015-01-01'
-      ? resolveSfggCapCutoffDate(
-        buildSfggCapCountedDates(args.tafRangesSidenSkaden, values.ferieperioder, tafBeregningsenhed),
-        tafBeregningsenhed
-      )
-      : null;
+  const {
+    firstExcludedDate,
+    capReachedDate,
+    tafDateSet,
+    tafDateSetIncludingFirstExcluded,
+    tafArbejdsdageSetIncludingFirstExcluded,
+    tafBeregningsenhed,
+  } = buildSfggFaellesKontekst(args);
   if (tafDateSet.size === 0) return { ...EMPTY_RESULT, firstExcludedDate };
 
   // Fradraget "feriepenge modtaget" bruger alle arbejdsgivere, men kun én gang på tværs af kravene.
@@ -90,7 +54,7 @@ export const computeSygeferiegodtgoerelse = (args: Readonly<{
   const kalkulatorer = new Map<string, EmploymentSfggCalculator>(
     (values.loenindkomstAnsaettelsesforhold ?? []).map((employment) => [
       employment.id,
-      buildEmploymentSfggCalculator(employment, values.ferieperioder ?? []),
+      buildEmploymentSfggCalculator(employment, values.ferieperioder ?? [], values.beregnesUdFra),
     ])
   );
 
@@ -106,7 +70,7 @@ export const computeSygeferiegodtgoerelse = (args: Readonly<{
       capReachedDate,
       tafDateSetIncludingFirstExcluded,
       tafArbejdsdageSetIncludingFirstExcluded,
-      employmentCalculator: buildEmploymentSfggCalculator(employment, values.ferieperioder ?? []),
+      employmentCalculator: buildEmploymentSfggCalculator(employment, values.ferieperioder ?? [], values.beregnesUdFra),
       reguleringOpslag: args.reguleringOpslagPerAnsaettelse?.get(employment.id),
       skadestype: stamdata.skadestype,
     }));

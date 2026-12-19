@@ -1,4 +1,5 @@
 import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
+import { resolveAnsaettelserMedUdaekkedeSatser } from '../helpers/loenindkomstSatsBehov';
 import type { ISODateString } from '../../../types/branded';
 import { formatAsAmount } from '../../../utils/formatUtils';
 import {
@@ -49,6 +50,14 @@ export const resolveNegativeIndkomstkilder = (
   skadedato: ISODateString | undefined
 ): readonly NegativIndkomstkildeFund[] => {
   if (values.kravPaaTabtArbejdsfortjeneste !== 'Ja') return [];
+  // Et ansættelsesforhold med dage uden satser kan ikke regnes; det har sin egen røde fejl i satstabellen.
+  const udaekkede = resolveAnsaettelserMedUdaekkedeSatser(values, { skadedato });
+  if (udaekkede.size > 0) {
+    values = {
+      ...values,
+      loenindkomstAnsaettelsesforhold: values.loenindkomstAnsaettelsesforhold.filter((af) => !udaekkede.has(af.id)),
+    };
+  }
   const fund: NegativIndkomstkildeFund[] = [];
   const navne = ansaettelsesforholdNavne(values.loenindkomstAnsaettelsesforhold);
   const beregningsperiode = values.beregnesUdFra === 'Beregningsperiode' ? buildBeregningsperiodeRange(values) : null;

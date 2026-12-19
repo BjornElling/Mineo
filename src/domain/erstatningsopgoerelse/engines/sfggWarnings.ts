@@ -126,7 +126,8 @@ export const resolveSfggRegistreretDagloen = (
     { mergeAdjacent: true },
   );
   if (ranges.length === 0) return undefined;
-  const loen = buildEmploymentSfggCalculator(employment, ferieperioder).sumLoenInRangesKroner(ranges);
+  // Kun lønsummen læses; pensionssatsen (og dermed satskilden) indgår ikke.
+  const loen = buildEmploymentSfggCalculator(employment, ferieperioder, undefined).sumLoenInRangesKroner(ranges);
   const dage = ranges.reduce((sum, range) => sum + (optaelArbejdsdageBreakdown({
     fra: range.fra,
     til: range.til,

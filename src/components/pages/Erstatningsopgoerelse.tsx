@@ -54,6 +54,7 @@ const Erstatningsopgoerelse = React.memo(() => {
             sx={{ display: activeTab === TAB_KEYS.LOENINDKOMST ? 'block' : 'none' }}
           >
             <LoenindkomstTab
+              eoErrors={vm.projection.eoErrors}
               eoValues={vm.eoValues}
               stamdataValues={vm.stamdataValues}
               onNavigateToTabtArbejdsfortjeneste={vm.handleNavigateToTabtArbejdsfortjeneste}

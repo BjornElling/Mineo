@@ -197,3 +197,26 @@ export const selectOffentligeYdelserFieldIssues = (issues: FieldIssueSet): reado
     const [segment] = issue.field.address.path;
     return segment?.kind === 'entity' && segment.collection === 'offentligeYdelserRows';
   });
+
+/**
+ * Satstabellens røde celler pr. ansættelsesforhold (angivet løn): både cellernes egne fejl og tabellens rækkeregler
+ * (`loenindkomstSatsTabelIssues.ts`), så hver får en linje med rækkens navn, cellens tekst og et link til cellen.
+ */
+export const selectLoenindkomstSatsTabelFieldIssues = (
+  issues: FieldIssueSet
+): Readonly<Record<string, readonly FieldIssue[]>> => {
+  const byEmployment: Record<string, FieldIssue[]> = {};
+  for (const issue of issues.all) {
+    const [employment, nested] = issue.field.address.path;
+    if (
+      employment?.kind !== 'entity'
+      || employment.collection !== 'loenindkomstAnsaettelsesforhold'
+      || nested?.kind !== 'entity'
+      || nested.collection !== 'loenindkomstSatsTableData'
+    ) {
+      continue;
+    }
+    (byEmployment[employment.entityId] ??= []).push(issue);
+  }
+  return Object.freeze(byEmployment);
+};

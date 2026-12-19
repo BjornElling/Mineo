@@ -30,6 +30,7 @@ import {
   selectLoenindkomstTableFieldIssues,
   selectOffentligeYdelserFieldIssues,
   selectLoenindkomstKortFieldIssues,
+  selectLoenindkomstSatsTabelFieldIssues,
   selectSfggFieldIssues,
 } from '../erstatningsopgoerelse/eoInputIssues';
 
@@ -106,7 +107,8 @@ export const EO_ROW_BUILDERS: readonly EoRowBuilderEntry[] = [
         selectManualReguleringFieldIssues(ctx.eoErrors),
         selectLoenindkomstKortFieldIssues(ctx.eoErrors),
         selectLoenindkomstTableFieldIssues(ctx.eoErrors),
-        selectAngivetLoenFieldIssues(ctx.eoErrors)
+        selectAngivetLoenFieldIssues(ctx.eoErrors),
+        selectLoenindkomstSatsTabelFieldIssues(ctx.eoErrors),
       ),
   },
 

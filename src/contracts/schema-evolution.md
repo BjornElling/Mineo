@@ -2,7 +2,7 @@
 
 **Status:** Normativ kontrakt
 **Type:** Tværgående kontrakt
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-19
 **Formål:** At fastlægge ufravigelige regler og EO-tjekliste for tilføjelse af nye felter til persisterede skemaer, så eksisterende `.eo`-filer fortsat kan indlæses, og ny funktionalitet kobles korrekt til alle relevante led.
 
 ---
@@ -336,7 +336,7 @@ Fjernelse eller omdøbning af enum-værdier kræver enten:
 
 ### 3.1b Godkendte load-ændringer og nye regler på ældre filer
 
-En indlæst værdi ændres kun af en navngiven, testet migrering i `src/persistence/persistedLoadAdapter.ts` eller af
+En indlæst værdi ændres kun af en navngiven, testet migrering i `src/persistence/` eller af
 en godkendt default. De gældende er:
 
 1. **Aliaser.** Omdøbte EO-felter (`EO_ROOT_FIELD_ALIASES`, `SFGG_ROW_FIELD_ALIASES`) flyttes til deres aktuelle
@@ -359,6 +359,18 @@ en godkendt default. De gældende er:
 6. **Årsløns overenskomstfelter (filer før 3.17).** Felterne forbliver tomme (`silentDefault`), så ældre
    årslønssager beholder tal og valg; hverken satsopslag eller Store Bededagstillæg aktiveres ved load.
 7. **Udviklingsrester.** De fire felter i `persistence-contract.md` §1.1 fjernes.
+8. **Satser for faktisk løn (filer før 3.18).** Ved angivet dags- eller månedsløn opretter
+   `loenindkomstSatsTabelMigrering.ts` én række med de effektive satser pr. ansættelsesforhold, også
+   ved «Beløb». De faste felter bevares. Første løndag med satsbehov eller tidligere sygedag med behov
+   for brugerens pensionssats bestemmer datoen efter `eo-snapshot-contract.md` §18. Uden behov er datoen
+   tom. En helt tom række uden afvist input udelades. «Beregningsperiode» får ingen række.
+   Omlægningen kræver både stamdata og EO-oplysninger og sker derfor efter sektionsvalideringen, før
+   sagen tages i brug. F5 følger samme regel og flytter afvist satsinput til den tilsvarende celle.
+   Fra 3.18 er en tom tabel et selvstændigt valg og gendannes aldrig fra de faste felter.
+   Ansættelsesforholdets Store Bededag-valg blev før 3.18 kun læst ved angivet løn, når den skjulte
+   reguleringsform var «Overenskomst» eller «Manuelt angivet». Nu vises og læses valget efter lønnen
+   (`indskudte-loentillaeg-contract.md`). Et tilvalg, der hidtil var uden virkning, sættes derfor til
+   fravalgt ved omlægningen, så tillægget og beløbet er uændret; et tilvalg, der virkede, bevares synligt.
 
 Et load-alias kan også ligge i læsningen: en ydelsestype, der er gemt som sin viste label («Kontanthjælp»), forstås
 som nøglen alle steder gennem `canonicalYdelsestypeKey`; filen ændres først, når brugeren vælger en ny type.

@@ -110,6 +110,7 @@ const INDEPENDENT_FERIE_PCT_VALUES: ErstatningsopgoerelseValues = {
     pensionPct: undefined,
     tillaegAngivesSom: 'procent',
     loenperiode: 'maaned',
+    loenindkomstSatsTableData: [],
     indtaegtsoplysningerTableData: [{
       id: 'loen-manglende-ferie-pct',
       col0_maaned: '1',

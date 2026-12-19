@@ -55,6 +55,7 @@ const createEmployment = (
     arbejdsgiver: undefined,
   },
   indtaegtsoplysningerTableData: patch.indtaegtsoplysningerTableData ?? [],
+  loenindkomstSatsTableData: patch.loenindkomstSatsTableData ?? [],
   ...patch,
   loenudviklingManuelProcentsatsTableData: patch.loenudviklingManuelProcentsatsTableData ?? [],
 });

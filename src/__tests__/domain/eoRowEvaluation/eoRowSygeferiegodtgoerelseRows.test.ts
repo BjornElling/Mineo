@@ -1,4 +1,5 @@
 import { moneyOre } from '../../../domain/money/money';
+import { medSatstabelFraFasteSatser } from '../../utils/loenindkomstSatsTabelTestSupport';
 import { buildEoSygeferiegodtgoerelseRows } from '../../../domain/eoRowEvaluation/eoRowSygeferiegodtgoerelseRows';
 import * as loenudviklingBeregningModule from '../../../domain/erstatningsopgoerelse/engines/loenudviklingBeregning';
 import { computeEoSnapshot } from '../../../domain/erstatningsopgoerelse/snapshot/eoSnapshot';
@@ -32,7 +33,7 @@ const buildRows = (
   values: ReturnType<typeof createValues>,
   stamdata: Partial<StamdataValues>
 ) => {
-  const snapshotValues = structuredClone(values);
+  const snapshotValues = medSatstabelFraFasteSatser(structuredClone(values));
   const tafFra = snapshotValues.tafPerioder
     .map((row) => row.fra)
     .find((value): value is ISODateString => value !== undefined);

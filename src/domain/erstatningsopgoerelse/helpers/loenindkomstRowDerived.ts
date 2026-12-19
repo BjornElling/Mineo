@@ -11,6 +11,7 @@ import {
 import { buildLoenArbejdsdageSet, resolveIncomeAllocationDays } from '../engines/periodiseringsMotor';
 import { parseAarsloenRowInterval } from '../../aarsloen/aarsloenRowInterval';
 import { buildLoenindkomstRateSegments } from './loenindkomstSatser';
+import { kraeverLoenraekkenSatser } from './loenindkomstSatsTabel';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from './tafBeregningsenhed';
 import { iterateDatesInclusive } from '../../../utils/isoDateHelpers';
 
@@ -66,6 +67,14 @@ const buildAllocationDates = (
   return buildKalenderdage(row, ansaettelsesforhold);
 };
 
+const UKENDT_ROW_DERIVED: StandardLoenRowDerived = Object.freeze({
+  loenPlusLoen2: 0,
+  loenPlusLoen2PlusIkkePensLoen: 0,
+  fpFvShSo: 0,
+  pension: 0,
+  samlet: 0,
+});
+
 export const calculateLoenindkomstRowDerived = (args: Readonly<{
   row: StandardLoenTableRow;
   ansaettelsesforhold: LoenindkomstAnsaettelsesforhold;
@@ -84,14 +93,19 @@ export const calculateLoenindkomstRowDerived = (args: Readonly<{
   const interval = parseAarsloenRowInterval(row, ansaettelsesforhold.loenperiode);
   const fra = interval ? dateToISO(interval.start) : undefined;
   const til = interval ? dateToISO(interval.end) : undefined;
-  const rateSegments = fra && til
+  const rateSegments = fra && til && mode !== 'beloeb' && kraeverLoenraekkenSatser(row)
     ? buildLoenindkomstRateSegments({
       ansaettelsesforhold,
+      beregnesUdFra: context.beregnesUdFra,
       skadedato,
       fra,
       til,
     })
     : [];
+
+  // Dage uden satser: tabellen viser «—» for ansættelsesforholdet (`satserUkendte`), og kontrollen melder
+  // de manglende satser. Et tal regnet med 0 % eller med en sats fra et andet tidspunkt ville være misvisende.
+  if (rateSegments === null) return UKENDT_ROW_DERIVED;
 
   if (!interval || rateSegments.length === 0) {
     return calculateStandardLoenRowDerived(row, satser, { mode });

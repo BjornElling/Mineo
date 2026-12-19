@@ -26,6 +26,7 @@ import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from './tafBeregningsenhe
 import { parseAarsloenRowInterval } from '../../aarsloen/aarsloenRowInterval';
 import { buildShDageSetFromIsoRange } from '../engines/tafDaySets';
 import { buildLoenindkomstRateSegments } from './loenindkomstSatser';
+import { kraeverLoenraekkenSatser } from './loenindkomstSatsTabel';
 import {
   buildOffentligYdelsePeriodiseringsGrundlag,
   buildFallbackAllocationDaysForInterval,
@@ -549,20 +550,27 @@ const buildIncomeRowSharesForMergedRanges = (
       const selectedDates = allocation.dates.filter((iso) => isDateInRanges(iso, ranges));
       if (selectedDates.length === 0) continue;
 
+      const rateSegments = fra && til && af.tillaegAngivesSom !== 'beloeb' && kraeverLoenraekkenSatser(row)
+        ? buildLoenindkomstRateSegments({
+          ansaettelsesforhold: af,
+          beregnesUdFra: values.beregnesUdFra,
+          skadedato,
+          fra,
+          til,
+        })
+        : undefined;
+      if (rateSegments === null) {
+        // Dækningskontrollen (`loenindkomstSatsBehov.ts`) spærrer beregningen, når en løndag mangler satser.
+        // Når vi alligevel er her, er den invariant brudt: regn ikke videre på en gættet sats.
+        throw new Error(`Lønrække ${row.id} har dage uden satser – dækningskontrollen burde have spærret beregningen.`);
+      }
       const projected = calculateStandardLoenProjectedAmounts(row, satser, {
         loenperiode: af.loenperiode,
         allocationDates: allocation.dates,
         selectedDates,
         mode: af.tillaegAngivesSom,
         onDay: onDay && ((date, amounts) => onDay.loen(af.id, date, amounts)),
-        rateSegments: fra && til
-          ? buildLoenindkomstRateSegments({
-            ansaettelsesforhold: af,
-            skadedato,
-            fra,
-            til,
-          })
-          : undefined,
+        rateSegments,
       });
       loenRows.push({
         employmentIndex: index,

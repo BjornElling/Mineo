@@ -14,6 +14,24 @@ const cloneInitialValues = () => ({
 });
 
 describe('buildEoIndkomstRows display', () => {
+  it('viser både en høj feriesats og en manglende sats med hver sit link', () => {
+    const values = cloneInitialValues();
+    values.beregnesUdFra = 'Angivet månedsløn';
+    const af = values.loenindkomstAnsaettelsesforhold[0]!;
+    af.indtaegtsoplysningerTableData = [{ id: 'løn', col0_maaned: '1', col1_maaned: '2024', col2: amount(1000) }];
+    af.loenindkomstSatsTableData = [
+      { id: 'høj', dato: toISODateString('2024-01-01'), feriePct: 21 },
+      { id: 'tom', dato: toISODateString('2024-01-15') },
+    ];
+    const fund = buildEoIndkomstRows(values, undefined, {}).flatMap(({ status, focusTarget }) =>
+      focusTarget?.kind === 'fieldAddress' && focusTarget.address.field === 'feriePct'
+        ? [{ status, celle: focusTarget.address.path.at(-1) }] : []);
+    expect(fund).toMatchObject([
+      { status: 'warning', celle: { entityId: 'høj' } },
+      { status: 'error', celle: { entityId: 'tom' } },
+    ]);
+  });
+
   it('viser Ja for satser, lønoplysninger og valgt regulering når data er korrekt udfyldt', () => {
     const values = cloneInitialValues();
     values.beregnesUdFra = 'Beregningsperiode';

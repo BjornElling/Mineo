@@ -3,6 +3,7 @@ import { isISODateString, isoToDanish, type ISODateString } from '../../../types
 import { resolveAnvendtReguleringsdatoReference } from './eoDateReferenceText';
 import { getAngivetLoenOpreguleresFraDato } from './angivetLoenHelpers';
 import { resolveAnvendtReguleringsdato } from './eoSharedUtils';
+import { erLoenindkomstSatsTabelAktiv } from './loenindkomstSatsTabel';
 
 type Ansaettelsesforhold = ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number];
 
@@ -50,13 +51,16 @@ export const resolveAnvendtReguleringsdatoForAnsaettelsesforhold = (args: Readon
   skadedato: args.skadedato,
 });
 
-/** {@link resolveSatserHeading} for ét ansættelsesforhold, med datoen opløst som overalt ellers. */
+/**
+ * {@link resolveSatserHeading} for ét ansættelsesforhold, med datoen opløst som overalt ellers. Ved angivet dags- eller
+ * månedsløn følger satserne tiden i satstabellen og slås ikke op på én dato; overskriften er da blot «Satser».
+ */
 export const resolveSatserHeadingForAnsaettelsesforhold = (args: Readonly<{
   values: ErstatningsopgoerelseValues;
   ansaettelsesforhold: Pick<Ansaettelsesforhold, 'saerligFraDatoRegulering'>;
   skadedato: ISODateString | undefined;
   skadestype: StamdataValues['skadestype'] | undefined;
-}>): string => resolveSatserHeading({
+}>): string => erLoenindkomstSatsTabelAktiv(args.values.beregnesUdFra) ? 'Satser' : resolveSatserHeading({
   anvendtReguleringsdato: resolveAnvendtReguleringsdatoForAnsaettelsesforhold(args),
   skadedato: args.skadedato,
   skadestype: args.skadestype,

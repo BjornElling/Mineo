@@ -11,6 +11,15 @@ import type { LoenudviklingManuelRow } from '../../../schemas/formSchemas';
 
 // ─── syncManualBaseRowSatser ──────────────────────────────────────────────────
 
+
+/** Beregningsperiode-satserne (faste felter); dage uden satser forekommer ikke her. */
+const beregnSegmenter = (args: Omit<Parameters<typeof buildLoenindkomstRateSegments>[0], 'beregnesUdFra'>
+  & Partial<Pick<Parameters<typeof buildLoenindkomstRateSegments>[0], 'beregnesUdFra'>>) => {
+  const segments = buildLoenindkomstRateSegments({ beregnesUdFra: 'Beregningsperiode', ...args });
+  if (segments === null) throw new Error('Uventet dag uden satser');
+  return segments;
+};
+
 describe('syncManualBaseRowSatser', () => {
   const makeManualAf = (tillaegAngivesSom: 'procent' | 'beloeb') => ({
     ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -301,7 +310,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
   it('ingen overenskomst: udleder bededagssats direkte fra segmentdatoen uden upstream auto-sync', () => {
     // Tester den svagt koblede sti (ingen overenskomst, ikke manuelt) i loenindkomstSatser.ts
     // Her hentes storeBededagPct via resolveStoreBededagPct(af, segment.startDato), ikke fra af.storeBededagPct
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: false,
@@ -321,7 +330,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
 
   it('ingen overenskomst: sætter 0 for dato inden grænsen selvom storeBededagPct er sat i af', () => {
     // Bekræfter at resolveStoreBededagPct bruger segmentdato, ikke af.storeBededagPct
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: false,
@@ -342,7 +351,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
   it('manuelt angivet: segmentgrænse ved dato-rækker inden for interval – bededag sættes fra segmentdato', () => {
     // dato-feltet i loenudviklingManuelTableData forventes som ISODateString inden for [fra, til]
     // 2024-01-01 er inden for [2023-10-01, 2024-03-31] → splitter her
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: false,
@@ -372,7 +381,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
   });
 
   it('manuelt angivet: bruger senest gældende pensionssats selv når ændringen ligger før lønrækken', () => {
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: false,
@@ -401,7 +410,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
   });
 
   it('overenskomst (bygge-anlaeg, SH-udbetaling): sætter aldrig bededagstillæg', () => {
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: true,
@@ -420,7 +429,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
   });
 
   it('overenskomst (bygge-anlaeg, Almindelig løn): alle segmenter fra 2024-01-01 har bededagstillæg', () => {
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: true,
@@ -440,7 +449,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
   });
 
   it('overenskomst (bygge-anlaeg, Almindelig løn): reduceret SH/SO-sats pr. segmentdato', () => {
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: true,
@@ -461,7 +470,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
   });
 
   it('overenskomst (bygge-anlaeg, SH-udbetaling): fuld SH/SO-sats pr. segmentdato', () => {
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: true,
@@ -482,7 +491,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
   });
 
   it('offentlig KL-overenskomst bruger det offentlige periodesatsopslag', () => {
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: true,
@@ -506,7 +515,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
 
   it('falder tilbage til basissatser ved runtime-ugyldig offentlig periodegrænse', () => {
     const ugyldigDato = 'ikke-en-dato' as ISODateString;
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: true,
@@ -554,7 +563,7 @@ describe('buildLoenindkomstRateSegments – manuel carry-forward', () => {
   });
 
   it('viderefører seneste daterede række frem til næste (ikke kun den nærmeste)', () => {
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: manualAf([
         { id: 'base', dato: toISODateString('2024-01-01'), feriepenge: 10, shSoSats: 10, fritvalg: 10, agPension: 10 },
         { id: 'r2', dato: toISODateString('2024-03-01'), feriepenge: 20, shSoSats: 20, fritvalg: 20, agPension: 20 },
@@ -573,7 +582,7 @@ describe('buildLoenindkomstRateSegments – manuel carry-forward', () => {
   });
 
   it('bruger seneste række FØR periodestart, når ingen række falder i perioden', () => {
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: manualAf([
         { id: 'base', dato: toISODateString('2023-01-01'), feriepenge: 10, shSoSats: 10, fritvalg: 10, agPension: 10 },
         { id: 'r2', dato: toISODateString('2023-07-01'), feriepenge: 20, shSoSats: 20, fritvalg: 20, agPension: 20 },
@@ -588,7 +597,7 @@ describe('buildLoenindkomstRateSegments – manuel carry-forward', () => {
   });
 
   it('falder tilbage til ansættelsesforholdets egne satser, når perioden ligger før alle rækker', () => {
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: manualAf([
         { id: 'base', dato: toISODateString('2025-01-01'), feriepenge: 10, shSoSats: 10, fritvalg: 10, agPension: 10 },
       ]),
@@ -610,7 +619,7 @@ describe('buildLoenindkomstRateSegments – manuel carry-forward', () => {
       { id: 'r2', dato: toISODateString('2024-03-01'), feriepenge: 20, shSoSats: 20, fritvalg: 20, agPension: 20 },
       { id: 'base', dato: toISODateString('2024-01-01'), feriepenge: 10, shSoSats: 10, fritvalg: 10, agPension: 10 },
     ];
-    const segments = buildLoenindkomstRateSegments({
+    const segments = beregnSegmenter({
       ansaettelsesforhold: manualAf(rows),
       skadedato: undefined,
       fra: toISODateString('2024-01-01'),

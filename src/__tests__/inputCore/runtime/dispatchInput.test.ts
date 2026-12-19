@@ -1,4 +1,11 @@
 // @vitest-environment jsdom
+import { getProductionInputCatalog } from '../../../inputCore/catalog/productionCatalog';
+import { omlaegLoenindkomstSatsTabel } from '../../../persistence/loenindkomstSatsTabelMigrering';
+import { eoEmploymentFields, eoLoenindkomstSatsFields } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
+import {
+  createDefaultLoenindkomstAnsaettelsesforhold,
+  createErstatningsopgoerelseInitialValues,
+} from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import {
   __createSlimInputTestStore,
   __bumpSlimInputSettingsRevisionForTest,
@@ -912,6 +919,42 @@ describe('currentSessionEnvelope', () => {
       ...serialized,
       persistedDataVersion: '3.11',
     }))).toEqual(createEmptySettledInput());
+  });
+
+  it('omlægger en ældre sessions faste satser ved angivet løn – med en afvist indtastning – som ved .eo-load', () => {
+    const { loenindkomstAnsaettelsesforhold: _runtime, ...initial } = createErstatningsopgoerelseInitialValues();
+    const eo = {
+      ...initial,
+      kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
+      beregnesUdFra: 'Angivet månedsløn' as const,
+      loenindkomstAnsaettelsesforhold: [{
+        ...createDefaultLoenindkomstAnsaettelsesforhold(),
+        id: 'af-1',
+        feriePct: 12.5,
+        fritvalgPct: undefined,
+        indtaegtsoplysningerTableData: [{
+          id: 'l1', col0_maaned: '3', col1_maaned: '2023', col0_uge: '', col1_uge: '',
+          col0_dag: undefined, col1_dag: undefined, col2: { kind: 'number' as const, value: 1000 },
+          col3: undefined, col4: undefined, col5: undefined,
+        }],
+      }],
+    };
+    const gammelAdresse = serializeFieldAddress(eoEmploymentFields.fritvalgPct.bind('af-1').address);
+    const nyAdresse = serializeFieldAddress(eoLoenindkomstSatsFields.fritvalgPct.bind('af-1', 'af-1-satsraekke').address);
+    const serialized = JSON.parse(serializeCurrentEnvelope(createEmptySettledInput())) as Record<string, unknown>;
+    sessionStorage.setItem(key, JSON.stringify({
+      ...serialized,
+      persistedDataVersion: '3.17',
+      input: { sections: { erstatningsopgoerelse: eo }, rejectedInputs: { [gammelAdresse]: { raw: '4,,5', reason: 'format' } } },
+    }));
+    const startup = initializeInputRuntime(store, getProductionInputCatalog(), { migrateEo: omlaegLoenindkomstSatsTabel });
+    expect(startup.notice).toBeNull();
+    const parsed = store.getState().input;
+    const af = parsed.sections.erstatningsopgoerelse?.loenindkomstAnsaettelsesforhold[0];
+    expect(af?.loenindkomstSatsTableData).toEqual([
+      expect.objectContaining({ id: 'af-1-satsraekke', dato: '2023-03-01', feriePct: 12.5, fritvalgPct: undefined }),
+    ]);
+    expect(parsed.rejectedInputs).toEqual({ [nyAdresse]: { raw: '4,,5', reason: 'format' } });
   });
 
   it('afviser en ukendt eller fremtidig persisted dataversion fail-closed', () => {

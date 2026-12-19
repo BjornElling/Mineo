@@ -13,7 +13,10 @@ import { buildPeriodRangeGroups, normalizeEoBilagIndkomstYdelserMode, type IsoRa
 import { type ColumnSpec, type RowSpec } from '../../../layout/tableSpec';
 import { getStandardLoenHeaderIndex, STANDARD_LOEN_FPFVSHSO_LABEL, STANDARD_LOEN_PENSION_LABEL, STANDARD_LOEN_SAMLET_LABEL } from '../../../../domain/aarsloen/standardLoenTableColumns';
 import { calculateLoenindkomstRowDerived } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstRowDerived';
-import { ferieYdelseNavn } from '../../../../domain/loen/feriePctYdelse';
+import { FERIE_SATS_FELTNAVN, ferieYdelseNavn } from '../../../../domain/loen/feriePctYdelse';
+import { erLoenindkomstSatsTabelAktiv, resolveLoenraekkernesSatsbehov } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatsTabel';
+import { resolveAnvendteSatsperioder } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatser';
+import { formatISOToDanish as formatDateShort } from '../../../../utils/dateFormatting';
 import type { DocumentComposer } from '../../../model/documentModel';
 import {
   buildLoenindkomstDelvisePerioderLinjer,
@@ -178,6 +181,63 @@ export const renderLoenindkomstSection = (ctx: LoenSectionContext): void => {
     }
   };
 
+  /**
+   * Satsperioderne for de trykte lønrækker (angivet løn). Kun perioder med løn vises, og to tilstødende perioder med
+   * samme satser er én. Et tillæg, der ophører, står med 0,00 % i perioden efter – så ophøret kan efterprøves. En
+   * kolonne, der er 0 i alle perioder, udelades.
+   */
+  const renderAnvendteSatsperioder = (
+    ansaettelsesforhold: ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number],
+    ranges: readonly IsoRange[],
+  ): void => {
+    const errorRowIds = loenErrorRowIdsByEmploymentId.get(ansaettelsesforhold.id) ?? new Set<string>();
+    const visteRaekker = (ansaettelsesforhold.indtaegtsoplysningerTableData ?? [])
+      .filter((row) => shouldIncludeLoenRowInEoBilag({
+        row,
+        loenperiode: ansaettelsesforhold.loenperiode,
+        mode: normalizedEoBilagMode,
+        ranges,
+        errorRowIds,
+        tillaegAngivesSom: ansaettelsesforhold.tillaegAngivesSom,
+      }));
+    const perioder = resolveAnvendteSatsperioder({
+      ansaettelsesforhold,
+      beregnesUdFra: eoValues.beregnesUdFra,
+      loenIntervaller: resolveLoenraekkernesSatsbehov({
+        loenperiode: ansaettelsesforhold.loenperiode,
+        indtaegtsoplysningerTableData: visteRaekker,
+      }),
+    });
+    if (perioder === null || perioder.length === 0) return;
+    const tilTal = (value: string | number | undefined): number | undefined =>
+      typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+    const kolonner = ([
+      [FERIE_SATS_FELTNAVN, 'feriePct'],
+      ['Fritvalg', 'fritvalgPct'],
+      ['SH/SO-sats', 'shSoPct'],
+      ['Store Bededagstillæg', 'storeBededagPct'],
+      ['Arbejdsgivers pensionsbidrag', 'pensionPct'],
+    ] as const).filter(([, key]) => perioder.some((periode) => !isZeroPct(tilTal(periode.satser[key]))));
+    const headers = ['Fra', 'Til', ...kolonner.map(([label]) => label)];
+    const specRows: RowSpec[] = [
+      { kind: 'header', cells: headers.map((header) => ({ text: header, align: 'center' })) },
+      ...perioder.map((periode): RowSpec => ({
+        cells: [
+          { text: formatDateShort(periode.fra) },
+          { text: formatDateShort(periode.til) },
+          ...kolonner.map(([, key]) => ({ text: formatPctFromInput(tilTal(periode.satser[key]) ?? 0) })),
+        ],
+      })),
+    ];
+    safeAddWrappedText('Satser:');
+    writer.addTable({
+      columns: headers.map((_, index) => ({ width: { kind: 'flex' }, align: index < 2 ? 'center' : 'right' })),
+      hasHeaderRow: true,
+      rows: specRows,
+    });
+    writer.addSectionSpacer();
+  };
+
   const rangeGroups = buildPeriodRangeGroups(eoValues, eoBilagIndkomstYdelserMode, eoBilagIndkomstYdelserRanges);
   const hasRowsInAnyGroup = rangeGroups.some((group) =>
     (eoValues.loenindkomstAnsaettelsesforhold ?? []).some((ansaettelsesforhold) => {
@@ -228,9 +288,15 @@ export const renderLoenindkomstSection = (ctx: LoenSectionContext): void => {
         writeLabelValueLine('Overenskomst', resolveOverenskomstDisplay(aktivOverenskomst.overenskomstId));
         writer.addSectionSpacer();
       }
+      // Ved angivet løn følger satserne tiden: bilaget viser de satser, lønrækkerne er regnet med, pr. periode.
+      if (selectedElements.okSatser && ansaettelsesforhold.tillaegAngivesSom !== 'beloeb'
+        && erLoenindkomstSatsTabelAktiv(eoValues.beregnesUdFra)) {
+        renderAnvendteSatsperioder(ansaettelsesforhold, combinedRanges);
+      }
       // Beløb-tilstand: de skjulte top-satsfelter er ikke dokumentkilde; relevante satser står i
       // lønoplysningerne/manuelle reguleringsrækker, hvor brugeren har indtastet dem.
-      if (selectedElements.okSatser && ansaettelsesforhold.tillaegAngivesSom !== 'beloeb') {
+      if (selectedElements.okSatser && ansaettelsesforhold.tillaegAngivesSom !== 'beloeb'
+        && !erLoenindkomstSatsTabelAktiv(eoValues.beregnesUdFra)) {
         const satsLinjer: ReadonlyArray<readonly [string, number | undefined]> = [
           // Satsen navngives med den ydelse, den er (`feriepenge-begreber-contract.md` §2d).
           [`${ferieYdelseNavn(ansaettelsesforhold.feriePct)}:`, ansaettelsesforhold.feriePct],

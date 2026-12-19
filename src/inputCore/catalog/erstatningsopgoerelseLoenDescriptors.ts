@@ -12,6 +12,7 @@ import {
   offentligLoenTypeEnum,
   tillaegAngivesSomEnum,
   type PersistedLoenindkomstAnsaettelsesforhold,
+  type LoenindkomstSatsRow,
   type LoenudviklingManuelProcentsatsRow,
   type LoenudviklingManuelRow,
   type StandardLoenTableRow,
@@ -58,9 +59,17 @@ import { createEmptyErstatningsopgoerelseSection } from './erstatningsopgoerelse
 import { isStandardLoenRowPersistenceEmpty } from '../../domain/aarsloen/standardLoenRowInitialValues';
 import { STANDARD_LOEN_COLUMN_LABELS } from '../../types/table';
 import {
+  isLoenindkomstSatsRowEmpty,
   isLoenudviklingManuelProcentsatsRowEmpty,
   isLoenudviklingManuelRowEmpty,
 } from '../../domain/erstatningsopgoerelse/helpers/rowEmpty';
+import {
+  erLoenindkomstSatsTabelAktiv,
+  harFaktiskLoenFraStoreBededagStart,
+  sortDateredeSatsRaekker,
+  type LoenindkomstSatsTillaegKolonne,
+} from '../../domain/erstatningsopgoerelse/helpers/loenindkomstSatsTabel';
+import { erRaekkeCelleLaast } from '../../domain/erstatningsopgoerelse/helpers/loenindkomstSatser';
 import { resolveStamdataDatoReferenceFromView, stamdataSkadedatoField } from './stamdataDescriptors';
 import { STAMDATA_DATO_REFERENCE_DEFAULT } from '../../domain/policies/stamdataCalculations';
 import {
@@ -95,6 +104,7 @@ import {
 const S = 'erstatningsopgoerelse' as const;
 const EMPLOYMENTS = 'loenindkomstAnsaettelsesforhold';
 const STANDARD_ROWS = 'indtaegtsoplysningerTableData';
+const SATS_ROWS = 'loenindkomstSatsTableData';
 const MANUAL_ROWS = 'loenudviklingManuelTableData';
 const MANUAL_PERCENT_ROWS = 'loenudviklingManuelProcentsatsTableData';
 const EO_LOEN_PROPERTY = 'eoAngivetLoenLoenudvikling';
@@ -231,8 +241,9 @@ const emp = <T>(
 
 // Delt canonical bounds-validator for procentfelterne (0..100). Codecet afviser ikke out-of-bounds;
 // grænsen er et afledt bounds-issue (§1.6).
-const empPercentBounds = (field: string): readonly FieldValidator<number | undefined>[] =>
-  [percentBoundsValidator(`${EMP_ID}.${field}.bounds`, { minValue: 0, maxValue: 100, allowDecimals: true })];
+const empPercentBoundsFor = (ownerId: string, field: string): readonly FieldValidator<number | undefined>[] =>
+  [percentBoundsValidator(`${ownerId}.${field}.bounds`, { minValue: 0, maxValue: 100, allowDecimals: true })];
+const empPercentBounds = (field: string): readonly FieldValidator<number | undefined>[] => empPercentBoundsFor(EMP_ID, field);
 // Feriesatsen har sit eget loft: feriegodtgørelse er aldrig over 25 % (`feriepenge-begreber-contract.md` §2d). Samme
 // validator på ansættelsesforholdet og i den manuelle lønudviklingstabel, så de to indtastninger af samme sats følges ad.
 const feriePctBounds = (code: string): readonly FieldValidator<number | undefined>[] =>
@@ -329,12 +340,22 @@ const saerligFraDatoOverenskomstDaekningValidator: FieldValidator<ISODateString 
 };
 
 /**
- * Satsfelterne vises kun ved «Tillæg angives som» = «Procent», som Årslønstabellens tvilling (`aarsloenDescriptors.ts`).
- * Uden relevans bliver skjulte satser ved med at fodre overenskomstreguleringen og sygeferiegodtgørelsens pension, og
- * en rød sats spærrer med et link til et felt, brugeren ikke kan se.
+ * De faste satsfelter vises kun ved «Tillæg angives som» = «Procent», som Årslønstabellens tvilling
+ * (`aarsloenDescriptors.ts`), og kun ved «Beregningsperiode»: ved angivet dags- eller månedsløn erstatter satstabellen
+ * dem (`loenindkomstSatsTabel.ts`). Uden relevans bliver skjulte satser ved med at fodre overenskomstreguleringen og
+ * sygeferiegodtgørelsens pension, og en rød sats spærrer med et link til et felt, brugeren ikke kan se.
  */
 const empSatsRelevance = <T,>(): RelevanceRule<T> => (field, view) =>
-  view.readCanonical(eoEmploymentFields.tillaegAngivesSom.bind(employmentIdFromField(field))) !== 'beloeb';
+  view.readCanonical(eoEmploymentFields.tillaegAngivesSom.bind(employmentIdFromField(field))) !== 'beloeb'
+  && !erLoenindkomstSatsTabelAktiv(view.readCanonical(eoBeregnesUdFraField.bind()));
+
+/**
+ * Satstabellens celler er relevante ved angivet dags- eller månedsløn i Procent-tilstand – samme betingelse, som
+ * tabellen vises under. I Beløb-tilstand og ved «Beregningsperiode» bevares rækkerne, men de læses ikke.
+ */
+const satsTabelRelevance = <T,>(): RelevanceRule<T> => (field, view) =>
+  erLoenindkomstSatsTabelAktiv(view.readCanonical(eoBeregnesUdFraField.bind()))
+  && view.readCanonical(eoEmploymentFields.tillaegAngivesSom.bind(employmentIdFromField(field))) !== 'beloeb';
 
 // Navngivne employment-descriptors, som readerprojektion og grid binder direkte. Aggregatarrayet
 // nedenfor afledes fra dette record, så kataloget ikke kan drive fra de eksporterede refs.
@@ -365,13 +386,23 @@ export const eoEmploymentFields = {
   beregnStoreBededagstillaeg: createField<boolean>({ ownerId: EMP_ID, path: employmentPath, field: 'beregnStoreBededagstillaeg', label: 'Beregn Store Bededagstillæg fra 1. januar 2024', controlKind: 'toggle', codec: booleanFieldCodec, emptyValue: false, isEmpty: () => false,
     relevance: (field, view): boolean => {
       const id = employmentIdFromField(field);
+      const beregnesUdFra = view.readCanonical(eoBeregnesUdFraField.bind());
       return erStoreBededagstillaegRelevant({
-        beregnesUdFra: view.readCanonical(eoBeregnesUdFraField.bind()),
+        beregnesUdFra,
         loenPaaHelligdage: view.readCanonical(eoEmploymentFields.loenPaaHelligdage.bind(id)),
         reguleringsform: view.readCanonical(eoEmploymentFields.loenudviklingBeregningsgrundlag.bind(id)),
         reguleringsdato: view.readCanonical(eoEmploymentFields.saerligFraDatoRegulering.bind(id))
           ?? view.readCanonical(eoTafBeregningsperiodeTilField.bind()),
         tillaegAngivesSom: view.readCanonical(eoEmploymentFields.tillaegAngivesSom.bind(id)),
+        // Lønrækkerne læses kun ved angivet løn, hvor de afgør, om der er løn fra tillæggets startdato.
+        ansaettelsesforholdVedAngivetLoen: erLoenindkomstSatsTabelAktiv(beregnesUdFra)
+          ? {
+            harLoenFraStart: harFaktiskLoenFraStoreBededagStart({
+              loenperiode: view.readCanonical(eoEmploymentFields.loenperiode.bind(id)),
+              indtaegtsoplysningerTableData: readStandardRowsFromView(view, id),
+            }),
+          }
+          : undefined,
       });
     },
   }),
@@ -457,18 +488,18 @@ const stdTillaegSomBeloeb = <T,>(): RelevanceRule<T> =>
  * ansættelsesforhold, så modparten skal bindes med BEGGE entity-id'er – ansættelsesforholdet og rækken –
  * i den rækkefølge, adressen har dem.
  */
-const stdRowIds = <T,>(field: FieldRef<T>): readonly string[] =>
+const nestedRowIds = <T,>(field: FieldRef<T>): readonly string[] =>
   field.address.path.flatMap((segment) => segment.kind === 'entity' ? [segment.entityId] : []);
 
 const stdDagPair: DatePairBinding = {
   fra: () => eoStandardRowFields.col0_dag,
   til: () => eoStandardRowFields.col1_dag,
-  bindIds: stdRowIds,
+  bindIds: nestedRowIds,
 };
 const stdUgePair: WeekPairBinding = {
   fra: () => eoStandardRowFields.col0_uge,
   til: () => eoStandardRowFields.col1_uge,
-  bindIds: stdRowIds,
+  bindIds: nestedRowIds,
 };
 const stdString = (
   field: string, label: string, codec: FieldCodec<string | undefined>,
@@ -526,6 +557,54 @@ const standardRowsOf = (employmentId: string): CollectionRef => createCollection
   collection: STANDARD_ROWS,
 });
 
+// ── Nested satstabel under en ansættelsesforhold-række (angivet dags- eller månedsløn) ────────
+export const eoLoenindkomstSatsRowsCollection = defineStructuralCollection<LoenindkomstSatsRow>({
+  id: 'eo.loenindkomstAnsaettelsesforhold.loenindkomstSatsTableData',
+  template: { section: S, path: employmentPath, collection: SATS_ROWS },
+  createEmptySection: createEmptyErstatningsopgoerelseSection,
+  isEntityEmpty: (row) => isLoenindkomstSatsRowEmpty(row),
+});
+
+const SATS_ID = 'eo.loenindkomstAnsaettelsesforhold.loenindkomstSatsTableData';
+const satsRowPath: PathSegments = [...employmentPath, { kind: 'entity', collection: SATS_ROWS }];
+// En overtaget sats skal kunne vende tilbage, men en fejl i den må ikke spærre en låst celle.
+const satsPct = (kolonne: LoenindkomstSatsTillaegKolonne, label: string): FieldDescriptor<number | undefined> =>
+  optField<number>(SATS_ID, satsRowPath, kolonne, label, 'text', percentCodec, empPercentBoundsFor(SATS_ID, kolonne), (field, view) => {
+    if (!satsTabelRelevance<number | undefined>()(field, view)) return false;
+    const employmentId = employmentIdFromField(field);
+    const harOverenskomst = view.readCanonical(eoEmploymentFields.harOverenskomst.bind(employmentId));
+    if (!harOverenskomst) return true;
+    const af = {
+      harOverenskomst,
+      overenskomstId: view.readCanonical(eoEmploymentFields.overenskomstId.bind(employmentId)),
+      loenPaaHelligdage: view.readCanonical(eoEmploymentFields.loenPaaHelligdage.bind(employmentId)),
+    };
+    const [, rowId] = nestedRowIds(field);
+    const rows = view.listEntityIds(loenindkomstSatsRowsOf(employmentId)).map((id) => ({
+      id, dato: view.readCanonical(eoLoenindkomstSatsFields.dato.bind(employmentId, id)),
+    }));
+    const row = rows.find(({ id }) => id === rowId);
+    return row !== undefined && !erRaekkeCelleLaast(af, sortDateredeSatsRaekker(rows), row, kolonne);
+  });
+
+/** Satstabellens celler. Feltnavnene er de faste satsfelters, så de to former for samme sats hedder det samme. */
+export const eoLoenindkomstSatsFields = {
+  dato: dateFieldWithBounds(SATS_ID, satsRowPath, 'dato', 'Gældende fra', systemrammeSpec, [], satsTabelRelevance()),
+  feriePct: optField<number>(SATS_ID, satsRowPath, 'feriePct', FERIE_SATS_FELTNAVN, 'text', percentCodec, feriePctBounds(`${SATS_ID}.feriePct.bounds`), satsTabelRelevance()),
+  fritvalgPct: satsPct('fritvalgPct', 'Fritvalg'),
+  shSoPct: satsPct('shSoPct', 'SH/SO-sats'),
+  pensionPct: satsPct('pensionPct', 'Arbejdsgivers pensionsbidrag'),
+} as const;
+
+const satsRowFields = Object.values(eoLoenindkomstSatsFields);
+
+/** Satstabellens collection-ref under ét konkret ansættelsesforhold. */
+export const loenindkomstSatsRowsOf = (employmentId: string): CollectionRef => createCollectionRef({
+  section: S,
+  path: [{ kind: 'entity', collection: EMPLOYMENTS, entityId: employmentId }],
+  collection: SATS_ROWS,
+});
+
 /**
  * Lønindkomstens ansættelsesforhold, som `computeTafBeregningsenhed` læser dem, bygget fra en `CanonicalView`.
  * Bruges af relevansreglen for TAF-periodernes «Løse ferie-/feriefridage», hvis relevans følger
@@ -535,32 +614,36 @@ const standardRowsOf = (employmentId: string): CollectionRef => createCollection
  * have flere hundrede rækker. Afgørelsen stopper ved første række med løn i beregningsperioden og læser kun
  * en rækkes beløb, når dens periode rammer – så en fuld læsning af træet ikke lægges oven i hver indtastning.
  */
+const readStandardRowsFromView = (view: CanonicalView, employmentId: string): Iterable<TafBeregningsenhedLoenRow> => {
+  const r = eoStandardRowFields;
+  const rows = function* (): Generator<TafBeregningsenhedLoenRow> {
+    for (const rowId of view.listEntityIds(standardRowsOf(employmentId))) {
+      const read = <T,>(descriptor: FieldDescriptor<T>): T => view.readCanonical(descriptor.bind(employmentId, rowId));
+      yield {
+        get col0_maaned() { return read(r.col0_maaned); },
+        get col1_maaned() { return read(r.col1_maaned); },
+        get col0_uge() { return read(r.col0_uge); },
+        get col1_uge() { return read(r.col1_uge); },
+        get col0_dag() { return read(r.col0_dag); },
+        get col1_dag() { return read(r.col1_dag); },
+        get col2() { return read(r.col2); },
+        get col3() { return read(r.col3); },
+        get col4() { return read(r.col4); },
+        get col5() { return read(r.col5); },
+      };
+    }
+  };
+  return { [Symbol.iterator]: rows };
+};
+
 export const readTafBeregningsenhedEmployments = (view: CanonicalView): readonly TafBeregningsenhedEmployment[] =>
   view.listEntityIds(eoLoenindkomstAnsaettelsesforholdCollection.template as CollectionRef).map((employmentId) => {
     const e = eoEmploymentFields;
-    const r = eoStandardRowFields;
-    const rows = function* (): Generator<TafBeregningsenhedLoenRow> {
-      for (const rowId of view.listEntityIds(standardRowsOf(employmentId))) {
-        const read = <T,>(descriptor: FieldDescriptor<T>): T => view.readCanonical(descriptor.bind(employmentId, rowId));
-        yield {
-          get col0_maaned() { return read(r.col0_maaned); },
-          get col1_maaned() { return read(r.col1_maaned); },
-          get col0_uge() { return read(r.col0_uge); },
-          get col1_uge() { return read(r.col1_uge); },
-          get col0_dag() { return read(r.col0_dag); },
-          get col1_dag() { return read(r.col1_dag); },
-          get col2() { return read(r.col2); },
-          get col3() { return read(r.col3); },
-          get col4() { return read(r.col4); },
-          get col5() { return read(r.col5); },
-        };
-      }
-    };
     return {
       loenPaaHelligdage: view.readCanonical(e.loenPaaHelligdage.bind(employmentId)),
       fuldLoenUnderFerie: view.readCanonical(e.fuldLoenUnderFerie.bind(employmentId)),
       loenperiode: view.readCanonical(e.loenperiode.bind(employmentId)),
-      indtaegtsoplysningerTableData: { [Symbol.iterator]: rows },
+      indtaegtsoplysningerTableData: readStandardRowsFromView(view, employmentId),
     };
   });
 
@@ -752,6 +835,7 @@ export const erstatningsopgoerelseLoenFields = Object.freeze([
   ...eraseFieldGroup(employmentFields as readonly FieldDescriptor<unknown>[]),
   ...eraseFieldGroup(employmentFilterFields as readonly FieldDescriptor<unknown>[]),
   ...eraseFieldGroup(standardRowFields as readonly FieldDescriptor<unknown>[]),
+  ...eraseFieldGroup(satsRowFields as readonly FieldDescriptor<unknown>[]),
   ...employmentManual.fields,
   ...eraseFieldGroup(eoLoenFields as readonly FieldDescriptor<unknown>[]),
   ...eraseFieldGroup(eoLoenFilterFields as readonly FieldDescriptor<unknown>[]),
@@ -759,7 +843,7 @@ export const erstatningsopgoerelseLoenFields = Object.freeze([
 ]);
 
 export const erstatningsopgoerelseLoenCollections = Object.freeze([
-  ...catalogCollections(eoLoenindkomstAnsaettelsesforholdCollection, eoLoenindkomstStandardRowsCollection),
+  ...catalogCollections(eoLoenindkomstAnsaettelsesforholdCollection, eoLoenindkomstStandardRowsCollection, eoLoenindkomstSatsRowsCollection),
   ...employmentManual.collections,
   ...eoLoenManual.collections,
 ]);

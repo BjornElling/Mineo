@@ -1,3 +1,4 @@
+import { toISODateString } from '../../../types/branded';
 import {
   assessLoenindkomstSatser,
   FERIE_PCT_ADVARSELSGRAENSE,
@@ -81,7 +82,7 @@ describe('assessLoenindkomstSatser', () => {
   });
 
   it('melder ikke «ikke udfyldt», når feltet allerede har sin egen feltfejl', () => {
-    expect(assessLoenindkomstSatser(employment(), { ...BP, feriePctHarFeltfejl: true })).toEqual([]);
+    expect(assessLoenindkomstSatser(employment(), { ...BP, feriePctHarFeltfejl: () => true })).toEqual([]);
   });
 
   // Under 12 % er satsen et FERIETILLÆG. Erstatningsopgørelsen kræver beregningsteknisk
@@ -112,8 +113,13 @@ describe('assessLoenindkomstSatser', () => {
 
   it('læser ikke et skjult «Fuld løn under ferie»: uden beregningsperiode er et ferietillæg kun gult', () => {
     // Skjult giver readeren valget som tomværdien «Nej»; det må ikke gøre satsen rød.
-    const findings = assessLoenindkomstSatser(employment({ feriePct: 1, fuldLoenUnderFerie: 'Nej' }), ANGIVET);
-    expect(findings).toEqual([expect.objectContaining({ kind: 'unusual', severity: 'warning' })]);
+    // Ved angivet løn står satsen i satstabellen.
+    const findings = assessLoenindkomstSatser(employment({
+      feriePct: undefined,
+      fuldLoenUnderFerie: 'Nej',
+      loenindkomstSatsTableData: [{ id: 'sats-1', dato: toISODateString('2024-01-01'), feriePct: 1 }],
+    }), ANGIVET);
+    expect(findings).toEqual([expect.objectContaining({ kind: 'unusual', severity: 'warning', satsRaekkeId: 'sats-1' })]);
   });
 
   it.each([12, 12.5, 15, 16.95, FERIE_PCT_ADVARSELSGRAENSE])('accepterer feriegodtgørelse på %s %% uden fund', (feriePct) => {

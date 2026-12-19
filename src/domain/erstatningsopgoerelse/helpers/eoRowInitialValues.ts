@@ -38,6 +38,9 @@ export const generateLoenudviklingRowId = (): string => {
   return createRowId('loenudvikling');
 };
 
+/** Unikt id til en række i lønindkomstens satstabel ved angivet løn. */
+export const generateLoenindkomstSatsRowId = (): string => createRowId('loenindkomstsats');
+
 /**
  * Initial tom offentlig ydelse række
  *

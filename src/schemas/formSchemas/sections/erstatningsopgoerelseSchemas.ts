@@ -120,6 +120,22 @@ export const loenudviklingManuelProcentsatsRowSchema = z.object({
 
 export type LoenudviklingManuelProcentsatsRow = z.infer<typeof loenudviklingManuelProcentsatsRowSchema>;
 
+/**
+ * Én række i ansættelsesforholdets satstabel ved angivet dags- eller månedsløn: satserne for den faktisk
+ * optjente løn fra og med `dato` til dagen før næste række. Hver række er et komplet sæt; en tom celle betyder
+ * «satstypen har aldrig været aktuel» og er kun gyldig, når hele kolonnen er tom (`loenindkomstSatsTabel.ts`).
+ */
+export const loenindkomstSatsRowSchema = z.object({
+  id: entityId(),
+  dato: tableIsoDateCellString,
+  feriePct: decimalNumber,
+  fritvalgPct: decimalNumber,
+  shSoPct: decimalNumber,
+  pensionPct: decimalNumber,
+}).strict();
+
+export type LoenindkomstSatsRow = z.infer<typeof loenindkomstSatsRowSchema>;
+
 const aesAfgoerelserSchema = z.object({
   varigeMenAfgorelse: jaNejEnum.default('Nej'),
   menAfgoerelseDato: optionalIsoDateString,
@@ -290,6 +306,9 @@ const loenindkomstAnsaettelsesforholdBaseSchema = z.object({
   tillaegAngivesSom: tillaegAngivesSomEnum.default('procent'),
   loenperiode: loenperiodeEnum.default('maaned'),
   indtaegtsoplysningerTableData: z.array(standardLoenTableRowSchema).default([]),
+  // Satserne for den faktisk optjente løn ved angivet dags- eller månedsløn. De faste satsfelter ovenfor gælder
+  // ved «Beregningsperiode» og bevares urørte, når denne tabel er i brug.
+  loenindkomstSatsTableData: z.array(loenindkomstSatsRowSchema).default([]),
   fuldLoenUnderFerie: jaNejEnum.default('Nej'),
 }).strict();
 

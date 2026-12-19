@@ -32,6 +32,8 @@ export type { NewCaseSeed };
 
 export type InitializeInputRuntimeOptions = Readonly<{
   seedNewCase?: NewCaseSeed;
+  // Kun hovedappen medbringer lønsatserne, som omlægningen af gamle EO-sessioner kræver.
+  migrateEo?: Parameters<typeof parseCurrentEnvelope>[1];
 }>;
 
 const CORRUPTION_NOTICE: InputRuntimeStartupNotice = Object.freeze({
@@ -71,7 +73,7 @@ export const initializeInputRuntime = (
   }
 
   try {
-    const input = catalog.validateSettledInput(parseCurrentEnvelope(raw));
+    const input = catalog.validateSettledInput(parseCurrentEnvelope(raw, options.migrateEo));
     hydrateInputStoreOnce(store, catalog, input);
     return Object.freeze({ notice: null });
   } catch {

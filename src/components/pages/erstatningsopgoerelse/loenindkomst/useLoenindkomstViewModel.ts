@@ -18,10 +18,14 @@ import { EO_TAB_KEYS } from '../../../../config/eoTabKeys';
 import {
   eoLoenindkomstAnsaettelsesforholdCollection,
   eoEmploymentFields,
+  eoLoenindkomstSatsFields,
 } from '../../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
+import { createFieldWarning } from '../../../../inputCore/fieldWarning';
+import { serializeFieldAddress } from '../../../../inputCore/fieldAddress';
 import { eoSfggAnsaettelsesforholdCollection } from '../../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import { createDefaultLoenindkomstAnsaettelsesforhold } from '../../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { assessLoenindkomstSatser } from '../../../../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
+import { selectLoenindkomstSatsTabelFieldIssues } from '../../../../domain/erstatningsopgoerelse/eoInputIssues';
 import { buildFieldIssueSet, type FieldIssue, type FieldIssueSet } from '../../../../inputCore/inputIssue';
 import { toAnyFieldRef } from '../../../../inputCore/fieldDescriptor';
 import { deriveLoenindkomstVm } from '../../../../domain/erstatningsopgoerelse/viewModel/loenindkomstDerivations';
@@ -56,11 +60,12 @@ const EMPLOYMENT_ROW_ORIGIN: CollectionRowOrigin = {
 
 export type LoenindkomstViewModelParams = Readonly<{
   eoValues: ErstatningsopgoerelseValues;
+  eoErrors: FieldIssueSet;
   stamdataValues: StamdataValues;
 }>;
 
 /** EO-lønindkomst: reader-afledt visning og kun typed række-/feltcommands som write-grænse. */
-export function useLoenindkomstViewModel({ eoValues, stamdataValues }: LoenindkomstViewModelParams) {
+export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }: LoenindkomstViewModelParams) {
   const { settings } = useAppSettings();
   const edit = useInputEditPort();
   // Ansættelsesforholdene bor på lønindkomst-fanen; destinationen følger rækkehandlingen, så en undo af
@@ -79,48 +84,49 @@ export function useLoenindkomstViewModel({ eoValues, stamdataValues }: Loenindko
     skadestype: stamdataValues.skadestype,
   }), [employments, eoValues, stamdataValues.skadedato, stamdataValues.skadestype]);
 
-  /**
-   * Satsvurderingens fund som STRUKTURELLE feltissues – kun dem, der hører til en faktisk indtastning.
-   *
-   * Reglen er en kryds-felt-regel – feriegodtgørelsens krav afhænger af tillægsformen og af, om der er
-   * indtastet lønoplysninger – og kan derfor ikke bo i descriptorens egen validator, som kun ser sin egen
-   * celles værdi. RESULTATET er til gengæld kanoniske `FieldIssue`s med rigtige feltadresser, så ring,
-   * tooltip og fokusnavigation læser ÉN repræsentation. `reason: 'rule'` er §1.6-klassifikationen for en
-   * feltplaceret domæneregel.
-   *
-   * Et TOMT felt giver ingen ring (`missing`): brugeren har ikke skrevet noget, og manglen meldes i «Fejl og
-   * advarsler», hvor den blokerer (bevidst valg).
-   */
-  const satsIssues = React.useMemo<FieldIssueSet>(() => buildFieldIssueSet(
-    employments.flatMap((employment) => assessLoenindkomstSatser(employment, { beregnesUdFra: eoValues.beregnesUdFra })
-      .filter((finding) => finding.kind === 'deviation')
-      .map((finding): FieldIssue => Object.freeze({
-        kind: 'field' as const,
-        code: `erstatningsopgoerelse.loenindkomstSatser.${finding.field}.${finding.kind}`,
-        severity: 'error' as const,
-        field: toAnyFieldRef(eoEmploymentFields[finding.field].bind(employment.id)),
-        reason: 'rule' as const,
-        message: finding.message,
-      })))
-  ), [employments, eoValues.beregnesUdFra]);
-  /**
-   * Den påkrævede feriesats er tom (`missing`) – samme vurdering som linjen i «Fejl og advarsler». Tabellens
-   * afledte kolonner viser da «—», fordi rækkerne ellers ville være regnet med satsen som 0 %.
-   */
-  const feriePctManglerByAfId = React.useMemo<ReadonlySet<string>>(() => new Set(
-    employments
-      .filter((employment) => assessLoenindkomstSatser(employment, { beregnesUdFra: eoValues.beregnesUdFra }).some((finding) => finding.kind === 'missing'))
-      .map((employment) => employment.id)
-  ), [employments, eoValues.beregnesUdFra]);
-  /**
-   * Den gule, ikke-blokerende advarsel pr. ansættelsesforhold: et ferietillæg ved løn under ferie (§2b) eller en
-   * usædvanligt høj feriesats.
-   */
-  const feriePctAdvarselByAfId = React.useMemo<Readonly<Record<string, string>>>(() => Object.fromEntries(
-    employments.flatMap((employment) => assessLoenindkomstSatser(employment, { beregnesUdFra: eoValues.beregnesUdFra })
-      .filter((finding) => finding.kind === 'unusual')
-      .map((finding) => [employment.id, finding.message] as const))
-  ), [employments, eoValues.beregnesUdFra]);
+  // Én vurdering pr. ansættelsesforhold giver både feltmarkeringer og afgørelsen om at skjule afledte beløb.
+  const { satsIssues, ukendteSatserByAfId, feriePctAdvarselByAfId, satsTabelWarnings } = React.useMemo(() => {
+    const issues: FieldIssue[] = [];
+    // Både cellens egne fejl og dækningsfejl gør tillæggene ukendte.
+    const mangler = new Set(Object.keys(selectLoenindkomstSatsTabelFieldIssues(eoErrors)));
+    const advarsler = new Map<string, string>();
+    const celleAdvarsler = new Map<SerializedFieldAddress, FieldWarning>();
+    for (const employment of employments) {
+      const fund = assessLoenindkomstSatser(employment, { beregnesUdFra: eoValues.beregnesUdFra });
+      for (const finding of fund) {
+        if (finding.kind === 'missing') {
+          // En manglende feriesats blokerer i «Fejl og advarsler» uden selv at få en ring.
+          mangler.add(employment.id);
+          continue;
+        }
+        if (finding.kind === 'unusual') {
+          if (finding.satsRaekkeId === undefined) {
+            advarsler.set(employment.id, finding.message);
+          } else {
+            const warning = createFieldWarning(finding.message);
+            const field = eoLoenindkomstSatsFields.feriePct.bind(employment.id, finding.satsRaekkeId);
+            if (warning !== undefined) celleAdvarsler.set(serializeFieldAddress(field.address), warning);
+          }
+          continue;
+        }
+        // Kun ved «Beregningsperiode» kan svaret på «Fuld løn under ferie» gøre ferietillægget rødt.
+        issues.push(Object.freeze({
+          kind: 'field' as const,
+          code: `erstatningsopgoerelse.loenindkomstSatser.${finding.field}.${finding.kind}`,
+          severity: 'error' as const,
+          field: toAnyFieldRef(eoEmploymentFields[finding.field].bind(employment.id)),
+          reason: 'rule' as const,
+          message: finding.message,
+        }));
+      }
+    }
+    return {
+      satsIssues: buildFieldIssueSet(issues),
+      ukendteSatserByAfId: mangler,
+      feriePctAdvarselByAfId: Object.fromEntries(advarsler),
+      satsTabelWarnings: celleAdvarsler,
+    };
+  }, [employments, eoValues.beregnesUdFra, eoErrors]);
 
   /**
    * Indtægtstabellens gule ring pr. ansættelsesforhold: identisk række, periode efter dags dato og negativ
@@ -219,8 +225,9 @@ export function useLoenindkomstViewModel({ eoValues, stamdataValues }: Loenindko
     skadestype: stamdataValues.skadestype,
     satsIssues,
     feriePctAdvarselByAfId,
+    satsTabelWarnings,
     tableCellWarningsByAfId,
-    feriePctManglerByAfId,
+    ukendteSatserByAfId,
     loenudviklingWarnings,
     loentrinFinder,
     sfggEnhedsskift,

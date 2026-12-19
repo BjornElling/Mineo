@@ -1,6 +1,7 @@
 import type {
   LoenindkomstAnsaettelsesforhold,
   LoenudviklingManuelRow,
+  LoenindkomstSatsRow,
 } from '../../../schemas/formSchemas';
 import type { ISODateString } from '../../../types/branded';
 import { coerceToISODateString, danishToISO, isoToDanish, toDanishDateString } from '../../../types/branded';
@@ -11,15 +12,19 @@ import {
   resolveOverenskomstRef,
   type OverenskomstPeriodeSats,
 } from '../../../data/overenskomstRates';
-import { resolveStoreBededagstillaegPct } from '../../loen/storeBededagstillaeg';
+import { harStoreBededagstillaegIInterval, resolveStoreBededagstillaegPct } from '../../loen/storeBededagstillaeg';
+import { STORE_BEDEDAG_START } from '../../../data/indskudteLoentillaeg';
 import { parsePercentToDecimal } from '../../../utils/numberParsing';
 import type { StandardLoenRateSegment, StandardLoenSatserInput } from '../../aarsloen/standardLoenRowCalculations';
+import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
 import { getDayBeforeIso } from '../../../utils/isoDateHelpers';
 import { findLatestByDateKeyInSortedList } from '../engines/reguleringSeriesLookup';
 import { round2 } from '../../../utils/roundingShortcuts';
 import { generateLoenudviklingRowId, initialLoenudviklingManuelRow } from './eoRowInitialValues';
 import { harAktivOverenskomst } from '../../loen/aktivOverenskomst';
 import { hasIndtastetLoenoplysninger } from '../../standardLoen/loenoplysningerInput';
+import type { Beregningsmetode } from '../../../schemas/formSchemas/enumSchemas';
+import { erLoenindkomstSatsTabelAktiv, findSatsRaekkeForDato, sortDateredeSatsRaekker, type LoenindkomstSatsTillaegKolonne, type SatsbehovInterval } from './loenindkomstSatsTabel';
 
 import {
   resolveOverenskomstSatsBindings,
@@ -27,6 +32,7 @@ import {
   erDatoUdenOverenskomstSatser,
   resolveSatsForReguleringsdato,
   type OverenskomstSatsBinding,
+  type OverenskomstSatsField,
 } from '../../loen/overenskomstSatser';
 
 type AutoSatsFields = Pick<
@@ -166,36 +172,131 @@ export const applyAutoSatsFields = <
   ...resolveAutoSatsFields(af, anvendtReguleringsdato),
 });
 
+export type LoenindkomstRateSegmentInput = Pick<
+  LoenindkomstAnsaettelsesforhold,
+  | 'feriePct'
+  | 'fritvalgPct'
+  | 'shSoPct'
+  | 'storeBededagPct'
+  | 'pensionPct'
+  | 'loenudviklingBeregningsgrundlag'
+  | 'loenudviklingManuelTableData'
+  | 'loenindkomstSatsTableData'
+  | 'tillaegAngivesSom'
+  | 'harOverenskomst'
+  | 'overenskomstId'
+  | 'loenPaaHelligdage'
+  | 'beregnStoreBededagstillaeg'
+>;
+
+export const resolveOverenskomstSatsStarts = (
+  af: Pick<LoenindkomstAnsaettelsesforhold, 'harOverenskomst' | 'overenskomstId' | 'loenPaaHelligdage'>,
+  fra: ISODateString,
+  til: ISODateString,
+): readonly ISODateString[] => {
+  if (!harAktivOverenskomst(af)) return [];
+  const fraDa = isoToDanish(fra);
+  const tilDa = isoToDanish(til);
+  if (!fraDa || !tilDa) return [];
+  return resolvePeriodSatser(af, fraDa, tilDa)
+    .map((sats) => danishToISO(sats.fraDato))
+    .filter((start): start is ISODateString => start !== undefined)
+    .filter((start) => start >= fra && start <= til);
+};
+
+/**
+ * Satsperioderne for en lønrække fra `fra` til `til` – det fælles satsopslag for lønrækker, sygeferiegodtgørelsens
+ * pension og bilag. Hver periode starter ved et skift i brugerens satser, i overenskomstens satser eller ved
+ * Store Bededagstillæggets startdato, og satserne slås op på periodens første dag.
+ *
+ * Ved angivet dags- eller månedsløn kommer brugerens satser fra satstabellen (`loenindkomstSatsTabel.ts`). Er en
+ * dag i intervallet ikke dækket af en satsrække, returneres `null`: beregningen må hverken gætte en sats eller
+ * falde tilbage til de faste satsfelter, som gælder et andet tidspunkt. Dækningskontrollen
+ * (`loenindkomstSatsBehov.ts`) melder en sådan dag som en rød fejl og spærrer beregningen, før den når hertil.
+ */
 export const buildLoenindkomstRateSegments = (args: Readonly<{
-  ansaettelsesforhold: Pick<
-    LoenindkomstAnsaettelsesforhold,
-    | 'feriePct'
-    | 'fritvalgPct'
-    | 'shSoPct'
-    | 'storeBededagPct'
-    | 'pensionPct'
-    | 'loenudviklingBeregningsgrundlag'
-    | 'loenudviklingManuelTableData'
-    | 'harOverenskomst'
-    | 'overenskomstId'
-    | 'loenPaaHelligdage'
-    | 'beregnStoreBededagstillaeg'
-  >;
+  ansaettelsesforhold: LoenindkomstRateSegmentInput;
+  beregnesUdFra: Beregningsmetode | undefined;
   skadedato: ISODateString | undefined;
   fra: ISODateString;
   til: ISODateString;
-}>): readonly StandardLoenRateSegment[] => {
+}>): readonly StandardLoenRateSegment[] | null => {
   const { ansaettelsesforhold: af, skadedato: _skadedato, fra, til } = args;
-  // Beslutningsnote: basisstien må ikke være afhængig af at callsites altid har kørt
-  // applyAutoSatsFields først. Store Bededag er datoafhængig og udledes derfor
-  // fail-closed direkte her ud fra segmentets startdato.
-  const baseSatser: StandardLoenSatserInput = {
+  // Store Bededagstillæggets startdato er en FAST skæringsdato i samme segmentering som brugerens og
+  // overenskomstens satsskift. Satsen slås op på segmentets startdato; uden grænsen ville en lønrække, der
+  // krydser 01-01-2024, få tillægget efter sin egen startdato – og samme løn ville give forskelligt resultat,
+  // alt efter om den er tastet som én eller to rækker.
+  const faesteStarts: readonly ISODateString[] = harStoreBededagstillaegIInterval(fra, til, af)
+    && fra < STORE_BEDEDAG_START
+    ? [STORE_BEDEDAG_START]
+    : [];
+  const baseSatserFor = (startDato: ISODateString): StandardLoenSatserInput => ({
     feriePct: af.feriePct,
     fritvalgPct: af.fritvalgPct,
     shSoPct: af.shSoPct,
-    storeBededagPct: resolveStoreBededagPct(af, fra),
+    // Store Bededag er datoafhængig og udledes fail-closed direkte her ud fra segmentets startdato, så
+    // basisstien ikke afhænger af, at kaldestedet har kørt `applyAutoSatsFields` først.
+    storeBededagPct: resolveStoreBededagPct(af, startDato),
     pensionPct: af.pensionPct,
-  };
+  });
+  // Uden skæringsdato er intervallet ét segment – også et runtime-ugyldigt interval, som segmenteringen ellers
+  // ville filtrere bort og dermed give rækken uden satser.
+  const baseSegments = (): readonly StandardLoenRateSegment[] => faesteStarts.length === 0
+    ? [{ fra, til, satser: baseSatserFor(fra) }]
+    : buildSegmentsFromPeriodStarts(fra, til, faesteStarts).map((segment) => ({
+      fra: segment.fra,
+      til: segment.til,
+      satser: baseSatserFor(segment.startDato),
+    }));
+
+  if (erLoenindkomstSatsTabelAktiv(args.beregnesUdFra)) {
+    // I Beløb-tilstand indtastes tillæggene som beløb, og tabellen læses ikke. Kun sygeferiegodtgørelsens pension
+    // spørger da: den er overenskomstens sats, hvor en overenskomst leverer den, og ellers 0 – som de skjulte
+    // faste felter gav før tabellen.
+    if (af.tillaegAngivesSom === 'beloeb') {
+      return buildSegmentsFromPeriodStarts(
+        fra, til, [...resolveOverenskomstSatsStarts(af, fra, til), ...faesteStarts],
+      ).map((segment) => {
+        const auto = resolveOverenskomstSatsBindings(af, segment.startDato);
+        return {
+          fra: segment.fra,
+          til: segment.til,
+          satser: {
+            feriePct: undefined,
+            fritvalgPct: resolveSatsForSegment(auto.fritvalgPct, undefined),
+            shSoPct: resolveSatsForSegment(auto.shSoPct, undefined),
+            storeBededagPct: resolveStoreBededagPct(af, segment.startDato),
+            pensionPct: resolveSatsForSegment(auto.pensionPct, undefined),
+          },
+        };
+      });
+    }
+    const sorted = sortDateredeSatsRaekker(af.loenindkomstSatsTableData ?? []);
+    const tabelStarts = sorted
+      .map((entry) => entry.startDato)
+      .filter((startDato) => startDato >= fra && startDato <= til);
+    const segments: StandardLoenRateSegment[] = [];
+    for (const segment of buildSegmentsFromPeriodStarts(
+      fra, til, [...tabelStarts, ...resolveOverenskomstSatsStarts(af, fra, til), ...faesteStarts],
+    )) {
+      const row = findSatsRaekkeForDato(sorted, segment.startDato);
+      if (row === undefined) return null;
+      // Uden aktiv overenskomst er alle tre tillæg brugerens egne (`bruger`).
+      const auto = resolveOverenskomstSatsBindings(af, segment.startDato);
+      segments.push({
+        fra: segment.fra,
+        til: segment.til,
+        satser: {
+          feriePct: row.feriePct,
+          fritvalgPct: resolveSatsForSegment(auto.fritvalgPct, row.fritvalgPct),
+          shSoPct: resolveSatsForSegment(auto.shSoPct, row.shSoPct),
+          storeBededagPct: resolveStoreBededagPct(af, segment.startDato),
+          pensionPct: resolveSatsForSegment(auto.pensionPct, row.pensionPct),
+        },
+      });
+    }
+    return segments;
+  }
 
   if (af.loenudviklingBeregningsgrundlag === 'Manuelt angivet') {
     const rows = (af.loenudviklingManuelTableData ?? [])
@@ -208,7 +309,7 @@ export const buildLoenindkomstRateSegments = (args: Readonly<{
     const starts = rows
       .map((entry) => entry.startDato)
       .filter((startDato) => startDato >= fra && startDato <= til);
-    return buildSegmentsFromPeriodStarts(fra, til, starts).map((segment) => {
+    return buildSegmentsFromPeriodStarts(fra, til, [...starts, ...faesteStarts]).map((segment) => {
       const row = resolveLatestManualRowForDate(rows, segment.startDato);
       return {
         fra: segment.fra,
@@ -224,23 +325,12 @@ export const buildLoenindkomstRateSegments = (args: Readonly<{
     });
   }
 
-  if (!harAktivOverenskomst(af)) {
-    return [{ fra, til, satser: baseSatser }];
+  if (!harAktivOverenskomst(af) || !isoToDanish(fra) || !isoToDanish(til)) {
+    return baseSegments();
   }
 
-  const fraDa = isoToDanish(fra);
-  const tilDa = isoToDanish(til);
-  if (!fraDa || !tilDa) {
-    return [{ fra, til, satser: baseSatser }];
-  }
-
-  const periodSatser = resolvePeriodSatser(af, fraDa, tilDa);
-  const starts = periodSatser
-    .map((sats) => danishToISO(sats.fraDato))
-    .filter((start): start is ISODateString => start !== undefined)
-    .filter((start) => start >= fra && start <= til);
-
-  return buildSegmentsFromPeriodStarts(fra, til, starts).map((segment) => {
+  const starts = resolveOverenskomstSatsStarts(af, fra, til);
+  return buildSegmentsFromPeriodStarts(fra, til, [...starts, ...faesteStarts]).map((segment) => {
     const auto = resolveOverenskomstSatsBindings(af, segment.startDato);
     return {
       fra: segment.fra,
@@ -298,4 +388,103 @@ export const syncManualBaseRowSatser = (af: LoenindkomstAnsaettelsesforhold): Lo
     ...af,
     loenudviklingManuelTableData: [nextBaseRow, ...currentRows.slice(1)],
   };
+};
+
+/**
+ * Leverer overenskomsten satsen for kolonnen i HELE perioden? Kilden kan kun skifte ved en af overenskomstens
+ * satsdatoer, så bindingen prøves på periodens første dag og på hver satsdato inden for perioden. En privat
+ * overenskomst uden satser på datoen (`utilgaengelig`) låser også: den dikterer tillæggene.
+ */
+const erSatsCelleLaastIPeriode = (
+  af: Pick<LoenindkomstAnsaettelsesforhold, 'harOverenskomst' | 'overenskomstId' | 'loenPaaHelligdage'>,
+  kolonne: OverenskomstSatsField,
+  periode: Readonly<{ fra: ISODateString; til: ISODateString }>,
+): boolean => {
+  if (!harAktivOverenskomst(af)) return false;
+  const datoer = [periode.fra, ...resolveOverenskomstSatsStarts(af, periode.fra, periode.til)];
+  return datoer.every((dato) => resolveOverenskomstSatsBindings(af, dato)[kolonne].kind !== 'bruger');
+};
+
+/**
+ * Låser overenskomsten kolonnen uanset dato? En privat overenskomst dikterer altid sine tillæg – også før dens første
+ * satsperiode – så en række uden dato (og den tomme indtastningsrække) er låst. En offentlig overenskomst leverer
+ * kun nogle satser på nogle datoer; dér afgøres låsningen af rækkens periode.
+ */
+export const erSatsKolonneAltidLaast = (
+  af: Pick<LoenindkomstAnsaettelsesforhold, 'harOverenskomst' | 'overenskomstId'>,
+): boolean => resolvePrivatOverenskomstDaekning(af) !== null;
+
+/** Rækkens gyldighedsperiode: fra dens dato til dagen før næste række. Sidste række fortsætter fremad. */
+const resolveSatsRaekkePeriode = (
+  sorted: ReturnType<typeof sortDateredeSatsRaekker>,
+  row: LoenindkomstSatsRow,
+): SatsbehovInterval | undefined => {
+  const index = sorted.findIndex((entry) => entry.row.id === row.id);
+  const entry = sorted[index];
+  if (entry === undefined) return undefined;
+  const naeste = sorted.slice(index + 1).find((candidate) => candidate.startDato > entry.startDato);
+  return { fra: entry.startDato, til: naeste === undefined ? SATS_PERIODE_AABEN_TIL : getDayBeforeIso(naeste.startDato) };
+};
+
+/** Åben slutdato for sidste satsrække. Overenskomstdata slutter længe før. */
+const SATS_PERIODE_AABEN_TIL = '2099-12-31' as ISODateString;
+
+/**
+ * Er cellen låst af overenskomsten – leverer aftalen satsen i HELE rækkens periode? Skifter kilden inden for perioden
+ * (delvis offentlig dækning), er cellen brugerens. En udateret række har ingen periode; den er kun låst, når
+ * overenskomsten låser kolonnen uanset dato (privat overenskomst).
+ */
+export const erRaekkeCelleLaast = (
+  af: Pick<LoenindkomstAnsaettelsesforhold, 'harOverenskomst' | 'overenskomstId' | 'loenPaaHelligdage'>,
+  sorted: ReturnType<typeof sortDateredeSatsRaekker>,
+  row: LoenindkomstSatsRow,
+  kolonne: LoenindkomstSatsTillaegKolonne,
+): boolean => {
+  const periode = resolveSatsRaekkePeriode(sorted, row);
+  return periode === undefined ? erSatsKolonneAltidLaast(af) : erSatsCelleLaastIPeriode(af, kolonne, periode);
+};
+
+export type AnvendtSatsperiode = Readonly<{
+  fra: ISODateString;
+  til: ISODateString;
+  satser: StandardLoenSatserInput;
+}>;
+
+const sammeSatser = (left: StandardLoenSatserInput, right: StandardLoenSatserInput): boolean =>
+  left.feriePct === right.feriePct && left.fritvalgPct === right.fritvalgPct && left.shSoPct === right.shSoPct
+  && left.storeBededagPct === right.storeBededagPct && left.pensionPct === right.pensionPct;
+
+/**
+ * De satser, lønrækkerne faktisk er regnet med, pr. periode – til bilaget. Perioderne er lønrækkernes egne dage
+ * (ingen periode i en pause uden løn), og to tilstødende perioder med samme satser slås sammen. «Fra» er derfor den
+ * første løndag med satserne, ikke nødvendigvis datoen, hvor satserne ændrede sig. En dag uden satser giver `null`
+ * (dækningskontrollen spærrer dokumentet).
+ */
+export const resolveAnvendteSatsperioder = (args: Readonly<{
+  ansaettelsesforhold: LoenindkomstRateSegmentInput;
+  beregnesUdFra: Beregningsmetode | undefined;
+  loenIntervaller: readonly Readonly<{ fra: ISODateString; til: ISODateString }>[];
+}>): readonly AnvendtSatsperiode[] | null => {
+  const intervaller = mergeIsoDateRanges(args.loenIntervaller);
+  const perioder: AnvendtSatsperiode[] = [];
+  for (const interval of intervaller) {
+    const segments = buildLoenindkomstRateSegments({
+      ansaettelsesforhold: args.ansaettelsesforhold,
+      beregnesUdFra: args.beregnesUdFra,
+      skadedato: undefined,
+      fra: interval.fra,
+      til: interval.til,
+    });
+    if (segments === null) return null;
+    for (const segment of segments) {
+      const forrige = perioder.at(-1);
+      if (forrige !== undefined && sammeSatser(forrige.satser, segment.satser)
+        && getDayBeforeIso(segment.fra) === forrige.til) {
+        perioder[perioder.length - 1] = { ...forrige, til: segment.til };
+        continue;
+      }
+      perioder.push({ fra: segment.fra, til: segment.til, satser: segment.satser });
+    }
+  }
+  return perioder;
 };

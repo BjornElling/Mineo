@@ -92,10 +92,11 @@ export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
     }
     const satssegment = buildLoenindkomstRateSegments({
       ansaettelsesforhold: af,
+      beregnesUdFra: values.beregnesUdFra,
       skadedato: skadedato ?? undefined,
       fra: anvendtReguleringsdato,
       til: anvendtReguleringsdato,
-    })[0];
+    })?.[0];
     return satssegment?.satser ?? baseSatser;
   })();
   return { satser, breakdown: recalculateBeregningsperiodeBreakdown(entry.breakdown, satser, mode) };

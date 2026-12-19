@@ -26,7 +26,7 @@ import { persistenceSchemas } from '../../config/persistenceRegistry';
 // `items: {}` for et transformeret array, så hele det nestede løntræ forsvinder ud af både fingerprintet og
 // ledgerens felt-/collection-udledninger, og fingerprintet bliver falsk stabilt. Fjernelser sker i
 // sektionsmigratoren, så fingerprintet dækker hvert persisteret felt.
-const SCHEMA_FINGERPRINT_SNAPSHOT = 'fnv1a-59d26e3c';
+const SCHEMA_FINGERPRINT_SNAPSHOT = 'fnv1a-33c1b545';
 
 describe('persistenceVersionDrift', () => {
   it('schema fingerprint matcher snapshot – ved ændring: bump PERSISTED_DATA_VERSION og opdater SCHEMA_FINGERPRINT_SNAPSHOT', () => {

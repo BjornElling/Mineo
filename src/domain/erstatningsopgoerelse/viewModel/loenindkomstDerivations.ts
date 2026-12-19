@@ -1,8 +1,11 @@
 import type {
   ErstatningsopgoerelseValues,
   LoenindkomstAnsaettelsesforhold,
+  LoenindkomstSatsRow,
   StamdataValues,
 } from '../../../schemas/formSchemas';
+import { sortDateredeSatsRaekker, type LoenindkomstSatsTillaegKolonne } from '../helpers/loenindkomstSatsTabel';
+import { erRaekkeCelleLaast, erSatsKolonneAltidLaast } from '../helpers/loenindkomstSatser';
 import { resolveSatserHeadingForAnsaettelsesforhold } from '../helpers/satserHeading';
 import type { ISODateString } from '../../../types/branded';
 import { parseISODate } from '../../../types/branded';
@@ -107,6 +110,13 @@ export type LoenindkomstFlatModel = Readonly<{
    * konsistent billede, når de afledes i én omgang fra samme række og policy.
    */
   getSfggPresentation: (af: Ansaettelsesforhold) => SfggPresentation;
+  /** Satstabellens låste celler ved angivet løn: dem, overenskomsten leverer (`loenindkomstSatser.ts`). */
+  getSatsTabelLaasning: (af: Ansaettelsesforhold) => SatsTabelLaasning;
+}>;
+
+export type SatsTabelLaasning = Readonly<{
+  erCelleLaast: (row: LoenindkomstSatsRow, kolonne: LoenindkomstSatsTillaegKolonne) => boolean;
+  erKolonneLaast: (kolonne: LoenindkomstSatsTillaegKolonne) => boolean;
 }>;
 
 /** Den samlede SFGG-visningsafledning for ét ansættelsesforhold (jf. `getSfggPresentation`). */
@@ -303,6 +313,13 @@ export function deriveLoenindkomstVm(input: LoenindkomstDerivationInput): Loenin
     satserByAfId,
     derivedCalculatorByAfId,
     manualBaseRowErrorsByAfId,
+    getSatsTabelLaasning: (af) => {
+      const sorted = sortDateredeSatsRaekker(af.loenindkomstSatsTableData ?? []);
+      return {
+        erCelleLaast: (row, kolonne) => erRaekkeCelleLaast(af, sorted, row, kolonne),
+        erKolonneLaast: () => erSatsKolonneAltidLaast(af),
+      };
+    },
     getAnvendtReguleringsdatoForAnsaettelsesforhold,
     getSatserHeadingForAnsaettelsesforhold: (af) => resolveSatserHeadingForAnsaettelsesforhold({
       values: eoValues,

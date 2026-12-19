@@ -3,7 +3,8 @@ import {
   PERSISTED_DATA_VERSION,
   PERSISTED_DATA_VERSION_HISTORY,
 } from '../../config/persistenceVersion';
-import { PERSISTED_SECTION_KEYS, type PersistedSectionKey } from '../../config/persistenceRegistry';
+import { PERSISTED_SECTION_KEYS, type PersistedSectionKey, type PersistedSectionMap } from '../../config/persistenceRegistry';
+import type { omlaegLoenindkomstSatsTabel } from '../../persistence/loenindkomstSatsTabelMigrering';
 import { cloneAndDeepFreeze } from '../../utils/deepFreeze';
 import { parseInboundPersistedSection } from '../../utils/inboundPersistedSection';
 import {
@@ -57,7 +58,7 @@ export const serializeCurrentEnvelope = (input: SettledInput): string => JSON.st
  * stedet for at overskrive dem. Returnerer et dybtfrossent `SettledInput` uden katalog-XOR – det udfører
  * `catalog.validateSettledInput` i hydration/dispatch.
  */
-export const parseCurrentEnvelope = (raw: string): SettledInput => {
+export const parseCurrentEnvelope = (raw: string, migrateEo?: typeof omlaegLoenindkomstSatsTabel): SettledInput => {
   const parsed = currentInputEnvelopeSchema.parse(JSON.parse(raw));
   if (!CURRENT_SESSION_SOURCE_VERSIONS.has(parsed.persistedDataVersion)) {
     throw new Error(`Sessionen indeholder en ukendt persisted-data-version: ${parsed.persistedDataVersion}.`);
@@ -91,9 +92,24 @@ export const parseCurrentEnvelope = (raw: string): SettledInput => {
     sections[sectionKey] = inbound.data;
   }
 
+  // Samme tværsektionelle omlægning som `.eo`-load (`fileLoad.ts`): en session fra en ældre version må ikke få en
+  // anden satstabel end den samme sag åbnet fra fil. Afviste indtastninger i de gamle satsfelter flyttes med.
+  let rejectedInputs = parsed.input.rejectedInputs;
+  const eoSection = sections.erstatningsopgoerelse as PersistedSectionMap['erstatningsopgoerelse'] | null | undefined;
+  if (migrateEo && eoSection !== null && eoSection !== undefined) {
+    const omlagt = migrateEo({
+      sourceVersion: parsed.persistedDataVersion,
+      erstatningsopgoerelse: eoSection,
+      stamdata: (sections.stamdata ?? undefined) as PersistedSectionMap['stamdata'] | undefined,
+      rejectedInputs,
+    });
+    sections.erstatningsopgoerelse = omlagt.erstatningsopgoerelse;
+    rejectedInputs = omlagt.rejectedInputs ?? rejectedInputs;
+  }
+
   const normalized = settledInputBaseSchema.parse({
     sections: sections as PersistedInputSections,
-    rejectedInputs: parsed.input.rejectedInputs,
+    rejectedInputs,
   });
   return cloneAndDeepFreeze(normalized) as SettledInput;
 };

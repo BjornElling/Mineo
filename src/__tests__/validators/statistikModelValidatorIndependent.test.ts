@@ -117,6 +117,7 @@ const INDEPENDENT_STATISTIK_MODEL_VALUES: ErstatningsopgoerelseValues = {
     pensionPct: undefined,
     tillaegAngivesSom: 'procent',
     loenperiode: 'maaned',
+    loenindkomstSatsTableData: [],
     indtaegtsoplysningerTableData: [{
       id: 'loen-statistik-model',
       col0_maaned: '1',

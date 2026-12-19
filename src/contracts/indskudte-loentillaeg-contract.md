@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Domænekontrakt
 **Prioritet:** Domænespecifik kontrakt for de udefra-indskudte lønregulerings-tillæg. Underordnet de relevante tværgående kontrakter (`amount-contract.md` for procent-/talbehandling, `date-contract.md` for datoer). Definerer den domænespecifikke regel om, *hvilke* tillæg der indskydes og med *hvilke satser/datoer* – en regel de generelle kontrakter bevidst overlader til domænet.
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-19
 
 ## 1. Omfang
 
@@ -33,7 +33,7 @@ Reglerne herunder er bindende for alle beregnings-, kontrol- og dokumentflader:
 
 1. **Tre flader, samme regel.** Togglen «Beregn Store Bededagstillæg fra 1. januar 2024» er persisteret sagsdata
    og findes pr. ansættelsesforhold (`loenindkomstAnsaettelsesforhold[].beregnStoreBededagstillaeg`, brugt ved
-   "Beregningsperiode"), på EO-oplysningernes angivne løn (`eoAngivetLoenLoenudvikling.beregnStoreBededagstillaeg`,
+   «Beregningsperiode» og på faktisk løn ved angivet løn), på EO-oplysningernes angivne løn (`eoAngivetLoenLoenudvikling.beregnStoreBededagstillaeg`,
    brugt ved "Angivet månedsløn"/"Angivet dagsløn") og på Årsløn i Overenskomst-tilstand
    (`aarsloen.beregnStoreBededagstillaeg`, jf. `aarsloen-contract.md` §2b). Alle tre afgør valget
    med `harValgtStoreBededagstillaeg` i `src/domain/loen/storeBededagstillaeg.ts`. Der findes ingen automatisk sti
@@ -52,6 +52,11 @@ Reglerne herunder er bindende for alle beregnings-, kontrol- og dokumentflader:
    desuden relevant for alle reguleringsformer, når den anvendte reguleringsdato er 01-01-2024 eller senere:
    her påvirker valget løngrundlaget. Beløb-tilstand er undtaget; kun de indtastede beløb gælder.
    Statistik, KRL, KL-lønaftaler og Manuel procentsats får ikke et særskilt reguleringstillæg.
+   På faktisk lønindkomst ved angivet dags- eller månedsløn er ansættelsesforholdets valg uafhængigt af
+   reguleringsformen. Det vises og læses ved «Procent», almindelig løn på helligdage og løn med
+   satsbehov fra og med tillæggets start. Valget på EO-oplysninger styrer fortsat den angivne løns udvikling.
+   Lønrækker, der krydser tillæggets start, deles ved denne dato ved alle beregningsmåder, når tillægget
+   er valgt. Et andet satsskift må hverken fremrykke eller udskyde tillægget.
    Descriptorens relevans og UI bruger samme regel (`erStoreBededagstillaegRelevant`). Skjulte værdier bevares,
    men læses som `false`.
    Knappen styrer kun Store Bededag-komponenten og må aldrig ændre historisk grundløn eller pension.

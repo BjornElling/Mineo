@@ -23,11 +23,13 @@ type Props = {
   /** Id'er på ansættelsesforhold hvor SFGG løber >6 mdr. efter sidste indkomst.
    *  Beregnet i EO-snapshot (committed-state); tom liste når snapshot.data er null. */
   sfggSixMonthWarningEmploymentIds: readonly string[];
+  eoErrors: FieldIssueSet;
   loenudviklingIssues: FieldIssueSet;
 };
 
 const LoenindkomstTab = React.memo(({
   eoValues,
+  eoErrors,
   stamdataValues,
   onNavigateToTabtArbejdsfortjeneste,
   sfggSixMonthWarningEmploymentIds,
@@ -37,6 +39,7 @@ const LoenindkomstTab = React.memo(({
   // Siden er en tynd forbruger: den læser kun den flade model og beskriver layout.
   const vm = useLoenindkomstViewModel({
     eoValues,
+    eoErrors,
     stamdataValues,
   });
   // Fanen er en komposition: den deler view-modellen med ansættelsesforhold-kortene via

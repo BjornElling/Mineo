@@ -7,6 +7,7 @@ import { toISODateString, type ISODateString } from '../../types/branded';
 import { buildReguleringsbevis } from '../../domain/erstatningsopgoerelse/engines/regulering/reguleringsbevis';
 import type { ReguleringOpslag, ReguleringOpslagSegment } from '../../domain/erstatningsopgoerelse/engines/regulering/reguleringOpslag';
 import type { LoenudviklingSegment } from '../../domain/erstatningsopgoerelse/shared/eoTypes';
+import { satsRaekkerFraFasteSatser } from './loenindkomstSatsTabelTestSupport';
 
 type SfggRow = ErstatningsopgoerelseValues['sfggAnsaettelsesforhold'][number];
 
@@ -51,6 +52,13 @@ export const createSfggEmployment = (
   offentligLoenEkstraGrundloen: patch.offentligLoenEkstraGrundloen,
   offentligLoenEkstraGrundloenAngivesPer: patch.offentligLoenEkstraGrundloenAngivesPer ?? 'Måned',
   indtaegtsoplysningerTableData: patch.indtaegtsoplysningerTableData ?? [],
+  loenindkomstSatsTableData: patch.loenindkomstSatsTableData ?? satsRaekkerFraFasteSatser({
+    id: patch.id ?? 'af-1',
+    feriePct: patch.feriePct,
+    fritvalgPct: patch.fritvalgPct,
+    shSoPct: patch.shSoPct,
+    pensionPct: patch.pensionPct ?? 0,
+  }),
   ...patch,
   loenudviklingManuelProcentsatsTableData: patch.loenudviklingManuelProcentsatsTableData ?? [],
 });

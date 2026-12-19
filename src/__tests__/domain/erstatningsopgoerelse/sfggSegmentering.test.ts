@@ -1,6 +1,6 @@
+import { buildEligibleDatesForSfggRange } from '../../../domain/erstatningsopgoerelse/engines/sfggBeregningsdage';
 import {
   allocateOreByWeights,
-  buildEligibleDatesForSfggRange,
   buildEmploymentSfggCalculator,
   buildSfggGrossOre,
   buildYearAllocationsForGroupedSegment,
@@ -17,6 +17,15 @@ import {
   sfggReguleringOpslagFraSegmenter,
 } from '../../utils/sfggTestSupport';
 
+
+type RateArgs = Parameters<typeof resolveSfggSegmentRateForDate>[0];
+type BoundaryArgs = Parameters<typeof resolveSfggSegmentBoundaryStarts>[0];
+/** Beregningsperiode: brugerens satser er de faste felter. */
+const rateForDate = (args: Omit<RateArgs, 'beregnesUdFra'>) =>
+  resolveSfggSegmentRateForDate({ beregnesUdFra: 'Beregningsperiode', ...args });
+const boundaryStarts = (args: Omit<BoundaryArgs, 'beregnesUdFra'>) =>
+  resolveSfggSegmentBoundaryStarts({ beregnesUdFra: 'Beregningsperiode', ...args });
+
 describe('sfggSegmentering', () => {
   it('måler manuel regulering fra basisniveau ved en ældre reference og afviser manglende kildedækning', () => {
     const opslag = sfggReguleringOpslagFraSegmenter([{
@@ -32,12 +41,12 @@ describe('sfggSegmentering', () => {
         sfggReferencesatsFormula: null,
       },
     };
-    expect(resolveSfggSegmentRateForDate({ ...args, reguleringOpslag: { ...opslag, manuelBasisDato: iso('2023-12-01') } }))
+    expect(rateForDate({ ...args, reguleringOpslag: { ...opslag, manuelBasisDato: iso('2023-12-01') } }))
       .toMatchObject({ satsOre: 27_500, reguleringsindeks: 110, reguleringsgrundlag: { referenceValue: 100, periodValue: 110 } });
-    expect(() => resolveSfggSegmentRateForDate({ ...args, reguleringOpslag: opslag }))
+    expect(() => rateForDate({ ...args, reguleringOpslag: opslag }))
       .toThrow('Regulering kan ikke beregnes for 2022-01-31');
     // Manuel SFGG-sats er konstant, også når den valgte lønregulering ikke dækker referencen.
-    expect(resolveSfggSegmentRateForDate({ ...args, sfggSource: { kind: 'manuel' }, reguleringOpslag: opslag }))
+    expect(rateForDate({ ...args, sfggSource: { kind: 'manuel' }, reguleringOpslag: opslag }))
       .toEqual({ satsOre: 25_000, agPensionPct: 0, reguleringsindeks: null });
   });
 
@@ -48,7 +57,7 @@ describe('sfggSegmentering', () => {
       regulering: buildReguleringsbevis(tafBasisOre, tafBasisOre, { kind: 'klLoenaftaler' }),
       deltaPct: 0, amountOre: moneyOre(0),
     }]);
-    const rates = ['2022-09-01', '2022-10-01', '2023-04-01', '2023-10-01'].map((dato) => resolveSfggSegmentRateForDate({
+    const rates = ['2022-09-01', '2022-10-01', '2023-04-01', '2023-10-01'].map((dato) => rateForDate({
       iso: iso(dato), employment: createSfggEmployment(), sfggRow: createSfggIngenRow('af-1'),
       sfggSource: { kind: 'ferielov' }, reguleringOpslag: opslag,
       sfggBaseRate: {
@@ -159,7 +168,7 @@ describe('sfggSegmentering', () => {
         },
       ],
     });
-    const calculator = buildEmploymentSfggCalculator(employment, []);
+    const calculator = buildEmploymentSfggCalculator(employment, [], 'Beregningsperiode');
     const eligibleDates = buildEligibleDatesForSfggRange({
       range: { fra: iso('2024-01-01'), til: iso('2024-01-31') },
       sfggDayBasis: 'arbejdsdage',
@@ -189,7 +198,7 @@ describe('sfggSegmentering', () => {
     });
     const calculator = buildEmploymentSfggCalculator(createSfggEmployment({
       indtaegtsoplysningerTableData: [maanedsRaekke('juni', '6', 30_000), maanedsRaekke('juli', '7', -2_000)],
-    }), []);
+    }), [], 'Beregningsperiode');
 
     expect(calculator.sumLoenInRangesKroner([{ fra: iso('2017-06-01'), til: iso('2017-07-31') }])).toBeCloseTo(28_000, 6);
     // En dag, hvis rækker samlet er negative, giver 0 kr. i modtagne feriepenge – aldrig et negativt beløb.
@@ -241,11 +250,11 @@ describe('sfggSegmentering', () => {
       reguleringOpslag,
     };
 
-    expect(resolveSfggSegmentBoundaryStarts({ ...args, sfggSource: { kind: 'ferielov' } })).toEqual([
+    expect(boundaryStarts({ ...args, sfggSource: { kind: 'ferielov' } })).toEqual([
       iso('2024-01-01'),
       iso('2024-05-01'),
     ]);
-    expect(resolveSfggSegmentBoundaryStarts({ ...args, sfggSource: { kind: 'manuel' } })).toEqual([]);
+    expect(boundaryStarts({ ...args, sfggSource: { kind: 'manuel' } })).toEqual([]);
   });
 
   it('resolver sats for direkte og referencebaseret kilde samt uberegnelig referencesats', () => {
@@ -266,7 +275,7 @@ describe('sfggSegmentering', () => {
       amountOre: moneyOre(3_960_000),
     }]);
 
-    expect(resolveSfggSegmentRateForDate({
+    expect(rateForDate({
       iso: iso('2024-06-01'),
       employment,
       sfggRow,
@@ -274,7 +283,7 @@ describe('sfggSegmentering', () => {
       sfggBaseRate: referenceBaseRate,
       reguleringOpslag,
     })).toEqual({ satsOre: 10_000, agPensionPct: 0, reguleringsindeks: 100, reguleringsgrundlag: { referenceValue: 110, periodValue: 110 } });
-    expect(resolveSfggSegmentRateForDate({
+    expect(rateForDate({
       iso: iso('2024-06-01'),
       employment,
       sfggRow,
@@ -282,7 +291,7 @@ describe('sfggSegmentering', () => {
       sfggBaseRate: referenceBaseRate,
       reguleringOpslag,
     })).toEqual({ satsOre: 10_000, agPensionPct: 0, reguleringsindeks: null });
-    expect(resolveSfggSegmentRateForDate({
+    expect(rateForDate({
       iso: iso('2024-06-01'),
       employment,
       sfggRow,
@@ -293,7 +302,7 @@ describe('sfggSegmentering', () => {
       },
       reguleringOpslag,
     })).toBeNull();
-    expect(resolveSfggSegmentRateForDate({
+    expect(rateForDate({
       iso: iso('2024-06-01'),
       employment,
       sfggRow,
@@ -304,10 +313,10 @@ describe('sfggSegmentering', () => {
   });
 
   it('samler kendte private overenskomstgrænser i et løninterval', () => {
-    const starts = resolveSfggSegmentBoundaryStarts({
+    const starts = boundaryStarts({
       ranges: [{ fra: iso('2024-01-01'), til: iso('2024-12-31') }],
-      employment: createSfggEmployment({ overenskomstId: 'bygge-anlaeg' }),
-      sfggSource: { kind: 'manuel' },
+      employment: createSfggEmployment({ harOverenskomst: true, overenskomstId: 'bygge-anlaeg' }),
+      sfggSource: { kind: 'overenskomst_direkte' },
       reguleringOpslag: undefined,
     });
 
@@ -331,10 +340,10 @@ describe('sfggSegmentering', () => {
         sfggReferencesatsFormula: null,
       },
     };
-    expect(resolveSfggSegmentRateForDate({ ...args, reguleringOpslag: sfggReguleringOpslagFraSegmenter([segment]) }))
+    expect(rateForDate({ ...args, reguleringOpslag: sfggReguleringOpslagFraSegmenter([segment]) }))
       .toMatchObject({ satsOre: 10_400, agPensionPct: 0, reguleringsindeks: null, klTrin: [{ dato: iso('2024-04-01'), pct: 4, retning: 'frem', loenFoer: 100, loenEfter: 104 }] });
     for (const patch of [{ deltaPct: 1 }, { reguleretLoenOre: moneyOre(1) }, { regulering: undefined }]) {
-      expect(() => resolveSfggSegmentRateForDate({
+      expect(() => rateForDate({
         ...args, reguleringOpslag: sfggReguleringOpslagFraSegmenter([{ ...segment, ...patch }]),
       })).toThrow('mangler positiv basisløn');
     }
@@ -353,7 +362,7 @@ describe('sfggSegmentering', () => {
       },
     };
 
-    expect(() => resolveSfggSegmentRateForDate({
+    expect(() => rateForDate({
       ...baseArgs,
       reguleringOpslag: sfggReguleringOpslagFraSegmenter([{
         kind: 'maaneder' as const,
@@ -366,7 +375,7 @@ describe('sfggSegmentering', () => {
         reguleretLoenOre: moneyOre(0),
       }]),
     })).toThrow('mangler positiv basisløn');
-    expect(() => resolveSfggSegmentRateForDate({
+    expect(() => rateForDate({
       ...baseArgs,
       reguleringOpslag: sfggReguleringOpslagFraSegmenter([{
         kind: 'maaneder' as const,
@@ -403,12 +412,12 @@ describe('sfggSegmentering', () => {
     ] as const;
 
     for (const [sfggSatsvalg, satsOre] of expected) {
-      expect(resolveSfggSegmentRateForDate({
+      expect(rateForDate({
         ...baseArgs,
         sfggRow: { ...createSfggIngenRow(employment.id), sfggSatsvalg },
       })).toMatchObject({ satsOre, agPensionPct: 10.15, reguleringsindeks: null });
     }
-    expect(resolveSfggSegmentRateForDate({
+    expect(rateForDate({
       ...baseArgs,
       sfggRow: createSfggIngenRow(employment.id),
     })).toBeNull();
@@ -431,15 +440,15 @@ describe('sfggSegmentering', () => {
       reguleringOpslag: undefined,
     };
 
-    expect(resolveSfggSegmentRateForDate({
+    expect(rateForDate({
       ...baseArgs,
       sfggSource: { kind: 'overenskomst_direkte' },
     })).toBeNull();
-    expect(resolveSfggSegmentRateForDate({
+    expect(rateForDate({
       ...baseArgs,
       sfggSource: { kind: 'ferielov' },
     })).toEqual({ satsOre: 10_000, agPensionPct: 7, reguleringsindeks: null });
-    expect(resolveSfggSegmentBoundaryStarts({
+    expect(boundaryStarts({
       ranges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }],
       employment: unknownEmployment,
       sfggSource: { kind: 'manuel' },

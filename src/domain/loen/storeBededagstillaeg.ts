@@ -61,18 +61,31 @@ export const kanDerVaereKravPaaStoreBededagstillaeg = (
 ): boolean =>
   beregnesUdFra !== 'Angivet dagsløn' && loenPaaHelligdage === LOEN_PAA_HELLIGDAGE.ALMINDELIG;
 
-/** Knappen læses kun, når valget faktisk kan påvirke løngrundlaget eller reguleringen. */
+/**
+ * Knappen vises og læses kun, når valget faktisk kan påvirke løngrundlaget eller reguleringen.
+ *
+ * `ansaettelsesforholdVedAngivetLoen` gives KUN for et ansættelsesforhold ved angivet dags- eller månedsløn. Dér
+ * påvirker valget alene tillægget på den faktisk optjente løn: knappen vises i Procent-tilstand, når der er løn fra
+ * 01-01-2024 eller senere. Ansættelsesforholdets reguleringsform er da skjult og må ikke afgøre noget – ellers kunne
+ * et skjult valg fra «Beregningsperiode» aktivere tillægget uden at stå på skærmen.
+ */
 export const erStoreBededagstillaegRelevant = (valg: Readonly<{
   beregnesUdFra: Beregningsmetode | undefined;
   loenPaaHelligdage: string | undefined;
   reguleringsform: string | undefined;
   reguleringsdato: ISODateString | undefined;
   tillaegAngivesSom?: string | undefined;
-}>): boolean => valg.loenPaaHelligdage === LOEN_PAA_HELLIGDAGE.ALMINDELIG
-  && !(valg.beregnesUdFra === 'Beregningsperiode' && valg.tillaegAngivesSom === 'beloeb')
-  && (valg.reguleringsform === 'Overenskomst' || valg.reguleringsform === 'Manuelt angivet'
-    || (valg.beregnesUdFra === 'Beregningsperiode' && valg.tillaegAngivesSom !== 'beloeb'
-      && valg.reguleringsdato !== undefined && valg.reguleringsdato >= STORE_BEDEDAG_START));
+  ansaettelsesforholdVedAngivetLoen?: Readonly<{ harLoenFraStart: boolean }> | undefined;
+}>): boolean => {
+  if (valg.loenPaaHelligdage !== LOEN_PAA_HELLIGDAGE.ALMINDELIG) return false;
+  if (valg.ansaettelsesforholdVedAngivetLoen !== undefined) {
+    return valg.tillaegAngivesSom !== 'beloeb' && valg.ansaettelsesforholdVedAngivetLoen.harLoenFraStart;
+  }
+  return !(valg.beregnesUdFra === 'Beregningsperiode' && valg.tillaegAngivesSom === 'beloeb')
+    && (valg.reguleringsform === 'Overenskomst' || valg.reguleringsform === 'Manuelt angivet'
+      || (valg.beregnesUdFra === 'Beregningsperiode' && valg.tillaegAngivesSom !== 'beloeb'
+        && valg.reguleringsdato !== undefined && valg.reguleringsdato >= STORE_BEDEDAG_START));
+};
 
 /** Fælles, ikke-blokerende forklaring ved fravalg efter tillæggets virkningsdato. */
 export const resolveFravalgtStoreBededagstillaegAdvarsel = (

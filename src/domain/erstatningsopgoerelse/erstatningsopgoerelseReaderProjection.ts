@@ -9,6 +9,7 @@ import type {
   FerieperiodeRow,
   PersistedErstatningsopgoerelseValues,
   PersistedLoenindkomstAnsaettelsesforhold,
+  LoenindkomstSatsRow,
   LoenudviklingManuelProcentsatsRow,
   LoenudviklingManuelRow,
   OevrigeKravRow,
@@ -133,6 +134,7 @@ import {
   eoEmploymentFilterFields,
   eoEmploymentManual,
   eoLoenindkomstAnsaettelsesforholdCollection,
+  eoLoenindkomstSatsFields,
   eoStandardRowFields,
   type ManualBindings,
 } from '../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
@@ -162,6 +164,7 @@ import type { EoDependencyProjection } from './snapshot/eoDependencyProjection';
 import type { SvieSmerteCalculationValues } from './engines/svieSmerteEngine';
 import type { TafCalculationValues } from './engines/tafCalculationInput';
 import { collectManualRegulationIssues } from './manualRegulationIssues';
+import { collectLoenindkomstSatsTabelIssues } from './helpers/loenindkomstSatsTabelIssues';
 import { collectAnciennitetstillaegDatoIssues } from './anciennitetstillaegRules';
 import { collectSfggReferenceperiodeIssues } from './sfggReferenceperiodeRules';
 import { collectMissingLoenudviklingReguleringsdatoIssues, collectLoenudviklingCoverageIssues } from './loenudviklingReguleringsdatoIssues';
@@ -254,6 +257,16 @@ const rebuildStandardRow = (reader: InputReader, employmentId: string, rowId: st
   pensionBeloeb: readOrEmpty(reader, eoStandardRowFields.pensionBeloeb.bind(employmentId, rowId)),
 });
 
+/** Rekonstruerer én række i satstabellen under en ansættelsesforholds-række. */
+const rebuildSatsRow = (reader: InputReader, employmentId: string, rowId: string): LoenindkomstSatsRow => ({
+  id: rowId,
+  dato: readOrEmpty(reader, eoLoenindkomstSatsFields.dato.bind(employmentId, rowId)),
+  feriePct: readOrEmpty(reader, eoLoenindkomstSatsFields.feriePct.bind(employmentId, rowId)),
+  fritvalgPct: readOrEmpty(reader, eoLoenindkomstSatsFields.fritvalgPct.bind(employmentId, rowId)),
+  shSoPct: readOrEmpty(reader, eoLoenindkomstSatsFields.shSoPct.bind(employmentId, rowId)),
+  pensionPct: readOrEmpty(reader, eoLoenindkomstSatsFields.pensionPct.bind(employmentId, rowId)),
+});
+
 /** Rekonstruerer én ansættelsesforholds-række med skalarer, overenskomstFilter og de tre nested tabeller. */
 const rebuildEmploymentRow = (
   reader: InputReader,
@@ -268,6 +281,9 @@ const rebuildEmploymentRow = (
     .map((entity) => entity.entityId);
   const manualPercentRowIds = reader
     .listEntities(bindNestedCollectionRef('loenudviklingManuelProcentsatsTableData', employmentId))
+    .map((entity) => entity.entityId);
+  const satsRowIds = reader
+    .listEntities(bindNestedCollectionRef('loenindkomstSatsTableData', employmentId))
     .map((entity) => entity.entityId);
 
   return {
@@ -284,6 +300,7 @@ const rebuildEmploymentRow = (
     tillaegAngivesSom: readOrEmpty(reader, e.tillaegAngivesSom.bind(employmentId)),
     loenperiode: readOrEmpty(reader, e.loenperiode.bind(employmentId)),
     indtaegtsoplysningerTableData: standardRowIds.map((rowId) => rebuildStandardRow(reader, employmentId, rowId)),
+    loenindkomstSatsTableData: satsRowIds.map((rowId) => rebuildSatsRow(reader, employmentId, rowId)),
     fuldLoenUnderFerie: readOrEmpty(reader, e.fuldLoenUnderFerie.bind(employmentId)),
     harAnciennitetstillaegEfterSkadedatoen: readOrEmpty(reader, e.harAnciennitetstillaegEfterSkadedatoen.bind(employmentId)),
     anciennitetstillaegDato: readOrEmpty(reader, e.anciennitetstillaegDato.bind(employmentId)),
@@ -556,7 +573,8 @@ export type ErstatningsopgoerelseReaderProjection = Readonly<{
   stamdataErrors: FieldIssueSet;
   /**
    * Lønudviklingens projekterede feltfejl, adresseret til de berørte felter og celler: de manuelle tabellers
-   * datoregler (`manualRegulationIssues.ts`), reguleringsgrundlagets dækning på «Lønudvikling beregnes ud fra»
+   * datoregler (`manualRegulationIssues.ts`), satstabellens regler ved angivet løn (`loenindkomstSatsTabelIssues.ts`),
+   * reguleringsgrundlagets dækning på «Lønudvikling beregnes ud fra»
    * eller den særlige fra-dato, og anciennitetsdatoen – samt sygeferiegodtgørelsens referenceperiode, hvis sats
    * reguleres med lønudviklingen (`sfggReferenceperiodeRules.ts`). Fladerne giver dem til felterne som
    * kryds-felt-issues.
@@ -804,6 +822,9 @@ export const buildErstatningsopgoerelseReaderProjection = (
     // ikke se en rød rækkecelle, og en gate bygget på den lod motoren regne på readerens maskerede tomværdi.
     const regulationCoverageIssueList = collectLoenudviklingCoverageIssues(eoValues, stamdataValues);
     const manualRegulationDateIssueList = collectManualRegulationIssues(eoValues, stamdataValues);
+    // Satstabellen ved angivet løn: manglende satser, dubletdatoer og tomme celler i en udfyldt kolonne. De spærrer
+    // TAF-grenen som en rød celle, så beregningen aldrig når en dag uden satser.
+    const satsTabelIssueList = collectLoenindkomstSatsTabelIssues(eoValues, stamdataValues);
     const anciennitetstillaegDatoIssueList = collectAnciennitetstillaegDatoIssues(eoValues, stamdataValues);
     // Sygeferiegodtgørelsens referenceperiode: før første TAF-dag, fraværsdagenes loft og en periode uden løn.
     // Projekteret samme vej, så feltet får rød ring, og TAF-grenen spærres.
@@ -827,7 +848,7 @@ export const buildErstatningsopgoerelseReaderProjection = (
     const svieSmerteProjectedIssues = mergeIssues(svieSmerteCutoffDateIssueList, svieSmerteOverlapIssueList);
     const tafProjectedIssues = mergeIssues(
       manualRegulationDateIssueList, regulationCoverageIssueList, anciennitetstillaegDatoIssueList, tafCellIssueList,
-      sfggReferenceperiodeIssueList,
+      sfggReferenceperiodeIssueList, satsTabelIssueList,
     );
     const projectedRowIssues = mergeIssues(tafProjectedIssues, svieSmerteProjectedIssues);
     const eoFieldIssues = mergeIssues(
@@ -864,7 +885,7 @@ export const buildErstatningsopgoerelseReaderProjection = (
       stamdataErrors,
       loenudviklingIssues: buildFieldIssueSet(mergeIssues(
         manualRegulationDateIssueList, regulationCoverageIssueList, anciennitetstillaegDatoIssueList,
-        sfggReferenceperiodeIssueList,
+        sfggReferenceperiodeIssueList, satsTabelIssueList,
       )),
       tafCellIssues: buildFieldIssueSet(tafCellIssueList),
       svieSmerteCellIssues: buildFieldIssueSet(svieSmerteProjectedIssues),

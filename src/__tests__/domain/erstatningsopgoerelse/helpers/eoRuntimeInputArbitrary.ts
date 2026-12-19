@@ -230,7 +230,7 @@ const overenskomstId = (ctx: Context) => maybe(ctx, () => (
 
 const employment = (ctx: Context, id: string): PersistedLoenindkomstAnsaettelsesforhold => {
   const { rng } = ctx;
-  return {
+  const base = {
     id,
     navnPaaArbejdssted: optText(ctx),
     harOverenskomst: rng.chance(0.6),
@@ -247,6 +247,19 @@ const employment = (ctx: Context, id: string): PersistedLoenindkomstAnsaettelses
     fuldLoenUnderFerie: rng.pick(jaNejEnum.options),
     ...anciennitet(ctx),
     ...loenudviklingOgSatser(ctx, id),
+  };
+  return {
+    ...base,
+    // Satsrækken afledes af allerede trukne værdier uden et nyt RNG-træk, så de eksisterende seeds genererer de
+    // samme sager som før tabellen kom til.
+    loenindkomstSatsTableData: [{
+      id: `${id}-sats-0`,
+      dato: base.sidsteArbejdsdag,
+      feriePct: base.feriePct,
+      fritvalgPct: base.fritvalgPct,
+      shSoPct: base.shSoPct,
+      pensionPct: base.pensionPct,
+    }],
   };
 };
 
@@ -545,6 +558,19 @@ const makeCoherent = (ctx: Context, generated: GeneratedEoCase): GeneratedEoCase
     })),
   }));
 
+  // Ved angivet løn læses satserne fra satstabellen: én række før beregningsperioden med de trukne satser. Uden
+  // RNG-træk, så seeds bevares.
+  eo.loenindkomstAnsaettelsesforhold = eo.loenindkomstAnsaettelsesforhold.map((employment) => ({
+    ...employment,
+    loenindkomstSatsTableData: [{
+      id: `${employment.id}-sats-0`,
+      dato: isoAt(ctx, -400),
+      feriePct: employment.feriePct,
+      fritvalgPct: employment.fritvalgPct,
+      shSoPct: employment.shSoPct,
+      pensionPct: employment.pensionPct,
+    }],
+  }));
   const sfggOrdered = orderedPeriod(ctx, -365, -1);
   eo.sfggAnsaettelsesforhold = eo.sfggAnsaettelsesforhold.map((row) => ({
     ...row,
@@ -575,6 +601,9 @@ const collectLeaves = (value: unknown, path: readonly (string | number)[], into:
   if (value !== null && typeof value === 'object' && !('kind' in value)) {
     for (const [key, child] of Object.entries(value)) {
       if (key === 'id' || key === 'ansaettelsesforholdId') continue;
+      // Satstabellen tømmes ikke her: så bevarer de eksisterende seeds deres sager. Den tilfældige tilstand
+      // genererer tabellens celler – også tomme og ugyldige – på egen hånd.
+      if (key === 'loenindkomstSatsTableData') continue;
       collectLeaves(child, [...path, key], into);
     }
     return;

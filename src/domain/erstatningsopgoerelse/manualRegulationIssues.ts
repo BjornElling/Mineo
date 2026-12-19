@@ -64,6 +64,13 @@ export type ActiveManualRegulationTable = Readonly<{
 export const manualRegulationFormPrefix = (basis: ManualRegulationBasis): string =>
   basis === 'Manuel procentsats' ? 'Manuel procentsats' : 'Manuel regulering';
 
+/**
+ * To rækker med samme dato kan ikke begge gælde; den senere række i tabellen er den røde. Fælles tekst for alle
+ * daterede satstabeller: de manuelle lønudviklingstabeller og lønindkomstens satstabel.
+ */
+export const formatDubletDatoBesked = (dato: ISODateString): string =>
+  `Der er allerede en række pr. ${isoToDanish(dato) ?? dato}`;
+
 /** «række 01-04-2019» – eller, uden en gyldig dato, rækkens plads i tabellen («række 3»). */
 export const formatManualRegulationRowName = (
   row: Pick<ManualRow, 'dato'> | undefined,
@@ -194,11 +201,7 @@ export const collectManualRegulationIssues = (
       // To reguleringer på samme dag kan ikke begge gælde: lønnen ville få to værdier, og procentsatserne blev
       // lagt oven i hinanden. Den senere række i tabellen er den røde.
       if (seenDates.has(row.dato)) {
-        issues.push(ruleIssue(
-          field,
-          `${field.descriptor.id}.dato.dublet`,
-          `Der er allerede en række pr. ${isoToDanish(row.dato) ?? row.dato}`,
-        ));
+        issues.push(ruleIssue(field, `${field.descriptor.id}.dato.dublet`, formatDubletDatoBesked(row.dato)));
         return;
       }
       seenDates.add(row.dato);

@@ -143,6 +143,7 @@ export const INPUT_COLLECTION_LEDGER: readonly CollectionLedgerEntry[] = [
     ],
     nestedCollectionIds: [
       'eo.loenindkomstAnsaettelsesforhold.indtaegtsoplysningerTableData',
+      'eo.loenindkomstAnsaettelsesforhold.loenindkomstSatsTableData',
       'eo.loenindkomstAnsaettelsesforhold.loenudviklingManuelTableData',
       'eo.loenindkomstAnsaettelsesforhold.loenudviklingManuelProcentsatsTableData',
     ],
@@ -155,6 +156,15 @@ export const INPUT_COLLECTION_LEDGER: readonly CollectionLedgerEntry[] = [
       f('col0_dag', 'date'), f('col1_dag', 'date'),
       f('col2', 'amount'), f('col3', 'amount'), f('col4', 'amount'), f('col5', 'amount'),
       f('fpFvShSoBeloeb', 'amount'), f('pensionBeloeb', 'amount'),
+    ],
+    nestedCollectionIds: [],
+  },
+  {
+    id: 'eo.loenindkomstAnsaettelsesforhold.loenindkomstSatsTableData', section: 'erstatningsopgoerelse',
+    path: 'loenindkomstAnsaettelsesforhold[]', collection: 'loenindkomstSatsTableData', entityIdProperty: 'id',
+    childFields: [
+      f('dato', 'date'), f('feriePct', 'percent'), f('fritvalgPct', 'percent'),
+      f('shSoPct', 'percent'), f('pensionPct', 'percent'),
     ],
     nestedCollectionIds: [],
   },
@@ -190,4 +200,4 @@ export const INPUT_COLLECTION_LEDGER: readonly CollectionLedgerEntry[] = [
   },
 ] as const;
 
-export const EXPECTED_COLLECTION_COUNT = 16;
+export const EXPECTED_COLLECTION_COUNT = 17;

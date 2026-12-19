@@ -13,6 +13,7 @@ import {
   syncManualBaseRowSatser,
 } from './helpers/loenindkomstSatser';
 import { isOverenskomstSatsFieldDerived } from '../loen/overenskomstSatser';
+import { erLoenindkomstSatsTabelAktiv } from './helpers/loenindkomstSatsTabel';
 
 declare const projectedLoenindkomstSatser: unique symbol;
 
@@ -37,8 +38,18 @@ export const projectLoenindkomstSatser = <T extends TafCalculationValues>(
   if (employments.length === 0) return eo as ProjectedLoenindkomstSatser<T>;
 
   const angivetLoenMetodeOpreguleresFraDato = getAngivetLoenOpreguleresFraDato(eo);
+  // Ved angivet løn regnes tillæggene på den faktiske løn med satstabellens satser pr. dato
+  // (`buildLoenindkomstRateSegments`). De faste satsfelter er da skjulte og ulæste, og den angivne løns dato har
+  // ingen betydning for ansættelsesforholdet: de må ikke projiceres til den dato, så en senere læser ikke kan tage
+  // en 2017-sats for brugerens. Kun den afledte Store Bededagssats nulstilles som altid.
+  const satsTabelAktiv = erLoenindkomstSatsTabelAktiv(eo.beregnesUdFra);
   let changed = false;
   const nextEmployments = employments.map((af) => {
+    if (satsTabelAktiv) {
+      if (af.storeBededagPct === 0) return af;
+      changed = true;
+      return { ...af, storeBededagPct: 0 };
+    }
     const anvendtReguleringsdato = resolveAnvendtReguleringsdato({
       beregnesUdFra: eo.beregnesUdFra,
       angivetLoenMetodeOpreguleresFraDato,
@@ -83,6 +94,9 @@ export const omitDerivedLoenindkomstSatser = (
   stamdata: Readonly<{ skadedato?: StamdataValues['skadedato'] }>
 ): PersistedErstatningsopgoerelseValues => {
   const angivetLoenMetodeOpreguleresFraDato = getAngivetLoenOpreguleresFraDato(eo);
+  // Ved angivet løn er de faste satsfelter skjult input, der hører til «Beregningsperiode». De bevares urørte; den
+  // angivne løns dato siger intet om, hvilke af dem en overenskomst leverer.
+  if (erLoenindkomstSatsTabelAktiv(eo.beregnesUdFra)) return eo;
   return {
     ...eo,
     loenindkomstAnsaettelsesforhold: eo.loenindkomstAnsaettelsesforhold.map((af) => {

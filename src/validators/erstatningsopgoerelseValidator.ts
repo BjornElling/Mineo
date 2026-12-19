@@ -49,7 +49,12 @@ import {
 } from '../domain/erstatningsopgoerelse/helpers/manuelReguleringRowPredicates';
 import { resolveAnvendtReguleringsdato } from '../domain/erstatningsopgoerelse/helpers/eoSharedUtils';
 import { resolveAnvendtReguleringsdatoReferenceText } from '../domain/erstatningsopgoerelse/helpers/eoDateReferenceText';
-import { FERIE_PCT_MANGLER_BESKED, isFeriePctPaakraevet } from '../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
+import {
+  assessLoenindkomstSatser,
+  FERIE_PCT_MANGLER_BESKED,
+  isFeriePctPaakraevet,
+} from '../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
+import { erLoenindkomstSatsTabelAktiv } from '../domain/erstatningsopgoerelse/helpers/loenindkomstSatsTabel';
 import { erReguleringsdatoUdenOverenskomstSatserMeldt } from '../domain/erstatningsopgoerelse/helpers/loenindkomstSatser';
 import {
   erDatoUdenOverenskomstSatser,
@@ -895,7 +900,19 @@ function validateLoenindkomstSatsKrav(
   const errors: ValidationError[] = [];
   (values.loenindkomstAnsaettelsesforhold ?? []).forEach((af, index) => {
     const path = (field: string): string => `loenindkomstAnsaettelsesforhold[${index}].${field}`;
-    if (isFeriePctPaakraevet(af) && !Number.isFinite(af.feriePct)) {
+    // Ved angivet løn står feriesatsen i hver satsrække (`loenindkomstSatsTabel.ts`); samme vurdering som linjen.
+    if (erLoenindkomstSatsTabelAktiv(values.beregnesUdFra)) {
+      assessLoenindkomstSatser(af, { beregnesUdFra: values.beregnesUdFra })
+        .filter((finding) => finding.kind === 'missing' && finding.satsRaekkeId !== undefined)
+        .forEach((finding) => {
+          const rowIndex = af.loenindkomstSatsTableData.findIndex((row) => row.id === finding.satsRaekkeId);
+          errors.push({
+            path: path(`loenindkomstSatsTableData[${rowIndex}].feriePct`),
+            message: FERIE_PCT_MANGLER_BESKED,
+            severity: 'error',
+          });
+        });
+    } else if (isFeriePctPaakraevet(af) && !Number.isFinite(af.feriePct)) {
       errors.push({ path: path('feriePct'), message: FERIE_PCT_MANGLER_BESKED, severity: 'error' });
     }
     if (

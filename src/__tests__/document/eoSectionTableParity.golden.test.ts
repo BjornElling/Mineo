@@ -207,6 +207,8 @@ const buildLoenOgYdelserFixture = (): EoFixture => {
       beregnStoreBededagstillaeg: true,
       // Procent-tilstand med lønrækker kræver feriegodtgørelsen.
       feriePct: 12.5,
+      // Satserne ved angivet løn (satstabellen) – samme feriesats som det faste felt.
+      loenindkomstSatsTableData: [{ id: 'satsraekke-1', dato: toISODateString('2005-01-01'), feriePct: 12.5 }],
       loenperiode: 'maaned',
       loenudviklingBeregningsgrundlag: 'Ingen',
       indtaegtsoplysningerTableData: [
