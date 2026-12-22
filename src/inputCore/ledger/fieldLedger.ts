@@ -48,6 +48,8 @@ export const TOP_LEVEL_FIELD_CODECS: Readonly<Record<SectionKey, Readonly<Record
     overenskomstId: c('optionalText'), overenskomstLoenmodtager: c('optionalText'),
     overenskomstArbejdsgiver: c('optionalText'), reguleringsdato: t('date'), beregnStoreBededagstillaeg: tog(),
     omregningTilFuldtAar: tog(), fuldLoenUnderFerie: tog(), retTilSjetteFerieuge: tog(), antalFeriedage: t('integer'),
+    arbejdsgiver: c(), offentligtOmraade: c(), ansaettelsesform: c(),
+    pensionSatsvalg: c('optionalText'), fritvalgSatsvalg: c(), ferietillaegSatsvalg: c('optionalText'),
   },
   faellesAarsloen: { aslAarsloen: t('amount'), ealAarsloen: t('amount') },
   renteberegning: { beregningsdato: t('date'), kommentarer: t('optionalText') },
@@ -112,13 +114,21 @@ export const TOP_LEVEL_FIELD_CODECS: Readonly<Record<SectionKey, Readonly<Record
     bilagsnumreSvieSmerteDokumentation: t('optionalText'), bilagsnumreBeregningsgrundlagTaf: t('optionalText'),
     bilagsnumreLoenISygeperioden: t('optionalText'), bilagsnumreOffentligeYdelser: t('optionalText'),
     bilagsnumreOevrigeErstatningskrav: t('optionalText'),
-    // eoAngivetLoenLoenudvikling (singular property-objekt, 20 felter)
+    // eoAngivetLoenLoenudvikling (singular property-objekt, 28 felter)
     'eoAngivetLoenLoenudvikling.overenskomstId': c(),
     'eoAngivetLoenLoenudvikling.harAnciennitetstillaegEfterSkadedatoen': tog(),
     'eoAngivetLoenLoenudvikling.anciennitetstillaegDato': t('date'),
     'eoAngivetLoenLoenudvikling.anciennitetstillaegSatsAngivesPer': c(),
     'eoAngivetLoenLoenudvikling.anciennitetstillaegSats': t('amount'),
     'eoAngivetLoenLoenudvikling.feriePct': t('percent'),
+    'eoAngivetLoenLoenudvikling.fritvalgPct': t('percent'),
+    'eoAngivetLoenLoenudvikling.pensionPct': t('percent'),
+    'eoAngivetLoenLoenudvikling.arbejdsgiver': c(),
+    'eoAngivetLoenLoenudvikling.offentligtOmraade': c(),
+    'eoAngivetLoenLoenudvikling.ansaettelsesform': c(),
+    'eoAngivetLoenLoenudvikling.pensionSatsvalg': c('optionalText'),
+    'eoAngivetLoenLoenudvikling.fritvalgSatsvalg': c(),
+    'eoAngivetLoenLoenudvikling.ferietillaegSatsvalg': c('optionalText'),
     'eoAngivetLoenLoenudvikling.loenPaaHelligdage': c(),
     'eoAngivetLoenLoenudvikling.beregnStoreBededagstillaeg': tog(),
     'eoAngivetLoenLoenudvikling.saerligFraDatoRegulering': t('date'),
@@ -137,4 +147,4 @@ export const TOP_LEVEL_FIELD_CODECS: Readonly<Record<SectionKey, Readonly<Record
 };
 
 /** Baseline-count (§6). Låst mod de levende schemas i completeness-testen – ingen placeholder. */
-export const EXPECTED_FIELD_REF_COUNT = 256;
+export const EXPECTED_FIELD_REF_COUNT = 276;

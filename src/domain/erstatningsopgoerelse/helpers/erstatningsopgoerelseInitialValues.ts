@@ -38,6 +38,13 @@ export const createDefaultLoenindkomstAnsaettelsesforhold = (
   return {
     id: generateAnsaettelsesforholdId(),
     navnPaaArbejdssted: undefined,
+    // Intet forvalg: «Privat» ville give en offentligt ansat en forkert beregning uden varsel.
+    arbejdsgiver: undefined,
+    offentligtOmraade: undefined,
+    ansaettelsesform: undefined,
+    pensionSatsvalg: undefined,
+    fritvalgSatsvalg: undefined,
+    ferietillaegSatsvalg: undefined,
     harOverenskomst: true,
     overenskomstId: undefined,
     ansatPaaSkadestidspunktet: true,

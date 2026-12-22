@@ -385,8 +385,16 @@ en godkendt default. De gældende er:
    Da perioderne bliver «Uarbejdsdygtig», stiger kravet i de sager (udviklerens afgørelse). «Nej», satstabellen ved angivet
    løn, tillæg i beløb og en afvist indtastning røres ikke. Svaret gælder, også når det er skjult ved angivet løn.
 
-Punkt 8–10 kræver hele den validerede sag og køres af `omlaegErstatningsopgoerelse` (`eoOmlaegning.ts`) i rækkefølgen 8, 10, 9 –
-for `.eo`-load og for den aktive session. Et nyt trin af samme art tilføjes dér, efter satstabellen.
+11. **Arbejdsgiver (filer før 3.20).** `arbejdsgiverMigrering.ts` gemmer «Privat» på ansættelsesforhold, angivet løn og
+   Årsløn, hvor ingen overenskomst på programmets liste gjaldt. En sådan sag er beregnet efter de private regler, og
+   svaret bevarer beregningen. Gjaldt en overenskomst på listen, gemmes intet, for svaret følger af den. Et id,
+   programmet ikke kender, og et valg, der er bevaret, men slået fra, tæller ikke. Satser og beløb røres ikke, og der gives
+   hverken preflight eller besked. Kildens version alene afgør, om trinnet gælder: i en fil fra 3.20 er et tomt felt et
+   spørgsmål, brugeren endnu ikke har besvaret.
+
+Punkt 8–11 kræver den validerede sag og køres af `omlaegSag` (`eoOmlaegning.ts`) for `.eo`-load og for den aktive session.
+Rækkefølgen er 8, 10, 9, 11. Et nyt trin af samme art tilføjes dér, efter satstabellen. Trinnene må ikke ligge i
+sektionsadapteren: den følger med i minProcesrente, som ikke må hente overenskomstlisten og lønsatserne.
 
 Et load-alias kan også ligge i læsningen: en ydelsestype, der er gemt som sin viste label («Kontanthjælp»), forstås
 som nøglen alle steder gennem `canonicalYdelsestypeKey`; filen ændres først, når brugeren vælger en ny type.

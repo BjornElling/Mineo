@@ -1,4 +1,4 @@
-import { PERSISTED_DATA_VERSION, PERSISTED_DATA_VERSION_HISTORY } from '../../config/persistenceVersion';
+import { PERSISTED_DATA_VERSION_HISTORY } from '../../config/persistenceVersion';
 import {
   createDefaultLoenindkomstAnsaettelsesforhold,
   createErstatningsopgoerelseInitialValues,
@@ -48,7 +48,6 @@ const VERSIONER_FOER_TILSTAND = PERSISTED_DATA_VERSION_HISTORY.slice(0, PERSISTE
 describe('omlægning af ældre sager til tilstand i TAF-perioden', () => {
   it('har mindst én ældre version, og 3.18 er den sidste', () => {
     expect(VERSIONER_FOER_TILSTAND.at(-1)).toBe('3.18');
-    expect(PERSISTED_DATA_VERSION).toBe('3.19');
   });
 
   it.each([...VERSIONER_FOER_TILSTAND])('sætter «Uarbejdsdygtig» på hver række med indhold fra version %s', (version) => {
@@ -123,6 +122,7 @@ describe('rækkefølgen i den samlede omlægning', () => {
     // En fil fra 3.18 har allerede satstabellen; kun tilstanden lægges til.
     expect(omlagt('3.18').loenindkomstAnsaettelsesforhold[0]?.loenindkomstSatsTableData).toEqual([]);
     expect(omlagt('3.18').tafPerioder).toEqual([{ ...hel, tilstand: 'uarbejdsdygtig' }]);
-    expect(omlagt('3.19')).toEqual(eo);
+    // En fil fra 3.19 har også tilstanden; dens manglende tilstand er brugerens eget ubesvarede felt.
+    expect(omlagt('3.19').tafPerioder).toEqual([hel]);
   });
 });

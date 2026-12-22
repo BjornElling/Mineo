@@ -80,6 +80,12 @@ export const resolveLoenudviklingKilde = (
   return [{
     id: EO_ANGIVET_LOEN_ID,
     navnPaaArbejdssted: 'EO-oplysninger',
+    arbejdsgiver: eo.arbejdsgiver,
+    offentligtOmraade: eo.offentligtOmraade,
+    ansaettelsesform: eo.ansaettelsesform,
+    pensionSatsvalg: eo.pensionSatsvalg,
+    fritvalgSatsvalg: eo.fritvalgSatsvalg,
+    ferietillaegSatsvalg: eo.ferietillaegSatsvalg,
     harOverenskomst: loenudviklingErOverenskomst,
     overenskomstId: eo.overenskomstId,
     ansatPaaSkadestidspunktet: true,

@@ -291,6 +291,12 @@ const rebuildEmploymentRow = (
   return {
     id: employmentId,
     navnPaaArbejdssted: readOrEmpty(reader, e.navnPaaArbejdssted.bind(employmentId)),
+    arbejdsgiver: readOrEmpty(reader, e.arbejdsgiver.bind(employmentId)),
+    offentligtOmraade: readOrEmpty(reader, e.offentligtOmraade.bind(employmentId)),
+    ansaettelsesform: readOrEmpty(reader, e.ansaettelsesform.bind(employmentId)),
+    pensionSatsvalg: readOrEmpty(reader, e.pensionSatsvalg.bind(employmentId)),
+    fritvalgSatsvalg: readOrEmpty(reader, e.fritvalgSatsvalg.bind(employmentId)),
+    ferietillaegSatsvalg: readOrEmpty(reader, e.ferietillaegSatsvalg.bind(employmentId)),
     harOverenskomst: readOrEmpty(reader, e.harOverenskomst.bind(employmentId)),
     overenskomstId: readOrEmpty(reader, e.overenskomstId.bind(employmentId)),
     ansatPaaSkadestidspunktet: readOrEmpty(reader, e.ansatPaaSkadestidspunktet.bind(employmentId)),
@@ -344,12 +350,20 @@ const rebuildAngivetLoenLoenudvikling = (reader: InputReader): EOAngivetLoenLoen
     .listEntities(createCollectionRef({ section: S, path: eoLoenPropertyPath, collection: 'loenudviklingManuelProcentsatsTableData' }))
     .map((entity) => entity.entityId);
   return {
+    arbejdsgiver: readOrEmpty(reader, a.arbejdsgiver.bind()),
+    offentligtOmraade: readOrEmpty(reader, a.offentligtOmraade.bind()),
+    ansaettelsesform: readOrEmpty(reader, a.ansaettelsesform.bind()),
+    pensionSatsvalg: readOrEmpty(reader, a.pensionSatsvalg.bind()),
+    fritvalgSatsvalg: readOrEmpty(reader, a.fritvalgSatsvalg.bind()),
+    ferietillaegSatsvalg: readOrEmpty(reader, a.ferietillaegSatsvalg.bind()),
     overenskomstId: readOrEmpty(reader, a.overenskomstId.bind()),
     harAnciennitetstillaegEfterSkadedatoen: readOrEmpty(reader, a.harAnciennitetstillaegEfterSkadedatoen.bind()),
     anciennitetstillaegDato: readOrEmpty(reader, a.anciennitetstillaegDato.bind()),
     anciennitetstillaegSatsAngivesPer: readOrEmpty(reader, a.anciennitetstillaegSatsAngivesPer.bind()),
     anciennitetstillaegSats: readOrEmpty(reader, a.anciennitetstillaegSats.bind()),
     feriePct: readOrEmpty(reader, a.feriePct.bind()),
+    fritvalgPct: readOrEmpty(reader, a.fritvalgPct.bind()),
+    pensionPct: readOrEmpty(reader, a.pensionPct.bind()),
     loenPaaHelligdage: readOrEmpty(reader, a.loenPaaHelligdage.bind()),
     beregnStoreBededagstillaeg: readOrEmpty(reader, a.beregnStoreBededagstillaeg.bind()),
     saerligFraDatoRegulering: readOrEmpty(reader, a.saerligFraDatoRegulering.bind()),

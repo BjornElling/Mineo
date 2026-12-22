@@ -10,6 +10,7 @@ import {
   optionalIsoDateString,
 } from '../baseSchemas';
 import { loenPaaHelligdageEnum, loenperiodeEnum, tillaegAngivesSomEnum } from '../enumSchemas';
+import { loenregelvalgShape } from './loenregelvalgSchemas';
 
 export const aarsloenTillaegsgrundlagEnum = z.enum([...tillaegAngivesSomEnum.options, 'overenskomst']);
 export type AarsloenTillaegsgrundlag = z.infer<typeof aarsloenTillaegsgrundlagEnum>;
@@ -39,6 +40,7 @@ export const standardLoenTableRowSchema = z.object({
 export type StandardLoenTableRow = z.infer<typeof standardLoenTableRowSchema>;
 
 export const aarsloenSchema = z.object({
+  ...loenregelvalgShape,
   // Procent- og feriedage-felterne er allerede optional (tom/undefined er lovlig) og
   // behøver derfor ingen default for at en ældre .eo uden dem kan loades.
   feriePct: decimalNumber,

@@ -3,6 +3,7 @@ import type { Beregningsmetode } from '../../../schemas/formSchemas/enumSchemas'
 import { erDetteFoersteErstatningsopgoerelse } from '../validation/eoNummerValidering';
 import { isFerieRowEmpty, isOevrigeKravRowEmpty, isSvieSmerteRowEmpty, isTafRowEmpty } from './rowEmpty';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM, type TafBeregningsenhedInput } from './tafBeregningsenhed';
+import { neutraliserLoenregelvalg } from '../../loen/loenpakkeregler';
 import { isOffentligOverenskomstId } from '../../../data/overenskomstRates';
 
 /**
@@ -362,9 +363,10 @@ export const neutralizeIrrelevantEoInputs = (
   const patch: Partial<ErstatningsopgoerelseValues> = {};
 
   const effectiveEmployments = values.loenindkomstAnsaettelsesforhold.map((indtastet) => {
+    const medRelevanteLoenregler = neutraliserLoenregelvalg(indtastet, indtastet);
     const employment = indtastet.retTilSjetteFerieuge !== undefined && !erRetTilSjetteFerieugeRelevant(values, indtastet)
-      ? { ...indtastet, retTilSjetteFerieuge: undefined }
-      : indtastet;
+      ? { ...medRelevanteLoenregler, retTilSjetteFerieuge: undefined }
+      : medRelevanteLoenregler;
     if (erAnsaettelsesforholdOphoertRelevant(employment)) {
       if (erSidsteArbejdsdagRelevant(employment) || employment.sidsteArbejdsdag === undefined) {
         return employment;
@@ -383,6 +385,13 @@ export const neutralizeIrrelevantEoInputs = (
   if (effectiveEmployments.some((employment, index) => employment !== values.loenindkomstAnsaettelsesforhold[index])) {
     patch.loenindkomstAnsaettelsesforhold = effectiveEmployments;
   }
+
+  const angivetLoen = values.eoAngivetLoenLoenudvikling;
+  const effektivAngivetLoen = neutraliserLoenregelvalg(angivetLoen, {
+    ...angivetLoen,
+    harOverenskomst: angivetLoen.loenudviklingBeregningsgrundlag === 'Overenskomst',
+  });
+  if (effektivAngivetLoen !== angivetLoen) patch.eoAngivetLoenLoenudvikling = effektivAngivetLoen;
 
   // Array-felter blankes kun, når de faktisk indeholder ikke-tomt indhold. Tomme
   // placeholder-rækker (fra ensure*Rows) påvirker ikke beregning, og at fjerne dem ville

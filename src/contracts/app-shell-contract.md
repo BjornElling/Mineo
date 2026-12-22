@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Selvstændig tværgående kontrakt for det øverste runtime-lag (app-entry, bootstrap, multi-app-isolation). Ligger *over* sidekomponent-laget: `page-component-contract.md §3.1` er underordnet denne kontrakt for alt der angår app-entry, device-gate-placering og shell-ansvar. Berører ikke beregnings-, form- eller persistence-*indhold* og overlapper derfor ikke de øvrige tværgående kontrakter – men den ejer den *namespace-isolation*, der holder to app-varianters persistence adskilt (jf. `persistence-contract.md`).
-**Senest verificeret mod kode:** 2026-12-19
+**Senest verificeret mod kode:** 2026-12-22
 
 ## 1. Omfang
 
@@ -29,7 +29,7 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 1. **Tynde app-entries; ét sted ejer opstart.** Hver entry (`main.tsx`, `minprocesrenteMain.tsx`) skal være tynd: den vælger app-roden og leverer variant-specifik opstart som callbacks, men delegerer al fælles runtime-opstart (device-gate, render-beslutning, install-prompt) til `bootstrapClientApp`. Device-gate-logik må aldrig duplikeres i en entry.
 
    Efter device-gaten og før app-roden returneres fra `renderApp`, initialiseres variantens ene aktive inputruntime
-   præcis én gang gennem `bootstrapInputRuntime({ catalog, seedNewCase?, migrateEo? })` i
+   præcis én gang gennem `bootstrapInputRuntime({ catalog, seedNewCase?, migrateSag? })` i
    `src/inputCore/react/inputRuntimeHost.ts`; en entry/provider-remount må aldrig rehydrere. Mineo kalder den via
    `bootstrapProductionInputRuntime()` med det fulde produktionskatalog, ny-sags-seed og omlægningen af gamle EO-sessioner.
    Sidstnævnte bruger løndata, der ikke må følge med den delte opstart. MinProcesrente kalder

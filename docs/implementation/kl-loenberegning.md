@@ -540,62 +540,22 @@ der er udført.
 
 ### 7.2 Datamodel
 
-```ts
-type Loendel = 'pensionsgivende' | 'ikkePensionsgivende' | 'udbetaltFritvalg' | 'egetbidrag';
+Typerne står i `src/data/offentligeLoenregler.ts`:
 
-type Ferieform = 'loenUnderFerie' | 'feriegodtgoerelseEfterValg' | 'timeloennet';
+- `Satsserie` – daterede satser i rækkefølge, hver med procent og `Kilde` (dokument, sted, link og om satsen står i en færdig
+  tekst eller kun i et forlig). En ydelse, der ophører, har en sidste dag med egen kilde. En periode uden kendt sats er mærket
+  «uafklaret» med en forklaring; `slaaSatsOp` svarer aldrig 0 for en ukendt sats.
+- `Satsgruppe` – id, betegnelse og satsserie. Id'et gemmes i sagen og ændres aldrig.
+- `Omraaderegler` – de fælles aftaler for et område: ferieydelsesgrupper pr. ansættelsesform, 6. ferieuge, Store Bededag og
+  fritvalgsordningen.
+- `Regelsaet` – en overenskomsts egne satser og afvigelser oven på sit område.
 
-type YdelseArt =
-  | 'pension'
-  | 'fritvalgstillaeg'          // type B
-  | 'midlertidigtLoentillaeg'   // type C
-  | 'saerligFeriegodtgoerelse'
-  | 'feriegodtgoerelse'
-  | 'sjetteFerieuge'
-  | 'storeBededag'
-  | 'soegnehelligdag'
-  | 'fritvalgsbidrag'           // 05.17, månedligt
-  | 'aarligtFritvalgsbidrag';   // 05.17, årligt
-
-type KlSats = Readonly<{
-  fraOgMed: ISODateString;
-  tilOgMed?: ISODateString;     // påkrævet for ydelser, der ophører
-  pct: number;
-  kilde: KlKilde;               // overenskomstnr., paragraf, udgave
-}>;
-
-type KlYdelse = Readonly<{
-  art: YdelseArt;
-  grundlag: readonly [Loendel, ...Loendel[]];
-  ferieformer: readonly [Ferieform, ...Ferieform[]];
-  satser: readonly [KlSats, ...KlSats[]];
-}>;
-
-type KlRegelsaet = Readonly<{
-  nummer: string;               // '50.01'
-  navn: string;
-  pensionsgrupper: readonly [KlSatsgruppe, ...KlSatsgruppe[]];
-  forvalgtPensionsgruppe?: KlSatsgruppeId;
-  resultatloenPensionsgivende: boolean;
-  fritvalg?: KlFritvalg;        // type A (tærskel) eller B (tillæg), med forvalg og ophørsdato for valget
-}>;
-
-type KlSatsgruppe = Readonly<{
-  id: KlSatsgruppeId;           // gemmes i sagen; ændres aldrig
-  betegnelse: string;
-  satser: readonly [KlSats, ...KlSats[]];
-}>;
-
-// Brugerens valg. Tallet på skærmen udledes altid af valg + dato.
-type KlSatsvalg =
-  | Readonly<{ slags: 'gruppe'; id: KlSatsgruppeId }>
-  | Readonly<{ slags: 'andenSats'; pct: number }>;
-```
+Hvilke ydelser der gælder på en dato, og deres grundlag, afgøres af `resolveOffentligeYdelser` (`klRegelsaetOpslag.ts`).
 
 - **Fælles regler skrives ét sted.** Ferieaftalen, 6. ferieuge, Store Bededag og 05.17 er standardydelser. En
   overenskomst angiver kun sine afvigelser.
-- **Pension og ferietillæg bruger samme mekanisme** (`KlSatsgruppe` og `KlSatsvalg`) og samme opslag.
-- **Satsgrupperne for ferietillæg er fælles data**, afgrænset pr. ansættelsesform. Et regelsæt har højst én `forhaandsvalgtFerietillaegsgruppe`. En test kræver, at den kun findes, hvor
+- **Pension og ferietillæg bruger samme mekanisme** (`Satsgruppe` og `Satsvalg`) og samme opslag.
+- **Satsgrupperne for ferietillæg er fælles data**, afgrænset pr. ansættelsesform. Et regelsæt har højst én `forhaandsvalgtFerieydelsesgruppe` pr. ansættelsesform. En test kræver, at den kun findes, hvor
   overenskomsten har én sats.
 - **Type A er ikke en ydelse.** Den kan derfor ikke ved en fejl blive lagt oven i pensionen.
 - **Grundlagsskiftet i 2028** er en ny ydelse med eget grundlag, ikke en betingelse i beregningen.
@@ -606,7 +566,7 @@ type KlSatsvalg =
 
 ### 7.3 Beregningen
 
-`beregnKlLoenpakke(loendele, regelsæt, gruppe, dato, ferieform, ferieydelse)` returnerer én linje pr. ydelse (`grundlagsbeløb`, `pct`,
+`beregnKlLoenpakke(loendele, ydelser)` tager de gældende ydelser fra `resolveOffentligeYdelser(regelsæt, dato, forhold)` og returnerer én linje pr. ydelse (`grundlagsbeløb`, `pct`,
 `beløb`, `grundlagstekst`) og den samlede sum. Rækkefølgen er fast: pension → egetbidrag → fritvalg → øvrige. Ingen ydelse
 kan være sit eget grundlag.
 
@@ -614,12 +574,12 @@ kan være sit eget grundlag.
 grundsatserne. Hvilken dag der har hvilken ydelse, afgøres af `resolveLoenpakkeFordeling`. Beregningen selv ser aldrig på satsens
 størrelse.
 
-**Den private formel bevares uændret.** En fælles indgang vælger mellem `privat` og `kl`:
+**Den private formel bevares uændret.** En fælles indgang vælger mellem `privat` og `offentlig`:
 
 ```ts
 type Loenpakkeregler =
-  | Readonly<{ slags: 'privat'; satser: FormulaComponents }>
-  | Readonly<{ slags: 'kl'; ydelser: readonly GaeldendeYdelse[] }>;
+  | Readonly<{ slags: 'privat'; satser: Omit<FormulaComponents, 'baseValue'> }>
+  | Readonly<{ slags: 'offentlig'; ydelser: readonly GaeldendeYdelse[] }>;
 ```
 
 Forkastet: at omskrive den private formel til ydelsesmodellen. Det giver risiko for ændrede ører i afsluttede sager uden
@@ -629,13 +589,16 @@ en gevinst for brugeren.
 
 | Del | Fil |
 |---|---|
-| Fælles KL-aftaler | `src/data/KL/klFaellesaftaler.ts` (ny) |
-| Regelsæt pr. overenskomst | `src/data/KL/regelsaet/<nummer>.ts` (ny) |
-| Opslag og validering | `src/domain/loen/kl/klRegelsaetOpslag.ts` (ny) |
-| Beregning | `src/domain/loen/kl/klLoenpakke.ts` (ny) |
-| Fælles indgang | `src/domain/loen/loenpakkeregler.ts` (ny). Navnet `loenpakke.ts` er optaget af erstatningsopgørelsens to lønpakker |
+| Typer, opslag på dato og validering | `src/data/offentligeLoenregler.ts` |
+| Register over områder og regelsæt | `src/data/offentligeLoenreglerRegister.ts` |
+| Fælles aftaler pr. område | `src/data/KL/klFaellesaftaler.ts`, `src/data/RLTN/rltnFaellesaftaler.ts`, `src/data/Stat/statFaellesaftaler.ts` |
+| Regelsæt pr. overenskomst | `src/data/KL/regelsaet/<nummer>.ts` |
+| Gældende ydelser og skæringsdatoer | `src/domain/loen/kl/klRegelsaetOpslag.ts` |
+| Beregning | `src/domain/loen/kl/klLoenpakke.ts` |
+| Fælles indgang | `src/domain/loen/loenpakkeregler.ts`. Navnet `loenpakke.ts` er optaget af erstatningsopgørelsens to lønpakker |
 
-De nuværende satser for lærere og HK flyttes fra `overenskomstRates.ts`, så der kun er ét sted at rette.
+De nuværende satser for lærere og HK fjernes fra `overenskomstRates.ts`, når regelsættene kobles på (§7.5), så der kun er ét
+sted at rette.
 
 ### 7.5 Tilslutning til det eksisterende
 

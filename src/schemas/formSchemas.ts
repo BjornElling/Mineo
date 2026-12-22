@@ -47,6 +47,12 @@ export {
   type SygeferiegodtgoerelseSatsvalg,
   eoBilagLoenindkomstOgOffentligeYdelserIndgaarSchema,
   type EoBilagLoenindkomstOgOffentligeYdelserIndgaar,
+  arbejdsgiverEnum,
+  type Arbejdsgiver,
+  offentligtOmraadeEnum,
+  ansaettelsesformEnum,
+  type Ansaettelsesform,
+  fritvalgSatsvalgEnum,
 } from './formSchemas/enumSchemas';
 
 export {

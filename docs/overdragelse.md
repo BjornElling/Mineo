@@ -38,7 +38,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | U3 | Brugerflade og advarsler | Gennemført |
 | U4 | Dokumenter og dokumentation; KL-planen rettet, U-planen slettet | Gennemført |
 | K1 | KL-satser aflæst i kilderne og kontrolleret uafhængigt | Gennemført; `kl-satser.md`, `kl-satser-kontrol.md` og `offentlige-arbejdsgivere.md` i hovedsessionens scratchpad |
-| K2 | Datamodel, regelsæt og beregning uden tilslutning | Ikke begyndt |
+| K2 | Datamodel, regelsæt og beregning uden tilslutning | Gennemført |
 | K3 | Tilslutning på alle flader (K §7.5) | Ikke begyndt |
 | K4 | Brugerflade og dokumenter (K §8) | Ikke begyndt |
 | K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Ikke begyndt |
@@ -70,8 +70,8 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   motoren; validatoren har da allerede spærret.
 - Løse feriedage placeres pr. række af `placeLoseFeriedageForRows` (`tafDaySets.ts`), så de bliver i deres egen tilstand.
 - `resolveRetTilSjetteFerieuge` (`helpers/retTilSjetteFerieuge.ts`) er eneste vej til valget. Kun et udtrykkeligt valg gemmes.
-- Filversionen er 3.19. `omlaegErstatningsopgoerelse` (`persistence/eoOmlaegning.ts`) kører satstabellen, feriesatserne og derefter
-  `omlaegUarbejdsdygtighed`. En fil gemt med 3.19 mellem U1 og U2 får ikke feriesatserne omregnet; branchen er ikke udgivet.
+- Tilstanden kom til i filversion 3.19. `omlaegErstatningsopgoerelse` (`persistence/eoOmlaegning.ts`) kører satstabellen,
+  feriesatserne og derefter `omlaegUarbejdsdygtighed`. En fil gemt med 3.19 mellem U1 og U2 får ikke feriesatserne omregnet; branchen er ikke udgivet.
 - Felter og relevans ligger i `erstatningsopgoerelseDescriptors.ts` og `eoInputRelevance.ts`, og teksterne til tilstandene i
   `TAF_TILSTAND_LABELS`.
 - E2e: `vaelgTafTilstand(page, raekke, tilstand)` i `e2e/support/mineoTest.ts`. En sag med TAF-perioder skal have tilstand.
@@ -113,6 +113,35 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   `loenpakkeregler.ts`. Grundsatserne må kun stå i `domain/loen/ferieydelse.ts`; en arkitekturregel håndhæver det, også for K.
 - **K2–K4:** KL-planens §2.7, §6, §8.1, §9, §10 nr. 2 og §11 er rettet til ét felt, «Ferietillæg». Timelønnede og ansatte, der har valgt
   feriegodtgørelse, har samme felt under navnet «Feriegodtgørelse», og listen viser dér de samlede satser i §2.6.
+
+**Fra K2 – regler og beregning uden tilslutning**
+
+- **Ejerskab.** `data/offentligeLoenregler.ts`: typer, `slaaSatsOp` og validering. `data/offentligeLoenreglerRegister.ts`
+  (`OFFENTLIGE_LOENREGLER`): områder og regelsæt, valideret ved indlæsning. `domain/loen/kl/klRegelsaetOpslag.ts`: hvilke ydelser
+  der gælder på en dato. `domain/loen/kl/klLoenpakke.ts`: beløbene. `domain/loen/loenpakkeregler.ts`: hvilke regler der gælder, hvilke
+  felter der har betydning, og indgangen `beregnLoenpakke`. Den private formel er flyttet uændret til `domain/loen/privatLoenpakke.ts`.
+- **K3 kobler på sådan:** `resolveGaeldendeLoenregler(valg)` → ved offentlig `resolveOffentligeYdelser(regelsaet, dato, forhold)` →
+  `beregnLoenpakke(loendele, regler)`. `forhold` får `ferieform` fra `resolveFerieform` og `loenpakke` fra
+  `resolveLoenpakkeFordeling`. Perioder deles ved `hentSkaeringsdatoer(regelsaet)`. `status: 'mangler'` skal vises som en mangel på
+  det felt, den nævner, og aldrig regnes som 0.
+- **K3 skal vælge dag for dag ved arbejdsdage:** `loenpakke: 'feriegodtgoerelse'` gælder både sygemelding og dage i arbejdsdage.
+- **To steder med satser indtil K3.** Lærernes og HK's satser i `overenskomstRates.ts` bruges stadig af beregningen. De er kumulative
+  og kan gå længere tilbage end regelsættene, hvor lærernes pension begynder 1.4.2015 og HK's 1.4.2024. Fjernes de, skal K3 samtidig
+  afgøre, hvad der gælder før regelsættets første dag; ellers mister ældre sager deres satser.
+- **Satsvalg.** Værdien er en gruppes id eller `ANDEN_SATS` («andenSats»); procenten står i det eksisterende procentfelt. En gemt
+  procent uden et valg læses som brugerens egen sats. En gruppe fra en anden ansættelsesform giver overenskomstens forvalg eller
+  en mangel.
+- **Relevans.** Satsvalgene på et ansættelsesforhold følger procentfelterne, så de er uden virkning ved satstabellen (angivet løn) og
+  ved «Beløb». Angivet løn har ikke «Fuld løn under ferie»; K3/K4 skal vælge ferieformen dér. `angivetLoenHelpers.ts` fører de seks valg
+  med i den kilde, reguleringen bruger, men lader `fritvalgPct` og `pensionPct` være tomme, til K3 kobler dem på.
+- **Omlægning.** Filversionen er 3.20. `omlaegSag` (`persistence/eoOmlaegning.ts`) er eneste indgang for både fil og session og
+  omlægger også Årsløn. Læg ikke noget, der bruger overenskomstlisten, i `persistedLoadAdapter.ts`; den følger med i minProcesrente.
+- **K4:** De nye felter har feltnavne og fejltekster i kataloget, men vises ingen steder. «Arbejdsgiver» er altid relevant, så den kan holdes
+  op mod en valgt overenskomst. Statsligt timelønnede skal kunne svare på «Ret til 6. ferieuge». Vælges en gruppe, må listen kun vise
+  satser fra ansættelsesformen (`ferieydelsesgrupper[ferieform]`).
+- **K5:** Et nyt regelsæt er én fil i `data/KL/regelsaet/` og én linje i registeret under overenskomstens id. Pension af
+  arbejdstidstillæg bæres af `pensionAfArbejdstidstillaeg` og er prøvet med et opdigtet regelsæt. Fingerprintet i
+  `calculationDataCatalog.test.ts` skal opdateres.
 
 ## Til udvikleren
 
@@ -214,3 +243,31 @@ Ingen beløb er ændret. Er hele opgørelsen «Uarbejdsdygtig», har dokumentet 
 7. **Beløbet på «I alt»-linjer i Word stod ca. 4 mm lavere end teksten «I alt».** Det er rettet i alle Word-dokumenter, også uden for
    erstatningsopgørelsen. PDF er uændret.
 8. **I Word kan «I alt» stadig stå alene øverst på en side,** fordi Word selv bestemmer sidebruddet. Det var også sådan før.
+
+### Fra K2 – regler for offentligt ansatte
+
+Intet er synligt endnu, og ingen beløb er ændret. Punkterne får betydning, når reglerne tages i brug. De er valg, hvor planen var tavs,
+eller steder, hvor kilderne ikke giver svar.
+
+1. **Ældre sager uden overenskomst bliver stille til «Privat»,** når de åbnes. Det bevarer beløbet. Er skadelidte i virkeligheden
+   kommunalt ansat, skal brugeren selv ændre svaret. Det følger planen.
+2. **Programmet siger, at en sats mangler, frem for at gætte.** Det sker for kommunalt og regionalt timelønnede i 2027, for ansatte,
+   der har valgt feriegodtgørelse, fra 2028, for sygemeldte med løn under ferie fra 2028 og for andre kommunale og regionale
+   overenskomster end de kendte fra 2028. Aftalerne giver ikke et sikkert svar endnu.
+3. **Satserne for regioner og staten begynder 1. januar 2020.** Planen nævner 2019, men de læste kilder er fra december 2019 og 2020.
+   For tidligere perioder skriver brugeren selv satsen.
+4. **HK-ansatte på løntrin 14–42 har først en sats på listen fra 1. april 2024.** Planens regneeksempel for marts 2024 bruger 16,68 %, som
+   kontrollen kun fandt belagt fra april. Eksemplet rammer planens tal, når brugeren selv skriver 16,68 %. Vælges løntrinnet på listen,
+   siger programmet, at satsen for marts mangler.
+5. **Fem sjældne ferietillæg i kommunerne er ikke på listen** (2,05, 2,12, 2,25, 2,35 og 2,45 %), fordi de ikke står i den kontrollerede
+   tabel. Brugeren kan selv skrive satsen. Det samme gælder regionernes højere satser. Tjenestemandsansatte læreres supplement på
+   1,80 % fra 2028 er heller ikke med; de får som andre lærere 1,76 %, hvis brugeren vælger læreroverenskomsten.
+6. **Skriver brugeren selv satsen for en timelønnet, dækker den det hele.** Programmet lægger hverken 6. ferieuge eller det årlige
+   bidrag fra 2027 oveni, for tallet på lønsedlen er normalt den samlede sats.
+7. **Statsligt timelønnede får kun 6. ferieuge regnet med, hvis brugeren svarer Ja.** Er der ikke svaret, regnes den ikke med.
+8. **Store Bededagstillægget i staten ophører 31. marts 2024 for alle.** Kilden kan læses sådan, at ansatte, der har valgt 12 %
+   feriegodtgørelse, beholder 0,45 % til udgangen af 2027. Det er ikke afklaret. Er det rigtigt, er kravet for dem lidt for lavt.
+9. **Et tomt fritvalg betyder intet fritvalg, men en tom pension er en mangel.** Mange har ikke et fritvalg, mens næsten alle offentligt
+   ansatte har pension.
+10. **En sats, der allerede står i en ældre sag, bliver stående som brugerens egen,** også når den svarer til en sats på listen. Programmet
+    vælger ikke listen for brugeren. Satsen følger derfor ikke med op, når overenskomstens sats stiger, før brugeren vælger på listen.

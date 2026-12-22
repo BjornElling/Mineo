@@ -1,3 +1,4 @@
+import { resolveRelevanteLoenregelfelter, type RelevanteLoenregelfelter } from '../../domain/loen/loenpakkeregler';
 import { erStoreBededagstillaegRelevant } from '../../domain/loen/storeBededagstillaeg';
 import {
   FERIE_PCT_MAKS,
@@ -10,6 +11,9 @@ import { dateRanges_aarsloen, getCurrentYear, MIN_YEAR } from '../../config/date
 import { STATIC_DATE_BOUNDS } from '../../utils/dateRangeErrorMessages';
 import {
   anciennitetSatsPerEnum,
+  ansaettelsesformEnum,
+  arbejdsgiverEnum,
+  fritvalgSatsvalgEnum,
   jaNejEnum,
   krlSatstabelEnum,
   loenPaaHelligdageEnum,
@@ -17,6 +21,7 @@ import {
   loenudviklingBeregningsgrundlagEnum,
   loenudviklingStatistikModelEnum,
   offentligLoenTypeEnum,
+  offentligtOmraadeEnum,
   tillaegAngivesSomEnum,
   type PersistedLoenindkomstAnsaettelsesforhold,
   type LoenindkomstSatsRow,
@@ -397,10 +402,30 @@ const retTilSjetteFerieugeRelevance = <T,>(): RelevanceRule<T> => (field, view) 
     { fuldLoenUnderFerie: view.readCanonical(eoEmploymentFields.fuldLoenUnderFerie.bind(employmentIdFromField(field))) },
   );
 
+/** Valgene mellem private og offentlige lønregler (`domain/loen/loenpakkeregler.ts`). */
+const loenregelfeltRelevance = <T,>(felt: keyof RelevanteLoenregelfelter): RelevanceRule<T> => (field, view) => {
+  const id = employmentIdFromField(field);
+  return resolveRelevanteLoenregelfelter({
+    harOverenskomst: view.readCanonical(eoEmploymentFields.harOverenskomst.bind(id)),
+    overenskomstId: view.readCanonical(eoEmploymentFields.overenskomstId.bind(id)),
+    arbejdsgiver: view.readCanonical(eoEmploymentFields.arbejdsgiver.bind(id)),
+    offentligtOmraade: view.readCanonical(eoEmploymentFields.offentligtOmraade.bind(id)),
+  })[felt];
+};
+/** Et satsvalg følger det procentfelt, det hører til. */
+const satsvalgRelevance = <T,>(felt: keyof RelevanteLoenregelfelter): RelevanceRule<T> => (field, view) =>
+  empSatsRelevance<T>()(field, view) && loenregelfeltRelevance<T>(felt)(field, view);
+
 // Navngivne employment-descriptors, som readerprojektion og grid binder direkte. Aggregatarrayet
 // nedenfor afledes fra dette record, så kataloget ikke kan drive fra de eksporterede refs.
 export const eoEmploymentFields = {
   navnPaaArbejdssted: emp<string>('navnPaaArbejdssted', 'Navn på arbejdssted', 'text', optionalTextCodec),
+  arbejdsgiver: emp('arbejdsgiver', 'Arbejdsgiver', 'choice', createChoiceFieldCodec(arbejdsgiverEnum.options)),
+  offentligtOmraade: emp('offentligtOmraade', 'Offentligt område', 'choice', createChoiceFieldCodec(offentligtOmraadeEnum.options), undefined, loenregelfeltRelevance('offentligtOmraade')),
+  ansaettelsesform: emp('ansaettelsesform', 'Månedslønnet eller timelønnet', 'choice', createChoiceFieldCodec(ansaettelsesformEnum.options), undefined, loenregelfeltRelevance('ansaettelsesform')),
+  pensionSatsvalg: emp<string>('pensionSatsvalg', 'Pensionssats', 'choice', optionalTextCodec, undefined, satsvalgRelevance('pensionSatsvalg')),
+  fritvalgSatsvalg: emp('fritvalgSatsvalg', 'Fritvalg som løn eller pension', 'choice', createChoiceFieldCodec(fritvalgSatsvalgEnum.options), undefined, satsvalgRelevance('fritvalgSatsvalg')),
+  ferietillaegSatsvalg: emp<string>('ferietillaegSatsvalg', 'Sats for ferietillæg eller feriegodtgørelse', 'choice', optionalTextCodec, undefined, satsvalgRelevance('ferietillaegSatsvalg')),
   harOverenskomst: createField<boolean>({ ownerId: EMP_ID, path: employmentPath, field: 'harOverenskomst', label: 'Overenskomst', controlKind: 'toggle', codec: booleanFieldCodec, emptyValue: false, isEmpty: () => false }),
   overenskomstId: emp<string>('overenskomstId', 'Vælg overenskomst', 'choice', optionalTextCodec),
   // `contextualLabel` som naboen `harAnciennitetstillaegEfterSkadedatoen`: en kontekstfri label siger
@@ -823,7 +848,26 @@ const eoLoenDate = (
 ): FieldDescriptor<ISODateString | undefined> =>
   dateFieldWithBounds(EO_LOEN_ID, eoLoenPath, field, label, spec, [], relevance);
 
+/** Overenskomsten gælder kun, når lønudviklingen beregnes ud fra den. */
+const eoLoenregelfeltRelevance = <T,>(felt: keyof RelevanteLoenregelfelter): RelevanceRule<T> => (field, view) =>
+  eoLoenudviklingRelevance<T>('grundlag')(field, view)
+  && resolveRelevanteLoenregelfelter({
+    harOverenskomst: view.readCanonical(eoAngivetLoenFields.loenudviklingBeregningsgrundlag.bind()) === 'Overenskomst',
+    overenskomstId: view.readCanonical(eoAngivetLoenFields.overenskomstId.bind()),
+    arbejdsgiver: view.readCanonical(eoAngivetLoenFields.arbejdsgiver.bind()),
+    offentligtOmraade: view.readCanonical(eoAngivetLoenFields.offentligtOmraade.bind()),
+  })[felt];
+
 export const eoAngivetLoenFields = {
+  arbejdsgiver: eoLoen('arbejdsgiver', 'Arbejdsgiver', 'choice', createChoiceFieldCodec(arbejdsgiverEnum.options), undefined, eoLoenudviklingRelevance('grundlag')),
+  offentligtOmraade: eoLoen('offentligtOmraade', 'Offentligt område', 'choice', createChoiceFieldCodec(offentligtOmraadeEnum.options), undefined, eoLoenregelfeltRelevance('offentligtOmraade')),
+  ansaettelsesform: eoLoen('ansaettelsesform', 'Månedslønnet eller timelønnet', 'choice', createChoiceFieldCodec(ansaettelsesformEnum.options), undefined, eoLoenregelfeltRelevance('ansaettelsesform')),
+  pensionSatsvalg: eoLoen<string>('pensionSatsvalg', 'Pensionssats', 'choice', optionalTextCodec, undefined, eoLoenregelfeltRelevance('pensionSatsvalg')),
+  fritvalgSatsvalg: eoLoen('fritvalgSatsvalg', 'Fritvalg som løn eller pension', 'choice', createChoiceFieldCodec(fritvalgSatsvalgEnum.options), undefined, eoLoenregelfeltRelevance('fritvalgSatsvalg')),
+  ferietillaegSatsvalg: eoLoen<string>('ferietillaegSatsvalg', 'Sats for ferietillæg eller feriegodtgørelse', 'choice', optionalTextCodec, undefined, eoLoenregelfeltRelevance('ferietillaegSatsvalg')),
+  // Kun de offentlige regler bruger dem; det er de samme regler, der har et valg af ferietillæg.
+  fritvalgPct: eoLoen<number>('fritvalgPct', 'Fritvalg', 'text', percentCodec, empPercentBoundsFor(EO_LOEN_ID, 'fritvalgPct'), eoLoenregelfeltRelevance('ferietillaegSatsvalg')),
+  pensionPct: eoLoen<number>('pensionPct', 'Arbejdsgivers pensionsbidrag', 'text', percentCodec, empPercentBoundsFor(EO_LOEN_ID, 'pensionPct'), eoLoenregelfeltRelevance('ferietillaegSatsvalg')),
   overenskomstId: eoLoen<string>('overenskomstId', 'Vælg overenskomst', 'choice', optionalTextCodec, undefined, eoLoenudviklingRelevance('overenskomst')),
   harAnciennitetstillaegEfterSkadedatoen: createField<boolean>({ ownerId: EO_LOEN_ID, path: eoLoenPath, field: 'harAnciennitetstillaegEfterSkadedatoen', label: `Anciennitetstillæg efter ${STAMDATA_DATO_REFERENCE_DEFAULT.labelLower}`, contextualLabel: (view) => `Anciennitetstillæg efter ${resolveStamdataDatoReferenceFromView(view).labelLower}`, controlKind: 'toggle', codec: booleanFieldCodec, emptyValue: false, isEmpty: () => false, relevance: eoLoenudviklingRelevance('anciennitet') }),
   anciennitetstillaegDato: eoLoenDate('anciennitetstillaegDato', 'Dato for opnået anciennitetstillæg', systemrammeSpec, eoLoenudviklingRelevance('anciennitetDetaljer')),

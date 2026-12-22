@@ -332,6 +332,47 @@ describe('eoInputRelevance', () => {
     });
   });
 
+  describe('valgene mellem private og offentlige lønregler', () => {
+    const valg = {
+      offentligtOmraade: 'Region',
+      ansaettelsesform: 'Timelønnet',
+      pensionSatsvalg: '50.01-laerere',
+      fritvalgSatsvalg: 'udbetalesSomLoen',
+      ferietillaegSatsvalg: 'andenSats',
+    } as const;
+    const effektiv = (patch: Partial<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number]>) => {
+      const af = { ...createDefaultLoenindkomstAnsaettelsesforhold(), ...valg, ...patch };
+      const [resultat] = neutralizeIrrelevantEoInputs(makeValues({ loenindkomstAnsaettelsesforhold: [af] })).loenindkomstAnsaettelsesforhold;
+      return resultat;
+    };
+
+    it('lader ingen af dem nå beregningen for en privat ansat', () => {
+      expect(effektiv({ harOverenskomst: false, arbejdsgiver: 'Privat' })).toMatchObject({
+        arbejdsgiver: 'Privat',
+        offentligtOmraade: undefined,
+        ansaettelsesform: undefined,
+        pensionSatsvalg: undefined,
+        fritvalgSatsvalg: undefined,
+        ferietillaegSatsvalg: undefined,
+      });
+    });
+
+    it('bevarer satsvalgene, men ikke området, når overenskomsten på listen afgør reglerne', () => {
+      expect(effektiv({ harOverenskomst: true, overenskomstId: 'laerer-overenskomsten', arbejdsgiver: 'Privat' }))
+        .toMatchObject({ ...valg, offentligtOmraade: undefined });
+    });
+
+    it('neutraliserer også angivet løn efter dens eget grundlag', () => {
+      const base = makeValues({}).eoAngivetLoenLoenudvikling;
+      const angivet = (patch: Partial<typeof base>) => neutralizeIrrelevantEoInputs(makeValues({
+        eoAngivetLoenLoenudvikling: { ...base, ...valg, overenskomstId: 'laerer-overenskomsten', ...patch },
+      })).eoAngivetLoenLoenudvikling;
+      expect(angivet({ loenudviklingBeregningsgrundlag: 'Overenskomst' })).toMatchObject({ ansaettelsesform: 'Timelønnet', pensionSatsvalg: '50.01-laerere' });
+      expect(angivet({ loenudviklingBeregningsgrundlag: 'Statistik', arbejdsgiver: 'Privat' }))
+        .toMatchObject({ ansaettelsesform: undefined, pensionSatsvalg: undefined, overenskomstId: 'laerer-overenskomsten' });
+    });
+  });
+
   describe('beregningsvirkning (regression for den oprindelige fejl)', () => {
     it('fradrager IKKE et skjult "tidligere" svie/smerte-beløb ved første opgørelse', () => {
       const tidligere = asAmountValue(50_000);

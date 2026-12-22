@@ -4,6 +4,12 @@ import type { AppSettings } from '../../settings/appSettingsSchema';
 import { resolveAarsloenNewCaseDefaults } from './aarsloenNewCaseSeed';
 
 export const AARSLOEN_INITIAL_VALUES = {
+  arbejdsgiver: undefined,
+  offentligtOmraade: undefined,
+  ansaettelsesform: undefined,
+  pensionSatsvalg: undefined,
+  fritvalgSatsvalg: undefined,
+  ferietillaegSatsvalg: undefined,
   feriePct: undefined,
   fritvalgPct: undefined,
   shSoPct: undefined,

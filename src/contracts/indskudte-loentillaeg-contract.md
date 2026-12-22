@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Domænekontrakt
 **Prioritet:** Domænespecifik kontrakt for de udefra-indskudte lønregulerings-tillæg. Underordnet de relevante tværgående kontrakter (`amount-contract.md` for procent-/talbehandling, `date-contract.md` for datoer). Definerer den domænespecifikke regel om, *hvilke* tillæg der indskydes og med *hvilke satser/datoer* – en regel de generelle kontrakter bevidst overlader til domænet.
-**Senest verificeret mod kode:** 2026-12-19
+**Senest verificeret mod kode:** 2026-12-22
 
 ## 1. Omfang
 
@@ -16,12 +16,16 @@ Den ejer **ikke** selve pakkeberegningen (hvordan tillægget indgår i `computeP
 
 Autoritativ datafil: `src/data/indskudteLoentillaeg.ts`.
 
+Kontrakten gælder de private lønregler. Satserne i de offentlige regelsæt (kommuner, regioner og staten) ejes af
+`src/data/KL`, `src/data/RLTN` og `src/data/Stat` og samles i `offentligeLoenreglerRegister.ts`. De beregnes af
+`src/domain/loen/kl` og er endnu ikke koblet på nogen flade; alle ansættelser beregnes efter de private regler.
+
 ## 2. Normative Regler
 
 1. **Udtømmende liste.** Der findes præcis **ét** indskudt lønregulerings-tillæg, og der må ikke antages flere:
    - **Store Bededagstillæg** (afskaffelsen af Store Bededag).
    Andre lønelementer (feriepenge, SH/SO, fritvalg, AG-pension) kommer fra overenskomstens satstabeller eller brugerinput og er **ikke** indskudte tillæg. **Særligt ferietillæg er ikke et tillæg i dette program** – se §6.
-2. **Single source of truth.** Procentsatser og virkningsdatoer defineres udelukkende i `src/data/indskudteLoentillaeg.ts`. De må ikke duplikeres i beregnings-, præsentations- eller PDF-lag; disse lag importerer konstanterne/satstrapperne derfra.
+2. **Single source of truth.** Procentsatser og virkningsdatoer defineres udelukkende i `src/data/indskudteLoentillaeg.ts`. De må ikke duplikeres i beregnings-, præsentations- eller PDF-lag; disse lag importerer konstanterne/satstrapperne derfra. De offentlige områder har deres eget Store Bededagstillæg med ophørsdato og kilde, fordi det følger af deres aftaler og ophører i 2024. `offentligeLoenregler.test.ts` binder sats og startdato til denne fil.
 3. **Satser (gældende værdier – domæneregel, må kun ændres efter godkendelse, jf. `AGENTS.md`):**
    - Store Bededagstillæg: **0,45 procentpoint** fra og med **1. januar 2024**.
 4. **Satstrappe-model.** Et tillæg med flere historiske satser modelleres som en satstrappe (`IndskudtLoentillaegSatstrin[]`) sorteret stigende efter `fraOgMed`. Opslag for en dato (`resolveIndskudtLoentillaegPct`) returnerer det seneste trins sats hvis `fraOgMed ≤ dato`, ellers `0` (intet tillæg før det tidligste trin). Store Bededag er en trappe med ét trin; modellen understøtter flere trin, men ingen nuværende trappe bruger det. Beregningslagene afgør brugerens valg med `harValgtStoreBededagstillaeg` og slår satsen op i `STORE_BEDEDAG_SATSTRAPPE` med `resolveIndskudtLoentillaegPct` (via `resolveStoreBededagstillaegPct` eller direkte i `overenskomstReguleringShared.ts`); ingen beregning gentager datogrænsen selv. `STORE_BEDEDAG_START` bruges kun som periodegrænse ved opsplitning af perioder. Satstrappen vises også i beregningsdatakataloget (`beregningsdataCatalog.ts`).
@@ -127,19 +131,22 @@ fulde dækning: der er intet andet indskudt tillæg.
 
 ## 6. Særligt ferietillæg – et fremtidigt udviklingsprojekt, ikke en del af programmet
 
-**Der må ikke indregnes særligt ferietillæg nogen steder i Mineo.** Tillægget er et muligt fremtidigt
+**Der må ikke indregnes særligt ferietillæg efter de private lønregler.** Tillægget er et muligt fremtidigt
 udviklingsprojekt, som ikke er påbegyndt, og der findes ingen plan for det. Satserne står i
 `docs/domain/taf/tabt-arbejdsfortjeneste.md` (Arbejdsdage-optælling).
 
-Det betyder konkret:
+Undtagelsen er offentligt ansattes særlige feriegodtgørelse, som udvikleren har godkendt. Den er en ydelse i de offentlige
+regelsæt (§1) med egne satser og sit eget grundlag og må aldrig indgå i en privat lønpakke.
+
+For private betyder det konkret:
 
 - Ingen beregningssti må læse, udlede eller lægge et særligt ferietillæg til nogen lønpakke.
 - Ingen præsentations-, tabel- eller dokumentflade må vise det – hverken som kolonne, felt eller note.
-- Datafilen må **ikke** indeholde dets satser eller satstrappe, heller ikke "forberedt" eller "klar til
+- Datafilen `indskudteLoentillaeg.ts` må **ikke** indeholde dets satser eller satstrappe, heller ikke "forberedt" eller "klar til
   brug". Data, der kun venter på at blive koblet ind, læses som en forudsætning om, at tillægget skal
   bruges – og er derfor selv en fejl.
 
-Tillægget må kun optræde i dokumentation, der forklarer, at det ikke er en del af programmet.
+For private må tillægget kun optræde i dokumentation, der forklarer, at det ikke er en del af programmet.
 
 **Værn:** `indskudteLoentillaeg.test.ts` § "Særligt ferietillæg er ikke i programmet" måler modulets
 faktiske eksportflade, så en genindførelse af satserne gør testen rød.

@@ -64,6 +64,16 @@ export type AnciennitetSatsPer = z.infer<typeof anciennitetSatsPerEnum>;
 export const loenPaaHelligdageEnum = z.enum(['Almindelig løn', 'SH-udbetaling', 'Ingen']);
 export type LoenPaaHelligdage = z.infer<typeof loenPaaHelligdageEnum>;
 
+export const arbejdsgiverEnum = z.enum(['Privat', 'Offentlig']);
+export type Arbejdsgiver = z.infer<typeof arbejdsgiverEnum>;
+
+export const offentligtOmraadeEnum = z.enum(['Kommune', 'Region', 'Stat']);
+
+export const ansaettelsesformEnum = z.enum(['Månedslønnet', 'Timelønnet']);
+export type Ansaettelsesform = z.infer<typeof ansaettelsesformEnum>;
+
+export const fritvalgSatsvalgEnum = z.enum(['udbetalesSomLoen', 'gaarTilPension']);
+
 export const offentligLoenTypeEnum = z.enum(['Månedsløn', 'Timeløn']);
 export type OffentligLoenTypeLabel = z.infer<typeof offentligLoenTypeEnum>;
 

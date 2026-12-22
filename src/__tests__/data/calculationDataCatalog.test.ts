@@ -18,6 +18,8 @@ describe('calculationDataCatalog', () => {
     const infrastructureFiles = new Set([
       'catalog/beregningsdataCatalog.ts',
       'catalog/calculationDataCatalog.ts',
+      // Typer, opslag og validering for de offentlige lønregler.
+      'offentligeLoenregler.ts',
       'offentligLoenLookup.ts',
       'offentligLoenTypes.ts',
       'rateSeriesIntegrity.ts',
@@ -90,6 +92,7 @@ describe('calculationDataCatalog', () => {
       'lovbestemte-satser': '35c6e46e47d972620826e525e87b1e5549b40d01e2473e98764d0db8ca223b37',
       'offentlig-loen-kl': 'eefc41377cd9106a097d1e76178a34583ea355cd854df4199c345db68bf5d64b',
       'offentlig-loen-rltn': 'e2974f3cf18a769be9525d095c8fee668dfdd681102c108c988aa9cef800aa84',
+      'offentlige-loenregler': 'b913b4cbbe149ea2cbcb0df76bba1876aad1027efef175bd36cdb74aead9dc75',
       // Faglærte-overenskomstens fritvalg er 0, ikke null. Emballageoverenskomsten (fra 01-03-2017) er med.
       // HK/KL administration og IT (offentlig, samlet pension fra 01-01-2005, fritvalg fra 01-04-2027) er med.
       overenskomster: 'e19d15d3d8731746e48c05cd3cdaa9b6262f6429fdfa19daa2da1ab86f611cc1',

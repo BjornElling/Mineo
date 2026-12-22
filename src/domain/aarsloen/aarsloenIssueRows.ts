@@ -27,6 +27,9 @@ const BEREGNINGSPRINCIPPER = 'Beregningsprincipper';
 const INDTAEGTSOPLYSNINGER = 'Indtægtsoplysninger';
 
 const SECTION_BY_FIELD: Readonly<Record<string, string>> = {
+  'aarsloen.arbejdsgiver': LOENFORHOLD,
+  'aarsloen.offentligtOmraade': LOENFORHOLD,
+  'aarsloen.ansaettelsesform': LOENFORHOLD,
   'aarsloen.tillaegAngivesSom': LOENFORHOLD,
   'aarsloen.overenskomstId': LOENFORHOLD,
   'aarsloen.overenskomstLoenmodtager': LOENFORHOLD,
@@ -40,6 +43,9 @@ const SECTION_BY_FIELD: Readonly<Record<string, string>> = {
   'aarsloen.shSoPct': SATSER,
   'aarsloen.storeBededagPct': SATSER,
   'aarsloen.pensionPct': SATSER,
+  'aarsloen.pensionSatsvalg': SATSER,
+  'aarsloen.fritvalgSatsvalg': SATSER,
+  'aarsloen.ferietillaegSatsvalg': SATSER,
   'aarsloen.antalFeriedage': BEREGNINGSPRINCIPPER,
   'aarsloen.retTilSjetteFerieuge': BEREGNINGSPRINCIPPER,
 };

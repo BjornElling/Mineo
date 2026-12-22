@@ -131,6 +131,9 @@ export const INPUT_COLLECTION_LEDGER: readonly CollectionLedgerEntry[] = [
       // under ansættelsesforholdet (reader-projektionen udleder den). Årslønsektionen har fortsat sit eget.
       f('fritvalgPct', 'percent'), f('shSoPct', 'percent'),
       f('pensionPct', 'percent'), f('feriePct', 'percent'),
+      f('arbejdsgiver', 'choice', 'choice'), f('offentligtOmraade', 'choice', 'choice'), f('ansaettelsesform', 'choice', 'choice'),
+      f('pensionSatsvalg', 'optionalText', 'choice'), f('fritvalgSatsvalg', 'choice', 'choice'),
+      f('ferietillaegSatsvalg', 'optionalText', 'choice'),
       f('tillaegAngivesSom', 'choice', 'choice'), f('loenperiode', 'choice', 'choice'),
       f('fuldLoenUnderFerie', 'choice', 'toggle'), f('retTilSjetteFerieuge', 'choice', 'toggle'),
       f('anciennitetstillaegSatsAngivesPer', 'choice', 'choice'),

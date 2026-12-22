@@ -26,6 +26,11 @@ export type Ferieydelse = Feriegodtgoerelse | Ferietillaeg;
 
 const GRUNDSATS_PCT = 12.5;
 const GRUNDSATS_MED_SJETTE_FERIEUGE_PCT = 15;
+/**
+ * Grundsatsen for en offentligt ansat, hvis løn ikke omfatter ferien: timelønnede, og månedslønnede, der i stedet for løn
+ * under ferie har valgt feriegodtgørelse. 6. ferieuge er ikke med; den er en selvstændig ydelse.
+ */
+export const GRUNDSATS_UDEN_LOEN_UNDER_FERIE_PCT = { timeloennet: GRUNDSATS_PCT, feriegodtgoerelseEfterValg: 12 } as const;
 /** Det almindelige ferietillæg, som allerede er regnet med i grundsatsen. */
 const ALMINDELIGT_FERIETILLAEG_PCT = 1;
 

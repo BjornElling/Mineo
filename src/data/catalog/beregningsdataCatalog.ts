@@ -21,6 +21,8 @@ import {
 import { klLoenSatser } from '../KL/klLoenSatser';
 import { assertKlLoenaftalerDataIntegritet, klLoenaftalerRaekker } from '../klLoenaftaler';
 import { krlSatstabeller } from '../krlRates';
+import { validerOffentligeLoenregler } from '../offentligeLoenregler';
+import { OFFENTLIGE_LOENREGLER } from '../offentligeLoenreglerRegister';
 import {
   ASL_MAX_AARSLOEN_2003,
   aarsloenAslMax,
@@ -363,6 +365,16 @@ export const beregningsdataCatalog = defineCalculationDataCatalog([
     validate: (payload) => assertOffentligLoenDataIntegritet(payload, 'RLTN'),
   }),
   defineCalculationData({
+    id: 'offentlige-loenregler',
+    provenance: {
+      sources: ['Overenskomster, fælles aftaler og forlig for kommuner, regioner og staten; hver sats bærer sin egen kilde med link'],
+      maintenance: { method: 'manually_transcribed' },
+    },
+    coverage: { kind: 'source_defined', description: 'Hver satsserie angiver selv første dag, eventuel sidste dag og uafklarede perioder.' },
+    payload: OFFENTLIGE_LOENREGLER,
+    validate: validerOffentligeLoenregler,
+  }),
+  defineCalculationData({
     id: 'kapitaliseringstabeller',
     provenance: {
       sources: ['src/data/kapitalisering/kapitaliseringOriginalPdf/'],
@@ -412,6 +424,14 @@ export const beregningsdataSourceFilesById = {
   sygedagpenge: ['sygedagpengeRates.ts'],
   'offentlig-loen-kl': ['KL/klLoenSatser.ts'],
   'offentlig-loen-rltn': ['RLTN/rltnLoenSatser.ts'],
+  'offentlige-loenregler': [
+    'offentligeLoenreglerRegister.ts',
+    'KL/klFaellesaftaler.ts',
+    'KL/regelsaet/30.11.ts',
+    'KL/regelsaet/50.01.ts',
+    'RLTN/rltnFaellesaftaler.ts',
+    'Stat/statFaellesaftaler.ts',
+  ],
   kapitaliseringstabeller: ['kapitalisering/kapitaliseringsTabeller/index.ts'],
   kapitaliseringsbekendtgoerelser: ['kapitalisering/kapitaliseringsbekendtgoerelser.ts'],
   'forhoejet-pensionsalder-events': ['kapitalisering/forhoejetPensionsalderEvents.ts'],

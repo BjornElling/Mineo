@@ -36,6 +36,7 @@ import {
 // Genbrug af årsløn-row-schemaet er bevidst: EO-lønindkomstrækker deler samme persisted table-kontrakt,
 // herunder at col2 og col3 er to visuelt adskilte lønfelter med identisk beregningsmæssig betydning.
 import { standardLoenTableRowSchema } from './aarsloenSchemas';
+import { loenregelvalgShape } from './loenregelvalgSchemas';
 
 export const svieSmertePeriodeRowSchema = z.object({
   id: entityId(),
@@ -265,6 +266,7 @@ const overenskomstFilterSchema = z.object({
 // det samme krav: en `.default()` giver ældre `.eo`-filer uden feltet en gyldig værdi OG holder typen påkrævet,
 // så den umulige tilstand ikke kan repræsenteres. Indfør ikke `.optional()` her.
 const loenudviklingOgSatserShape = {
+  ...loenregelvalgShape,
   feriePct: decimalNumber,
   loenPaaHelligdage: loenPaaHelligdageEnum.default('Almindelig løn'),
   // Store Bededagstillæg er et udtrykkeligt sagsvalg. Det må aldrig udledes alene af
@@ -368,6 +370,9 @@ const persistedLoenindkomstSchema = z.object({
 
 export const eoAngivetLoenLoenudviklingSchema = z.object({
   overenskomstId: optionalString,
+  // Kun for offentligt ansatte. Den private lønudvikling har sine satser i «Manuelt angivet»-tabellen.
+  fritvalgPct: decimalNumber,
+  pensionPct: decimalNumber,
   harAnciennitetstillaegEfterSkadedatoen: z.boolean().default(false),
   anciennitetstillaegDato: optionalIsoDateString,
   // Før version 3.15 blev værdien hverken vist eller læst ved angivet løn; enheden blev tvunget efter

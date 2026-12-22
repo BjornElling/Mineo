@@ -1,13 +1,19 @@
 import type { AarsloenValues, Loenperiode, StandardLoenTableRow, TillaegAngivesSom } from '../../schemas/formSchemas';
 import {
+  aarsloenAnsaettelsesformField,
   aarsloenAntalFeriedageField,
+  aarsloenArbejdsgiverField,
   aarsloenFeriePctField,
+  aarsloenFerietillaegSatsvalgField,
   aarsloenFritvalgPctField,
+  aarsloenFritvalgSatsvalgField,
   aarsloenFuldLoenUnderFerieField,
   aarsloenLoenPaaHelligdageField,
   aarsloenLoenperiodeField,
+  aarsloenOffentligtOmraadeField,
   aarsloenOmregningTilFuldtAarField,
   aarsloenPensionPctField,
+  aarsloenPensionSatsvalgField,
   aarsloenRetTilSjetteFerieugeField,
   aarsloenShSoPctField,
   aarsloenStoreBededagPctField,
@@ -57,6 +63,12 @@ import { applyAarsloenOverenskomstSatser, erAarsloenOverenskomstSatserUkendte, r
 //    Tabelcellefejl isoleres pr. række (§1.10) og indgår derfor ikke i gaten.
 
 const scalarRefs = {
+  arbejdsgiver: aarsloenArbejdsgiverField.bind(),
+  offentligtOmraade: aarsloenOffentligtOmraadeField.bind(),
+  ansaettelsesform: aarsloenAnsaettelsesformField.bind(),
+  pensionSatsvalg: aarsloenPensionSatsvalgField.bind(),
+  fritvalgSatsvalg: aarsloenFritvalgSatsvalgField.bind(),
+  ferietillaegSatsvalg: aarsloenFerietillaegSatsvalgField.bind(),
   overenskomstId: aarsloenOverenskomstIdField.bind(),
   overenskomstLoenmodtager: aarsloenOverenskomstLoenmodtagerField.bind(),
   overenskomstArbejdsgiver: aarsloenOverenskomstArbejdsgiverField.bind(),
@@ -106,6 +118,12 @@ export const readAarsloenValues = (reader: InputReader): AarsloenValues => {
   const tableData = readAarsloenTableRows(reader);
 
   return applyAarsloenOverenskomstSatser({
+    arbejdsgiver: readOrEmpty(reader, scalarRefs.arbejdsgiver, undefined),
+    offentligtOmraade: readOrEmpty(reader, scalarRefs.offentligtOmraade, undefined),
+    ansaettelsesform: readOrEmpty(reader, scalarRefs.ansaettelsesform, undefined),
+    pensionSatsvalg: readOrEmpty(reader, scalarRefs.pensionSatsvalg, undefined),
+    fritvalgSatsvalg: readOrEmpty(reader, scalarRefs.fritvalgSatsvalg, undefined),
+    ferietillaegSatsvalg: readOrEmpty(reader, scalarRefs.ferietillaegSatsvalg, undefined),
     overenskomstId: readOrEmpty(reader, scalarRefs.overenskomstId, undefined),
     overenskomstLoenmodtager: readOrEmpty(reader, scalarRefs.overenskomstLoenmodtager, undefined),
     overenskomstArbejdsgiver: readOrEmpty(reader, scalarRefs.overenskomstArbejdsgiver, undefined),

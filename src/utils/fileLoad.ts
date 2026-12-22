@@ -11,7 +11,7 @@ import { CalculationError } from './errorMessages';
 import { type UnknownPath } from './persistenceLoadSanitization';
 import { parseInboundPersistedSection } from './inboundPersistedSection';
 import { adaptPersistedFileDataForLoad } from '../persistence/persistedLoadAdapter';
-import { omlaegErstatningsopgoerelse } from '../persistence/eoOmlaegning';
+import { omlaegSag } from '../persistence/eoOmlaegning';
 import {
   assertLoadableEoFile,
   createManualLoadSource,
@@ -187,14 +187,10 @@ const processDecryptedContainer = (args: {
 
   // Tværsektionelle omlægninger, der kræver hele den validerede sag. De bevarer sagens tal og giver hverken
   // preflight eller advarsel.
-  const eoSnapshot = snapshot.erstatningsopgoerelse as PersistedSectionMap['erstatningsopgoerelse'] | undefined;
-  if (eoSnapshot !== undefined) {
-    snapshot.erstatningsopgoerelse = omlaegErstatningsopgoerelse({
-      sourceVersion: sourcePersistedDataVersion,
-      erstatningsopgoerelse: eoSnapshot,
-      stamdata: snapshot.stamdata as PersistedSectionMap['stamdata'] | undefined,
-    }).erstatningsopgoerelse;
-  }
+  const { erstatningsopgoerelse, aarsloen, stamdata } = snapshot as Partial<PersistedSectionMap>;
+  const omlagt = omlaegSag({ sourceVersion: sourcePersistedDataVersion, erstatningsopgoerelse, aarsloen, stamdata });
+  if (omlagt.erstatningsopgoerelse) snapshot.erstatningsopgoerelse = omlagt.erstatningsopgoerelse;
+  if (omlagt.aarsloen) snapshot.aarsloen = omlagt.aarsloen;
 
   const loadedFieldCount = countFilledFields(snapshot as unknown as Record<string, unknown>);
   if (loadedFieldCount === 0) {

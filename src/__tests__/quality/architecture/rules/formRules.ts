@@ -559,7 +559,7 @@ export const reguleringCanonicalForloebBoundary = forbidImports({
         'buildFormulaText', 'formatPercentCellFromRaw', 'wrapIndexFormulaAfterSlashWhenLong',
         'FormulaComponents', 'FormulaVisibility',
       ]);
-      if (/\/(?:overenskomstRates|reguleringFormulaUtils)$/.test(ref.moduleSpecifier)
+      if (/\/(?:overenskomstRates|reguleringFormulaUtils|privatLoenpakke)$/.test(ref.moduleSpecifier)
         && (ref.namedBindings.length === 0 || ref.namedBindings.some((binding) => !formatOnlyBindings.has(binding)))) return true;
     }
     if (/\/(?:statistik|krl|klLoenaftaler|manuelProcentsats)Regulering$/.test(ref.moduleSpecifier)) {
@@ -581,6 +581,10 @@ export const reguleringCanonicalForloebBoundary = forbidImports({
     {
       relativePath: 'src/domain/erstatningsopgoerelse/engines/reguleringsPresentation.ts',
       code: "import { computeFormulaValue } from './reguleringFormulaUtils';",
+    },
+    {
+      relativePath: 'src/domain/erstatningsopgoerelse/engines/reguleringsPresentation.ts',
+      code: "import { computeFormulaValue } from '../../loen/privatLoenpakke';",
     },
     {
       relativePath: 'src/domain/erstatningsopgoerelse/engines/reguleringsPresentation.ts',

@@ -87,6 +87,11 @@ const OPEN_ENDED_CHOICE_FIELD_IDS: readonly string[] = [
   'eo.eoAngivetLoenLoenudvikling.overenskomstId',
   'eo.eoAngivetLoenLoenudvikling.overenskomstFilter.loenmodtager',
   'eo.eoAngivetLoenLoenudvikling.overenskomstFilter.arbejdsgiver',
+  // Id på en satsgruppe i overenskomstens regelsæt eller «andenSats»; valgmulighederne følger af overenskomsten.
+  'aarsloen.pensionSatsvalg',
+  'aarsloen.ferietillaegSatsvalg',
+  'eo.eoAngivetLoenLoenudvikling.pensionSatsvalg',
+  'eo.eoAngivetLoenLoenudvikling.ferietillaegSatsvalg',
 ];
 
 /** De rapporterede systemfejl som læsbare linjer, uafhængigt af mockens løse argumenttyper. */

@@ -1,13 +1,18 @@
 import type { AmountValue } from '../../schemas/amountExpressionSchema';
-import type {
-  LoenPaaHelligdage,
-  Loenperiode,
+import {
+  ansaettelsesformEnum,
+  arbejdsgiverEnum,
+  fritvalgSatsvalgEnum,
+  offentligtOmraadeEnum,
+  type LoenPaaHelligdage,
+  type Loenperiode,
 } from '../../schemas/formSchemas/enumSchemas';
 import type { StandardLoenTableRow } from '../../schemas/formSchemas/sections/aarsloenSchemas';
 import { aarsloenTillaegsgrundlagEnum, type AarsloenTillaegsgrundlag } from '../../schemas/formSchemas/sections/aarsloenSchemas';
 import { resolvePrivatOverenskomstDaekning, erDatoUdenOverenskomstSatser, formatReguleringsdatoUdenOverenskomstSatserBesked } from '../../domain/loen/overenskomstSatser';
 import { resolveAarsloenSatsBindings } from '../../domain/aarsloen/aarsloenTillaeg';
 import { FERIE_PCT_MAKS, FERIE_PCT_OVER_MAKS_BESKED, FERIE_SATS_FELTNAVN, ferieSatsFeltnavn } from '../../domain/loen/feriePctYdelse';
+import { resolveRelevanteLoenregelfelter, type RelevanteLoenregelfelter } from '../../domain/loen/loenpakkeregler';
 import { erAarsloenLoenforholdValgRelevante } from '../../domain/policies/aarsloenPolicy';
 import type { ISODateString } from '../../types/branded';
 import { getCurrentYear, dateRanges_aarsloen, dateRange_systemramme, MIN_YEAR } from '../../config/dateRanges';
@@ -22,6 +27,7 @@ import {
   booleanFieldCodec,
   createBooleanFieldCodec,
   createAmountFieldCodec,
+  createChoiceFieldCodec,
   createDateFieldCodec,
   createIntegerFieldCodec,
   createOptionalTextFieldCodec,
@@ -216,6 +222,47 @@ export const aarsloenBeregnStoreBededagstillaegField = defineStructuralField<boo
   relevance: (field, view) => isOverenskomstMode(field, view) && view.readCanonical(aarsloenLoenPaaHelligdageField.bind()) === 'Almindelig løn',
 });
 
+// ── Private eller offentlige lønregler (`domain/loen/loenpakkeregler.ts`) ──
+
+const loenregelfeltRelevant = <T>(felt: keyof RelevanteLoenregelfelter): RelevanceRule<T> => (_field, view) =>
+  resolveRelevanteLoenregelfelter({
+    harOverenskomst: view.readCanonical(aarsloenTillaegAngivesSomField.bind()) === 'overenskomst',
+    overenskomstId: view.readCanonical(aarsloenOverenskomstIdField.bind()),
+    arbejdsgiver: view.readCanonical(aarsloenArbejdsgiverField.bind()),
+    offentligtOmraade: view.readCanonical(aarsloenOffentligtOmraadeField.bind()),
+  })[felt];
+
+const loenregelvalg = <T extends string>(
+  field: string,
+  label: string,
+  codec: FieldCodec<T | undefined>,
+  relevance?: RelevanceRule<T | undefined>,
+): FieldDescriptor<T | undefined> =>
+  defineStructuralField<T | undefined>({
+    id: `aarsloen.${field}`,
+    template: { section: 'aarsloen', path: [], field },
+    codec,
+    emptyValue: undefined,
+    isEmpty: isUndefined,
+    label,
+    controlKind: 'choice',
+    createEmptySection: createEmptyAarsloenSection,
+    ...(relevance === undefined ? {} : { relevance }),
+  });
+
+/** Satsvalgene gælder procentsatserne og er uden virkning, når tillæggene er angivet som beløb. */
+const satsvalgRelevant = <T>(felt: keyof RelevanteLoenregelfelter): RelevanceRule<T> => (field, view) =>
+  isPercentMode(field, view) && loenregelfeltRelevant<T>(felt)(field, view);
+
+const satsgruppeCodec = createOptionalTextFieldCodec({ maxLength: SHORT_TEXT_MAX_LENGTH });
+
+export const aarsloenArbejdsgiverField = loenregelvalg('arbejdsgiver', 'Arbejdsgiver', createChoiceFieldCodec(arbejdsgiverEnum.options));
+export const aarsloenOffentligtOmraadeField = loenregelvalg('offentligtOmraade', 'Offentligt område', createChoiceFieldCodec(offentligtOmraadeEnum.options), loenregelfeltRelevant('offentligtOmraade'));
+export const aarsloenAnsaettelsesformField = loenregelvalg('ansaettelsesform', 'Månedslønnet eller timelønnet', createChoiceFieldCodec(ansaettelsesformEnum.options), loenregelfeltRelevant('ansaettelsesform'));
+export const aarsloenPensionSatsvalgField = loenregelvalg('pensionSatsvalg', 'Pensionssats', satsgruppeCodec, satsvalgRelevant('pensionSatsvalg'));
+export const aarsloenFritvalgSatsvalgField = loenregelvalg('fritvalgSatsvalg', 'Fritvalg som løn eller pension', createChoiceFieldCodec(fritvalgSatsvalgEnum.options), satsvalgRelevant('fritvalgSatsvalg'));
+export const aarsloenFerietillaegSatsvalgField = loenregelvalg('ferietillaegSatsvalg', 'Sats for ferietillæg eller feriegodtgørelse', satsgruppeCodec, satsvalgRelevant('ferietillaegSatsvalg'));
+
 // Cifferloftet UDLEDES af maksimum, så indtastningsgrænsen og talværdigrænsen ikke kan komme fra hinanden.
 const ANTAL_FERIEDAGE_MIN = 0;
 const ANTAL_FERIEDAGE_MAX = 99;
@@ -406,6 +453,12 @@ export const aarsloenTableFpFvShSoBeloebField = rowAmount('fpFvShSoBeloeb', stdL
 export const aarsloenTablePensionBeloebField = rowAmount('pensionBeloeb', stdLabel.pensionBeloeb, isAmountMode);
 
 export const aarsloenFields = catalogFields(
+  aarsloenArbejdsgiverField,
+  aarsloenOffentligtOmraadeField,
+  aarsloenAnsaettelsesformField,
+  aarsloenPensionSatsvalgField,
+  aarsloenFritvalgSatsvalgField,
+  aarsloenFerietillaegSatsvalgField,
   aarsloenOverenskomstIdField,
   aarsloenOverenskomstLoenmodtagerField,
   aarsloenOverenskomstArbejdsgiverField,

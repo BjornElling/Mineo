@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { getProductionInputCatalog } from '../../../inputCore/catalog/productionCatalog';
-import { omlaegErstatningsopgoerelse } from '../../../persistence/eoOmlaegning';
+import { createAarsloenInitialValues } from '../../../domain/aarsloen/aarsloenInitialValues';
+import { omlaegSag } from '../../../persistence/eoOmlaegning';
 import { eoEmploymentFields, eoLoenindkomstSatsFields } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
 import { eoTafPeriodeFraField } from '../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import {
@@ -948,7 +949,7 @@ describe('currentSessionEnvelope', () => {
       persistedDataVersion: '3.17',
       input: { sections: { erstatningsopgoerelse: eo }, rejectedInputs: { [gammelAdresse]: { raw: '4,,5', reason: 'format' } } },
     }));
-    const startup = initializeInputRuntime(store, getProductionInputCatalog(), { migrateEo: omlaegErstatningsopgoerelse });
+    const startup = initializeInputRuntime(store, getProductionInputCatalog(), { migrateSag: omlaegSag });
     expect(startup.notice).toBeNull();
     const parsed = store.getState().input;
     const af = parsed.sections.erstatningsopgoerelse?.loenindkomstAnsaettelsesforhold[0];
@@ -979,7 +980,7 @@ describe('currentSessionEnvelope', () => {
     const tilstande = (version: string) => {
       sessionStorage.setItem(key, JSON.stringify(session(version)));
       const friskStore = __createSlimInputTestStore();
-      const startup = initializeInputRuntime(friskStore, getProductionInputCatalog(), { migrateEo: omlaegErstatningsopgoerelse });
+      const startup = initializeInputRuntime(friskStore, getProductionInputCatalog(), { migrateSag: omlaegSag });
       expect(startup.notice).toBeNull();
       const { input } = friskStore.getState();
       expect(input.rejectedInputs).toEqual({ [afvistDato]: { raw: '99-99-2024', reason: 'format' } });
@@ -1012,7 +1013,7 @@ describe('currentSessionEnvelope', () => {
     const start = (session: string) => {
       sessionStorage.setItem(key, session);
       const friskStore = __createSlimInputTestStore();
-      const startup = initializeInputRuntime(friskStore, getProductionInputCatalog(), { migrateEo: omlaegErstatningsopgoerelse });
+      const startup = initializeInputRuntime(friskStore, getProductionInputCatalog(), { migrateSag: omlaegSag });
       expect(startup.notice).toBeNull();
       return friskStore.getState().input;
     };
@@ -1024,6 +1025,40 @@ describe('currentSessionEnvelope', () => {
     expect(foerste.rejectedInputs).toEqual({ [afvistSats]: { raw: '15,x', reason: 'format' } });
     // Næste genindlæsning læser den nye versions session og rører ikke satsen.
     expect(satser(start(serializeCurrentEnvelope(foerste)))).toEqual([[1.95, 'Ja'], [undefined, undefined]]);
+  });
+
+  it('sætter «Privat» i en ældre sessions ansættelse og Årsløn og bevarer et ubesvaret felt i en ny', () => {
+    const { loenindkomstAnsaettelsesforhold: _runtime, ...initial } = createErstatningsopgoerelseInitialValues();
+    const afvistPension = serializeFieldAddress(eoEmploymentFields.pensionPct.bind('af-1').address);
+    const start = (persistedDataVersion: string) => {
+      sessionStorage.setItem(key, JSON.stringify({
+        ...(JSON.parse(serializeCurrentEnvelope(createEmptySettledInput())) as Record<string, unknown>),
+        persistedDataVersion,
+        input: {
+          sections: {
+            erstatningsopgoerelse: {
+              ...initial,
+              kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
+              loenindkomstAnsaettelsesforhold: [{ ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'af-1', harOverenskomst: false }],
+            },
+            aarsloen: createAarsloenInitialValues(),
+          },
+          rejectedInputs: { [afvistPension]: { raw: '10,x', reason: 'format' } },
+        },
+      }));
+      const friskStore = __createSlimInputTestStore();
+      const startup = initializeInputRuntime(friskStore, getProductionInputCatalog(), { migrateSag: omlaegSag });
+      expect(startup.notice).toBeNull();
+      const { sections, rejectedInputs } = friskStore.getState().input;
+      expect(rejectedInputs).toEqual({ [afvistPension]: { raw: '10,x', reason: 'format' } });
+      return [
+        sections.erstatningsopgoerelse?.loenindkomstAnsaettelsesforhold[0]?.arbejdsgiver,
+        sections.erstatningsopgoerelse?.eoAngivetLoenLoenudvikling.arbejdsgiver,
+        sections.aarsloen?.arbejdsgiver,
+      ];
+    };
+    expect(start('3.19')).toEqual(['Privat', 'Privat', 'Privat']);
+    expect(start(PERSISTED_DATA_VERSION)).toEqual([undefined, undefined, undefined]);
   });
 
   it('afviser en ukendt eller fremtidig persisted dataversion fail-closed', () => {

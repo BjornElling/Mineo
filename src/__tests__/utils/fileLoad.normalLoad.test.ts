@@ -11,6 +11,7 @@ import { toISODateString } from '../../types/branded';
 import { FileSelectionError } from '../../utils/fileLoadSource';
 import { logError } from '../../utils/logger';
 import { getProductionInputCatalog } from '../../inputCore/catalog/productionCatalog';
+import { createAarsloenInitialValues } from '../../domain/aarsloen/aarsloenInitialValues';
 import { createEmptyPersistedInputSections } from '../../inputCore/settledInput';
 import { projectEoSave } from '../../persistence/eoSaveProjection';
 import {
@@ -252,6 +253,80 @@ describe('fileLoad – normalLoadFlow', () => {
     expect(eo).toHaveProperty('loenindkomstAnsaettelsesforhold.0.retTilSjetteFerieuge', 'Nej');
     expect(eo).not.toHaveProperty('loenindkomstAnsaettelsesforhold.1.retTilSjetteFerieuge', expect.anything());
     expect(eo).toHaveProperty('maanedsloenenVedDelvisUarbejdsdygtighedUdgoer', { kind: 'number', value: 29000 });
+  });
+
+  it('sætter «Privat» tavst i en ældre fil uden overenskomst og lader svaret mangle i en ny', async () => {
+    const af = createDefaultLoenindkomstAnsaettelsesforhold();
+    const data = {
+      erstatningsopgoerelse: {
+        ...createErstatningsopgoerelseInitialValues(),
+        kravPaaTabtArbejdsfortjeneste: 'Ja',
+        loenindkomstAnsaettelsesforhold: [
+          { ...af, id: 'uden', harOverenskomst: false, pensionPct: 10, fritvalgPct: 7 },
+          { ...af, id: 'laerer', harOverenskomst: true, overenskomstId: 'laerer-overenskomsten', pensionPct: 17.3 },
+        ],
+      },
+      aarsloen: { ...createAarsloenInitialValues(), pensionPct: 5 },
+    };
+    for (const version of ['3.12', '3.18', '3.19', PERSISTED_DATA_VERSION]) {
+      const content = await encryptLoadContainer(data, version);
+      selectFileMock.mockResolvedValueOnce(new File([content], 'arbejdsgiver.eo'));
+      readFileMock.mockResolvedValueOnce(content);
+      const result = await loadFromFile();
+      // 'loaded' og ikke 'preflight': brugeren ser ingen besked.
+      expect(result.status).toBe('loaded');
+      if (result.status !== 'loaded') return;
+      const eo = result.snapshot.erstatningsopgoerelse as ReturnType<typeof createErstatningsopgoerelseInitialValues>;
+      const forventet = version === PERSISTED_DATA_VERSION ? undefined : 'Privat';
+      expect(eo.loenindkomstAnsaettelsesforhold.map(({ arbejdsgiver, pensionPct, fritvalgPct }) => [arbejdsgiver, pensionPct, fritvalgPct]))
+        .toEqual([[forventet, 10, 7], [undefined, 17.3, undefined]]);
+      expect(eo.eoAngivetLoenLoenudvikling.arbejdsgiver).toBe(forventet);
+      expect(result.snapshot.aarsloen).toMatchObject({ pensionPct: 5 });
+      expect((result.snapshot.aarsloen as { arbejdsgiver?: string }).arbejdsgiver).toBe(forventet);
+    }
+  });
+
+  it('gemmer og indlæser alle valg af lønregler uændret, også et satsvalg programmet ikke kender', async () => {
+    const catalog = getProductionInputCatalog();
+    const valg = {
+      arbejdsgiver: 'Offentlig',
+      offentligtOmraade: 'Region',
+      ansaettelsesform: 'Timelønnet',
+      pensionSatsvalg: '50.01-laerere',
+      fritvalgSatsvalg: 'udbetalesSomLoen',
+      ferietillaegSatsvalg: 'gruppe-fra-en-nyere-version',
+    } as const;
+    const initial = createErstatningsopgoerelseInitialValues();
+    const input = catalog.validateSettledInput({
+      sections: {
+        ...createEmptyPersistedInputSections(),
+        erstatningsopgoerelse: {
+          ...initial,
+          kravPaaTabtArbejdsfortjeneste: 'Ja',
+          loenindkomstAnsaettelsesforhold: [{ ...createDefaultLoenindkomstAnsaettelsesforhold(), harOverenskomst: false, ...valg }],
+          eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, ...valg, fritvalgPct: 0.64, pensionPct: 17.45 },
+        },
+        aarsloen: { ...createAarsloenInitialValues(), ...valg },
+      },
+      rejectedInputs: {},
+    });
+    const saved = projectEoSave(input, catalog);
+    expect(saved.status).toBe('ready');
+    if (saved.status !== 'ready') return;
+    const content = await encryptLoadContainer(saved.snapshot);
+    selectFileMock.mockResolvedValueOnce(new File([content], 'loenregler.eo'));
+    readFileMock.mockResolvedValueOnce(content);
+    const result = await loadFromFile();
+    expect(result.status).toBe('loaded');
+    if (result.status !== 'loaded') return;
+    expect(result.snapshot.erstatningsopgoerelse).toEqual(input.sections.erstatningsopgoerelse);
+    expect(result.snapshot.aarsloen).toEqual(input.sections.aarsloen);
+    // Lighederne ovenfor ville også holde, hvis begge sider havde tabt valgene.
+    expect(result.snapshot.erstatningsopgoerelse).toMatchObject({
+      loenindkomstAnsaettelsesforhold: [valg],
+      eoAngivetLoenLoenudvikling: { ...valg, fritvalgPct: 0.64, pensionPct: 17.45 },
+    });
+    expect(result.snapshot.aarsloen).toMatchObject(valg);
   });
 
   it('returnerer success med snapshot ved gyldig fil', async () => {

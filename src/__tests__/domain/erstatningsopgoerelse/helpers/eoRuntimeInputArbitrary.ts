@@ -4,9 +4,12 @@ import type { AmountValue } from '../../../../schemas/amountExpressionSchema';
 import {
   afsluttesMedEnum,
   anciennitetSatsPerEnum,
+  ansaettelsesformEnum,
+  arbejdsgiverEnum,
   arbejdsstatusEnum,
   beregningsmetodeEnum,
   eoBilagLoenindkomstOgOffentligeYdelserIndgaarSchema,
+  fritvalgSatsvalgEnum,
   helbredsstatusEnum,
   jaNejEnum,
   jaNejSkjulEnum,
@@ -16,6 +19,7 @@ import {
   loenudviklingBeregningsgrundlagEnum,
   loenudviklingStatistikModelEnum,
   offentligLoenTypeEnum,
+  offentligtOmraadeEnum,
   skadestypeEnum,
   svieSmerteDelvisSygemeldingSatsEnum,
   sygeferiegodtgoerelseBeregningskildeEnum,
@@ -218,6 +222,26 @@ const loenudviklingOgSatser = (ctx: Context, idPrefix: string) => {
   };
 };
 
+const SATSVALG = ['andenSats', '50.01-laerere', 'ukendt-gruppe'] as const;
+
+/**
+ * Valget mellem private og offentlige lønregler. Trækkes af en selvstændig strøm, der kun afhænger af rækkens allerede
+ * trukne værdier, så de eksisterende seeds genererer de samme sager.
+ */
+const loenregelvalg = (ctx: Context, idPrefix: string, allerede: unknown) => {
+  const noegle = `${idPrefix}|${JSON.stringify(allerede)}`;
+  const seed = [...noegle].reduce((sum, tegn) => Math.imul(sum ^ (tegn.codePointAt(0) ?? 0), 0x01000193), 0x811C9DC5);
+  const egen: Context = { ...ctx, rng: createRng(seed) };
+  return {
+    arbejdsgiver: optEnum(egen, arbejdsgiverEnum.options),
+    offentligtOmraade: optEnum(egen, offentligtOmraadeEnum.options),
+    ansaettelsesform: optEnum(egen, ansaettelsesformEnum.options),
+    pensionSatsvalg: optEnum(egen, SATSVALG),
+    fritvalgSatsvalg: optEnum(egen, fritvalgSatsvalgEnum.options),
+    ferietillaegSatsvalg: optEnum(egen, SATSVALG),
+  };
+};
+
 const anciennitet = (ctx: Context) => ({
   harAnciennitetstillaegEfterSkadedatoen: ctx.rng.chance(0.3),
   anciennitetstillaegDato: optDate(ctx),
@@ -228,6 +252,21 @@ const anciennitet = (ctx: Context) => ({
 const overenskomstId = (ctx: Context) => maybe(ctx, () => (
   ctx.rng.chance(0.05) ? 'ukendt-overenskomst' : ctx.rng.pick(OVERENSKOMST_IDS)
 ));
+
+const angivetLoen = (ctx: Context): PersistedErstatningsopgoerelseValues['eoAngivetLoenLoenudvikling'] => {
+  const base = {
+    overenskomstId: overenskomstId(ctx),
+    ...anciennitet(ctx),
+    ...loenudviklingOgSatser(ctx, 'angivet'),
+  };
+  return {
+    ...base,
+    ...loenregelvalg(ctx, 'angivet', base),
+    // Afledt uden et ekstra RNG-træk af samme grund som ovenfor.
+    fritvalgPct: base.feriePct === undefined ? undefined : 2.5,
+    pensionPct: base.feriePct,
+  };
+};
 
 const employment = (ctx: Context, id: string): PersistedLoenindkomstAnsaettelsesforhold => {
   const { rng } = ctx;
@@ -252,6 +291,7 @@ const employment = (ctx: Context, id: string): PersistedLoenindkomstAnsaettelses
   };
   return {
     ...base,
+    ...loenregelvalg(ctx, id, base),
     // Satsrækken afledes af allerede trukne værdier uden et nyt RNG-træk, så de eksisterende seeds genererer de
     // samme sager som før tabellen kom til.
     loenindkomstSatsTableData: [{
@@ -406,11 +446,7 @@ export const generateErstatningsopgoerelse = (ctx: Context): PersistedErstatning
 
     loenindkomstAnsaettelsesforhold: employments,
 
-    eoAngivetLoenLoenudvikling: {
-      overenskomstId: overenskomstId(ctx),
-      ...anciennitet(ctx),
-      ...loenudviklingOgSatser(ctx, 'angivet'),
-    },
+    eoAngivetLoenLoenudvikling: angivetLoen(ctx),
 
     visBilagsnumre: rng.pick(jaNejEnum.options),
     bilagsnumreMenAfgoerelse: optText(ctx),
