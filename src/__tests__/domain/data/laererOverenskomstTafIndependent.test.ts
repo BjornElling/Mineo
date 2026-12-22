@@ -45,6 +45,7 @@ describe('Læreroverenskomstens TAF-forbruger', () => {
     // Statisk transformationsfacit: 01-04-2025 skifter Lærerens fritvalgssats, mens
     // KL-grundlønnen på trin 20 er uændret fra 01-10-2024. Forventningen er derfor
     // litteral og dækker både periodiseringen og tillægsgrenen i den faktiske TAF-forbruger.
+    // 1,56 % = 26.718,83 x 1,0164 / (26.375,92 x 1,0138) - 1; pensionen er uændret og går ud.
     expect(model.beregnedeSegmenter.map((segment) => ({
       fra: segment.fra,
       til: segment.til,
@@ -66,7 +67,7 @@ describe('Læreroverenskomstens TAF-forbruger', () => {
       {
         fra: iso('2025-04-01'),
         til: iso('2025-05-31'),
-        deltaPct: 1.38,
+        deltaPct: 1.56,
         maanedsloenOre: 3_000_000,
       },
     ]);

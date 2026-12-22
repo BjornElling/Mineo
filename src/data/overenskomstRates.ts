@@ -302,6 +302,8 @@ const offentligeOverenskomstSatser: ReadonlyArray<OffentligOverenskomstSatser> =
   // For de to overenskomster betyder manglende entry, at felterne er brugerredigerbare.
   // Læreroverenskomsten og HK/KL's overenskomst for administration og IT er undtagelserne, fordi de har
   // autoritative fritvalg-/pensionssatser.
+  // AG-pens. er HELE pensionsbidraget. Overenskomsterne kalder 1/3 af det «egetbidrag», men arbejdsgiveren betaler
+  // det hele oven i lønnen, så satsen må ikke nedsættes til 2/3 (docs/domain/taf/kommunalt-egetbidrag.md).
   {
     id: toOverenskomstId('laerer-overenskomsten'),
     satser: satserFromTable(
@@ -315,7 +317,7 @@ const offentligeOverenskomstSatser: ReadonlyArray<OffentligOverenskomstSatser> =
       },
       [
         // fraDato          │ Grundløn   │ Fritvalg │ AG-pens.
-        ['01-04-2025',       null,         0.0146,    0.1730 ],
+        ['01-04-2025',       null,         0.0164,    0.1730 ],
         ['01-04-2022',       null,         0.0138,    0.1730 ],
         ['01-04-2019',       null,         0.0083,    0.1730 ],
         ['01-01-2012',       null,         0.0064,    0.1730 ],

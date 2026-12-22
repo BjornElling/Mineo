@@ -293,6 +293,8 @@ efter TAF-årene nedreguleres med den årlige satsregulering spejlet fra basiså
   administration og IT's SH/SO) angiver brugeren selv. HK/KL's låste pension er hovedgruppens samlede
   pensionsbidrag (grundlønstrin 14–42, fra 1.1.2005); fritvalgsopsparing sker ved fradrag i pensionsbidraget, så
   fritvalg er 0 indtil OK26's fritvalgstillæg (1.4.2027). EO'en forklarer fradraget, når HK/KL er reguleringsgrundlag.
+- **Kommunalt «egetbidrag» er rent teknisk.** Arbejdsgiveren betaler hele pensionsbidraget, også den 1/3, der kaldes
+  egetbidrag; AG-pension er derfor det samlede bidrag (`kommunalt-egetbidrag.md`).
 - **Programmet har ingen satser før overenskomstens første satsperiode.** Det skelnes fra 0 %
   (`OverenskomstSatsBinding.kind === 'utilgaengelig'` i `loenindkomstSatser.ts`):
   - Ligger datoen, satserne slås op på (reguleringsdatoen), før dækningen, kan beregningsgrundlaget ikke regnes.

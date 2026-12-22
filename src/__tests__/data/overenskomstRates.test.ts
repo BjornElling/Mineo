@@ -1113,6 +1113,12 @@ describe('getOffentligTillaegsSatserForDato', () => {
     });
   });
 
+  it('Læreroverenskomsten: fritvalgstillægget efter 50.01 § 12 stiger fra 1,38 % til 1,64 % den 1.4.2025', () => {
+    const id = 'laerer-overenskomsten';
+    expect(getOffentligTillaegsSatserForDato(id, d('31-03-2025'))).toMatchObject({ fritvalg: 0.0138, agPension: 0.173 });
+    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2025'))).toMatchObject({ fritvalg: 0.0164, agPension: 0.173 });
+  });
+
   it('HK/KL administration og IT: hovedgruppens samlede pension fra 1.1.2005 og fritvalg efter O.26', () => {
     const id = 'hk-kl-administration-it';
     expect(getOffentligTillaegsSatserForDato(id, d('31-12-2004'))).toBeUndefined();
