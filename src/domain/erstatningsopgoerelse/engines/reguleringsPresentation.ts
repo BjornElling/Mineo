@@ -27,6 +27,8 @@ import { findLatestByDateInSortedList } from './reguleringSeriesLookup';
 import { resolveFaellesFerieYdelse } from '../../loen/feriePctYdelse';
 import type { FormulaComponents } from '../../loen/privatLoenpakke';
 import type { Pakkekomponenter } from '../../loen/loenpakkeregler';
+import type { Loenpakke } from '../../loen/ferieydelse';
+import { erOffentligtLoenreguleret } from '../../loen/offentligeYdelserForSag';
 
 export type ReguleringIndexRow = Readonly<{
   fraDato: string;
@@ -57,6 +59,11 @@ export type ReguleringValuesTableData = Readonly<{
    * på/før reguleringsdatoen.
    */
   tidligsteSatsGaelderFra?: ISODateString;
+  /**
+   * De samme rækker delt efter lønpakke, når en offentligt ansat har en månedsløn i hver tilstand. Uden delingen står samme
+   * dato to gange, uden at det fremgår, hvilken tilstand rækken gælder.
+   */
+  tilstandsgrupper?: ReadonlyArray<Readonly<{ loenpakke: Loenpakke; rows: ReadonlyArray<ReadonlyArray<string>> }>>;
 }>;
 
 type IndexRowWithIso = ReguleringIndexRow & Readonly<{
@@ -566,23 +573,39 @@ export const buildReguleringsvaerdierTableData = (params: Readonly<{
   if (grundlag === 'KL-lønaftaler') {
     // Samme afrundede kædetrin som beløbet, også trin mellem reference og det viste TAF-vindue.
     // Hver månedsløn har sin egen kæde, når opgørelsen har én ved fuld og én ved delvis uarbejdsdygtighed.
-    const alleTrin = grupperEfterTilstand(params.segments ?? []).flatMap((segments) => {
+    const columns = ['Dato', 'Retning', 'Regulering', 'Løn før', 'Løn efter'];
+    const trinraekker = (segments: readonly LoenudviklingSegment[]): string[][] => {
       const trin = new Map<string, KlLoenaftalerReguleringTrin>();
       for (const segment of segments) {
         for (const step of segment.regulering?.klTrin ?? []) trin.set(`${step.retning}:${step.dato}`, step);
       }
-      return [...trin.values()];
-    });
-    const rows = alleTrin.map((step) => [
-      formatDateShort(step.dato), step.retning === 'tilbage' ? 'Baglæns' : 'Fremad',
-      `${formatAsAmount(step.pct, 2)} %`, formatCurrency(step.loenFoer), formatCurrency(step.loenEfter),
-    ]);
-    if (rows.length === 0) {
-      const bevis = params.segments?.find((segment) => segment.regulering?.kind === 'klLoenaftaler')?.regulering;
-      if (!bevis?.referenceDate) return null;
-      rows.push([formatDateShort(bevis.referenceDate), 'Basis', '-', formatCurrency(bevis.referenceValue), formatCurrency(bevis.referenceValue)]);
+      return [...trin.values()].map((step) => [
+        formatDateShort(step.dato), step.retning === 'tilbage' ? 'Baglæns' : 'Fremad',
+        `${formatAsAmount(step.pct, 2)} %`, formatCurrency(step.loenFoer), formatCurrency(step.loenEfter),
+      ]);
+    };
+    const basisbevis = (segments: readonly LoenudviklingSegment[]) =>
+      segments.find((segment) => segment.regulering?.kind === 'klLoenaftaler')?.regulering;
+    const ellerBasis = (raekker: string[][], segments: readonly LoenudviklingSegment[]): string[][] => {
+      const bevis = basisbevis(segments);
+      return raekker.length > 0 || bevis?.referenceDate === undefined
+        ? raekker
+        : [[formatDateShort(bevis.referenceDate), 'Basis', '-', formatCurrency(bevis.referenceValue), formatCurrency(bevis.referenceValue)]];
+    };
+    const segments = params.segments ?? [];
+    const [fuld = [], delvis = []] = grupperEfterTilstand(segments);
+    // Er månedslønnen den samme i begge tilstande, er der kun én kæde at vise.
+    if (delvis.length > 0 && erOffentligtLoenreguleret(ansaettelsesforhold)
+      && basisbevis(fuld)?.referenceValue !== basisbevis(delvis)?.referenceValue) {
+      const [fuldeRaekker, delviseRaekker] = [ellerBasis(trinraekker(fuld), fuld), ellerBasis(trinraekker(delvis), delvis)];
+      return {
+        columns,
+        rows: [...fuldeRaekker, ...delviseRaekker],
+        tilstandsgrupper: [{ loenpakke: 'feriegodtgoerelse', rows: fuldeRaekker }, { loenpakke: 'ferietillaeg', rows: delviseRaekker }],
+      };
     }
-    return { columns: ['Dato', 'Retning', 'Regulering', 'Løn før', 'Løn efter'], rows };
+    const rows = ellerBasis([...trinraekker(fuld), ...trinraekker(delvis)], segments);
+    return rows.length === 0 ? null : { columns, rows };
   }
 
   return null;

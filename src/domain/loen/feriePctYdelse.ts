@@ -56,10 +56,23 @@ export const ferieSatsFeltnavn = (fuldLoenUnderFerie: JaNej | undefined): string
   return FERIE_YDELSE_NAVN[fuldLoenUnderFerie === 'Ja' ? 'ferietillaeg' : 'feriegodtgoerelse'];
 };
 
-/** En feriegodtgørelse skrevet i feltet «Ferietillæg». Gælder også satser over {@link FERIE_PCT_MAKS}. */
-export const formatFeriegodtgoerelseSomFerietillaegBesked = (feriePct: number): string =>
-  `${formatPercent(feriePct)} er en feriegodtgørelse. Ved løn under ferie angives ferietillægget – typisk 1 %. `
+/**
+ * En feriegodtgørelse skrevet i feltet «Ferietillæg». Gælder også satser over {@link FERIE_PCT_MAKS}. Offentligt ansatte får
+ * mere end 1 %, så dér henvises til satserne på listen.
+ */
+export const formatFeriegodtgoerelseSomFerietillaegBesked = (feriePct: number, offentligeRegler: boolean): string =>
+  `${formatPercent(feriePct)} er en feriegodtgørelse. Ved løn under ferie angives ferietillægget – `
+  + `${offentligeRegler ? 'se satslisten' : 'typisk 1 %'}. `
   + 'Programmet omregner det selv, mens skadelidte er uarbejdsdygtig.';
+
+/** Ferielovens tillæg alene. Offentligt ansatte får altid et forhøjet tillæg oveni. */
+const LOVENS_FERIETILLAEG_PCT = 1;
+
+/** En offentligt ansats ferietillæg på netop 1 %, fx skrevet, før arbejdsgiveren blev ændret fra privat til offentlig. */
+export const resolveManglendeForhoejelseAdvarsel = (feriePct: number | undefined): string | undefined =>
+  feriePct === LOVENS_FERIETILLAEG_PCT
+    ? `Ferietillægget på ${formatPercent(feriePct)} er uden det forhøjede ferietillæg, som offentligt ansatte får – se satslisten`
+    : undefined;
 
 /** Ydelsens navn efter satsen («Feriegodtgørelse»/«Ferietillæg»); uden sats feltets generiske navn. */
 export const ferieYdelseNavn = (feriePct: number | undefined): string =>

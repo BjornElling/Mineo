@@ -32,7 +32,7 @@ import type { OffentligSatsvisning } from '../../../../domain/loen/loenpakkeOver
 import { manglerLoenraekkerneSatser } from '../../../../domain/erstatningsopgoerelse/helpers/offentligeSatsmangler';
 import { selectLoenindkomstSatsTabelFieldIssues } from '../../../../domain/erstatningsopgoerelse/eoInputIssues';
 import { buildFieldIssueSet, type FieldIssue, type FieldIssueSet } from '../../../../inputCore/inputIssue';
-import { toAnyFieldRef, toAnyFieldRefWithLabel, type AnyFieldRef } from '../../../../inputCore/fieldDescriptor';
+import { toAnyFieldRefWithLabel, type AnyFieldRef } from '../../../../inputCore/fieldDescriptor';
 import { deriveLoenindkomstVm } from '../../../../domain/erstatningsopgoerelse/viewModel/loenindkomstDerivations';
 import { scrollTargetIntoView } from '../../../../utils/scrollTargetIntoView';
 import { useLoentrinFinder } from '../shared/useLoentrinFinder';
@@ -112,7 +112,8 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
           const field = finding.satsRaekkeId === undefined
             ? eoEmploymentFields.feriePct.bind(employment.id)
             : eoLoenindkomstSatsFields.feriePct.bind(employment.id, finding.satsRaekkeId);
-          advarsler.push({ cells: [toAnyFieldRef(field)], cellMessage: finding.message });
+          // Feltets navn afhænger af sagen, så `toAnyFieldRef` ville kaste.
+          advarsler.push({ cells: [toAnyFieldRefWithLabel(field, finding.label)], cellMessage: finding.message });
           continue;
         }
         // En rød sats er ukendt som alle andre røde satser: tabellens afledte kolonner viser «—» og ikke beløb regnet

@@ -33,7 +33,8 @@ export type DocumentWriter = {
   keepLastLineWithNext: (followingHeight: number) => void;
   addSpacer: (height: number) => void;
   addSectionSpacer: () => void;
-  writeWrappedText: (text: string) => void;
+  /** `keepWithNext` er Words «Hold sammen med næste». I PDF reserverer modelrendereren pladsen med `keepLastLineWithNext`. */
+  writeWrappedText: (text: string, options?: Readonly<{ keepWithNext?: boolean }>) => void;
   writeBoldWrappedText: (text: string) => void;
   writeWrappedTextContinued: (text: string) => void;
   writeNormalThenBoldLine: (normalPart: string, boldPart: string) => void;

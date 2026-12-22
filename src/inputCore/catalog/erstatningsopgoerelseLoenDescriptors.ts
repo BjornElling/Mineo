@@ -279,7 +279,8 @@ const feriePctBounds = (code: string, svarRegel?: FeriesatsSvarRegel): readonly 
     const issue = loft(value, field, view);
     return issue === undefined || value === undefined || value <= FERIE_PCT_MAKS || svarRegel?.(view, field) !== 'Ja'
       ? issue
-      : { ...issue, message: formatFeriegodtgoerelseSomFerietillaegBesked(value) };
+      // Svaret «Ja» findes kun på et ansættelsesforhold, så ejeren kan altid læses her.
+      : { ...issue, message: formatFeriegodtgoerelseSomFerietillaegBesked(value, foelgerOffentligeRegler(employmentLoenregelvalg(view, employmentIdFromField(field)))) };
   }];
 };
 const empAmountBounds = (field: string): readonly FieldValidator<AmountValue | undefined>[] =>

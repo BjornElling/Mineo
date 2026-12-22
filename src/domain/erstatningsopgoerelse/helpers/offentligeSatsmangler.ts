@@ -22,7 +22,7 @@ import {
 import { resolveSfggSource, sfggKildeUsesReferenceperiode } from '../engines/sfggKilde';
 import type { TafCalculationValues } from '../engines/tafCalculationInput';
 import { getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde, type LoenudviklingSource } from './angivetLoenHelpers';
-import { erTabtArbejdsfortjenesteSektionAktiv } from './eoInputRelevance';
+import { erTabtArbejdsfortjenesteSektionAktiv, resolveLoenregelvalgVedAngivetLoen } from './eoInputRelevance';
 import { resolveAnvendtReguleringsdato } from './eoSharedUtils';
 import { buildBeregningsperiodeRange, buildTafRanges } from './indtaegtPerioder';
 import { resolveLoenraekkernesSatsbehov } from './loenindkomstSatsTabel';
@@ -123,6 +123,7 @@ export const findManglendePensionssatser = (
   return (values.loenindkomstAnsaettelsesforhold ?? []).flatMap((af) => beskrivSatsmangler(
     af,
     (mangler.get(af.id) ?? []).filter((mangel) => mangel.felt === 'pension' && erManglendeSatsvalg(mangel)),
+    values.beregnesUdFra === 'Beregningsperiode',
   ).flatMap(({ felt, besked }) => felt === 'pensionPct' || felt === 'pensionSatsvalg'
     ? [{ ansaettelsesforholdId: af.id, felt, besked }]
     : []));
@@ -142,19 +143,23 @@ export const collectOffentligeSatsmangelIssues = (
   const mangler = findSagensSatsmangler(values, stamdata);
   return [...mangler].flatMap(([id, poster]) => {
     const af = values.loenindkomstAnsaettelsesforhold.find((employment) => employment.id === id);
-    const harSatsfelter = erBeregningsperiode && af?.tillaegAngivesSom !== 'beloeb';
+    // Den angivne løn har kun satslister ved «Overenskomst».
+    const harSatsfelter = af === undefined
+      ? values.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag === 'Overenskomst'
+      : erBeregningsperiode && af.tillaegAngivesSom !== 'beloeb';
     const feltFor = (felt: Satsindtastning): FieldIssue['field'] => {
       if (af === undefined) {
-        return values.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag === 'Overenskomst'
+        if (!harSatsfelter) return refTil(eoAngivetLoenFields.arbejdsgiver.bind());
+        return felt === 'regler'
           ? refTil(eoAngivetLoenFields.overenskomstId.bind())
-          : refTil(eoAngivetLoenFields.arbejdsgiver.bind());
+          : refTil(eoAngivetLoenFields[felt].bind() as FieldRef<unknown>);
       }
       if (felt !== 'regler' && harSatsfelter) return refTil(eoEmploymentFields[felt].bind(id) as FieldRef<unknown>);
       return af.harOverenskomst
         ? refTil(eoEmploymentFields.overenskomstId.bind(id))
         : refTil(eoEmploymentFields.arbejdsgiver.bind(id));
     };
-    return beskrivSatsmangler(af ?? values.eoAngivetLoenLoenudvikling, poster)
+    return beskrivSatsmangler(af ?? resolveLoenregelvalgVedAngivetLoen(values.eoAngivetLoenLoenudvikling), poster, harSatsfelter)
       // En sats, brugeren mangler at angive, har sin egen linje og ingen ring.
       .filter((besked) => af === undefined || !erManglendeSatsvalg(besked))
       .map(({ felt, kode, besked }): FieldIssue => {

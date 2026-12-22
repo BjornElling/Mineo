@@ -17,7 +17,11 @@ import { formatKr } from '../../utils/formatUtils';
 import { formatPercentDisplay } from '../../utils/percentDraftCore';
 import { EO_ANGIVET_LOEN_ID, getAngivetLoenOpreguleresFraDato } from './helpers/angivetLoenHelpers';
 import { resolveAnvendtReguleringsdato } from './helpers/eoSharedUtils';
-import { erAngivetLoenLoenudviklingRelevant, resolveFeriesatsSvar } from './helpers/eoInputRelevance';
+import {
+  erAngivetLoenLoenudviklingRelevant,
+  resolveFeriesatsSvar,
+  resolveLoenregelvalgVedAngivetLoen,
+} from './helpers/eoInputRelevance';
 import {
   hasFinitePct,
   isManualRegulationDateOnOrBeforeBasis,
@@ -25,6 +29,7 @@ import {
 } from './helpers/manuelReguleringRowPredicates';
 import { getRangeForManualRegulering, calculateElapsedWholeMonths } from '../eoRowEvaluation/eoRowShared';
 import { ferieSatsFeltnavn } from '../loen/feriePctYdelse';
+import { erOffentligtLoenreguleret } from '../loen/offentligeYdelserForSag';
 import { TILLAEG_ANGIVES_SOM } from '../../types/loen';
 import { vurderEoFeriesats, type EoFeriesatsFund } from './validation/loenindkomstSatsAssessment';
 
@@ -54,6 +59,7 @@ export type ActiveManualRegulationTable = Readonly<{
   bindIds: (rowId: string) => readonly string[];
   /** Hvad tabellens feriesatser er (`resolveFeriesatsSvar`); `undefined` ved den angivne løn. */
   feriesatsSvar: 'Ja' | 'Nej' | undefined;
+  offentligeRegler: boolean;
   /**
    * Basisrækkens satser er låste kopier af ansættelsesforholdets satsfelter, som vurderes dér. Kun ved den angivne
    * løn og i Beløb-tilstand skriver brugeren dem selv i basisrækken.
@@ -110,6 +116,7 @@ export const resolveActiveManualRegulationTables = (
         bindings: eoEmploymentManual,
         bindIds: (rowId) => [employment.id, rowId],
         feriesatsSvar: resolveFeriesatsSvar(values, employment),
+        offentligeRegler: erOffentligtLoenreguleret(employment),
         basisSatserLaast: employment.tillaegAngivesSom !== TILLAEG_ANGIVES_SOM.BELOEB,
       });
     }
@@ -134,6 +141,7 @@ export const resolveActiveManualRegulationTables = (
       bindings: eoAngivetLoenManual,
       bindIds: (rowId) => [rowId],
       feriesatsSvar: undefined,
+      offentligeRegler: erOffentligtLoenreguleret(resolveLoenregelvalgVedAngivetLoen(eoLoen)),
       basisSatserLaast: false,
     });
   }
@@ -164,7 +172,7 @@ const resolveFeriesatsFund = (
   return (table.rows as readonly LoenudviklingManuelRow[]).flatMap((row, index) => {
     if (index === 0 && table.basisSatserLaast) return [];
     if (!hasFinitePct(row.feriepenge)) return [];
-    const fund = vurderEoFeriesats(row.feriepenge, table.feriesatsSvar);
+    const fund = vurderEoFeriesats(row.feriepenge, table.feriesatsSvar, table.offentligeRegler);
     return fund === undefined ? [] : [{ row, index, fund }];
   });
 };

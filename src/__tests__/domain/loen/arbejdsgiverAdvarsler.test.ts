@@ -46,7 +46,7 @@ describe('en korrekt sag har ingen advarsel', () => {
     const sag: Arbejdsgiverkontrol = { ...HK, overenskomstId, navnPaaArbejdssted: 'Aarhus Kommune' };
     expect(vurder(sag)).toBeUndefined();
     expect(vurder({ ...sag, navnPaaArbejdssted: 'Region Sjælland' })).toEqual({
-      tekst: 'Overenskomsten gælder en kommune, men navnet «Region Sjælland» tyder på en offentlig arbejdsgiver (region). Kontrollér overenskomsten.',
+      tekst: 'Overenskomsten gælder for kommuner, men navnet «Region Sjælland» tyder på en offentlig arbejdsgiver (region). Kontrollér overenskomsten.',
       felter: ['overenskomstId'],
     });
     expect(vurder({ ...sag, arbejdsgiver: undefined, navnPaaArbejdssted: 'Hansen ApS' })?.felter).toEqual(['arbejdsgiver']);
@@ -117,7 +117,7 @@ describe('angivet som offentlig, men oplysningerne passer ikke', () => {
       felter: ['offentligtOmraade'],
     });
     expect(vurder({ ...HK, navnPaaArbejdssted: 'Region Sjælland' })).toEqual({
-      tekst: 'Overenskomsten gælder en kommune, men navnet «Region Sjælland» tyder på en offentlig arbejdsgiver (region). Kontrollér overenskomsten.',
+      tekst: 'Overenskomsten gælder for kommuner, men navnet «Region Sjælland» tyder på en offentlig arbejdsgiver (region). Kontrollér overenskomsten.',
       felter: ['overenskomstId'],
     });
     // Peger navnet på flere områder, kan intet af dem siges at stride.

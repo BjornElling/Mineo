@@ -307,7 +307,7 @@ const vurderArbejdssituation = (
   const forventet = TILSTAND_EFTER_ARBEJDSSITUATION[arbejdssituation];
   return forventet === undefined || forventet === range.tilstand
     ? undefined
-    : `'Arbejdssituation' er angivet som ${arbejdssituation}, men skadelidte er ${TILSTAND_TEKST[range.tilstand]} ved periodens udløb. `
+    : `«Arbejdssituation» er angivet som ${arbejdssituation}, men skadelidte er ${TILSTAND_TEKST[range.tilstand]} ved periodens udløb. `
       + 'Kontrollér tilstanden.';
 };
 

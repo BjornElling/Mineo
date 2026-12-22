@@ -1,6 +1,6 @@
 import type { BrevhovedData } from '../layout/documentLayoutHelpers';
 import type { TableSpec } from '../layout/tableSpec';
-import { PDF_BASE_LINE_HEIGHT_MM, PDF_LINE_BOTTOM_SPACING_MM } from '../layout/pdfConfig';
+import { PDF_BASE_LINE_HEIGHT_MM, PDF_LINE_BOTTOM_SPACING_MM, TABLE_STYLES } from '../layout/pdfConfig';
 import type { DocumentWriter } from '../writer';
 import { assertNever } from '../../utils/assertNever';
 
@@ -23,6 +23,7 @@ export type DocumentBlock =
       text: string;
       bold?: boolean;
       continued?: boolean;
+      keepWithNext?: boolean;
     }>
   | Readonly<{
       kind: 'normalThenBoldLine';
@@ -93,7 +94,8 @@ export type DocumentModel = Readonly<{
  * layoutintentioner i blokke og TableSpec afvikles først af modelrendereren.
  */
 export type DocumentComposer = {
-  writeWrappedText: (text: string) => void;
+  /** `keepWithNext`: teksten er overskriften over det, der følger, og må ikke stå alene nederst på siden. */
+  writeWrappedText: (text: string, options?: Readonly<{ keepWithNext?: boolean }>) => void;
   writeBoldWrappedText: (text: string) => void;
   writeWrappedTextContinued: (text: string) => void;
   writeNormalThenBoldLine: (normalPart: string, boldPart: string) => void;
@@ -194,7 +196,8 @@ export const createDocumentComposer = (): Readonly<{
   };
 
   const composer: DocumentComposer = {
-    writeWrappedText: (text) => append({ kind: 'wrappedText', text }),
+    writeWrappedText: (text, options) =>
+      append({ kind: 'wrappedText', text, ...(options?.keepWithNext ? { keepWithNext: true } : {}) }),
     writeBoldWrappedText: (text) =>
       append({ kind: 'wrappedText', text, bold: true }),
     writeWrappedTextContinued: (text) =>
@@ -299,6 +302,8 @@ export const createDocumentComposer = (): Readonly<{
  */
 const LABEL_VALUE_LINE_HEIGHT_MM = PDF_BASE_LINE_HEIGHT_MM + PDF_LINE_BOTTOM_SPACING_MM;
 const SECTION_SPACER_HEIGHT_MM = PDF_BASE_LINE_HEIGHT_MM;
+/** Kolonneoverskrifterne og den første række i en tabel med én linje i hver. */
+const TABLE_START_HEIGHT_MM = 2 * (PDF_BASE_LINE_HEIGHT_MM + 2 * TABLE_STYLES.cellPadding);
 
 const isSumLine = (block: DocumentBlock | undefined): boolean =>
   block?.kind === 'labelValue' && block.options?.separatorAboveValue !== undefined;
@@ -350,7 +355,10 @@ const renderBlocks = (
         if (block.bold) writer.writeBoldWrappedText(block.text);
         else if (block.continued)
           writer.writeWrappedTextContinued(block.text);
-        else writer.writeWrappedText(block.text);
+        else if (block.keepWithNext) {
+          writer.keepLastLineWithNext(TABLE_START_HEIGHT_MM);
+          writer.writeWrappedText(block.text, { keepWithNext: true });
+        } else writer.writeWrappedText(block.text);
         break;
       case 'normalThenBoldLine':
         writer.writeNormalThenBoldLine(block.normalPart, block.boldPart);

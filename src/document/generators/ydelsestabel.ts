@@ -98,7 +98,7 @@ export const skrivYdelsesnoter = (
   if (kilder.length > 0) {
     writer.addSectionSpacer();
     // En sats, brugeren selv har skrevet, har ingen kilde. Overskriften må derfor ikke love, at alle satserne er nævnt.
-    writer.writeWrappedText('Kilder til satserne:');
+    writer.writeWrappedText('Kilder til satserne:', { keepWithNext: true });
     kilder.forEach((kilde) => writer.writeWrappedText(kilde));
   }
 };

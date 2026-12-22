@@ -28,7 +28,7 @@ import { getStandardLoenPeriodKeys } from '../standardLoen/standardLoenTableVali
 import { resolveAarsloenFeltadvarsler, type AarsloenFeltadvarsel } from './aarsloenAdvarsler';
 import { resolveOffentligSatsvisning, type OffentligSatsvisning } from '../loen/loenpakkeOversigt';
 import { resolveAarsloenLoenregler, type AarsloenLoenregler } from './aarsloenLoenregler';
-import { beskrivSatsmangler, erManglendeSatsvalg } from '../loen/offentligeYdelserForSag';
+import { beskrivSatsmangler, erManglendeSatsvalg, erOffentligtLoenreguleret } from '../loen/offentligeYdelserForSag';
 import { erFeriesatsBrugerens, resolveGaeldendeLoenregler } from '../loen/loenpakkeregler';
 import { manglendeLoenregelsvarBesked } from '../loen/loenregelsvar';
 import {
@@ -207,7 +207,7 @@ const resolveSatsmangelIssues = (
   reader: InputReader,
   values: AarsloenValues,
   loenregler: AarsloenLoenregler,
-): readonly ConsumerIssue[] => beskrivSatsmangler(loenregler.ansaettelse, loenregler.mangler)
+): readonly ConsumerIssue[] => beskrivSatsmangler(loenregler.ansaettelse, loenregler.mangler, true)
   // Den tomme feriesats har allerede sin egen linje.
   .filter((mangel) => !((mangel.felt === 'feriePct' || mangel.felt === 'ferietillaegSatsvalg') && erManglendeSatsvalg(mangel)))
   .map(({ felt, aarsag, kode, besked }) => {
@@ -248,7 +248,8 @@ export const resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue = (
     field: toAnyFieldRefWithLabel(scalarRefs.feriePct, reader.labelOf(scalarRefs.feriePct)),
     reason: 'rule' as const,
     message: `${ferieYdelseNavn(values.feriePct)} på ${formatPercent(values.feriePct)} kan ikke kombineres med fuld løn `
-      + "under ferie – angiv ferietillægget (typisk 1 %), eller vælg Nej til 'Fuld løn under ferie'",
+      + `under ferie – angiv ferietillægget (${erOffentligtLoenreguleret(resolveAarsloenOverenskomstValg(values)) ? 'se satslisten' : 'typisk 1 %'}), `
+      + "eller vælg Nej til 'Fuld løn under ferie'",
   });
 };
 

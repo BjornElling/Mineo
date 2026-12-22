@@ -47,7 +47,26 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | K4b | Dokumenter | Gennemført |
 | K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Gennemført |
 | K6 | Dokumentation; KL-planen slettet | Gennemført |
-| R | Uafhængigt review, fuld testkørsel og e2e | Ikke begyndt |
+| R | Uafhængigt review, rettelser, fuld testkørsel og e2e | Gennemført |
+| S | Udviklerens afgørelser efter reviewet (se «Næste opgaver») | Ikke begyndt |
+
+## Udviklerens afgørelser efter reviewet
+
+Afgjort og ikke længere åbne spørgsmål:
+
+- **Skjulte feriefelter, der bliver synlige i gamle sager,** er godkendt. Ugyldige gamle datoer spærrer, til de er rettet.
+- **Reguleringen er uden ikke-pensionsgivende løn.** Et ansættelsesforhold har én pensionsgivende og én ikke-pensionsgivende lønsum og på
+  ethvert tidspunkt kun én sats for hver af pension, fritvalg mv. Ingen særskilte satser for bestemte dele af lønnen.
+- **Reguleringsformerne ændres ikke.** KL-lønaftaler, KRL satstabel og de statistiske modeller er hver især den eneste reguleringssats og
+  anvendes på den fulde samlede løn. Ingen note eller advarsel om satser, der ikke er med.
+- **Løse feriedage bliver i den række, de er skrevet i.**
+
+## Næste opgaver
+
+1. Fjern den særskilte pension af arbejdstidstillæg (73.01 og 70.01) fra data, beregning, sider, dokumenter og kontrakter.
+2. Lad løse feriedage blive i deres egen række.
+3. Fjern det ubrugte `resultatloenPensionsgivende` og omtalen af resultatløn i `kl-loenberegning-contract.md` §6, §8 og §10. Programmet må
+   ikke kende eller omtale særskilte dele af lønnen.
 
 ## Noter til næste fase
 
@@ -150,7 +169,9 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   uden at gange satser sammen. Linjerne pr. ydelse med grundlag mangler. Sygeferiegodtgørelsen viser «+ 0,00 %» pension.
 - **Forvalg:** Læreroverenskomsten, HK og staten må have et tomt feriefelt i opgørelsen; feltet viser forvalget. I Årsløn kræves satsen fortsat, når
   der ikke er løn under ferie, eller svaret er skjult. Årsløns ferieform følger «Fuld løn under ferie».
-- **R:** En sag med både «Uarbejdsdygtig» og «Delvist uarbejdsdygtig» spærres fra 2028, også når kun den delvise periode ligger dér.
+- **Ikke rettet:** En sag med både «Uarbejdsdygtig» og «Delvist uarbejdsdygtig» spærres fra 2028, også når kun den delvise periode ligger dér.
+  Motoren (`loenudviklingBeregning.ts`) regner hver lønpakke for hele TAF-perioden og beskærer bagefter, så feriegodtgørelsen i 2028 ville
+  kaste, hvis manglen blev fjernet. Rettelsen kræver, at pakkerne kun regnes i deres egne dage, også i sygeferiegodtgørelsen og KL-kæden.
 
 **6. ferieuge i private overenskomsters satser**
 
@@ -199,17 +220,33 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - **Nummeret** indgår i overenskomstens navn, og valglisten kan søges på det (`keyboard-navigation.md` §Dropdown-typeahead).
 - **Tests:** `kommunaleFaggrupper.test.ts` har håndregnede facit og alle skæringsdatoer. `offentligeLoenregler.test.ts` holder regelsættene op mod
   en tabel, der er skrevet direkte fra kontrolfilen.
-- **R:** Den ikke-pensionsgivende løn er stadig uden for reguleringen, også for SOSU og sygeplejersker, hvor tillæggene er almindelige.
 
 **Fra K6 – dokumentationen**
 
 - **Kontrakten** `kl-loenberegning-contract.md` beskriver koden, som den er. §10 har de kendte grænser.
 - **Overenskomster, der ikke er lagt ind,** står i `docs/domain/taf/offentlige-overenskomster-arbejdsgrundlag.md`. Satserne dér er noter og skal
   genaflæses. `docs/vejledninger/tilfoej-overenskomst.md` afsnit 7–13 er opskriften.
-- **R – data og input uden virkning:** `resultatloenPensionsgivende` står i regelsættene, men læses ingen steder. `loenUnderFerie` i
-  `beregnKlLoenpakke` gives ikke af nogen kalder i programmet. Afgør, om de skal bruges eller fjernes.
+- **Input uden virkning:** `loenUnderFerie` i `beregnKlLoenpakke` gives ikke af nogen kalder i programmet.
+
+**Fra R – rettelser efter reviewet**
+
+- **Bilaget «Lønindkomst»** danner nu altid en offentligt ansats satser af lønrækkerne (`resolveAnvendteSatsperioder` og
+  `renderOffentligeSatsperioder`), ikke af reguleringsdatoen. `resolveLoenoversigt` bruges kun på siderne.
+- **Overskrifter over tabeller** skrives med `keepWithNext` (`document-output-contract.md`, afsnit B). Private dokumenter bruger det ikke endnu.
 
 ## Til udvikleren
+
+### Fra R – det afsluttende review
+
+1. **Statsansatte, der er delvist uarbejdsdygtige fra 2027, får et lidt for højt krav.** Det årlige bidrag på 2,60 % skal ikke regnes af løn
+   under ferie, men i en sag opgjort i måneder kender programmet ikke ferielønnen. Ved 40.000 kr. om måneden skønnes kravet ca. 106 kr. pr.
+   måned for højt. Det er ikke rettet.
+2. **Fra 2028 spærres en sag med både «Uarbejdsdygtig» og «Delvist uarbejdsdygtig»,** også når skadelidte kun er delvist uarbejdsdygtig i 2028.
+   Feriegodtgørelsen fra 2028 er uafklaret, men bruges ikke i den del af sagen. Det kræver en større ændring af beregningen og er ikke rettet.
+3. **Ydelsen hedder nu «Flekstilskud» alle steder,** også i listen og i private dokumenter. Gemte sager er uændrede.
+4. **Skriver en offentligt ansat 1 % i ferietillæg, kommer der en gul advarsel,** fordi det forhøjede ferietillæg mangler. Den spærrer ikke.
+5. **Siden Lønindkomst gik ned ved enhver gul advarsel om feriesatsen,** også for private, fx et ferietillæg over 6 %. Fejlen fandtes kun på
+   denne branch og er rettet.
 
 ### Fra U0 – ferie i sager, der opgøres i arbejdsdage
 
@@ -221,7 +258,7 @@ Ingen af punkterne standser arbejdet. De er valg, hvor planen var tavs, eller f�
 2. **Løse feriedage regnes som de første arbejdsdage i perioden,** fordi programmet ikke ved, hvornår de blev holdt. Begynder
    skadelidte i et nyt job 1. juli med 10.000 kr. om måneden og løn under ferie, og skrives 5 løse feriedage for hele året, lægges de i
    januar, og hele lønnen fra juli trækkes fra. Skrives ferien i stedet med datoer i juli, trækkes 2.445,65 kr. mindre fra. Datoer er
-   derfor mest præcise.
+   derfor mest præcise. Udvikleren har afgjort, at dagene skal blive i den række, de er skrevet i (se «Næste opgaver»).
 3. **Angivet dagsløn er uændret.** Dér spørger programmet ikke, om et job har løn under ferie. Holder skadelidte ferie med løn i
    TAF-perioden, udgår feriedagene af kravet, men lønnen for dem trækkes stadig fra. Skal det rettes, må spørgsmålet også vises dér.
 4. **ATP og tillæg angivet som beløb nedsættes også.** I opgørelsen får linjerne tilføjelsen «(uden feriedage)», så beløbet
@@ -281,7 +318,7 @@ planen var tavs.
    tæller det ikke som registreret ferie, så programmet minder stadig om at registrere ferien.
 4. **Er skadelidte delvist raskmeldt lige efter opgørelsens sidste dag,** og vælges «Delvist raskmeldt» som arbejdssituation, kommer der
    en advarsel, selv om begge dele er rigtige. Programmet kan ikke kende forskel.
-5. **Advarslen skriver «flekstilskud»,** som planen gør. I listen under Offentlige ydelser hedder valget «Flextilskud».
+5. **Advarslen og listen under Offentlige ydelser** skriver nu begge «flekstilskud».
 6. **I Årsløn hedder feltet stadig «Feriegodtgørelse/-tillæg»,** når der hverken er valgt overenskomst eller omregning til et helt år. Dér
    spørger programmet ikke om løn under ferie og kan ikke vide, hvad satsen er. Planen siger «Feriegodtgørelse» i alle andre tilfælde end
    løn under ferie. Med omregning til et helt år står spørgsmålet længere nede på siden end feltet, så feltets navn ovenfor skifter, når
@@ -422,7 +459,7 @@ var tavse.
 4. **SOSU og medhjælpere fik pension i stedet for løn som standard.** Skiftet gjaldt nyansatte 1. april 2025 og alle andre 1. januar 2026.
    Programmet bruger 1. januar 2026 for alle. En nyansat fra 2025 kan selv vælge «går til pension».
 5. **Stigningen er regnet uden aften- og weekendtillæg.** Det er samme regel som for alle andre med ikke-pensionsgivende løn, men betyder mere for SOSU og
-   sygeplejersker. Dokumentet siger det.
+   sygeplejersker. Dokumentet siger det. Udvikleren har afgjort, at det skal være sådan.
 6. **Sygeplejersker og akademikere har deres egne løntrin, som programmet ikke kender.** Brugeren vælger det trin på KL's lønskala, der har samme
    grundløn, og trinnet bruges kun til at måle stigningen. Både siden og dokumentet forklarer det. En anden reguleringsform kan også vælges.
 7. **Nogle satser er udeladt, fordi kilderne mangler eller er uenige.** Vælges en af dem, eller ligger lønnen før den første kendte sats, siger programmet,
@@ -449,14 +486,11 @@ var tavse.
 
 Intet er ændret i programmet. Punkterne er tekster og funktioner, der kan overvejes.
 
-1. **Hjælpeteksten om et typisk ferietillæg passer ikke på offentligt ansatte.** Vælger brugeren «Anden sats» og skriver en feriegodtgørelse, siger
-   programmet, at ferietillægget typisk er 1 %. For kommunalt ansatte er det typisk 2,48 %.
-2. **Ved angivet dags- eller månedsløn omregner programmet ikke satserne i satstabellen.** Teksten siger det og beder brugeren angive
+1. **Ved angivet dags- eller månedsløn omregner programmet ikke satserne i satstabellen.** Teksten siger det og beder brugeren angive
    feriegodtgørelsen under uarbejdsdygtighed. Det gælder også offentligt ansatte.
-3. **Resultatløn har ingen hjælpetekst.** I nogle kommunale overenskomster er den uden pension. Planen ville sige det ved lønfelterne, men det er ikke bygget.
-4. **Har skadelidte løn under ferie i en sag, der opgøres i måneder,** beregnes ferieydelsen også af lønnen i ferien. Aftalerne holder den ude for nogle
+2. **Har skadelidte løn under ferie i en sag, der opgøres i måneder,** beregnes ferieydelsen også af lønnen i ferien. Aftalerne holder den ude for nogle
    ydelser. Det betyder mest for statsansatte, og kravet bliver da lidt for højt.
-5. **En tjenestemand får kun en hjælpetekst,** ikke en advarsel, selv om reglerne ikke dækker tjenestemandspension.
+3. **En tjenestemand får kun en hjælpetekst,** ikke en advarsel, selv om reglerne ikke dækker tjenestemandspension.
 
 ### 6. ferieuge i private overenskomster
 

@@ -274,6 +274,22 @@ describe('documentModel', () => {
 
   // En sumlinje (label/værdi med summeringsstreg) holdes sammen med den sidste
   // forudgående post, så den aldrig står alene øverst på en side.
+  it('holder en overskrift sammen med tabellen under den, men ikke almindelig tekst', () => {
+    const { composer, build } = createDocumentComposer();
+    const { writer, calls } = createRecordingTarget();
+    composer.writeWrappedText('Tekst');
+    composer.writeWrappedText('Satser:', { keepWithNext: true });
+
+    renderDocumentModel(writer, build());
+
+    // To rækker med 4,2 mm tekst og 1,5 mm luft over og under.
+    expect(calls).toEqual([
+      { name: 'writeWrappedText', args: ['Tekst'] },
+      { name: 'keepLastLineWithNext', args: [expect.closeTo(14.4)] },
+      { name: 'writeWrappedText', args: ['Satser:', { keepWithNext: true }] },
+    ]);
+  });
+
   describe('keep-with-previous for sumlinjer', () => {
     const LINE = PDF_BASE_LINE_HEIGHT_MM + PDF_LINE_BOTTOM_SPACING_MM;
     const SPACER = PDF_BASE_LINE_HEIGHT_MM;

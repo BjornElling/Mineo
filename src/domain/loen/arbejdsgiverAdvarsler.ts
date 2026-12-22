@@ -66,7 +66,7 @@ const PRIVAT_FRITVALG_FRA_PCT = 7;
 const OFFENTLIG_SH_PCT = 3.5;
 
 const OMRAADE_ADJEKTIV: Readonly<Record<OffentligtOmraade, string>> = { Kommune: 'kommunal', Region: 'regional', Stat: 'statslig' };
-const OMRAADE_NAVN: Readonly<Record<OffentligtOmraade, string>> = { Kommune: 'en kommune', Region: 'en region', Stat: 'staten' };
+const OMRAADE_NAVN: Readonly<Record<OffentligtOmraade, string>> = { Kommune: 'kommuner', Region: 'regioner', Stat: 'staten' };
 
 /** Hvilke områder har på et tidspunkt haft netop dette ferietillæg? */
 const omraaderMedFerietillaeg = (pct: number): readonly OffentligtOmraade[] => pct === OGSAA_PRIVAT_FERIETILLAEG_PCT
@@ -186,7 +186,7 @@ export const resolveArbejdsgiveradvarsel = (kontrol: Arbejdsgiverkontrol): Arbej
     // Peger navnet på flere områder, siger det kun, at arbejdsgiveren er offentlig.
     if (kontrol.arbejdsgiver !== 'Privat' && navnetsOmraade !== undefined && andreOmraader.length === 0 && navnetsOmraade !== omraade) {
       tilfoej(
-        paaListen ? `Overenskomsten gælder ${OMRAADE_NAVN[omraade]}, men ` : `«Offentligt område» er ${omraade}, men `,
+        paaListen ? `Overenskomsten gælder for ${OMRAADE_NAVN[omraade]}, men ` : `«Offentligt område» er ${omraade}, men `,
         navnefund(paaListen ? 'overenskomstId' : 'offentligtOmraade'),
         paaListen ? 'Kontrollér overenskomsten.' : 'Kontrollér området.',
       );

@@ -162,6 +162,22 @@ describe('Lønindkomst – ferietillæg og ret til 6. ferieuge', () => {
     else expect(valg).not.toHaveAccessibleDescription();
   }, ASYNC_TEST_TIMEOUT_MS);
 
+  it.each([
+    ['privat over 6 %', { feriePct: 7 }, 'Ferietillæg over 6 % er usædvanligt – kontrollér satsen'],
+    ['offentligt ansat med 1 %', {
+      arbejdsgiver: 'Offentlig', harOverenskomst: true, overenskomstId: 'hk-kl-administration-it',
+      ferietillaegSatsvalg: 'andenSats', feriePct: 1,
+    }, 'Ferietillægget på 1 % er uden det forhøjede ferietillæg, som offentligt ansatte får – se satslisten'],
+    ['privat med 2 %, som ikke giver en advarsel', { feriePct: 2 }, undefined],
+  ] as const)('en usædvanlig feriesats giver feltet en gul advarsel, og siden vises: %s', async (_navn, patch, besked) => {
+    vis({ fuldLoenUnderFerie: 'Ja', retTilSjetteFerieuge: 'Nej', loenPaaHelligdage: 'Almindelig løn', ...patch });
+    await screen.findAllByText('Ferietillæg:');
+    const felt = document.querySelector<HTMLInputElement>('input[name$="feriePct"]');
+    expect(felt).not.toBeNull();
+    if (besked === undefined) expect(felt).not.toHaveAccessibleDescription();
+    else expect(felt).toHaveAccessibleDescription(besked);
+  }, ASYNC_TEST_TIMEOUT_MS);
+
   it('spørger ikke om 6. ferieuge uden løn under ferie', async () => {
     vis({ fuldLoenUnderFerie: 'Nej', harOverenskomst: true });
     expect(await screen.findByText('Feriegodtgørelse:')).toBeInTheDocument();

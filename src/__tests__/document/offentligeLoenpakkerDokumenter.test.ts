@@ -110,18 +110,100 @@ describe('lønpakken i erstatningsopgørelsen', () => {
     const side = resolveOffentligSatsvisningForKort(eoValues, stamdataValues, af, iso('2024-03-31'))?.oversigt;
     expect(side?.afsnit.map(({ titel }) => titel)).toEqual(['Uarbejdsdygtig', 'Delvist uarbejdsdygtig']);
     for (const { raekker } of side?.afsnit ?? []) {
-      // Bilaget «Lønindkomst» har hele sidens opstilling, og beregningsgrundlaget har de samme ydelser med beløb.
-      forvent(tekster, [raekker.map(({ ydelse, sats, grundlag }) => `${ydelse}${sats}${grundlag}`).join('')]);
+      // Beregningsgrundlaget har sidens ydelser med beløb.
       forvent(tekster, raekker.map(({ ydelse, sats, grundlag }) =>
         `${ydelse}: ${sats} af ${grundlag.charAt(0).toLocaleLowerCase('da-DK')}${grundlag.slice(1)}`));
     }
     forvent(tekster, [...(side?.noter ?? []), ...(side?.kilder ?? [])]);
     expect(side?.kilder).toContain('05.12 Aftale om ferie for personale ansat i kommuner, 2015: § 28, s. 19');
-    forvent(tekster, [
-      'Satser ved beregningsperiodens udløb (31-03-2024), uarbejdsdygtig til og med 30-04-2024:',
-      'Satser ved beregningsperiodens udløb (31-03-2024), delvist uarbejdsdygtig 01-05-2024 - 31-10-2024:',
-    ]);
     expect(snapshot.data).not.toBeNull();
+  });
+
+  describe('satserne i bilaget «Lønindkomst»', () => {
+    // Kun bilaget: beregningsgrundlaget og reguleringen har deres egne satser.
+    const bilag = async (sag: OffentligSag) => {
+      const tekster = await laes(eoSag({ ...sag, af: { ...sag.af, loenudviklingBeregningsgrundlag: 'Ingen' } }, '2024-11-15').generator);
+      const klip = (tekst: string): string => tekst.slice(tekst.lastIndexOf('Lønindkomst'));
+      return { pdf: klip(tekster.pdf), word: klip(tekster.word) };
+    };
+    const MED_LOEN_EFTER: OffentligSag = {
+      ...HK_SKIFT,
+      af: { ...HK, indtaegtsoplysningerTableData: [...maaneder('2023-04', 12, 35_000), ...maaneder('2024-04', 7, 17_500)] },
+    };
+    const FRA_MAJ = '01-05-2024 31-10-2024 Særlig feriegodtgørelse (ferietillæg) 2,48 % Al løn';
+
+    it('er dem, lønnen er regnet med, og hver sats står én gang med hele sin periode', async () => {
+      const tekster = await bilag(MED_LOEN_EFTER);
+      forvent(tekster, [
+        'Satser: Fra Til Ydelse Sats Beregnes af '
+          + '01-04-2023 31-10-2024 Pension 16,68 % Pensionsgivende løn '
+          + '01-04-2023 30-04-2024 Feriegodtgørelse 15,00 % Al løn og en tredjedel af pensionen Forhøjelse af ferietillæg 0,95 % Al løn '
+          + `01-01-2024 30-04-2024 Store Bededagstillæg 0,45 % Al løn og hele pensionen ${FRA_MAJ} `
+          + 'Tillæggene beregnes hver for sig.',
+        // Maj 2024: 2,48 % af 17.500 = 434 og 16,68 % = 2.919.
+        '5 2024 17.500,00 434,00 2.919,00 20.853,00',
+        'Ved uarbejdsdygtighed giver det lidt højere feriegodtgørelse, og ved delvis uarbejdsdygtighed ændrer det ikke den samlede løn.',
+      ], ['1,95 %', 'Satser ved beregningsperiodens udløb']);
+    });
+
+    it('følger også lønnen i en senere opgørelse, hvor beregningsperioden ikke vises', async () => {
+      const tekster = await bilag({
+        ...MED_LOEN_EFTER,
+        af: { ...HK, indtaegtsoplysningerTableData: [...maaneder('2023-04', 12, 35_000), ...maaneder('2024-05', 6, 17_500)] },
+        eo: { eoNummer: '2' },
+      });
+      forvent(tekster, [
+        'Fra Til Ydelse Sats Beregnes af 01-05-2024 31-10-2024 Pension 16,68 % Pensionsgivende løn '
+          + 'Særlig feriegodtgørelse (ferietillæg) 2,48 % Al løn Tillæggene beregnes hver for sig.',
+      ], ['1,95 %', 'Store Bededagstillæg', 'Feriegodtgørelse 15,00 %', '31-03-2024']);
+    });
+
+    it('en pause uden løn deler perioden', async () => {
+      const uden = [...maaneder('2023-04', 12, 35_000), ...maaneder('2024-05', 6, 17_500)];
+      forvent(await bilag({ ...MED_LOEN_EFTER, af: { ...HK, indtaegtsoplysningerTableData: uden } }), [
+        '01-04-2023 31-03-2024 Pension 16,68 %', '01-05-2024 31-10-2024 Pension 16,68 % Pensionsgivende løn Særlig feriegodtgørelse',
+      ], ['01-04-2023 31-10-2024']);
+    });
+  });
+
+  it('KL-lønaftaler: hver månedsløn har sin egen tabel med tilstanden over', async () => {
+    const tekster = await laes(eoSag({ ...HK_SKIFT, af: { ...HK_SKIFT.af, loenudviklingBeregningsgrundlag: 'KL-lønaftaler' } }, '2024-11-15').generator);
+    const kolonner = 'Dato Retning Regulering Løn før Løn efter';
+    // 46.896,17 × 1,04 = 48.772,02; 41.704,27 × 1,04 = 43.372,44; × 1,013 = 43.936,28.
+    forvent(tekster, [
+      `Reguleringsværdier Lønpakken ved uarbejdsdygtighed: ${kolonner} 01-04-2024 Fremad 4,00 % 46.896,17 48.772,02 `
+        + `Lønpakken ved delvis uarbejdsdygtighed: ${kolonner} 01-04-2024 Fremad 4,00 % 41.704,27 43.372,44 `
+        + '01-10-2024 Fremad 1,30 % 43.372,44 43.936,28 Beregnet regulering',
+    ]);
+
+    // Er månedslønnen den samme i begge tilstande, er der kun én kæde.
+    const uden = await laes(eoSag({
+      af: {
+        ...HK, loenudviklingBeregningsgrundlag: 'KL-lønaftaler', fuldLoenUnderFerie: 'Nej',
+        indtaegtsoplysningerTableData: maaneder('2025-04', 12, 35_000),
+      },
+      beregningsperiode: ['2025-04', '2026-03'],
+      taf: [
+        { fra: '2026-04-01', til: '2026-04-30', tilstand: 'uarbejdsdygtig' },
+        { fra: '2026-05-01', til: '2026-11-30', tilstand: 'delvist-uarbejdsdygtig' },
+      ],
+    }, '2026-12-15').generator);
+    forvent(uden, [`Reguleringsværdier ${kolonner} 01-04-2026 Fremad`], ['Lønpakken ved']);
+    expect(uden.word.match(/01-04-2026Fremad/gu)).toHaveLength(1);
+  });
+
+  it('en tabels overskrift holdes sammen med tabellen i Word', async () => {
+    const { documentXml } = await renderWordDocument(eoSag(HK_SKIFT, '2024-11-15').generator);
+    const afsnitMed = (tekst: string): string => {
+      const afsnit = (documentXml.match(/<w:p>.*?<\/w:p>|<w:p .*?<\/w:p>/gsu) ?? []).filter((xml) => xmlToPlainText(xml) === tekst);
+      expect(afsnit).not.toHaveLength(0);
+      return afsnit.join('');
+    };
+    for (const overskrift of ['Lønpakken ved uarbejdsdygtighed:', 'Lønpakken ved delvis uarbejdsdygtighed:', 'Satser:', 'Kilder til satserne:']) {
+      expect(afsnitMed(overskrift)).toContain('<w:keepNext/>');
+    }
+    // Almindelig tekst må stå nederst på en side.
+    expect(afsnitMed('Arbejdsgiveren betaler hele pensionsbidraget.')).not.toContain('<w:keepNext/>');
   });
 
   it('stiller reguleringens lønpakker op, så både summerne og indekset kan efterregnes', async () => {
@@ -163,7 +245,8 @@ describe('lønpakken i erstatningsopgørelsen', () => {
       'Forhøjelse af ferietillæg: 1,48 % af al løn 4.884,00 kr.',
       'I alt: 435.114,75 kr.',
       'Pension af arbejdstidstillæg 8,15 % Ikke-pensionsgivende løn',
-      '73.01 Overenskomst for social- og sundhedspersonale, OK24: § 11, stk. 1-2; § 11, stk. 8b',
+      // Pensionen af tillæggene steg 1. januar 2026, midt i den viste løn. Begge satser har deres egen kilde.
+      '73.01 Overenskomst for social- og sundhedspersonale, OK24: § 11, stk. 1-2; § 11, stk. 8a (weekendtillæg, den laveste af to satser); § 11, stk. 8b',
       'Lønpakkerne og indekset er regnet uden ikke-pensionsgivende løn.',
     ], [...PRIVAT_FORMEL, 'Overenskomsten har sine egne løntrin']);
     expect(sag.foerLoenKr).toBe(435_114.75);

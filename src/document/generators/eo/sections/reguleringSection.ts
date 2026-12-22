@@ -3,7 +3,7 @@ import {
   resolveReguleringTillaegsStigninger,
 } from '../../../../domain/erstatningsopgoerelse/engines/reguleringsPresentation';
 import { buildOffentligeReguleringspakker } from '../../../../domain/erstatningsopgoerelse/engines/offentligeReguleringspakker';
-import { renderOffentligeReguleringspakker, skrivOffentligReguleringsforklaring } from './offentligLoenpakkeSection';
+import { renderOffentligeReguleringspakker, skrivLoenpakkeoverskrift, skrivOffentligReguleringsforklaring } from './offentligLoenpakkeSection';
 import { type ColumnSpec, type RowSpec } from '../../../layout/tableSpec';
 import {
   getGrundloenAngivetPerForOverenskomst,
@@ -495,7 +495,14 @@ export const renderReguleringSection = (ctx: ReguleringSectionContext): void => 
       perAnsaettelseSegments,
       resolveReguleringsvaerdierLoenHeader(perAnsaettelseSegments)
     );
-    if (offentligePakker === null) {
+    if (reguleringsvaerdierTableData?.tilstandsgrupper !== undefined) {
+      const { columns, tilstandsgrupper } = reguleringsvaerdierTableData;
+      tilstandsgrupper.forEach(({ loenpakke, rows }, index) => {
+        if (index > 0) writer.addSectionSpacer();
+        skrivLoenpakkeoverskrift(writer, loenpakke);
+        renderReguleringsvaerdierTable({ columns, rows });
+      });
+    } else if (offentligePakker === null) {
       renderReguleringsvaerdierTable(reguleringsvaerdierTableData);
     } else {
       renderOffentligeReguleringspakker(writer, offentligePakker);

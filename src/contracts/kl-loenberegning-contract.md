@@ -152,6 +152,8 @@ programmet, står som et arbejdsgrundlag i `docs/domain/taf/offentlige-overensko
    læses som brugerens egen sats, også når den svarer til en gruppe.
 4. **Når satsen ikke passer,** er udvejene «Anden sats», den generelle KL- eller RLTN-overenskomst med egne satser, eller «Beløb».
    Overenskomsten bør ikke fravælges, for så gælder den private formel.
+5. **Beskeden om en ukendt sats nævner kun en udvej, feltet har** (`beskrivSatsmangler`). «Anden sats» nævnes for ferieydelsen og for
+   pension fra en liste, men ikke for fritvalg, og kun hvor satslisterne vises.
 
 ## 5. Advarsler om arbejdsgiveren
 
@@ -177,7 +179,9 @@ får én samlet linje og en ring på hvert felt, der strider. Kun synlige felter
 Et privat navn på en offentlig arbejdsgiver eller med en offentlig overenskomst advarer også.
 
 1. **Navne tolkes ét sted** (`tolkArbejdsstedsnavn` i `src/domain/loen/arbejdsgiverNavn.ts`). Hele ord sammenlignes, og en selskabsform går
-   forud: «Region Sjælland Taxa ApS» er privat. Er «Arbejdsgiver» tomt, nævner linjen, hvad navnet tyder på; programmet udfylder ikke feltet.
+   forud: «Region Sjælland Taxa ApS» er privat. En forening eller en fond siger intet om området, og det gør et offentligt navn efter «ved»,
+   «for» eller «af» heller ikke: «Studenterhuset ved Aarhus Universitet» er ikke nødvendigvis statsligt. Er
+   «Arbejdsgiver» tomt, nævner linjen, hvad navnet tyder på; programmet udfylder ikke feltet.
 2. **En offentlig arbejdsgiver med en privat overenskomst, statistik eller manuel regulering giver ingen advarsel.** Det er almindeligt.
 3. **En fuldt korrekt sag må ikke have advarsler.** Hver regel testes derfor også på den nærmeste rigtige sag.
 

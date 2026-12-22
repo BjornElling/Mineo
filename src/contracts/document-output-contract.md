@@ -443,7 +443,7 @@ Gælder erstatningsopgørelsen, «TAF opreguleret til beregningsåret» og «TAF
 6. **Lønindkomstbilaget** skriver begge satser med deres perioder: «Feriegodtgørelse til og med 31-08-2025: 15 %» og «Ferietillæg
    01-09-2025 - 31-12-2025: 1 %». Feriegodtgørelsen står «til og med», fordi den også gælder lønnen før TAF-perioden. Er 6. ferieuge
    indeholdt i overenskomstens fritvalgs- eller SH/SO-sats, står det under satserne (`feriepenge-begreber-contract.md` §2e). Offentligt
-   ansatte har i stedet en tabel for hver tilstand (§A13).
+   ansatte har i stedet én tabel med hver sats i sin periode (§A13).
 7. **Arbejdsdage med løn under ferie:** «Heraf udgår løn for N feriedage» står under det job, lønnen udgår af.
 8. **Grafen** har ingen tekst om tilstanden. Kurven skifter niveau på selve skiftedagen, ikke ved månedens grænse.
 9. **Ordene er «uarbejdsdygtig» og «delvist uarbejdsdygtig».** «Overkompensation» må aldrig stå i et dokument; det er et internt ord for
@@ -464,9 +464,11 @@ færdige PDF- og Word-filer.
 3. **Indekset er forholdet mellem to viste lønpakker.** Bilaget «Regulering» stiller en pakke op for hver dato, en sats eller lønnen
    ændrer sig (`offentligeReguleringspakker.ts`), og med én tabel pr. tilstand, når lønpakkerne er forskellige. Den private formel og «af løn +
    tillæg» må ikke stå i en offentlig sag. Har ansættelsen ikke-pensionsgivende løn, siger bilaget, at den ikke indgår i indekset. Ved
-   angivet løn og tillæg i «Beløb» siger det, at satserne kun måler stigningen.
-4. **Bilaget «Lønindkomst»** viser samme opstilling som «Sådan beregnes lønnen» på siden, med én tabel pr. tilstand, når ydelserne er
-   forskellige. Ved angivet løn vises satserne i perioder.
+   angivet løn og tillæg i «Beløb» siger det, at satserne kun måler stigningen. «KL-lønaftaler» regulerer hele månedslønnen; er den
+   forskellig i de to tilstande, har hver sin tabel under samme overskrifter som lønpakkerne.
+4. **Bilaget «Lønindkomst»** viser de satser, de trykte lønrækker er regnet med, i alle opgørelser og ved alle beregningsmåder. Hver sats står
+   med hele den periode, den gælder, og kun én gang; kun en pause uden løn deler perioden. Satserne på reguleringsdatoen står i
+   beregningsgrundlaget og ikke her, fordi rækkerne kan være regnet med andre satser.
 5. **Under tabellen** står noterne og «Kilder til satserne» med aftalens nummer og paragraf. En sats, der ikke er kontrolleret mod kilden,
    og en sats, brugeren selv har skrevet, har ingen kilde. Overskriften må derfor ikke love, at alle satser er nævnt. Kilden er den
    aftale, satsen er fastsat i. En fælles sats henviser til den fælles aftale og aldrig til én faggruppes overenskomst.
@@ -580,6 +582,10 @@ sidste række i en atomisk rækkeblok. En sumlinje kan derfor ikke stå
 alene øverst på en side. Generatorer udtrykker intet ekstra; markeringen er selve summeringsstregen.
 Garantien gælder PDF; Word styrer selv sidebruddet. `separatorAboveValue.gapMm` er PDF'ens afstand fra stregen til teksten. Word
 bruger den ikke, da den dér ville skubbe beløbet ned under sin egen etiket (`docxWriter.test.ts`).
+
+**En linje, der er overskrift over en tabel eller en liste,** skrives med `writeWrappedText(tekst, { keepWithNext: true })`. Den kan da
+ikke stå alene nederst på siden: Word får «Hold sammen med næste», og i PDF reserverer modelrendereren plads til tabellens
+kolonneoverskrifter og første række.
 
 `writeUnderlinedSubheader()` bruger altid rendererens centralt definerede standard-X-position.
 Generator-API'et modtager ikke en X-koordinat; en reel afvigelse kræver derfor en navngiven

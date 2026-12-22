@@ -695,9 +695,9 @@ export const createDocxWriter = (params?: Readonly<{
     spacerHeights.set(spacer, heightMm);
     blocks.push(spacer);
   };
-  const addParagraph = (text: string, bold = false): void => {
+  const addParagraph = (text: string, bold = false, keepNext?: boolean): void => {
     if (text.trim() === '') return;
-    blocks.push(paragraph(text, { style: DOCX_STYLE.normal, bold }));
+    blocks.push(paragraph(text, { style: DOCX_STYLE.normal, bold, keepNext }));
   };
 
   // Fletter brevhovedet ind i dokumentets blokke. Brevhovedet lægges EFTER første
@@ -824,7 +824,7 @@ export const createDocxWriter = (params?: Readonly<{
     addSectionSpacer: () => {
       pushSpacer();
     },
-    writeWrappedText: (text) => addParagraph(text),
+    writeWrappedText: (text, options) => addParagraph(text, false, options?.keepWithNext),
     writeBoldWrappedText: (text) => addParagraph(text, true),
     // I PDF'en dropper writeWrappedTextContinued kun den afsluttende spacing for
     // bevidst at fortsætte samme logiske blok. I Word håndterer afsnitsmodellen selv

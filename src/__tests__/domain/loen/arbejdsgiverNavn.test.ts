@@ -13,6 +13,20 @@ describe('hvad arbejdsstedets navn siger om arbejdsgiveren', () => {
     ['Arbejdsmarkedsstyrelsen', ['Stat']],
     ['Forsvaret', ['Stat']],
     ['Københavns Universitet', ['Stat']],
+    ['Københavns Kommune, Socialforvaltningen', ['Kommune']],
+    ['Region Østdanmark', ['Region']],
+    ['Politiet', ['Stat']],
+    ['Politiets Efterretningstjeneste', ['Stat']],
+    ['Syd- og Sønderjyllands Politi', ['Stat']],
+    ['Rigspolitiet', ['Stat']],
+    ['Kriminalforsorgen', ['Stat']],
+    ['Universitetet i Aarhus', ['Stat']],
+    ['Aarhus Universitetshospital', ['Region']],
+    ['Universitetshospitalet i Køge', ['Region']],
+    // Forholdsordet hører til afdelingen og ikke til arbejdsgiveren.
+    ['Ministeriet for Børn og Undervisning', ['Stat']],
+    ['Institut for Matematik, Aarhus Universitet', ['Stat']],
+    ['Center for Voksne og Handicap, Randers Kommune', ['Kommune']],
   ])('%s er offentlig: %j', (navn, omraader) => {
     expect(tolkArbejdsstedsnavn(navn)).toEqual({ arbejdsgiver: 'Offentlig', omraader });
   });
@@ -31,7 +45,16 @@ describe('hvad arbejdsstedets navn siger om arbejdsgiveren', () => {
   // Navnene ligner de offentlige, men er ikke de samme ord.
   it.each([
     undefined, '', 'Netto', 'Kommunekemi', 'Region Taxa', 'Regionaltog', 'Bestyrelsen for Ejerforeningen', 'Ministerens Gaard', 'Universitetsboghandlen',
-    'Politiken', 'Apsen', 'Forsvarsadvokaterne',
+    'Politiken', 'Apsen', 'Forsvarsadvokaterne', 'Privathospitalet', 'HK Kommunal', 'Folkeuniversitetet i Aarhus',
+  ])('%s siger intet', (navn) => {
+    expect(tolkArbejdsstedsnavn(navn)).toBeUndefined();
+  });
+
+  // Navnene indeholder et offentligt navn, men arbejdsgiveren er en anden.
+  it.each([
+    'Forsvaret for Naturen', 'Foreningen Venner af Region Midtjylland', 'Venner af Rigshospitalet', 'Studenterhuset ved Aarhus Universitet',
+    'Fonden Aarhus Universitet', 'Politiets Idrætsforening', 'Støtteforeningen Region Sjælland', 'Tolkeservice for Region Sjælland',
+    'Kantinen ved Politiet',
   ])('%s siger intet', (navn) => {
     expect(tolkArbejdsstedsnavn(navn)).toBeUndefined();
   });

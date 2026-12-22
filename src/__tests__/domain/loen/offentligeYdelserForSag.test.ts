@@ -7,7 +7,7 @@ import {
   resolveYdelserForSag,
   type OffentligLoenejer,
 } from '../../../domain/loen/offentligeYdelserForSag';
-import type { GaeldendeYdelse } from '../../../domain/loen/kl/klRegelsaetOpslag';
+import type { GaeldendeYdelse, Satsmangel } from '../../../domain/loen/kl/klRegelsaetOpslag';
 import { toISODateString, type ISODateString } from '../../../types/branded';
 
 const iso = toISODateString;
@@ -106,6 +106,25 @@ describe('skæringsdatoerne', () => {
 });
 
 describe('beskeden om en manglende sats', () => {
+  const dag = { fra: iso('2016-06-01'), til: iso('2016-06-01') } as const;
+  const REGION: OffentligLoenejer = { harOverenskomst: false, arbejdsgiver: 'Offentlig', offentligtOmraade: 'Region' };
+  const ukendt = (felt: Satsmangel['felt'], aarsag: Satsmangel['aarsag']) => ({ felt, aarsag, forklaring: 'Satsen kendes ikke.', ...dag });
+  const VIS_ANDEN_SATS = 'Satsen kendes ikke. Vælg «Anden sats», og angiv satsen. Det gælder 01-06-2016';
+  const UDEN_UDVEJ = 'Satsen kendes ikke. Det gælder 01-06-2016';
+
+  it.each<[string, OffentligLoenejer, Satsmangel['felt'], Satsmangel['aarsag'], boolean, string, string]>([
+    ['pension før satserne', HK, 'pension', 'foerSatserne', true, 'pensionPct', VIS_ANDEN_SATS],
+    ['ophørt pensionssats', HK, 'pension', 'ophoert', true, 'pensionSatsvalg', VIS_ANDEN_SATS],
+    ['uafklaret ferietillæg', HK, 'ferieydelse', 'uafklaret', true, 'ferietillaegSatsvalg', VIS_ANDEN_SATS],
+    ['listerne vises ikke', HK, 'pension', 'foerSatserne', false, 'pensionPct', UDEN_UDVEJ],
+    // Pensionen skrives direkte i feltet, så der er ingen liste.
+    ['pension uden liste', REGION, 'pension', 'foerSatserne', true, 'pensionPct', UDEN_UDVEJ],
+    ['fritvalg har ikke «Anden sats»', HK, 'fritvalg', 'foerSatserne', true, 'fritvalgSatsvalg', 'Satsen kendes ikke. Vælg «Går til pension». Det gælder 01-06-2016'],
+    ['reglerne har intet felt', HK, 'regler', 'uafklaret', true, 'regler', UDEN_UDVEJ],
+  ])('nævner «Anden sats», når feltet har den: %s', (_navn, ejer, felt, aarsag, harSatslister, indtastning, besked) => {
+    expect(beskrivSatsmangler(ejer, [ukendt(felt, aarsag)], harSatslister)).toMatchObject([{ felt: indtastning, besked }]);
+  });
+
   it('samler perioder, der hænger sammen, og nævner de øvrige hver for sig', () => {
     const mangel = { felt: 'pension', aarsag: 'ikkeValgt', forklaring: 'Pensionssatsen er ikke angivet.' } as const;
     expect(beskrivSatsmangler({ harOverenskomst: false, arbejdsgiver: 'Offentlig', offentligtOmraade: 'Region' }, [
@@ -113,7 +132,7 @@ describe('beskeden om en manglende sats', () => {
       { ...mangel, fra: iso('2024-01-01'), til: iso('2024-01-31') },
       { ...mangel, fra: iso('2024-02-01'), til: iso('2024-02-10') },
       { ...mangel, fra: iso('2024-06-01'), til: iso('2024-06-01') },
-    ])).toMatchObject([{
+    ], true)).toMatchObject([{
       felt: 'pensionPct',
       besked: 'Angiv arbejdsgivers pensionsbidrag – skriv 0 %, hvis der ikke er pension. '
         + 'Det gælder 01-01-2024 til 10-02-2024 og 01-03-2024 til 31-03-2024 og 01-06-2024',

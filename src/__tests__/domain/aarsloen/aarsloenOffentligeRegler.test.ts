@@ -109,6 +109,26 @@ describe('Årsløn for offentligt ansatte', () => {
     expect(linjer).toEqual([expect.objectContaining({ severity: 'warning', message: advarsel?.tekst, target: expect.objectContaining({ sectionName: 'Satser' }) })]);
   });
 
+  it('henviser til satslisten i stedet for de private satser, og 1 % er en advarsel, der ikke spærrer', () => {
+    const forLavt = 'Ferietillægget på 1 % er uden det forhøjede ferietillæg, som offentligt ansatte får – se satslisten';
+    const egenSats = (feriePct: number, patch: Partial<AarsloenValues> = {}) => project({ ...REGION, ferietillaegSatsvalg: 'andenSats', feriePct, ...patch });
+    expect(egenSats(1).feltadvarsler).toEqual([{ tekst: forLavt, felter: [{ felt: expect.anything(), besked: forLavt }] }]);
+    expect(egenSats(1).calculation).not.toBeNull();
+    // Satsen er fulgt med fra «Privat», så listen er endnu ikke brugt.
+    expect(egenSats(1, { ferietillaegSatsvalg: undefined }).feltadvarsler.map(({ tekst }) => tekst)).toEqual([forLavt]);
+    expect(egenSats(2.48).feltadvarsler).toEqual([]);
+    expect(project({ arbejdsgiver: 'Privat', feriePct: 1 }).feltadvarsler).toEqual([]);
+    expect(egenSats(12.5).feriePctRuleIssue?.message)
+      .toBe("Feriegodtgørelse på 12,5 % kan ikke kombineres med fuld løn under ferie – angiv ferietillægget (se satslisten), eller vælg Nej til 'Fuld løn under ferie'");
+  });
+
+  it('nævner «Anden sats», når ferietillægget ikke er kendt så langt tilbage', () => {
+    const { fieldIssues } = project({
+      tillaegAngivesSom: 'overenskomst', overenskomstId: 'hk-kl-administration-it', reguleringsdato: iso('2014-05-01'),
+    });
+    expect(fieldIssues.map((issue) => issue.message)).toContainEqual(expect.stringContaining('så langt tilbage. Vælg «Anden sats», og angiv satsen.'));
+  });
+
   it('advarer om en timelønnets for lave feriegodtgørelse uden at kaste på feltets navn', () => {
     const [advarsel] = project({
       arbejdsgiver: 'Offentlig', offentligtOmraade: 'Kommune', ansaettelsesform: 'Timelønnet', pensionPct: 17, ferietillaegSatsvalg: 'andenSats', feriePct: 12.5,

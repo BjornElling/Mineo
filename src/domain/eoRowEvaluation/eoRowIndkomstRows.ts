@@ -59,6 +59,7 @@ import { buildTafRanges, resolveTafBoundaryDatesInSkadetPeriode } from '../ersta
 import { STORE_BEDEDAG_START } from '../../data/indskudteLoentillaeg';
 import { foelgerOffentligeRegler } from '../loen/loenpakkeregler';
 import { resolveArbejdsgiveradvarsler } from '../erstatningsopgoerelse/helpers/arbejdsgiverkontrol';
+import { resolveAngivetLoenFeriesatsAdvarsel } from '../erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
 import { findManglendeLoenregelsvar } from '../erstatningsopgoerelse/helpers/manglendeLoenregelsvar';
 import { findManglendePensionssatser } from '../erstatningsopgoerelse/helpers/offentligeSatsmangler';
 import { resolveManualRegulationIssue } from './eoManualRegulationIssue';
@@ -488,7 +489,7 @@ export const buildEoIndkomstRows = (
   // «Arbejdsgiver» på kortene og ved den angivne løn: et manglende svar blokerer, en modstrid er en advarsel.
   const arbejdsgiverRaekke = (
     ejerId: string,
-    navn: 'arbejdsgiverMangler' | 'arbejdsgiverModstrid',
+    navn: 'arbejdsgiverMangler' | 'arbejdsgiverModstrid' | 'feriesats',
     label: string,
     status: 'error' | 'warning',
     message: string,
@@ -513,6 +514,11 @@ export const buildEoIndkomstRows = (
       ? []
       : [arbejdsgiverRaekke(ejerId, 'arbejdsgiverModstrid', 'Arbejdsgiver', 'warning', tekst, foerste.felt.address)]),
   );
+  const angivetLoenFeriesats = resolveAngivetLoenFeriesatsAdvarsel(values);
+  if (angivetLoenFeriesats !== undefined) {
+    const { felt, besked } = angivetLoenFeriesats;
+    rows.push(arbejdsgiverRaekke(EO_ANGIVET_LOEN_ID, 'feriesats', 'Ferietillæg', 'warning', besked, felt.address));
+  }
 
   const loenudviklingsKilde = resolveLoenudviklingKilde(values);
 

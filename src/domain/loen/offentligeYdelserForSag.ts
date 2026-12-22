@@ -318,12 +318,14 @@ const resolveSatsindtastning = (ejer: OffentligLoenejer, { felt, aarsag }: Pick<
   const regelsaet = resolveOffentligtRegelsaet(ejer);
   if (regelsaet === undefined || felt === 'regler' || felt === 'arbejdstidstillaeg') return 'regler';
   if (felt === 'fritvalg' && regelsaet.fritvalg?.slags === 'pensionOverTaerskel') return 'fritvalgSatsvalg';
-  // En uafklaret eller ophørt sats kan ikke rettes ved at vælge en anden.
-  if (aarsag === 'uafklaret' || aarsag === 'ophoert') return 'regler';
   if (felt === 'ferieydelse') return erFeriesatsBrugerens(ejer) ? 'feriePct' : 'ferietillaegSatsvalg';
+  const erUdenKendtSats = aarsag === 'uafklaret' || aarsag === 'ophoert';
   if (felt === 'fritvalg') {
+    // Listen over fritvalg har ikke «Anden sats».
+    if (erUdenKendtSats) return 'regler';
     return regelsaet.fritvalg?.slags === 'tillaeg' && erProcentfeltRelevant('fritvalgPct', ejer) ? 'fritvalgPct' : 'fritvalgSatsvalg';
   }
+  if (erUdenKendtSats) return 'pensionSatsvalg';
   // Uden et forvalg skal brugeren først vælge fra listen.
   const harForvalg = regelsaet.pension.slags === 'satsgrupper' && regelsaet.pension.forvalgt !== undefined;
   return regelsaet.pension.slags === 'egenSats' || ejer.pensionSatsvalg === ANDEN_SATS || (ejer.pensionSatsvalg === undefined && harForvalg)
@@ -355,8 +357,30 @@ const formatPerioder = (perioder: readonly Readonly<{ fra: ISODateString; til: I
   }).join(' og ');
 };
 
-/** Én besked for hver mangel med alle de perioder, den gælder. */
-export const beskrivSatsmangler = (ejer: OffentligLoenejer, mangler: readonly SatsmangelIPeriode[]): readonly Satsmangelbesked[] => {
+/** Hvad brugeren selv kan gøre ved en sats, programmet ikke kender. Tom, når feltet ingen udvej har. */
+const udvejstekst = (ejer: OffentligLoenejer, { felt, aarsag }: Pick<Satsmangel, 'felt' | 'aarsag'>, harSatslister: boolean): string => {
+  if (felt === 'arbejdstidstillaeg') return ' Angiv i stedet tillæggene som beløb.';
+  const regelsaet = resolveOffentligtRegelsaet(ejer);
+  if (!harSatslister || aarsag === 'ikkeValgt' || regelsaet === undefined) return '';
+  if (felt === 'fritvalg') {
+    // Valget af udbetaling er brugerens; uden det går hele bidraget til pension.
+    return regelsaet.fritvalg?.slags === 'pensionOverTaerskel' && aarsag !== 'ophoert' ? ' Vælg «Går til pension».' : '';
+  }
+  return felt === 'ferieydelse' || (felt === 'pension' && regelsaet.pension.slags === 'satsgrupper')
+    ? ' Vælg «Anden sats», og angiv satsen.'
+    : '';
+};
+
+/**
+ * Én besked for hver mangel med alle de perioder, den gælder.
+ *
+ * @param harSatslister Vises listerne over pension, fritvalg og ferieydelse? Ellers må beskeden ikke henvise til dem.
+ */
+export const beskrivSatsmangler = (
+  ejer: OffentligLoenejer,
+  mangler: readonly SatsmangelIPeriode[],
+  harSatslister: boolean,
+): readonly Satsmangelbesked[] => {
   const grupper = new Map<string, SatsmangelIPeriode[]>();
   for (const mangel of mangler) {
     const noegle = `${mangel.felt}|${mangel.aarsag}|${mangel.forklaring}`;
@@ -369,10 +393,7 @@ export const beskrivSatsmangler = (ejer: OffentligLoenejer, mangler: readonly Sa
       ? indtastning === 'pensionSatsvalg'
         ? 'Vælg arbejdsgivers pensionsbidrag.'
         : 'Angiv arbejdsgivers pensionsbidrag – skriv 0 %, hvis der ikke er pension.'
-      : `${forklaring}${felt === 'arbejdstidstillaeg'
-        ? ' Angiv i stedet tillæggene som beløb.'
-        // Valget af udbetaling er brugerens; uden det går hele bidraget til pension.
-        : felt === 'fritvalg' && indtastning === 'fritvalgSatsvalg' && aarsag !== 'ophoert' ? ' Vælg «Går til pension».' : ''}`;
+      : `${forklaring}${udvejstekst(ejer, { felt, aarsag }, harSatslister)}`;
     return {
       felt: indtastning,
       aarsag,

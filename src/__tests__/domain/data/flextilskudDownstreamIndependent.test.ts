@@ -37,6 +37,6 @@ describe('flextilskud som EO-downstream-consumer', () => {
     const amounts = new Map(days.ydelse.get('flextilskud')?.map(({ date, amount }) => [date, amount]));
     const relevantDates = [iso('2024-07-06'), iso('2024-07-07')];
     expect(relevantDates.map((date) => amounts.get(date) ?? 0)).toEqual([450, 450]);
-    expect(income.benefits).toEqual([{ typeKey: 'flextilskud', label: 'Flextilskud', amount: 900 }]);
+    expect(income.benefits).toEqual([{ typeKey: 'flextilskud', label: 'Flekstilskud', amount: 900 }]);
   });
 });

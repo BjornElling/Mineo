@@ -1,5 +1,5 @@
 /**
- * Årslønnens advarsler på et bestemt felt: modstrid med «Arbejdsgiver» og feriesatsen for en offentligt timelønnet.
+ * Årslønnens advarsler på et bestemt felt: modstrid med «Arbejdsgiver» og en offentligt ansats for lave feriesats.
  *
  * Ringen og linjen i «Fejl og advarsler» læser samme svar. Reglerne ejes af `domain/loen`; her findes kun de felter,
  * Årsløn viser.
@@ -27,7 +27,8 @@ import {
   erAarsloenSjetteFerieugeISatsen,
 } from '../policies/aarsloenPolicy';
 import { resolveArbejdsgiveradvarsel, type Kontrolfelt } from '../loen/arbejdsgiverAdvarsler';
-import { ferieSatsFeltnavn, resolveFerieYdelse } from '../loen/feriePctYdelse';
+import { ferieSatsFeltnavn, resolveFerieYdelse, resolveManglendeForhoejelseAdvarsel } from '../loen/feriePctYdelse';
+import { erOffentligtLoenreguleret } from '../loen/offentligeYdelserForSag';
 import { resolveTimeloennetFeriesatsAdvarsel } from '../loen/satsvalg';
 import { resolveAarsloenOverenskomstValg, resolveAarsloenSatsBindings } from './aarsloenTillaeg';
 
@@ -82,15 +83,16 @@ export const resolveAarsloenFeltadvarsler = (
       pensionPct: brugerens('pensionPct'),
     }],
   });
-  const timeloennet = satserneBruges ? resolveTimeloennetFeriesatsAdvarsel(valg, values.feriePct) : undefined;
+  const feriesats = !satserneBruges ? undefined : resolveTimeloennetFeriesatsAdvarsel(valg, values.feriePct)
+    ?? (erOffentligtLoenreguleret(valg) ? resolveManglendeForhoejelseAdvarsel(values.feriePct) : undefined);
   return [
     ...(arbejdsgiver === undefined ? [] : [{
       tekst: arbejdsgiver.tekst,
       felter: arbejdsgiver.fund.map(({ felt, besked }) => ({ felt: feltFor(values, felt), besked })),
     }]),
-    ...(timeloennet === undefined ? [] : [{
-      tekst: timeloennet,
-      felter: [{ felt: feriesatsfelt(values), besked: timeloennet }],
+    ...(feriesats === undefined ? [] : [{
+      tekst: feriesats,
+      felter: [{ felt: feriesatsfelt(values), besked: feriesats }],
     }]),
   ];
 };

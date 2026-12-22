@@ -6,9 +6,10 @@ import { formatISOToDanish as formatDateShort } from '../../../../utils/dateForm
 import type { Reguleringspakkegruppe } from '../../../../domain/erstatningsopgoerelse/engines/offentligeReguleringspakker';
 import type { Loenpakke } from '../../../../domain/loen/ferieydelse';
 import type { GaeldendeYdelse } from '../../../../domain/loen/kl/klRegelsaetOpslag';
-import { resolveYdelsesnoter, type Loenoversigt } from '../../../../domain/loen/loenpakkeOversigt';
+import { resolveYdelsesnoter } from '../../../../domain/loen/loenpakkeOversigt';
 import { beskrivYdelser, resolveKildetekster } from '../../../../domain/loen/ydelseslinjer';
 import { amountValueToNumber } from '../../../../utils/expressionAmount';
+import { getDayAfterIso } from '../../../../utils/isoDateHelpers';
 import type { DocumentComposer } from '../../../model/documentModel';
 import { buildYdelsestabel, skrivYdelsesnoter } from '../../ydelsestabel';
 
@@ -20,11 +21,15 @@ const LOENPAKKEN_VED: Readonly<Record<Loenpakke, string>> = {
   ferietillaeg: 'Lønpakken ved delvis uarbejdsdygtighed:',
 };
 
+/** Overskriften over den tabel, der følger lige efter. */
+export const skrivLoenpakkeoverskrift = (writer: Pick<Writer, 'writeWrappedText'>, loenpakke: Loenpakke): void =>
+  writer.writeWrappedText(LOENPAKKEN_VED[loenpakke], { keepWithNext: true });
+
 /** Én opstilling for hver dato, lønnen eller en sats ændrer sig, og hver med sin sum. */
 export const renderOffentligeReguleringspakker = (writer: Writer, grupper: readonly Reguleringspakkegruppe[]): void => {
   grupper.forEach(({ loenpakke, pakker }, index) => {
     if (index > 0) writer.addSectionSpacer();
-    if (loenpakke !== undefined) writer.writeWrappedText(LOENPAKKEN_VED[loenpakke]);
+    if (loenpakke !== undefined) skrivLoenpakkeoverskrift(writer, loenpakke);
     writer.addTable(buildYdelsestabel({
       datooverskrifter: ['Fra-dato'],
       medBeloeb: true,
@@ -61,48 +66,64 @@ export const skrivOffentligReguleringsforklaring = (
   });
 };
 
-/** Satserne på reguleringsdatoen. Bruger opgørelsen begge lønpakker, har hver sin tabel med de perioder, den gælder. */
-export const renderOffentligSatsoversigt = (
-  writer: Writer,
-  { oversigt, overskrift, perioder }: Readonly<{
-    oversigt: Loenoversigt;
-    overskrift: string;
-    perioder: Readonly<Record<Loenpakke, string>> | undefined;
-  }>,
-): void => {
-  oversigt.afsnit.forEach(({ loenpakke, titel, raekker }, index) => {
-    if (index > 0) writer.addSectionSpacer();
-    const periode = titel === undefined || perioder === undefined ? '' : `, ${titel.toLocaleLowerCase('da-DK')} ${perioder[loenpakke]}`;
-    writer.writeWrappedText(`${overskrift}${periode}:`);
-    writer.addTable(buildYdelsestabel({
-      datooverskrifter: [],
-      medBeloeb: false,
-      grupper: [{ datoer: [], raekker: raekker.map(({ ydelse, ...resten }) => ({ navn: ydelse, ...resten })) }],
-    }));
-  });
-  skrivYdelsesnoter(writer, oversigt);
+export type OffentligSatsperiode = Readonly<{
+  fra: ISODateString;
+  til: ISODateString;
+  loenpakke: Loenpakke;
+  ydelser: readonly GaeldendeYdelse[];
+}>;
+
+type Satslinje = Readonly<{ navn: string; sats: string; grundlag: string }>;
+
+/**
+ * Hver sats med hele den periode, den gælder. En sats, der ikke ændrer sig, når en anden gør, står derfor kun én gang. En
+ * pause uden løn deler perioden. Satser med samme periode står samlet.
+ */
+const samlSatslinjer = (
+  perioder: readonly OffentligSatsperiode[],
+): readonly Readonly<{ fra: ISODateString; til: ISODateString; raekker: readonly Satslinje[] }>[] => {
+  const linjer: { fra: ISODateString; til: ISODateString; linje: Satslinje }[] = [];
+  for (const { fra, til, ydelser } of perioder) {
+    for (const { ydelse: navn, sats, grundlag } of beskrivYdelser(ydelser)) {
+      const forrige = linjer.find((post) => post.linje.navn === navn && post.linje.sats === sats
+        && post.linje.grundlag === grundlag && getDayAfterIso(post.til) === fra);
+      if (forrige === undefined) linjer.push({ fra, til, linje: { navn, sats, grundlag } });
+      else forrige.til = til;
+    }
+  }
+  const grupper = new Map<string, { fra: ISODateString; til: ISODateString; raekker: Satslinje[] }>();
+  for (const { fra, til, linje } of linjer) {
+    const gruppe = grupper.get(`${fra}|${til}`);
+    if (gruppe === undefined) grupper.set(`${fra}|${til}`, { fra, til, raekker: [linje] });
+    else gruppe.raekker.push(linje);
+  }
+  // Den længste periode først blandt dem, der begynder samme dag.
+  return [...grupper.values()].sort((a, b) => a.fra.localeCompare(b.fra) || b.til.localeCompare(a.til));
 };
 
-/** Satserne i hver periode, når de følger lønnens egne datoer (angivet løn). */
+/** De satser, lønnen i bilagets tabel er regnet med. Perioderne er lønnens egne, i rækkefølge. */
 export const renderOffentligeSatsperioder = (
   writer: Writer,
   ansaettelsesforhold: Ansaettelsesforhold,
-  perioder: readonly Readonly<{ fra: ISODateString; til: ISODateString; ydelser: readonly GaeldendeYdelse[] }>[],
+  perioder: readonly OffentligSatsperiode[],
 ): void => {
   const sidste = perioder.at(-1);
   if (sidste === undefined) return;
-  const alle = perioder.flatMap(({ ydelser }) => ydelser);
-  writer.writeWrappedText('Satser:');
+  const ydelserI = (valgt: Loenpakke): readonly GaeldendeYdelse[] =>
+    perioder.filter(({ loenpakke }) => loenpakke === valgt).flatMap(({ ydelser }) => ydelser);
+  const [fuld, delvis] = [ydelserI('feriegodtgoerelse'), ydelserI('ferietillaeg')];
+  const harBegge = fuld.length > 0 && delvis.length > 0;
+  writer.writeWrappedText('Satser:', { keepWithNext: true });
   writer.addTable(buildYdelsestabel({
     datooverskrifter: ['Fra', 'Til'],
     medBeloeb: false,
-    grupper: perioder.map(({ fra, til, ydelser }) => ({
+    grupper: samlSatslinjer(perioder).map(({ fra, til, raekker }) => ({
       datoer: [formatDateShort(fra), formatDateShort(til)],
-      raekker: beskrivYdelser(ydelser).map(({ ydelse, sats, grundlag }) => ({ navn: ydelse, sats, grundlag })),
+      raekker,
     })),
   }));
   skrivYdelsesnoter(writer, {
-    noter: resolveYdelsesnoter(ansaettelsesforhold, sidste.fra, alle),
-    kilder: resolveKildetekster(alle),
+    noter: resolveYdelsesnoter(ansaettelsesforhold, sidste.fra, fuld.length > 0 ? fuld : delvis, harBegge ? delvis : undefined),
+    kilder: resolveKildetekster([...fuld, ...delvis]),
   });
 };

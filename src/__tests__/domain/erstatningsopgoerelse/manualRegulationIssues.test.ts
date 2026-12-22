@@ -181,6 +181,22 @@ describe('den manuelle tabels feriesats', () => {
     })]);
   });
 
+  it('henviser en offentligt ansat til satslisten og advarer om 1 %', () => {
+    const offentlig = (feriepenge: number) => {
+      const { values, stamdata } = setup('Ja', feriepenge);
+      Object.assign(values.loenindkomstAnsaettelsesforhold[0]!, { arbejdsgiver: 'Offentlig', offentligtOmraade: 'Kommune' });
+      return {
+        fejl: collectManualRegulationIssues(values, stamdata).map(({ message }) => message),
+        advarsler: feriesatsAdvarsler(values, stamdata).map(({ cellMessage }) => cellMessage),
+      };
+    };
+    expect(offentlig(1)).toEqual({
+      fejl: [], advarsler: ['Ferietillægget på 1 % er uden det forhøjede ferietillæg, som offentligt ansatte får – se satslisten'],
+    });
+    expect(offentlig(2.48)).toEqual({ fejl: [], advarsler: [] });
+    expect(offentlig(12.5).fejl).toEqual([expect.stringContaining('ferietillægget – se satslisten.')]);
+  });
+
   it('giver en gul advarsel over 20 % og intet fund ved almindelig feriegodtgørelse', () => {
     const hoej = setup('Nej', 22);
     expect(feriesatsAdvarsler(hoej.values, hoej.stamdata).map((advarsel) => advarsel.cellMessage))

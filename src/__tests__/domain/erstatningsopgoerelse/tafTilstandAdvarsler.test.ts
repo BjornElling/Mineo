@@ -327,7 +327,7 @@ describe('modstrid med «Arbejdssituation»', () => {
     ['Førtidspension', DELVIST, 'delvist uarbejdsdygtig'],
   ] as const)('%s passer ikke med %s', (status, tilstand, tekst) => {
     expect(ved(status, tilstand)).toEqual([
-      `a/arbejdssituation: 'Arbejdssituation' er angivet som ${status}, men skadelidte er ${tekst} ved periodens udløb. Kontrollér tilstanden.`,
+      `a/arbejdssituation: «Arbejdssituation» er angivet som ${status}, men skadelidte er ${tekst} ved periodens udløb. Kontrollér tilstanden.`,
     ]);
     expect(ved(status, tilstand === FULDT ? DELVIST : FULDT)).toEqual([]);
   });

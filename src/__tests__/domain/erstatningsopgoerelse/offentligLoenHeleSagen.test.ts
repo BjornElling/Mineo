@@ -38,8 +38,8 @@ describe('en sats, der mangler', () => {
     ['pension ikke angivet i en KL-sag', { overenskomstId: 'kl-overenskomst', feriePct: 2 }, '2026-12', SYG, /skriv 0 %, hvis der ikke er pension\. Det gælder 01-12-2026 til 31-12-2026/],
     ['pension ikke angivet i en RLTN-sag', { overenskomstId: 'rltn-overenskomst', feriePct: 2 }, '2026-12', DELVIST, /skriv 0 %, hvis der ikke er pension\. Det gælder 01-12-2026 til 31-12-2026/],
     ['feriegodtgørelse under sygdom fra 2028', LAERER, '2028-01', SYG, /ikke afklaret, hvordan feriegodtgørelsen beregnes.*01-01-2028 til 31-01-2028/],
-    ['ferietillæg før den tidligste sats, lærer', LAERER, '2014-05', SYG, /«Lærere» kendes ikke så langt tilbage\. Det gælder 01-05-2014 til 31-05-2014/],
-    ['ferietillæg før den tidligste sats, HK', HK, '2014-05', DELVIST, /kendes ikke så langt tilbage\. Det gælder 01-05-2014 til 31-05-2014/],
+    ['ferietillæg før den tidligste sats, lærer', LAERER, '2014-05', SYG, /«Lærere» kendes ikke så langt tilbage\. Vælg «Anden sats», og angiv satsen\. Det gælder 01-05-2014 til 31-05-2014/],
+    ['ferietillæg før den tidligste sats, HK', HK, '2014-05', DELVIST, /kendes ikke så langt tilbage\. Vælg «Anden sats», og angiv satsen\. Det gælder 01-05-2014 til 31-05-2014/],
   ])('spærrer med besked og periode: %s', (_navn, af, maaned, tilstand, besked) => {
     const resultat = regn(af, maaned, tilstand);
     expect(resultat.snapshot.status).toBe('error');

@@ -29,7 +29,7 @@ export const resolveFerieydelseOmregningTekst = (
 ): string | undefined => {
   if (!omregnesFeriesats(af, values.beregnesUdFra) || erOffentligtLoenreguleret(af)) return undefined;
   const ferietillaeg = resolveAnvendtFeriesats(af, values.beregnesUdFra, 'ferietillaeg');
-  if (ferietillaeg === undefined || vurderEoFeriesats(ferietillaeg, 'Ja')?.kind === 'deviation') return undefined;
+  if (ferietillaeg === undefined || vurderEoFeriesats(ferietillaeg, 'Ja', false)?.kind === 'deviation') return undefined;
 
   const { grundsats, forhoejelse, sats } = opdelFeriegodtgoerelse(ferietillaeg, laeggesSjetteFerieugeTil(af));
   const sum = forhoejelse === 0 ? '' : ` = ${formatPercentFixed2(sats)}`;

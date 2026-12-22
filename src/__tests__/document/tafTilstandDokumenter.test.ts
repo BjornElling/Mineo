@@ -291,7 +291,14 @@ describe('offentligt ansatte i dokumenterne', () => {
       'Forhøjelse af ferietillæg: 1,68 % af al løn 7.056,00 kr.',
       'Særlig feriegodtgørelse (ferietillæg): 2,68 % af al løn 11.256,00 kr.',
     ];
-    forvent(await laes(eo), [...beloeb, ...ydelser], ['af løn + tillæg', 'Store Bededag']);
+    // Lønnen i marts og april 2024 er regnet med Store Bededagstillæg og et lavere forhøjet ferietillæg.
+    const satser = [
+      '01-03-2024 28-02-2025 Pension 17,30 % Pensionsgivende løn Fritvalgstillæg 1,38 % Pensionsgivende løn '
+        + 'Feriegodtgørelse 15,00 % Al løn, udbetalt fritvalg og en tredjedel af pensionen',
+      '01-03-2024 30-04-2024 Forhøjelse af ferietillæg 1,15 % Al løn Store Bededagstillæg 0,45 %',
+      '01-05-2024 28-02-2025 Forhøjelse af ferietillæg 1,68 % Al løn',
+    ];
+    forvent(await laes(eo), [...beloeb, ...ydelser, ...satser], ['af løn + tillæg', 'Store Bededagstillæg:']);
     forvent(await laes(opreguleret), [...beloeb, ...ydelser], ['af løn + tillæg']);
   });
 });

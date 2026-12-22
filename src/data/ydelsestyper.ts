@@ -30,7 +30,7 @@ const ydelsestyperLiteral = {
     periodiseringLabel: 'Arbejdsdage',
   },
   flextilskud: {
-    label: 'Flextilskud',
+    label: 'Flekstilskud',
     periodisering: 'kalenderdage',
     periodiseringLabel: 'Kalenderdage',
   },

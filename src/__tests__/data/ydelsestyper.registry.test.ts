@@ -69,6 +69,8 @@ describe('ydelsestyper registry', () => {
       ['dagpenge', 'Dagpenge'],
       ['efterloen', 'Efterløn'],
       ['feriepenge', 'Feriepenge'],
+      ['flextilskud', 'Flekstilskud'],
+      // Ældre filer kan have navnet fra før stavemåden «flekstilskud».
       ['flextilskud', 'Flextilskud'],
       ['foertidspension', 'Førtidspension'],
       ['kontanthjaelp', 'Kontanthjælp'],

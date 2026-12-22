@@ -7,15 +7,23 @@ import {
   formatFeriegodtgoerelseSomFerietillaegBesked,
   resolveFerieYdelse,
   resolveHoejFeriePctAdvarsel,
+  resolveManglendeForhoejelseAdvarsel,
 } from '../../loen/feriePctYdelse';
 export { FERIE_PCT_ADVARSELSGRAENSE } from '../../loen/feriePctYdelse';
-import { harOverenskomstensFerieydelse, resolveOffentligtRegelsaet, type OffentligLoenejer } from '../../loen/offentligeYdelserForSag';
+import { erOffentligtLoenreguleret, harOverenskomstensFerieydelse, type OffentligLoenejer } from '../../loen/offentligeYdelserForSag';
 import { erFeriesatsBrugerens } from '../../loen/loenpakkeregler';
 import { resolveTimeloennetFeriesatsAdvarsel } from '../../loen/satsvalg';
 import { erFeriePctPaakraevet, feriePctManglerBesked } from '../../loen/feriePctKrav';
 import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 import { formatPercent } from '../../../utils/formatUtils';
-import { resolveFeriesatsSvar } from '../helpers/eoInputRelevance';
+import { eoAngivetLoenFields } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
+import { toAnyFieldRef, type AnyFieldRef } from '../../../inputCore/fieldDescriptor';
+import { resolveLoenudviklingKilde } from '../helpers/angivetLoenHelpers';
+import {
+  erAngivetLoenLoenudviklingRelevant,
+  erTabtArbejdsfortjenesteSektionAktiv,
+  resolveFeriesatsSvar,
+} from '../helpers/eoInputRelevance';
 import { TILLAEG_ANGIVES_SOM } from '../../../types/loen';
 import { erLoenindkomstSatsTabelAktiv } from '../helpers/loenindkomstSatsTabel';
 import { isLoenindkomstSatsRowEmpty } from '../helpers/rowEmpty';
@@ -101,22 +109,30 @@ export type EoFeriesatsFund = Readonly<{ kind: 'deviation' | 'unusual'; message:
  * Uden et svar omregnes satsen ikke, og programmet ved ikke, hvad der er rigtigt; så advares der kun.
  * Satser over 25 % er feltets egen røde grænse (descriptoren), så de når ikke hertil.
  *
+ * Offentligt ansattes satser er højere end de private, så dér henviser beskederne til satslisten, og 1 % giver en advarsel.
+ *
  * @param svar Hvad satsen er (`resolveFeriesatsSvar`).
  */
 export const vurderEoFeriesats = (
   feriePct: number,
   svar: 'Ja' | 'Nej' | undefined,
+  offentligeRegler: boolean,
 ): EoFeriesatsFund | undefined => {
   const erFerietillaeg = resolveFerieYdelse(feriePct) === 'ferietillaeg';
   const navngivetSats = `${ferieYdelseNavn(feriePct)} på ${formatPercent(feriePct)}`;
   if (svar === 'Ja') {
-    if (!erFerietillaeg) return { kind: 'deviation', message: formatFeriegodtgoerelseSomFerietillaegBesked(feriePct) };
+    if (!erFerietillaeg) return { kind: 'deviation', message: formatFeriegodtgoerelseSomFerietillaegBesked(feriePct, offentligeRegler) };
     if (feriePct < FERIETILLAEG_MIN_PCT) {
-      return { kind: 'deviation', message: `${navngivetSats} er for lavt. Ferietillægget er mindst 1 %` };
+      return { kind: 'deviation', message: `${navngivetSats} er for lavt${offentligeRegler ? ' – se satslisten' : '. Ferietillægget er mindst 1 %'}` };
     }
     if (feriePct < FERIETILLAEG_ADVARSEL_UNDER_PCT) {
-      return { kind: 'unusual', message: `${navngivetSats} er usædvanligt. Ferietillægget er normalt mindst 1 % – kontrollér satsen` };
+      return {
+        kind: 'unusual',
+        message: `${navngivetSats} er usædvanligt${offentligeRegler ? ' lavt – se satslisten' : '. Ferietillægget er normalt mindst 1 % – kontrollér satsen'}`,
+      };
     }
+    const manglendeForhoejelse = offentligeRegler ? resolveManglendeForhoejelseAdvarsel(feriePct) : undefined;
+    if (manglendeForhoejelse !== undefined) return { kind: 'unusual', message: manglendeForhoejelse };
     return feriePct > FERIETILLAEG_ADVARSEL_OVER_PCT
       ? {
         kind: 'unusual',
@@ -129,12 +145,17 @@ export const vurderEoFeriesats = (
       ? {
         kind: 'deviation',
         message: `${navngivetSats} forudsætter løn under ferie, men 'Fuld løn under ferie' er Nej. `
-          + 'Uden løn under ferie angives feriegodtgørelsen: typisk 12,5 %, eller 15 % ved ret til 6. ferieuge',
+          + (offentligeRegler
+            ? 'Uden løn under ferie angives feriegodtgørelsen – se satslisten'
+            : 'Uden løn under ferie angives feriegodtgørelsen: typisk 12,5 %, eller 15 % ved ret til 6. ferieuge'),
       }
       : {
         kind: 'unusual',
-        message: `${navngivetSats}: satsen omregnes ikke her. Mens skadelidte er uarbejdsdygtig, angives `
-          + 'feriegodtgørelsen – 12,5 %, eller 15 % ved ret til 6. ferieuge, plus et eventuelt forhøjet ferietillæg',
+        message: `${navngivetSats}: satsen omregnes ikke her. ${offentligeRegler
+          ? 'Angiv den samlede feriegodtgørelse med 6. ferieuge og forhøjelse, mens skadelidte er uarbejdsdygtig, og ellers '
+            + `ferietillægget med forhøjelse${resolveManglendeForhoejelseAdvarsel(feriePct) === undefined ? '' : '. 1 % er uden forhøjelsen'}`
+          : 'Mens skadelidte er uarbejdsdygtig, angives feriegodtgørelsen – 12,5 %, eller 15 % ved ret til 6. ferieuge, '
+            + 'plus et eventuelt forhøjet ferietillæg'}`,
       };
   }
   const hoejSatsAdvarsel = resolveHoejFeriePctAdvarsel(feriePct);
@@ -181,14 +202,14 @@ export const assessLoenindkomstSatser = (
     if (feriePct === undefined) {
       if (options.feriePctHarFeltfejl?.(satsRaekkeId) === true) return undefined;
       if (!isFeriePctPaakraevet(af, options.beregnesUdFra)) return undefined;
-      const vaelgesFraListen = satsRaekkeId === undefined && resolveOffentligtRegelsaet(af) !== undefined && !erFeriesatsBrugerens(af);
+      const vaelgesFraListen = satsRaekkeId === undefined && erOffentligtLoenreguleret(af) && !erFeriesatsBrugerens(af);
       return vaelgesFraListen
         ? Object.freeze({
           field: 'ferietillaegSatsvalg' as const, label, message: `${label} er ikke valgt`, kind: 'missing' as const, severity: 'error' as const,
         })
         : finding(feriePctManglerBesked(label), 'missing', satsRaekkeId);
     }
-    const fund = vurderEoFeriesats(feriePct, svar);
+    const fund = vurderEoFeriesats(feriePct, svar, erOffentligtLoenreguleret(af));
     if (fund !== undefined) return finding(fund.message, fund.kind, satsRaekkeId);
     const advarsel = resolveTimeloennetFeriesatsAdvarsel(af, feriePct);
     return advarsel === undefined ? undefined : finding(advarsel, 'unusual', satsRaekkeId);
@@ -207,4 +228,20 @@ export const assessLoenindkomstSatser = (
 
   const fund = vurder(af.feriePct, undefined);
   return fund === undefined ? [] : Object.freeze([fund]);
+};
+
+/**
+ * Den angivne løns egen feriesats ved «Overenskomst». Satsen måler kun, hvor meget lønnen stiger, så et fund advarer uden at
+ * spærre. `undefined`, når de private regler gælder, eller satsen kommer fra listen.
+ */
+export const resolveAngivetLoenFeriesatsAdvarsel = (
+  values: ErstatningsopgoerelseValues,
+): Readonly<{ felt: AnyFieldRef; besked: string }> | undefined => {
+  if (!erTabtArbejdsfortjenesteSektionAktiv(values) || !erAngivetLoenLoenudviklingRelevant(values)) return undefined;
+  const [kilde] = resolveLoenudviklingKilde(values);
+  if (kilde?.feriePct === undefined || !erOffentligtLoenreguleret(kilde)) return undefined;
+  const besked = kilde.ansaettelsesform === 'Timelønnet'
+    ? resolveTimeloennetFeriesatsAdvarsel(kilde, kilde.feriePct)
+    : vurderEoFeriesats(kilde.feriePct, 'Ja', true)?.message;
+  return besked === undefined ? undefined : { felt: toAnyFieldRef(eoAngivetLoenFields.feriePct.bind()), besked };
 };

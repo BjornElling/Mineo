@@ -9,6 +9,7 @@ import {
   resolveOffentligSatsvisningForKort,
   resolveOffentligSatsvisningVedAngivetLoen,
 } from '../../../domain/erstatningsopgoerelse/helpers/offentligSatsvisning';
+import { resolveLoenudviklingFieldWarnings } from '../../../domain/erstatningsopgoerelse/loenudviklingFieldWarnings';
 import { resolveRetTilSjetteFerieuge } from '../../../domain/erstatningsopgoerelse/helpers/retTilSjetteFerieuge';
 import { buildErstatningsopgoerelseReaderProjection } from '../../../domain/erstatningsopgoerelse/erstatningsopgoerelseReaderProjection';
 import { STAMDATA_INITIAL_VALUES } from '../../../domain/stamdata/stamdataInitialValues';
@@ -169,6 +170,48 @@ describe('modstrid med «Arbejdsgiver»', () => {
     expect(angivet('Privat').map(({ ejerId, fund }) => [ejerId, fund.map(({ felt }) => felt.address.field)]))
       .toEqual([[EO_ANGIVET_LOEN_ID, ['loenudviklingBeregningsgrundlag']]]);
     expect(angivet('Offentlig')).toEqual([]);
+  });
+});
+
+describe('en offentligt ansats egen feriesats', () => {
+  const FOR_LAVT = 'Ferietillægget på 1 % er uden det forhøjede ferietillæg, som offentligt ansatte får – se satslisten';
+
+  it.each<[string, Partial<LoenindkomstAnsaettelsesforhold>]>([
+    ['«Anden sats»', { ...HK, ferietillaegSatsvalg: 'andenSats', feriePct: 1 }],
+    ['satsen er fulgt med fra «Privat»', { ...HK, feriePct: 1 }],
+  ])('1 %% advarer uden at spærre: %s', (_navn, job) => {
+    const { projection, fejl, advarsler } = project(sag(job));
+    expect(fejl).toEqual([]);
+    expect(advarsler).toEqual([{ tekst: expect.stringContaining(FOR_LAVT), maal: 'feriePct' }]);
+    expect(projection.snapshot.data).not.toBeNull();
+  });
+
+  it('er tavs, når satsen kommer fra listen, selv om 1 % stadig er gemt', () => {
+    expect(project(sag({ ...HK, ferietillaegSatsvalg: 'ferietillaeg-standard', feriePct: 1 })).advarsler).toEqual([]);
+  });
+
+  it('over 25 % henviser beskeden også til satslisten', () => {
+    const { fejl } = project(sag({ ...HK, ferietillaegSatsvalg: 'andenSats', feriePct: 26 }));
+    expect(fejl).toEqual([{ tekst: expect.stringContaining('ferietillægget – se satslisten.'), maal: 'feriePct' }]);
+  });
+
+  it('angivet løn: advarer på feltet og i «Fejl og advarsler»', () => {
+    const angivet = (feriePct: number, patch: Partial<ErstatningsopgoerelseValues['eoAngivetLoenLoenudvikling']> = {}) => sag({}, {
+      beregnesUdFra: 'Angivet månedsløn', maanedsloenenUdgoer: kr(30_000), angivetMaanedsloenOpreguleresFraDato: iso('2026-06-01'), loenindkomstAnsaettelsesforhold: [],
+      eoAngivetLoenLoenudvikling: {
+        ...createErstatningsopgoerelseInitialValues().eoAngivetLoenLoenudvikling, arbejdsgiver: 'Offentlig',
+        loenudviklingBeregningsgrundlag: 'Overenskomst', overenskomstId: 'hk-kl-administration-it', ferietillaegSatsvalg: 'andenSats', feriePct, ...patch,
+      },
+    });
+    const ringe = (eo: ErstatningsopgoerelseValues) =>
+      [...resolveLoenudviklingFieldWarnings(eo, stamdata, 0).values()].map(({ message }) => message);
+    const linjer = (eo: ErstatningsopgoerelseValues) => project(eo).advarsler.filter(({ maal }) => maal === 'feriePct');
+    expect(ringe(angivet(1))).toContain(FOR_LAVT);
+    expect(linjer(angivet(1))).toEqual([{ tekst: FOR_LAVT, maal: 'feriePct' }]);
+    for (const eo of [angivet(2.48), angivet(1, { ferietillaegSatsvalg: 'ferietillaeg-standard' })]) {
+      expect(ringe(eo)).not.toContain(FOR_LAVT);
+      expect(linjer(eo)).toEqual([]);
+    }
   });
 });
 

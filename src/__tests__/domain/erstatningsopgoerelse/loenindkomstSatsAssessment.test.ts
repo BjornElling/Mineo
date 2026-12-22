@@ -150,6 +150,38 @@ describe('assessLoenindkomstSatser', () => {
     expect(findings).toEqual([expect.objectContaining({ kind: 'unusual', severity: 'warning' })]);
   });
 
+  describe('når de offentlige regler gælder', () => {
+    const offentlig = (overrides: Partial<LoenindkomstAnsaettelsesforhold>) => employment({
+      arbejdsgiver: 'Offentlig', offentligtOmraade: 'Kommune', fuldLoenUnderFerie: 'Ja', ...overrides,
+    });
+
+    it.each<[string, Partial<LoenindkomstAnsaettelsesforhold>, 'error' | 'warning', string]>([
+      ['12 % eller mere', { feriePct: 12.5 }, 'error', '12,5 % er en feriegodtgørelse. Ved løn under ferie angives ferietillægget – se satslisten. '
+        + 'Programmet omregner det selv, mens skadelidte er uarbejdsdygtig.'],
+      ['1 %', { feriePct: 1 }, 'warning', 'Ferietillægget på 1 % er uden det forhøjede ferietillæg, som offentligt ansatte får – se satslisten'],
+      ['under 1 %', { feriePct: 0.95 }, 'warning', 'Ferietillæg på 0,95 % er usædvanligt lavt – se satslisten'],
+      ['0 %', { feriePct: 0 }, 'error', 'Ferietillæg på 0 % er for lavt – se satslisten'],
+      ['uden løn under ferie', { feriePct: 1, fuldLoenUnderFerie: 'Nej' }, 'error', "Ferietillæg på 1 % forudsætter løn under ferie, men 'Fuld løn under ferie' er Nej. "
+        + 'Uden løn under ferie angives feriegodtgørelsen – se satslisten'],
+    ])('henviser beskeden til satslisten: %s', (_navn, overrides, severity, message) => {
+      expect(assessLoenindkomstSatser(offentlig(overrides), BP)).toEqual([expect.objectContaining({ field: 'feriePct', severity, message })]);
+    });
+
+    it('godtager det forhøjede ferietillæg', () => {
+      expect(assessLoenindkomstSatser(offentlig({ feriePct: 2.48 }), BP)).toEqual([]);
+    });
+
+    it('nævner ikke de private satser i satstabellen ved angivet løn', () => {
+      const ved = (feriePct: number) => assessLoenindkomstSatser(offentlig({
+        loenindkomstSatsTableData: [{ id: 'sats-1', dato: toISODateString('2024-01-01'), feriePct }],
+      }), ANGIVET).map(({ severity, message }) => [severity, message]);
+      const besked = 'satsen omregnes ikke her. Angiv den samlede feriegodtgørelse med 6. ferieuge og forhøjelse, mens skadelidte er '
+        + 'uarbejdsdygtig, og ellers ferietillægget med forhøjelse';
+      expect(ved(1)).toEqual([['warning', `Ferietillæg på 1 %: ${besked}. 1 % er uden forhøjelsen`]]);
+      expect(ved(2.48)).toEqual([['warning', `Ferietillæg på 2,48 %: ${besked}`]]);
+    });
+  });
+
   it('vurderer ikke de skjulte satsfelter i Beløb-tilstand', () => {
     expect(assessLoenindkomstSatser(employment({ tillaegAngivesSom: TILLAEG_ANGIVES_SOM.BELOEB, feriePct: 5 }), BP)).toEqual([]);
     expect(assessLoenindkomstSatser(employment({ tillaegAngivesSom: TILLAEG_ANGIVES_SOM.BELOEB }), BP)).toEqual([]);
