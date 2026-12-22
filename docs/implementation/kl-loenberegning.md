@@ -3,6 +3,9 @@
 Status: **PLANLAGT** – udviklerens afgørelser står i §10. Klar til implementering, som først må
 begynde efter udviklerens besked.
 
+**Gennemføres efter** `uarbejdsdygtighed-i-taf-perioden.md`, som ændrer §2.7, §8.1, §9 og §10, nr. 2 (se dens §10). Ret de
+afsnit, før arbejdet her begynder.
+
 Planen fastlægger beregningsprincipperne for KL-ansattes løn og den struktur, der skal bære dem i Mineo.
 Rækkefølgen er: reglerne (§2–5), afvigelserne i dag (§6), strukturen (§7), brugeroplevelsen (§8), særtilfælde (§9),
 afgørelser (§10), udførelse (§11) og kilder (§12).
