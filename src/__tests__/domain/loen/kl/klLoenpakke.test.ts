@@ -45,7 +45,7 @@ const satser = (regelsaet: Regelsaet, dato: string, forhold: Ydelsesforhold): Re
 const kumulativ = (loen: number, tillaegPct: number, pensionPct: number): number =>
   Math.round(loen * (1 + tillaegPct / 100) * (1 + pensionPct / 100) * 100) / 100;
 
-describe('facit regnet uden for programmet (kl-loenberegning.md §11.1)', () => {
+describe('facit regnet uden for programmet', () => {
   const uu: Ydelsesforhold = { ...RASK, pension: { valgt: '30.11-uu-vejledere' } };
   const pensionMarts2024 = { pension: { valgt: ANDEN_SATS, egenSats: 16.68 } };
 

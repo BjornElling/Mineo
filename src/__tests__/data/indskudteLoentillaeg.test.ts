@@ -25,14 +25,14 @@ describe('indskudteLoentillaeg', () => {
   });
 
   /**
-   * Særligt ferietillæg er et rent FREMTIDIGT udviklingsprojekt og må ikke indregnes nogen steder
-   * (bevidst valg). Data, der kun venter på at blive brugt – en satstrappe "forberedt, men ikke koblet ind" –
+   * Særligt ferietillæg er for private et rent FREMTIDIGT udviklingsprojekt og må ikke indregnes nogen steder
+   * (bevidst valg). Offentligt ansattes særlige feriegodtgørelse står i de offentlige regelsæt. Data, der kun venter på at blive brugt – en satstrappe "forberedt, men ikke koblet ind" –
    * læses som en forudsætning om, at tillægget SKAL bruges.
    *
    * Værnet er negativt og måler modulets faktiske eksportflade: en fremtidig agent, der genindfører
    * satserne "så de er klar", gør denne test rød. Se `indskudte-loentillaeg-contract.md` §6.
    */
-  describe('Særligt ferietillæg er ikke i programmet', () => {
+  describe('Særligt ferietillæg er ikke et indskudt tillæg', () => {
     it('eksporterer ingen ferietillægs-satser eller -satstrappe', () => {
       const eksporter = Object.keys(indskudteLoentillaeg);
       expect(eksporter.filter((navn) => /FERIETILLAEG/i.test(navn))).toEqual([]);

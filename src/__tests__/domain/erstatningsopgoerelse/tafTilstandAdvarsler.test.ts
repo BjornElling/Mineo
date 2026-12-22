@@ -112,7 +112,7 @@ describe('en almindelig, korrekt sag', () => {
 });
 
 describe('offentlige ydelser under fuld uarbejdsdygtighed', () => {
-  it('nævner ydelsen og dagene med planens tekst og peger på «Tilstand»', () => {
+  it('nævner ydelsen og dagene og peger på «Tilstand»', () => {
     const [advarsel, ...resten] = vurder({ offentligeYdelserRows: [ydelse('y', '2025-06-01', '2025-08-31', 'flextilskud')] });
     const besked = 'Der er registreret flekstilskud fra 01-06-2025 til 31-08-2025, men skadelidte er angivet som uarbejdsdygtig. '
       + 'Kontrollér tilstanden.';

@@ -1,6 +1,6 @@
 /**
  * Advarsler, når et ansættelsesforholds oplysninger ikke passer sammen med «Arbejdsgiver»
- * (`docs/implementation/kl-loenberegning.md` §8.5).
+ * (`kl-loenberegning-contract.md` §5).
  *
  * De blokerer ikke. Et fund peger på det felt, der strider, og alle ansættelsesforholdets fund bliver til én linje. Ringen og
  * linjen kommer fra samme svar her. Kalderen giver kun de felter med, brugeren kan se, og som beregningen bruger.

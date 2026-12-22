@@ -49,7 +49,7 @@ Udviklerens afgørelse:
    **Hos offentligt ansatte har de to dele hvert sit grundlag.** Feriegodtgørelsen beregnes af lønnen, fritvalget og en tredjedel af
    pensionen, forhøjelsen kun af lønnen. Fra 1. januar 2027 er grundsatsen for kommuner, regioner og staten 12,5 %, fordi 6. ferieuge
    afløses af et årligt bidrag. Fra 1. januar 2028 er beregningen ikke afklaret, og programmet spærrer med en besked
-   (`eo-snapshot-contract.md` §1.2).
+   (`kl-loenberegning-contract.md` §3.2).
 
    **Programmet omregner selv; brugeren gør det aldrig.** `resolveFerieydelse` (`src/domain/loen/ferieydelse.ts`) ejer
    formlen og er det eneste sted, der kender grundsatserne. Resultatet er en `Ferieydelse`: ydelsens navn og sats. Hvilke

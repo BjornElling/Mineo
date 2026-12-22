@@ -13,10 +13,11 @@ import { toISODateString } from '../types/branded';
  * DER FINDES PRÆCIS ÉT INDSKUDT TILLÆG:
  * - **Store Bededagstillæg** (afskaffelsen af Store Bededag): 0,45 procentpoint fra 1-1-2024.
  *
- * Antag ikke flere. **Særligt ferietillæg** er IKKE et tillæg i dette program: det er et rent
- * fremtidigt udviklingsprojekt, og der må ikke indregnes særligt ferietillæg nogen steder.
- * Dets satstrappe må ikke stå her: data, der kun venter på at blive koblet ind, læses som en
- * forudsætning om, at tillægget skal bruges. Se kontraktens §6.
+ * Antag ikke flere. **Særligt ferietillæg** er IKKE et indskudt tillæg: For private er det et rent
+ * fremtidigt udviklingsprojekt og må ikke indregnes nogen steder. Offentligt ansattes særlige
+ * feriegodtgørelse er en ydelse i de offentlige regelsæt og hører ikke til her.
+ * En satstrappe for tillægget må ikke stå her: data, der kun venter på at blive koblet ind, læses som
+ * en forudsætning om, at tillægget skal bruges. Se kontraktens §6.
  */
 
 const iso = (date: string): ISODateString => toISODateString(date);

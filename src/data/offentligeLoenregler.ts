@@ -1,5 +1,5 @@
 /**
- * Formen på de offentlige lønregler: satser, grundlag, gyldighed og kilde (`docs/implementation/kl-loenberegning.md` §7).
+ * Formen på de offentlige lønregler: satser, grundlag, gyldighed og kilde (`kl-loenberegning-contract.md` §4).
  *
  * En overenskomst og et områdes fælles aftaler beskrives som data. Beregningen kender kun grundlagene og har ingen
  * særregler for den enkelte overenskomst. Ingen data hentes ved kørsel; kildens link er kun tekst.

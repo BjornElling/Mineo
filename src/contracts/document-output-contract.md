@@ -452,7 +452,8 @@ Gælder erstatningsopgørelsen, «TAF opreguleret til beregningsåret» og «TAF
 ## A13. Offentligt ansattes lønpakke i dokumenterne
 
 Gælder, når de offentlige lønregler styrer lønnen (`erOffentligtLoenreguleret`). En offentlig arbejdsgiver med privat overenskomst har samme
-dokument som en privat. `offentligeLoenpakkerDokumenter.test.ts` læser opstillingerne i færdige PDF- og Word-filer.
+dokument som en privat. Beregningen står i `kl-loenberegning-contract.md`. `offentligeLoenpakkerDokumenter.test.ts` læser opstillingerne i
+færdige PDF- og Word-filer.
 
 1. **Én linje pr. ydelse** med navn, sats, grundlag og beløb. `domain/loen/ydelseslinjer.ts` er eneste kilde til linjerne for siden,
    beregningsgrundlaget, bilagene og Årsløn. Satserne lægges aldrig sammen i teksten, fordi de har hvert sit grundlag. «(uden løn

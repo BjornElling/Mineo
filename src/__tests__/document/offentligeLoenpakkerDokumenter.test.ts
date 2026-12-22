@@ -208,7 +208,7 @@ describe('lønpakken i erstatningsopgørelsen', () => {
       beregningsperiode: ['2025-06', '2026-05'],
       taf: [{ fra: '2026-06-01', til: '2026-11-30', tilstand: 'uarbejdsdygtig' }],
     }, '2026-12-15').generator);
-    // Facit fra planens §11.1: 54.692,40 kr. om måneden.
+    // Facit er regnet uden for programmet: 54.692,40 kr. om måneden.
     forvent(tekster, ['656.308,80 kr. / 12 måneder = 54.692,40 kr.'], [
       'Særlig feriegodtgørelse (ferietillæg)', 'Lønpakken ved', '(uarbejdsdygtig)', 'uarbejdsdygtighed', ...PRIVAT_FORMEL,
     ]);

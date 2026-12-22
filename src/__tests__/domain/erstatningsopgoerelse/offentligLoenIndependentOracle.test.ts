@@ -96,7 +96,7 @@ type Tavle = Readonly<{
   /** Pension af aften-/nattillæg. Før første trin er satsen ukendt, og sagen er uden tillæg. */
   tillaegspension?: Trin;
 }>;
-/** Aftalernes satser, aflæst i planens §3 og skrevet af her. Testen læser ikke programmets data. */
+/** Aftalernes satser, skrevet i hånden. Testen læser ikke programmets data. */
 const TAVLER: Readonly<Record<string, Tavle>> = {
   laerer: {
     pension: [['2015-04-01', 17.3], ['2027-04-01', 17.45]],

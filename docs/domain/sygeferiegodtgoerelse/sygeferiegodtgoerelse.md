@@ -163,8 +163,8 @@ Oplysningen ligger i overenskomstens `sfggPolicy` (`src/data/overenskomstRates.t
 (`assertValidSfggPolicy`).
 
 Domæneregler:
-- KL-overenskomsten, RLTN-overenskomsten, Læreroverenskomsten og HK/KL's overenskomst for administration og IT fraviger ikke ferielovens regler om SFGG
-- fremtidige overenskomster koblet op på KL-overenskomsten behandles også som ikke-fravigende, indtil andet fastlægges
+- ingen af de offentlige overenskomster på listen fraviger ferielovens regler om SFGG. De får alle samme `sfggPolicy` af `offentligOverenskomst`
+- en ny offentlig overenskomst behandles også som ikke-fravigende, indtil andet fastlægges
 
 #### 3.2. To typer fravigelse
 
@@ -274,6 +274,7 @@ Dernæst:
 ```
 
 Feriepenge modtaget i perioden skal beregnes automatisk som feriepenge af sygeløn med tillæg af arbejdsgivers pension på feriepengebeløbet.
+Pensionen udgår i dette afsnits formler for offentligt ansatte (se nederst i afsnittet).
 
 Beregningen skal ske pr. dag i SFGG-perioden:
 

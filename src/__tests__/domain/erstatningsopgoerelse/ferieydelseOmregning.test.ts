@@ -7,7 +7,7 @@ import { createEmptyStandardLoenRow } from '../../../domain/aarsloen/standardLoe
 import { toISODateString } from '../../../types/branded';
 import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 
-/** Linjen under satsfeltet. Facit er skrevet i hånden efter planens eksempler. */
+/** Linjen under satsfeltet. Facit er skrevet i hånden. */
 const linje = (
   patch: Partial<LoenindkomstAnsaettelsesforhold>,
   eoPatch: Partial<ErstatningsopgoerelseValues> = {},

@@ -77,7 +77,7 @@ describe('calculationDataCatalog', () => {
     expect(fingerprints).toEqual({
       folkepensionsalder: '455f0c29b4338e14b6223781de8273e95857a76602fa000a8eeb08a45087db5b',
       'forhoejet-pensionsalder-events': 'fbe93439bc6e0fb02378d11e8648712e81dc41d03eaabf35aa1bbb64a86f8e9e',
-      // Payload'et er Store Bededag alene: særligt ferietillæg må ikke indregnes nogen steder
+      // Payload'et er Store Bededag alene: særligt ferietillæg må ikke indskydes i en privat lønpakke
       // (`indskudte-loentillaeg-contract.md` §6).
       'indskudte-loentillaeg': 'b253ea22c6f700fd78f0ac1f58fb931f5ec009bcbcf47bb049ca08505fb06acf',
       // Ældste skadesinterval begynder 2004-01-01 (lov om arbejdsskadesikring), og BEK 229/2014 har sin egen

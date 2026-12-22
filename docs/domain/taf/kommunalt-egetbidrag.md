@@ -22,16 +22,21 @@ Det afgøres af den enkelte ydelses egen bestemmelse, aldrig af en generel regel
 | Ydelse | Indgår 1/3? | Bestemmelse |
 |---|---|---|
 | Feriegodtgørelse på 12,5 %, bl.a. til timelønnede | Ja | Ferieaftalen (05.12) §§ 29 og 44 |
+| Feriegodtgørelse på 12 % til månedslønnede, der har valgt den i stedet for løn under ferie | Ja | 05.12 § 24; grundlaget står i §§ 29, 30 og 44 |
 | Udbetaling af 6. ferieuge og forhøjet feriegodtgørelse (kontant beløb) | Ja | Aftale om 6. ferieuge m.m. (05.11) §§ 16 og 33–36 |
-| Fritvalgsbidrag fra 1. januar 2028 | Ja | Aftale om fritvalgsordning (05.17) bilag 1 |
+| Fritvalgsbidrag: det årlige fra 1. januar 2027 og det månedlige fra 1. januar 2028 | Ja | Aftale om fritvalgsordning (05.17) bilag 1 |
 | Særlig feriegodtgørelse (ferietillæg og forhøjet ferietillæg) | Nej | 05.12 § 25 og 05.11 § 32 |
-| Læreroverenskomstens fritvalgstillæg | Nej | 50.01 § 12: af den pensionsgivende årsløn |
-| HK/KL's midlertidige løntillæg, 1. april – 31. december 2027 | Nej | 30.11 § 8, stk. 2A: af den pensionsgivende løn |
+| Store Bededagstillæg, 1. januar – 30. april 2024 | Hele pensionen indgår | Lov nr. 214 af 6. marts 2023 § 3 med bemærkninger |
+| Læreroverenskomstens fritvalgstillæg | Nej | 50.01 § 13: af den pensionsgivende løn |
+| Midlertidigt løntillæg, 1. april – 31. december 2027, fx HK/KL | Nej | 30.11 § 8, stk. 2A: af den pensionsgivende løn |
+
+Regioner og staten følger samme princip. Dér indgår 1/3 også i feriegodtgørelsen og fritvalgsbidragene.
 
 ## Betydning i Mineo
 
 - **AG-pension er hele bidraget.** Satserne i `src/data/KL/regelsaet/` og den sats, brugeren indtaster for en
   offentligt ansat, er det samlede pensionsbidrag. Det må ikke nedsættes til 2/3, og egetbidraget må ikke trækkes fra lønnen.
 - **Egetbidraget indgår i grundlaget for netop de ydelser, tabellen nævner.** Hver ydelse i de offentlige regelsæt angiver sit eget
-  grundlag (`src/domain/loen/kl/klLoenpakke.ts`). Pensionen beregnes kun af den pensionsgivende løn og aldrig af tillæggene.
+  grundlag (`src/domain/loen/kl/klLoenpakke.ts`). Pensionen beregnes af den pensionsgivende løn og aldrig af ferieydelser
+  eller fritvalg. Kun pension af arbejdstidstillæg har sit eget grundlag (`src/contracts/kl-loenberegning-contract.md` §3.1).
 - **Den private formel kender ikke egetbidrag** (`src/domain/loen/privatLoenpakke.ts`).

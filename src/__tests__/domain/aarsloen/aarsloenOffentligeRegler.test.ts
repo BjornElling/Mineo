@@ -55,7 +55,7 @@ const REGION: Partial<AarsloenValues> = {
 const STAT: Partial<AarsloenValues> = { arbejdsgiver: 'Offentlig', offentligtOmraade: 'Stat', pensionPct: 18.07 };
 
 describe('Årsløn for offentligt ansatte', () => {
-  // Facit fra planens §11.1.
+  // Facit er regnet uden for programmet.
   it.each<[string, Partial<AarsloenValues>, number, number]>([
     ['HK', { tillaegAngivesSom: 'overenskomst', overenskomstId: 'hk-kl-administration-it' }, 35_000, 41_818],
     ['lærer', { tillaegAngivesSom: 'overenskomst', overenskomstId: 'laerer-overenskomsten' }, 40_000, 48_648],

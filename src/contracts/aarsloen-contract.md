@@ -65,7 +65,7 @@ I Overenskomst vises samme organisationsfiltre og overenskomstvælger som på L�
 
 Feriesatsen indtastes manuelt i private sager. Fritvalg, SH/SO og arbejdsgiverpension fastsættes og låses af en privat overenskomst; ved offentlige lønregler gælder afsnittet nedenfor. Indtil både overenskomst og en gyldig dato kendes, står de tre felter låste og tomme med en tooltip om det, der mangler; dækningsteksten bruges kun ved en dato før overenskomstens første satser. `resolveAarsloenSatsBindings` i `aarsloenTillaeg.ts` er det ene sted for låsningen, descriptor-relevansen og projektionen. Helligdagsvalget indgår i det fælles satsopslag, herunder tilpasning af både SH/SO og fritvalg.
 
-**Offentlige lønregler.** `resolveAarsloenLoenregler` (`aarsloenLoenregler.ts`) afgør ét sted, om årslønnen følger de offentlige regler, og giver
+**Offentlige lønregler.** Reglerne selv ejes af `kl-loenberegning-contract.md`; her står, hvordan Årsløn bruger dem. `resolveAarsloenLoenregler` (`aarsloenLoenregler.ts`) afgør ét sted, om årslønnen følger de offentlige regler, og giver
 løntabellen, beregningen og dokumentet samme rækkeberegning. Årsløn regner med den faktiske ydelse: ferietillæg ved løn under ferie, ellers
 feriegodtgørelse. I Overenskomst gælder satserne på reguleringsdatoen for alle rækker; uden overenskomst gælder satserne på rækkens egne dage, og rækken
 deles ved hver skæringsdato. Store Bededagstillægget følger området og ikke tilvalget. En sats, der ikke kan fastslås, er en blokerende linje med den

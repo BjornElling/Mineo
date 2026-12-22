@@ -3,10 +3,13 @@
 Midlertidigt arbejdsdokument for branchen `kl-loen-og-uarbejdsdygtighed`. Slettes, når arbejdet er afsluttet, og punkterne under
 «Til udvikleren» er forelagt.
 
-Plan: `docs/implementation/kl-loenberegning.md` (K). Planen for uarbejdsdygtighed (U) er gennemført og slettet. Dens regler står i
-`docs/domain/taf/tabt-arbejdsfortjeneste.md` (§Fuld og delvis uarbejdsdygtighed), `docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`,
-`periodisering-contract.md` §6–6A, `feriepenge-begreber-contract.md` §2, `eo-snapshot-contract.md` §2.5 og
-`document-output-contract.md` §A12.
+Begge planer er gennemført og slettet.
+
+- **Uarbejdsdygtighed (U):** `docs/domain/taf/tabt-arbejdsfortjeneste.md` (§Fuld og delvis uarbejdsdygtighed),
+  `docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`, `periodisering-contract.md` §6–6A, `feriepenge-begreber-contract.md` §2,
+  `eo-snapshot-contract.md` §2.5 og `document-output-contract.md` §A12.
+- **KL-løn (K):** `src/contracts/kl-loenberegning-contract.md` (regler, afgørelser og forkastede løsninger), `eo-snapshot-contract.md` §1.2,
+  `document-output-contract.md` §A13 og `aarsloen-contract.md` §2b.
 
 ## Mandat
 
@@ -39,11 +42,11 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | U4 | Dokumenter og dokumentation; KL-planen rettet, U-planen slettet | Gennemført |
 | K1 | KL-satser aflæst i kilderne og kontrolleret uafhængigt | Gennemført; `kl-satser.md`, `kl-satser-kontrol.md` og `offentlige-arbejdsgivere.md` i hovedsessionens scratchpad |
 | K2 | Datamodel, regelsæt og beregning uden tilslutning | Gennemført |
-| K3 | Tilslutning på alle flader (K §7.5) | Gennemført |
-| K4a | Brugerflade: arbejdsgiver, satslister, advarsler og oversigt (K §8.1–8.5) | Gennemført |
-| K4b | Dokumenter (K §8.3) | Gennemført |
+| K3 | Tilslutning på alle flader | Gennemført |
+| K4a | Brugerflade: arbejdsgiver, satslister, advarsler og oversigt | Gennemført |
+| K4b | Dokumenter | Gennemført |
 | K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Gennemført |
-| K6 | Dokumentation; KL-planen slettes | Ikke begyndt |
+| K6 | Dokumentation; KL-planen slettet | Gennemført |
 | R | Uafhængigt review, fuld testkørsel og e2e | Ikke begyndt |
 
 ## Noter til næste fase
@@ -110,10 +113,10 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - `tafTilstandDokumenter.test.ts` læser teksterne i rigtige PDF- og Word-filer og kan udvides med KL-sager.
 - **K4b:** Lønnen kan forekomme to gange i beregningsgrundlaget (fuld og delvis). Linjerne pr. ydelse skal derfor bygges inde i
   `renderArbejdssteder` og `renderMaanedsindkomst` i `tafBeregningsgrundlagSection.ts`, så begge får dem.
-- **K2:** Navnet `loenpakke.ts` og typen `Loenpakke` betyder allerede «feriegodtgørelse eller ferietillæg». KL-planens §7.4 bruger derfor
+- **K2:** Navnet `loenpakke.ts` og typen `Loenpakke` betyder allerede «feriegodtgørelse eller ferietillæg». De offentlige regler bruger derfor
   `loenpakkeregler.ts`. Grundsatserne må kun stå i `domain/loen/ferieydelse.ts`; en arkitekturregel håndhæver det, også for K.
-- **K2–K4:** KL-planens §2.7, §6, §8.1, §9, §10 nr. 2 og §11 er rettet til ét felt, «Ferietillæg». Timelønnede og ansatte, der har valgt
-  feriegodtgørelse, har samme felt under navnet «Feriegodtgørelse», og listen viser dér de samlede satser i §2.6.
+- **K2–K4:** Der er ét felt, «Ferietillæg». Timelønnede og ansatte, der har valgt feriegodtgørelse, har samme felt under navnet
+  «Feriegodtgørelse», og listen viser dér de samlede satser.
 
 **Fra K2 – regler og beregning uden tilslutning**
 
@@ -141,8 +144,8 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - **Mangler:** `helpers/offentligeSatsmangler.ts` for opgørelsen og `aarsloen/aarsloenLoenregler.ts` for Årsløn. En ny forbruger af satserne
   skal med dér, ellers kaster beregningen uden besked.
 - **Tests:** `helpers/offentligEoSag.ts` bygger og regner en hel opgørelse med én offentligt ansat.
-  `offentligLoenIndependentOracle.test.ts` regner efter uden programmets kode og har alle facit i §11.1 undtagen nr. 10, som er en
-  delberegning og ligger i `klLoenpakke.test.ts`. `privatLoenKarakterisering.test.ts` låser private beløb fra før tilslutningen.
+  `offentligLoenIndependentOracle.test.ts` regner efter uden programmets kode og har håndregnede facit for hele
+  opgørelser; facit for enkelte ydelser ligger i `klLoenpakke.test.ts`. `privatLoenKarakterisering.test.ts` låser private beløb fra før tilslutningen.
 - **K4b – visninger, der er neutrale nu:** Opgørelsen nævner ydelserne med navn og sats, og reguleringens formel viser lønpakkens beløb
   uden at gange satser sammen. Linjerne pr. ydelse med grundlag mangler. Sygeferiegodtgørelsen viser «+ 0,00 %» pension.
 - **Forvalg:** Læreroverenskomsten, HK og staten må have et tomt feriefelt i opgørelsen; feltet viser forvalget. I Årsløn kræves satsen fortsat, når
@@ -196,10 +199,15 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - **Nummeret** indgår i overenskomstens navn, og valglisten kan søges på det (`keyboard-navigation.md` §Dropdown-typeahead).
 - **Tests:** `kommunaleFaggrupper.test.ts` har håndregnede facit og alle skæringsdatoer. `offentligeLoenregler.test.ts` holder regelsættene op mod
   en tabel, der er skrevet direkte fra kontrolfilen.
-- **K6:** `docs/vejledninger/tilfoej-overenskomst.md` mangler afsnittet om offentlige overenskomster. Skriv det efter mønsteret i `73.01.ts` (enkelt) og
-  `70.01.ts` (mange grupper). Planens §2.4, §2.8, §4 og §5 har satser, der kun må flyttes efter kontrolfilens rettelser; regelsættene
-  følger dem allerede.
 - **R:** Den ikke-pensionsgivende løn er stadig uden for reguleringen, også for SOSU og sygeplejersker, hvor tillæggene er almindelige.
+
+**Fra K6 – dokumentationen**
+
+- **Kontrakten** `kl-loenberegning-contract.md` beskriver koden, som den er. §10 har de kendte grænser.
+- **Overenskomster, der ikke er lagt ind,** står i `docs/domain/taf/offentlige-overenskomster-arbejdsgrundlag.md`. Satserne dér er noter og skal
+  genaflæses. `docs/vejledninger/tilfoej-overenskomst.md` afsnit 7–13 er opskriften.
+- **R – data og input uden virkning:** `resultatloenPensionsgivende` står i regelsættene, men læses ingen steder. `loenUnderFerie` i
+  `beregnKlLoenpakke` gives ikke af nogen kalder i programmet. Afgør, om de skal bruges eller fjernes.
 
 ## Til udvikleren
 
@@ -436,6 +444,19 @@ var tavse.
     bliver skåret af; hele navnet står i listen og i dokumenterne.
 11. **Regionernes ferietillæg henviser nu til den fælles aftale om 6. ferieuge og ferieaftalen** i stedet for akademikernes overenskomst.
 12. **Ens måneder viste nogle gange beløb med en øres forskel** hos offentligt ansatte. Det er rettet. Private sager er uændrede.
+
+### Fra K6 – fund under gennemgangen af dokumentation og tekster
+
+Intet er ændret i programmet. Punkterne er tekster og funktioner, der kan overvejes.
+
+1. **Hjælpeteksten om et typisk ferietillæg passer ikke på offentligt ansatte.** Vælger brugeren «Anden sats» og skriver en feriegodtgørelse, siger
+   programmet, at ferietillægget typisk er 1 %. For kommunalt ansatte er det typisk 2,48 %.
+2. **Ved angivet dags- eller månedsløn omregner programmet ikke satserne i satstabellen.** Teksten siger det og beder brugeren angive
+   feriegodtgørelsen under uarbejdsdygtighed. Det gælder også offentligt ansatte.
+3. **Resultatløn har ingen hjælpetekst.** I nogle kommunale overenskomster er den uden pension. Planen ville sige det ved lønfelterne, men det er ikke bygget.
+4. **Har skadelidte løn under ferie i en sag, der opgøres i måneder,** beregnes ferieydelsen også af lønnen i ferien. Aftalerne holder den ude for nogle
+   ydelser. Det betyder mest for statsansatte, og kravet bliver da lidt for højt.
+5. **En tjenestemand får kun en hjælpetekst,** ikke en advarsel, selv om reglerne ikke dækker tjenestemandspension.
 
 ### 6. ferieuge i private overenskomster
 

@@ -367,6 +367,22 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/utils/persistenceMigrations.test.ts',
     ],
   },
+  {
+    contractPath: 'src/contracts/kl-loenberegning-contract.md',
+    requiredTestPaths: [
+      'src/__tests__/data/offentligeLoenregler.test.ts',
+      'src/__tests__/domain/loen/kl/klLoenpakke.test.ts',
+      'src/__tests__/domain/loen/kl/kommunaleFaggrupper.test.ts',
+      'src/__tests__/domain/loen/loenpakkeregler.test.ts',
+      'src/__tests__/domain/loen/offentligeYdelserForSag.test.ts',
+      'src/__tests__/domain/loen/satsvalg.test.ts',
+      'src/__tests__/domain/loen/arbejdsgiverAdvarsler.test.ts',
+      'src/__tests__/domain/loen/arbejdsgiverNavn.test.ts',
+      'src/__tests__/domain/erstatningsopgoerelse/offentligLoenIndependentOracle.test.ts',
+      'src/__tests__/domain/aarsloen/aarsloenOffentligeRegler.test.ts',
+      'src/__tests__/document/offentligeLoenpakkerDokumenter.test.ts',
+    ],
+  },
 ];
 
 const assertFileExists = (relativePath: string): void => {
@@ -591,6 +607,7 @@ describe('contract linkage matrix', () => {
       'src/contracts/document-output-contract.md',
       'src/contracts/feriepenge-begreber-contract.md',
       'src/contracts/indskudte-loentillaeg-contract.md',
+      'src/contracts/kl-loenberegning-contract.md',
     ]);
     // Og afsnittene skal faktisk indeholde stier: en tom liste ville gøre sammenligningen vakuøs.
     expect(declaredTotal, 'ingen teststier blev udtrukket af afsnittene – mønsteret matcher intet').toBeGreaterThanOrEqual(20);

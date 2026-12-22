@@ -221,7 +221,7 @@ efter (`resolveTafLoseFeriedageMaksimum`). Er rækken afgrænset, navngiver besk
 mulige arbejdsdage i den del af perioden, der indgår i opgørelsen (dd-mm-åååå - dd-mm-åååå, maksimalt N)».
 
 Offentligt ansattes særlige ferietillæg er typisk 0,95 % og fra 1. maj 2024 1,48 % ud over det almindelige på 1 %. Det indgår kun
-efter de offentlige lønregler (`indskudte-loentillaeg-contract.md` §6).
+efter de offentlige lønregler (`kl-loenberegning-contract.md` §3.2) og aldrig i en privat lønpakke (`indskudte-loentillaeg-contract.md` §6).
 
 ### Beregningsgrundlaget
 
@@ -378,10 +378,9 @@ efter TAF-årene nedreguleres med den årlige satsregulering spejlet fra basiså
   tillæg ud over overenskomstens. Satsdata håndhæver det ved modul-load
   (`assertPrivatOverenskomstFastsaetterTillaeg` i `src/data/overenskomstRates.ts`).
 - **De offentlige overenskomster har deres egne regler.** Ydelserne lægges side om side i stedet for at ganges sammen (§Offentligt
-  ansattes lønpakke). Læreroverenskomsten og HK/KL giver selv pension, fritvalg og ferietillæg, når brugeren ikke har skrevet andet.
-  KL- og RLTN-overenskomsten dækker mange grupper, så brugeren skriver satserne. En tom pension spærrer; et tomt fritvalg er
-  intet fritvalg. HK/KL's pension er hovedgruppens samlede bidrag (løntrin 14–42), og fritvalgsopsparing trækkes fra det.
-  Opgørelsen forklarer fradraget, når HK/KL er reguleringsgrundlag.
+  ansattes lønpakke). Overenskomsterne for de enkelte faggrupper giver selv pension, fritvalg og ferietillæg, og brugeren kan vælge en anden
+  gruppe på listen. KL- og RLTN-overenskomsten dækker mange grupper, så brugeren skriver satserne. En tom pension spærrer; et tomt
+  fritvalg er intet fritvalg. Pension over en grænse, der udbetales som løn, er en del af bidraget og lægges ikke oveni.
 - **Kommunalt «egetbidrag» er rent teknisk.** Arbejdsgiveren betaler hele pensionsbidraget, også den 1/3, der kaldes
   egetbidrag; AG-pension er derfor det samlede bidrag (`kommunalt-egetbidrag.md`).
 - **Programmet har ingen satser før overenskomstens første satsperiode.** Det skelnes fra 0 %
@@ -400,19 +399,23 @@ efter TAF-årene nedreguleres med den årlige satsregulering spejlet fra basiså
 
 ### Offentligt ansattes lønpakke
 
-`Lp` er den pensionsgivende løn, `Li` den øvrige løn, `P` hele pensionsbidraget og `F` fritvalg udbetalt som løn. Det brede grundlag
-er `B = Lp + Li + F + P/3`. Lønpakken er lønnen plus:
+`Lp` er den pensionsgivende løn, `Li` den øvrige løn, `P` hele pensionsbidraget, `F` fritvalg udbetalt som løn og `C` det midlertidige
+løntillæg, som nogle overenskomster giver 1. april – 31. december 2027. Det brede grundlag er `B = Lp + Li + F + C + P/3`. Lønpakken er
+lønnen plus:
 
 | Ydelse | Beregnes af | Periode |
 |---|---|---|
-| Pension og fritvalg | `Lp` | Altid |
+| Pension, fritvalg og midlertidigt løntillæg | `Lp` | Pensionen altid; fritvalg til og med 2027 |
 | Pension af arbejdstidstillæg (73.01 og 70.01, kun månedslønnede); en del af `P` | `Li` | Altid. Hvor aften/nat og weekend har hver sin sats, bruges den laveste |
-| Ferietillæg, når skadelidte har løn under ferie | `Lp + Li` | Til og med 2027 |
-| Feriegodtgørelse 15 %, fra 2027 12,5 % | `B` | Til og med 2027; fra 2028 kun uden løn under ferie |
+| Ferietillæg ved løn under ferie, når skadelidte er delvist uarbejdsdygtig | `Lp + Li` | Til og med 2027 |
+| Feriegodtgørelse under sygemelding, 15 % med 6. ferieuge og fra 2027 12,5 % | `B` | Til og med 2027. Fra 2028 er den uafklaret og spærrer |
 | Forhøjelsen af ferietillægget (satsen minus 1 %) | `Lp + Li` | Sammen med feriegodtgørelsen under sygemelding |
-| Store Bededagstillæg 0,45 % | `Lp + Li + P + F` | 1.1.2024 til 30.4.2024; staten til 31.3.2024 |
-| Årligt bidrag 2,35 %, staten 2,6 % | `B` | Fra 1.1.2027 |
+| Feriegodtgørelse uden løn under ferie, med forhøjelse og for timelønnede 6. ferieuge | `B` | Altid; forhøjelsen til og med 2027 og 6. ferieuge til og med 2026 |
+| Store Bededagstillæg 0,45 %, kun månedslønnede | `Lp + Li + F + C + P` | 1.1.2024 til 30.4.2024; staten til 31.3.2024 |
+| Årligt bidrag 2,35 %, staten 2,6 % | `B`; fra 2028 `Lp + Li + P/3` | Fra 1.1.2027 |
 | Månedligt fritvalgsbidrag | `Lp + Li + P/3` | Fra 1.1.2028 |
+
+Reglerne, udviklerens afgørelser og de forkastede løsninger står i `src/contracts/kl-loenberegning-contract.md`.
 
 Eksempel: En lærer med 40.000 kr. har i december 2026 48.648,00 kr. ved delvis uarbejdsdygtighed og 54.692,40 kr. som sygemeldt.
 Satserne og deres kilder står i `src/data/KL`, `src/data/RLTN` og `src/data/Stat`. «Beløb» beregnes som for private, og en offentlig

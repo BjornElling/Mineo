@@ -101,6 +101,8 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
 
 ### 1.2. Offentligt ansattes lønpakke
 
+Hvilke regler der gælder, og hvordan ydelserne beregnes, står i `kl-loenberegning-contract.md`. Her står, hvordan opgørelsen bruger dem.
+
 - **Ét opslag.** Lønrækker, indkomsten før skaden, regulering, bevis og sygeferiegodtgørelse henter ydelserne gennem
   `domain/loen/offentligeYdelserForSag.ts`. Ingen flade må læse et regelsæt eller lægge satser sammen selv.
 - **Hver dag har sine egne satser.** Rækker og segmenter deles ved de datoer, regelsættet selv angiver (`hentSkaeringsdatoer`). En ny

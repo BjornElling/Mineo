@@ -16,11 +16,8 @@ Den ejer **ikke** selve pakkeberegningen (hvordan tillægget indgår i `computeP
 
 Autoritativ datafil: `src/data/indskudteLoentillaeg.ts`.
 
-Kontrakten gælder de private lønregler. Satserne i de offentlige regelsæt (kommuner, regioner og staten) ejes af
-`src/data/KL`, `src/data/RLTN` og `src/data/Stat` og samles i `offentligeLoenreglerRegister.ts`. De beregnes af
-`src/domain/loen/kl`, og lønfladerne når dem kun gennem `src/domain/loen/offentligeYdelserForSag.ts`. Reglerne gælder, når
-overenskomsten på listen er offentlig, eller når arbejdsgiveren er offentlig, området er valgt, og der ikke er valgt overenskomst
-(`loenpakkeregler.ts`). Fladerne viser da områdets tillæg som en låst sats med forklaring i stedet for tilvalget.
+Kontrakten gælder de private lønregler. De offentlige lønregler, herunder hvornår de gælder, og hvor deres satser står, ejes af
+`kl-loenberegning-contract.md`. Dér viser fladerne områdets Store Bededagstillæg som en låst sats med forklaring i stedet for tilvalget.
 
 ## 2. Normative Regler
 
@@ -139,8 +136,9 @@ fulde dækning: der er intet andet indskudt tillæg.
 udviklingsprojekt, som ikke er påbegyndt, og der findes ingen plan for det. Satserne står i
 `docs/domain/taf/tabt-arbejdsfortjeneste.md` (Arbejdsdage-optælling).
 
-Undtagelsen er offentligt ansattes særlige feriegodtgørelse, som udvikleren har godkendt. Den er en ydelse i de offentlige
-regelsæt (§1) med egne satser og sit eget grundlag og må aldrig indgå i en privat lønpakke.
+Undtagelsen er offentligt ansattes særlige feriegodtgørelse, som udvikleren har godkendt (`kl-loenberegning-contract.md` §3.2). Den er
+en ydelse i de offentlige regelsæt med egne satser og sit eget grundlag. Hos offentligt ansatte må den kun beregnes ud fra den sats, feltet
+viser, og den må aldrig indgå i en privat lønpakke.
 
 For private betyder det konkret:
 

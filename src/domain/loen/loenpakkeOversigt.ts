@@ -1,5 +1,5 @@
 /**
- * Oversigten «Sådan beregnes lønnen» for en offentligt ansat (`docs/implementation/kl-loenberegning.md` §8.2).
+ * Oversigten «Sådan beregnes lønnen» for en offentligt ansat (`document-output-contract.md` §A13).
  *
  * Rækkerne er beregningens egne linjer ({@link beskrivYdelser}). En sats eller et grundlag kan derfor ikke stå anderledes her,
  * end der regnes med. Dokumenternes bilag bruger den samme oversigt.

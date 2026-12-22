@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Tværgående; constrainer `page-component-contract.md`.
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-22
 
 Dette dokument fastlægger bindende grænser mellem persisted sektioner, sideejerskab og tværdomæne-afhængigheder.
 
@@ -257,5 +257,6 @@ Minimale domænekontrakter supplerer denne fil. Den autoritative liste ejes af `
 - `varigemen-contract.md`
 - `satser-contract.md`
 - `indskudte-loentillaeg-contract.md`
+- `kl-loenberegning-contract.md`
 
 Nye beregnings- eller PDF-producerende domæner skal have mindst en tilsvarende kort kontrakt, før de betragtes som dækket af kontraktlandskabet.
