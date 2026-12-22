@@ -2,7 +2,7 @@ import type { Reguleringsbevis } from '../engines/regulering/reguleringsbevis';
 import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
 import type { ISODateString } from '../../../types/branded';
 import type { TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
-import type { IsoRange } from '../validation/tafPeriodConstraints';
+import type { TafRangeMedTilstand } from '../engines/tafRanges';
 import type { SygeferiegodtgoerelseResult } from '../engines/sfggResult';
 import type { ReguleringForloeb } from '../engines/reguleringForloeb';
 import type { MoneyOre } from '../../money/money';
@@ -46,7 +46,7 @@ export type EoModel = Readonly<{
     totalOre: MoneyOre;
   }>;
   saerligeKommentarer: string | null;
-  tafRanges: readonly IsoRange[];
+  tafRanges: readonly TafRangeMedTilstand[];
 }>;
 
 // Præsentationsmodellen bærer SFGG-motorens resultat uændret; motoren er eneste sandhedskilde

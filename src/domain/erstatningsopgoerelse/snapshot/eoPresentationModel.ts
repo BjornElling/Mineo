@@ -8,7 +8,7 @@ import type {
   TabtArbejdsfortjenesteSectionPresentation,
 } from '../shared/eoTypes';
 import { formatISOToDanish as formatDateShort, formatIsoDateLong as formatDateLong } from '../../../utils/dateFormatting';
-import type { IsoRange } from '../validation/tafPeriodConstraints';
+import type { TafRangeMedTilstand } from '../engines/tafRanges';
 import type { EoComputedTotals } from './eoCanonicalOutput';
 import {
   formatSkadestypeMedDato,
@@ -111,7 +111,7 @@ export const buildErstatningsopgoerelsePdfModelFromComputed = (args: Readonly<{
   tabtArbejdsfortjeneste: TabtArbejdsfortjenesteSectionPresentation;
   oevrigeKrav: OevrigeKravSectionPresentation;
   forlig: ForligModel;
-  tafRanges: readonly IsoRange[];
+  tafRanges: readonly TafRangeMedTilstand[];
   // Single source of truth: PDF-modellen genberegner IKKE EO-totaler. Den læser de
   // autoritative, allerede-clampede/-skalerede totaler fra snapshot-orkestreringens
   // buildEoComputedTotals (eoCanonicalOutput.ts), jf. eo-snapshot-contract.md §1

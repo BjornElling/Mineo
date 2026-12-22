@@ -28,7 +28,7 @@ const buildValues = (patch: Partial<ErstatningsopgoerelseValues>): Erstatningsop
     maanedsloenenUdgoer: asAmountValue(30000),
     kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
     verserendeKlageEet: 'Nej' as const,
-    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), loseFeriedage: 0 }],
+    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     loenindkomstAnsaettelsesforhold: [
       {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),

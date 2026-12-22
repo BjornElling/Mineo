@@ -60,6 +60,7 @@ const INDEPENDENT_PUBLIC_SALARY_AMOUNT_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-public-salary-range',
     fra: toISODateString('2024-01-01'),
     til: toISODateString('2024-01-31'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   ferieperioder: [],

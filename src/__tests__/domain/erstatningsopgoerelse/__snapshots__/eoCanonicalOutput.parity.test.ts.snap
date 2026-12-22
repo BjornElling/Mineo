@@ -7,6 +7,7 @@ exports[`eoCanonicalOutput parity matrix > arbejdsdage-segmenter i loenudvikling
       {
         "fra": "2024-02-01",
         "til": "2024-02-29",
+        "tilstand": "uarbejdsdygtig",
       },
     ],
   },
@@ -96,6 +97,7 @@ exports[`eoCanonicalOutput parity matrix > forlig + svie/smerte + oevrige krav +
       {
         "fra": "2024-02-01",
         "til": "2024-04-30",
+        "tilstand": "uarbejdsdygtig",
       },
     ],
   },
@@ -152,6 +154,7 @@ exports[`eoCanonicalOutput parity matrix > forlig via broek (2/3) 1`] = `
       {
         "fra": "2024-02-01",
         "til": "2024-04-30",
+        "tilstand": "uarbejdsdygtig",
       },
     ],
   },
@@ -241,6 +244,7 @@ exports[`eoCanonicalOutput parity matrix > uden forlig med offentlige ydelser i 
       {
         "fra": "2024-02-01",
         "til": "2024-02-29",
+        "tilstand": "uarbejdsdygtig",
       },
     ],
   },

@@ -34,6 +34,7 @@ import {
   countTafArbejdsdageInRange,
   segmentAmountOre,
 } from './loenudviklingBeregning';
+import { mergeIsoDateRanges } from './isoRangeAlgebra';
 import { beregnArbejdsdageOgMaaneder } from './arbejdsdageMaaneder';
 import { buildIncomeCalculationContext } from '../helpers/indtaegtPerioder';
 import { buildTafIndtaegterBeregning } from './tafIndtaegterBeregning';
@@ -282,6 +283,8 @@ export const buildTafPerYearBuildOutcome = (
   }>
 ): TafPerYearBuildOutcome => {
   const midlertidigtEetGroups = options.midlertidigtEetGroups ?? [];
+  // Samme sammenlægning som i hovedopgørelsen (`computeTafNettoBeregning`), så årene afrundes af de samme perioder.
+  const tafRanges = mergeIsoDateRanges(options.tafRanges);
   const loenudvikling = source.loenudvikling;
   if (!loenudvikling || loenudvikling.beregnedeSegmenter.length === 0) {
     return { kind: 'not_applicable', reason: 'missing_loenudvikling' };
@@ -305,7 +308,7 @@ export const buildTafPerYearBuildOutcome = (
   const forligFactor = source.forligFactor;
   const isArbejdsdage = source.tafBeregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE;
   const tafArbejdsdageSet = isArbejdsdage
-    ? buildTafArbejdsdageSet(eoValues, options.tafRanges)
+    ? buildTafArbejdsdageSet(eoValues, tafRanges)
     : null;
   const sygeferiegodtgoerelseByYear = new Map(
     source.sygeferiegodtgoerelse.perYear.map((entry) => [entry.year, entry.amountOre] as const)
@@ -348,7 +351,6 @@ export const buildTafPerYearBuildOutcome = (
   }
 
   // 2. Byg TAF-ranges og bestem alle relevante årstal
-  const tafRanges = options.tafRanges;
   const incomeContext = buildIncomeCalculationContext(eoValues, tafRanges);
 
   // Samler årstal fra segmenter OG TAF-ranges (fradrag kan dække år uden segmenter)

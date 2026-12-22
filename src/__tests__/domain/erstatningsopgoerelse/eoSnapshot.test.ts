@@ -149,8 +149,8 @@ describe('computeEoSnapshot', () => {
     eoValues.tafBeregningsperiodeFra = toISODateString('2023-01-01');
     eoValues.tafBeregningsperiodeTil = toISODateString('2023-12-31');
     eoValues.tafPerioder = [
-      { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), loseFeriedage: 0 },
-      { id: 'r2', fra: toISODateString('2024-06-15'), til: toISODateString('2024-12-31'), loseFeriedage: 0 },
+      { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
+      { id: 'r2', fra: toISODateString('2024-06-15'), til: toISODateString('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
 
     const snapshot = computeEoSnapshot({
@@ -182,7 +182,7 @@ describe('computeEoSnapshot', () => {
       }),
     ];
     eoValues.tafPerioder = [
-      { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-07-15'), loseFeriedage: 0 },
+      { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-07-15'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
     // SFGG-beregningskilde vælges ('Ingen'), så en incidentel SFGG-"ikke valgt"-fejl ikke blokerer
     // download (SFGG-fejl er fail-closed/blokerende). Testen handler om TAF-clamping, ikke SFGG.
@@ -210,7 +210,7 @@ describe('computeEoSnapshot', () => {
     expect(snapshot.invariants.some((inv) => inv.id.includes('taf_perioder:upper_bound:differencekrav'))).toBe(false);
     // Snapshot bruger den clampede range (til 2024-06-30 = dagen før differencekravDato)
     expect(snapshot.data?.canonicalOutput.periodiseringer.tafPerioder).toEqual([
-      { fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30') },
+      { fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), tilstand: 'uarbejdsdygtig' },
     ]);
   });
 
@@ -240,7 +240,7 @@ describe('computeEoSnapshot', () => {
       sfggAlleredeBetaltBeloeb: undefined,
     }];
     eoValues.tafPerioder = [
-      { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-12-31'), loseFeriedage: 0 },
+      { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
 
     const snapshot = computeEoSnapshot({
@@ -254,7 +254,7 @@ describe('computeEoSnapshot', () => {
     expect(snapshot.data).not.toBeNull();
     // Canonical output bruger clampet range (til vedroererPeriodeTil)
     expect(snapshot.data?.canonicalOutput.periodiseringer.tafPerioder).toEqual([
-      { fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30') },
+      { fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), tilstand: 'uarbejdsdygtig' },
     ]);
   });
 
@@ -367,7 +367,7 @@ describe('computeEoSnapshot', () => {
     eoValues.tafBeregningsperiodeFra = toISODateString('2024-01-01');
     eoValues.tafBeregningsperiodeTil = toISODateString('2024-01-31');
     eoValues.tafPerioder = [
-      { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-05'), loseFeriedage: 10 },
+      { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-05'), tilstand: 'uarbejdsdygtig', loseFeriedage: 10 },
     ];
 
     const snapshot = computeEoSnapshot({
@@ -391,7 +391,7 @@ describe('computeEoSnapshot', () => {
     eoValues.tafBeregningsperiodeFra = toISODateString('2023-01-01');
     eoValues.tafBeregningsperiodeTil = toISODateString('2023-12-31');
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), loseFeriedage: 0 },
+      { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
     eoValues.loenindkomstAnsaettelsesforhold = [
       createEmployment({
@@ -435,7 +435,7 @@ describe('computeEoSnapshot', () => {
     eoValues.beregnesUdFra = 'Angivet dagsløn';
     eoValues.dagsloenenUdgoer = { kind: 'number', value: 1000 };
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: toISODateString('2022-01-01'), til: toISODateString('2024-12-31'), loseFeriedage: 0 },
+      { id: 'taf-1', fra: toISODateString('2022-01-01'), til: toISODateString('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
     eoValues.eoAngivetLoenLoenudvikling = {
       ...eoValues.eoAngivetLoenLoenudvikling,
@@ -516,7 +516,7 @@ describe('computeEoSnapshot', () => {
     eoValues.tafBeregningsperiodeFra = toISODateString('2023-01-01');
     eoValues.tafBeregningsperiodeTil = toISODateString('2023-12-31');
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-03-31'), loseFeriedage: 0 },
+      { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
     eoValues.loenindkomstAnsaettelsesforhold = [];
     eoValues.sfggAnsaettelsesforhold = [];
@@ -552,7 +552,7 @@ describe('computeEoSnapshot', () => {
     eoValues.tafBeregningsperiodeFra = toISODateString('2023-01-01');
     eoValues.tafBeregningsperiodeTil = toISODateString('2023-12-31');
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), loseFeriedage: 0 },
+      { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
     eoValues.loenindkomstAnsaettelsesforhold = [
       createEmployment({
@@ -701,7 +701,7 @@ describe('computeEoSnapshot', () => {
       }),
     ];
     eoValues.tafPerioder = [
-      { id: 'r1', fra: toISODateString('2024-08-01'), til: toISODateString('2024-08-31'), loseFeriedage: 0 },
+      { id: 'r1', fra: toISODateString('2024-08-01'), til: toISODateString('2024-08-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
     eoValues.sfggAnsaettelsesforhold = [{
       ansaettelsesforholdId: eoValues.loenindkomstAnsaettelsesforhold[0].id,

@@ -37,7 +37,7 @@ const createComputableEoValues = (): ErstatningsopgoerelseValues => {
   eoValues.tafBeregningsperiodeFra = toISODateString('2023-01-01');
   eoValues.tafBeregningsperiodeTil = toISODateString('2023-12-31');
   eoValues.tafPerioder = [
-    { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), loseFeriedage: 0 },
+    { id: 'r1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
   ];
   // Baseline-ansættelsesforholdet fra `createErstatningsopgoerelseInitialValues` mangler enkelte felter, som
   // schemaet kræver (de udfyldes normalt af formularen). Vi kompletterer dem her, så baseline er BEREGNINGSKLAR

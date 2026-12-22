@@ -1,13 +1,12 @@
-import { PERSISTED_DATA_VERSION_HISTORY } from '../config/persistenceVersion';
+import { persistedDataVersionsBefore } from '../config/persistenceVersion';
 import type {
   LoenindkomstSatsRow,
   PersistedErstatningsopgoerelseValues,
   PersistedLoenindkomstAnsaettelsesforhold,
-  StamdataValues,
 } from '../schemas/formSchemas';
 import { isISODateString } from '../types/branded';
+import type { EoOmlaegning } from './eoOmlaegningTyper';
 import { serializeFieldAddress, type SerializedFieldAddress } from '../inputCore/fieldAddress';
-import type { RejectedInputs } from '../inputCore/settledInput';
 import type { TafCalculationValues } from '../domain/erstatningsopgoerelse/engines/tafCalculationInput';
 import { getAngivetLoenOpreguleresFraDato } from '../domain/erstatningsopgoerelse/helpers/angivetLoenHelpers';
 import { resolveAnvendtReguleringsdato } from '../domain/erstatningsopgoerelse/helpers/eoSharedUtils';
@@ -30,13 +29,7 @@ import { LOEN_PAA_HELLIGDAGE } from '../types/loen';
  * tabel er brugerens), og kun ældre filer omlægges. Skelnen mellem «tabellen fandtes ikke» og «tabellen er tom»
  * findes derfor kun her.
  */
-const FIRST_VERSION_WITH_SATS_TABEL = '3.18';
-
-const VERSIONS_BEFORE_SATS_TABEL: ReadonlySet<string> = (() => {
-  const index = PERSISTED_DATA_VERSION_HISTORY.indexOf(FIRST_VERSION_WITH_SATS_TABEL);
-  if (index < 0) throw new Error(`Persisted-data-versionen ${FIRST_VERSION_WITH_SATS_TABEL} mangler i historikken.`);
-  return new Set<string>(PERSISTED_DATA_VERSION_HISTORY.slice(0, index));
-})();
+const VERSIONS_BEFORE_SATS_TABEL = persistedDataVersionsBefore('3.18');
 
 /**
  * Feltadresserne for en afvist indtastning i et gammelt satsfelt og i den tilsvarende celle i satsrækken. Adresserne
@@ -56,18 +49,6 @@ const satsRaekkeCelle = (employmentId: string, rowId: string, kolonne: string): 
   ],
   field: kolonne,
 });
-
-type OmlaegningInput = Readonly<{
-  sourceVersion: string;
-  erstatningsopgoerelse: PersistedErstatningsopgoerelseValues;
-  stamdata: Pick<StamdataValues, 'skadedato'> | undefined;
-  rejectedInputs?: RejectedInputs;
-}>;
-
-type OmlaegningResultat = Readonly<{
-  erstatningsopgoerelse: PersistedErstatningsopgoerelseValues;
-  rejectedInputs: RejectedInputs | undefined;
-}>;
 
 const tilBeregningsvaerdier = (eo: PersistedErstatningsopgoerelseValues): TafCalculationValues => ({
   ...eo,
@@ -103,7 +84,7 @@ const virkedeStoreBededagValget = (af: PersistedLoenindkomstAnsaettelsesforhold)
  *
  * Sager med «Beregningsperiode» røres ikke.
  */
-export const omlaegLoenindkomstSatsTabel = (input: OmlaegningInput): OmlaegningResultat => {
+export const omlaegLoenindkomstSatsTabel: EoOmlaegning = (input) => {
   const eo = input.erstatningsopgoerelse;
   if (!VERSIONS_BEFORE_SATS_TABEL.has(input.sourceVersion) || !erLoenindkomstSatsTabelAktiv(eo.beregnesUdFra)) {
     return { erstatningsopgoerelse: eo, rejectedInputs: input.rejectedInputs };

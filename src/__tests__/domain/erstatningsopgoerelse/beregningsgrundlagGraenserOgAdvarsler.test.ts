@@ -101,7 +101,7 @@ const sag = (patch: Partial<ErstatningsopgoerelseValues>, enhed: 'Ja' | 'Nej' = 
   vedroererPeriodeFra: iso('2024-01-01'),
   vedroererPeriodeTil: iso('2024-12-31'),
   opgørelseLavetDen: iso('2025-02-01'),
-  tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined }],
+  tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
   beregnesUdFra: 'Beregningsperiode',
   tafBeregningsperiodeFra: iso('2017-06-01'),
   tafBeregningsperiodeTil: iso('2018-05-31'),
@@ -286,7 +286,7 @@ describe('overlap mellem beregningsperioden og en TAF-periode', () => {
     const result = project(sag({
       tafBeregningsperiodeFra: iso('2017-07-01'),
       tafBeregningsperiodeTil: iso('2018-06-30'),
-      tafPerioder: [{ id: 't1', fra: iso('2018-06-01'), til: iso('2018-06-30'), loseFeriedage: undefined }],
+      tafPerioder: [{ id: 't1', fra: iso('2018-06-01'), til: iso('2018-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
       vedroererPeriodeFra: iso('2018-06-01'),
     }));
 
@@ -304,7 +304,7 @@ describe('overlap mellem beregningsperioden og en TAF-periode', () => {
     const values = sag({
       tafBeregningsperiodeFra: iso('2017-06-01'),
       tafBeregningsperiodeTil: iso('2018-05-31'),
-      tafPerioder: [{ id: 'overlap', fra: iso('2018-01-01'), til: iso('2018-01-31'), loseFeriedage: undefined }],
+      tafPerioder: [{ id: 'overlap', fra: iso('2018-01-01'), til: iso('2018-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
     });
     const error = 'Fra-datoen kan ikke bruges';
     const rows = buildEoTafBeregningsgrundlagRows(
@@ -596,7 +596,7 @@ describe('hver ferietabel i sin egen periode', () => {
   const efterSkaden = (ferieperioder: ErstatningsopgoerelseValues['ferieperioder']) => project(sag({
     vedroererPeriodeFra: iso('2018-06-01'),
     vedroererPeriodeTil: iso('2018-12-31'),
-    tafPerioder: [{ id: 't1', fra: iso('2018-06-01'), til: iso('2018-12-31'), loseFeriedage: undefined }],
+    tafPerioder: [{ id: 't1', fra: iso('2018-06-01'), til: iso('2018-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
     tafBeregningsperiodeFra: iso('2019-01-15'),
     tafBeregningsperiodeTil: iso('2020-01-14'),
     loenindkomstAnsaettelsesforhold: [ansaettelse('Nej', { indtaegtsoplysningerTableData: loenRaekker({ maaned: 1, aar: 2019 }, 13) })],

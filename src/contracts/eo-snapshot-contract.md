@@ -245,14 +245,22 @@ invarianter** for rækkefølgen; pipeline-doc'en må aldrig modsige dem:
    ménafgørelsen er endelig) **før** den stille clamping mod EO-perioden. Rækkefølgen sikrer,
    at et bounds-issue ikke skjules af, at EO-perioden forinden har afkortet perioden.
 
-3. **Løse feriedage er række-bundne pre-merge.** `loseFeriedage` på en TAF-række knyttes til
-   den oprindelige indtastede række og placeres pre-merge – merge ændrer ikke placeringen.
+3. **Løse feriedage bliver i rækkens egen tilstand.** `loseFeriedage` hører til den indtastede række og placeres på de
+   første ledige hverdage i den sammenhængende periode med samme `tilstand`. Rækkerne er kilden (`tafDaySets.ts`), så
+   dagene aldrig havner på den anden side af et skift i tilstand – heller ikke når perioden er lagt sammen på datoer.
+
+3a. **Et skift i tilstand er en grænse i TAF-perioden.** `buildTafRanges` leverer den ene repræsentation af TAF-perioderne
+   med tilstand (`TafRange` i `engines/tafRanges.ts`), afgrænset som de øvrige regler her. `mergeTafRanges` lægger kun
+   perioder med samme tilstand sammen; to rækker med samme tilstand giver derfor samme opgørelse som én. Beregning og
+   dokumenter får først perioderne, når hver af dem har en tilstand (`kraevTafTilstand`); en manglende tilstand er en
+   manglende indtastning og spærrer. Hvor tilstanden ikke har betydning for beløbet – fx fordi det afrundes pr. periode –
+   lægges perioderne sammen på datoerne alene.
 
 4. **Merge er centraliseret.** Overlappende og tilstødende ranges slås sammen via den
    kanoniske `mergeIsoDateRanges(...)` / `mergeDateRanges(...)` i
    `src/domain/erstatningsopgoerelse/engines/isoRangeAlgebra.ts` (`mergeAdjacent: true`). Lokale,
    ad hoc merge-implementeringer i TAF-, svie/smerte-, ferie- eller SFGG-flow er arkitektonisk
-   fejl, medmindre en kontrakt udtrykkeligt kræver afvigende merge-semantik.
+   fejl, medmindre en kontrakt udtrykkeligt kræver afvigende merge-semantik (pkt. 3a).
 
 5. **Ethvert svie/smerte-overlap afvises** – også overlap mellem perioder med samme tilstand.
    Validator og `svieSmerteEngine` afviser ethvert overlap, og feltvalideringen markerer det
@@ -790,6 +798,10 @@ kan læse en forældet skjult værdi (fail-closed). Committed form-state mutater
   «Ferie i beregningsperioden» og løse ferie-/feriefridage i beregningsgrundlaget
   (`erBeregningsperiodeFerieRelevant`). Enheden kan skifte ved en indtastning under Lønindkomst, ikke kun ved et valg;
   se `form-contract.md` §7 pkt. 5.
+- «Månedslønnen ved delvis uarbejdsdygtighed udgør» er kun relevant ved «Angivet månedsløn», når mindst én TAF-række er
+  «Delvist uarbejdsdygtig» (`erMaanedsloenVedDelvisRelevant`). «Ret til 6. ferieuge» er kun relevant, når «Fuld løn under
+  ferie» vises og er Ja (`erRetTilSjetteFerieugeRelevant`); kun brugerens eget valg gemmes, og uden et valg følger svaret
+  «Overenskomst» (`resolveRetTilSjetteFerieuge` ejer det ene opslag).
 - TAF- og ferieperioder (`tafPerioder`, `ferieperioder`), `tidligereModtagetTaf` og øvrige-krav-rækker
   (`oevrigeKravPerioder`) neutraliseres når den respektive sektion ikke er aktiv.
 - Ved TAF «Nej»/«Skjul» er Lønindkomst og Offentlige ydelser ikke relevante: felterne spærrer ikke og trykkes ikke

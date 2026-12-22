@@ -169,7 +169,7 @@ describe('getEoBilagAvailability', () => {
         eoBilagLoenindkomstOgOffentligeYdelserIndgaar: 'Perioden',
         tafBeregningsperiodeFra: toISODateString('2024-01-01'),
         tafBeregningsperiodeTil: toISODateString('2024-01-31'),
-        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), loseFeriedage: 0 }],
+        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
         loenindkomstAnsaettelsesforhold: [employment],
       }),
     });
@@ -217,7 +217,7 @@ describe('getEoBilagAvailability', () => {
         eoBilagLoenindkomstOgOffentligeYdelserIndgaar: 'Perioden',
         tafBeregningsperiodeFra: toISODateString('2024-01-01'),
         tafBeregningsperiodeTil: toISODateString('2024-01-31'),
-        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), loseFeriedage: 0 }],
+        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
         offentligeYdelserRows: [
           { id: 'row-1', fraDato: toISODateString('2024-01-01'), tilDato: toISODateString('2024-01-31'), ydelse: { kind: 'number', value: 1000 }, tillaeg: undefined, ydelsestype: 'dagpenge' },
         ],
@@ -285,7 +285,7 @@ describe('getEoBilagAvailability', () => {
         beregnesUdFra: 'Beregningsperiode',
         tafBeregningsperiodeFra: toISODateString('2024-01-01'),
         tafBeregningsperiodeTil: toISODateString('2024-01-31'),
-        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), loseFeriedage: 0 }],
+        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
         loenindkomstAnsaettelsesforhold: [employment],
       }),
       loenudvikling: makeLoenudviklingModel(0),
@@ -305,7 +305,7 @@ describe('getEoBilagAvailability', () => {
         beregnesUdFra: 'Beregningsperiode',
         tafBeregningsperiodeFra: toISODateString('2024-01-01'),
         tafBeregningsperiodeTil: toISODateString('2024-01-31'),
-        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), loseFeriedage: 0 }],
+        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
         loenindkomstAnsaettelsesforhold: [employment],
       }),
       loenudvikling: makeLoenudviklingModel(2.5),
@@ -322,7 +322,7 @@ describe('getEoBilagAvailability', () => {
         regulerOffentligeYdelser: 'Ja',
         tafBeregningsperiodeFra: toISODateString('2024-01-01'),
         tafBeregningsperiodeTil: toISODateString('2024-01-31'),
-        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), loseFeriedage: 0 }],
+        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
         loenindkomstAnsaettelsesforhold: [createDefaultLoenindkomstAnsaettelsesforhold()],
         offentligeYdelserRows: [
           {
@@ -347,7 +347,7 @@ describe('getEoBilagAvailability', () => {
         regulerOffentligeYdelser: 'Ja',
         tafBeregningsperiodeFra: toISODateString('2024-01-01'),
         tafBeregningsperiodeTil: toISODateString('2024-01-31'),
-        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), loseFeriedage: 0 }],
+        tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
         loenindkomstAnsaettelsesforhold: [createDefaultLoenindkomstAnsaettelsesforhold()],
         offentligeYdelserRows: [
           {
@@ -517,7 +517,7 @@ describe('getEoBilagAvailability', () => {
           // Datagrundlag der ellers ville aktivere de enkelte bilag – skal ignoreres uden TAF-krav.
           beregnesUdFra: 'Angivet dagsløn',
           midlertidigtEetFraEetSiden: 'Ja',
-          tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), loseFeriedage: 0 }],
+          tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
           loenindkomstAnsaettelsesforhold: [employment],
           offentligeYdelserRows: [
             { id: 'row-2', fraDato: toISODateString('2024-02-01'), tilDato: toISODateString('2024-02-29'), ydelse: { kind: 'number', value: 1000 }, tillaeg: undefined, ydelsestype: 'dagpenge' },

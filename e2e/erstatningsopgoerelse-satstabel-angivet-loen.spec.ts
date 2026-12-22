@@ -9,6 +9,7 @@ import {
   setFieldValueAndSettle,
   setVerbatimFieldValueAndSettle,
   test,
+  vaelgTafTilstand,
 } from './support/mineoTest';
 
 const setDate = setVerbatimFieldValueAndSettle;
@@ -35,6 +36,7 @@ const fillSag = async (page: Page): Promise<void> => {
     .locator('tbody tr[data-mineo-row-id]').first().locator('input[data-mineo-field-address]');
   await setDate(tafRaekke.nth(0), '01-01-2023');
   await setDate(tafRaekke.nth(1), '31-12-2024');
+  await vaelgTafTilstand(page);
   await page.getByRole('combobox', { name: 'Beregnes ud fra', exact: true }).click();
   await page.getByRole('option', { name: 'Angivet månedsløn', exact: true }).click();
   await setFieldValueAndSettle(page.locator("input[name='maanedsloenenUdgoer']"), '30000');

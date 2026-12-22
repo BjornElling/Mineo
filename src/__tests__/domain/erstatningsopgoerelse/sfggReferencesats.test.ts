@@ -300,9 +300,9 @@ describe('sfggReferencesats', () => {
     it('finder den tidligste udfyldte fra-dato i usorterede og delvist tomme rækker', () => {
       const values = createErstatningsopgoerelseInitialValues();
       values.tafPerioder = [
-        { id: 'taf-1', fra: iso('2024-05-10'), til: iso('2024-05-20') },
-        { id: 'taf-2', fra: undefined, til: iso('2024-04-30') },
-        { id: 'taf-3', fra: iso('2024-05-01'), til: iso('2024-05-05') },
+        { id: 'taf-1', fra: iso('2024-05-10'), til: iso('2024-05-20'), tilstand: 'uarbejdsdygtig' },
+        { id: 'taf-2', fra: undefined, til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig' },
+        { id: 'taf-3', fra: iso('2024-05-01'), til: iso('2024-05-05'), tilstand: 'uarbejdsdygtig' },
       ];
 
       expect(getFirstIndtastedeTafFraDato(values)).toBe(iso('2024-05-01'));

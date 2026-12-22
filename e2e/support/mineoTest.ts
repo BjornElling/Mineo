@@ -198,6 +198,22 @@ export const setVerbatimFieldValueAndSettle = async (
 };
 
 /**
+ * Vælger «Tilstand» i en af TAF-tabellens rækker. En udfyldt række uden tilstand spærrer opgørelsen, så enhver spec,
+ * der selv taster en TAF-periode, vælger den efter datoerne.
+ */
+export const vaelgTafTilstand = async (
+  page: Page,
+  raekke = 0,
+  tilstand: 'Uarbejdsdygtig' | 'Delvist uarbejdsdygtig' = 'Uarbejdsdygtig',
+): Promise<void> => {
+  const celle = page.locator('[data-section-id="taf"] table').first()
+    .locator('tbody tr[data-mineo-row-id]').nth(raekke).getByRole('combobox', { name: 'Tilstand', exact: true });
+  await celle.click();
+  await page.getByRole('option', { name: tilstand, exact: true }).click();
+  await expect(celle).toHaveValue(tilstand);
+};
+
+/**
  * Det mindste TAF-grundlag, der gør en Erstatningsopgørelse hentbar: krav på TAF, én TAF-periode, angivet
  * månedsløn uden lønudvikling og arbejdssituationen. Står på EO oplysninger-fanen.
  *
@@ -213,6 +229,7 @@ export const fillMinimalTafGrundlag = async (
     .locator('tbody tr[data-mineo-row-id]').first().locator('input[data-mineo-field-address]');
   await setVerbatimFieldValueAndSettle(tafRow.nth(0), tafPeriode.fra);
   await setVerbatimFieldValueAndSettle(tafRow.nth(1), tafPeriode.til);
+  await vaelgTafTilstand(page);
   await page.getByRole('combobox', { name: 'Arbejdssituation', exact: true }).click();
   await page.getByRole('option', { name: 'Uarbejdsdygtig', exact: true }).click();
   await page.getByRole('combobox', { name: 'Beregnes ud fra', exact: true }).click();

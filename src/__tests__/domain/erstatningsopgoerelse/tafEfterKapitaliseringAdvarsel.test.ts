@@ -26,7 +26,7 @@ import { toISODateString } from '../../../types/branded';
 import type { AslAfgoerelseRow, ErstatningsopgoerelseValues, StamdataValues, TafPeriodeRow } from '../../../schemas/formSchemas';
 
 const iso = (value: string) => toISODateString(value);
-const taf = (id: string, fra: string, til: string): TafPeriodeRow => ({ id, fra: iso(fra), til: iso(til), loseFeriedage: undefined });
+const taf = (id: string, fra: string, til: string): TafPeriodeRow => ({ id, fra: iso(fra), til: iso(til), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined });
 
 const values = (patch: Partial<ErstatningsopgoerelseValues>): ErstatningsopgoerelseValues => ({
   ...createErstatningsopgoerelseInitialValues(),

@@ -19,7 +19,7 @@ describe('EO-snapshot – KL-lønaftaler med afrundet nulbasis', () => {
     eo.opgørelseLavetDen = iso('2024-12-31');
     eo.tafBeregningsperiodeFra = iso('2017-06-01');
     eo.tafBeregningsperiodeTil = iso('2018-05-31');
-    eo.tafPerioder = [{ id: 'taf', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: 0 }];
+    eo.tafPerioder = [{ id: 'taf', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     eo.loenindkomstAnsaettelsesforhold = [createSfggEmployment({
       fuldLoenUnderFerie: 'Nej', feriePct: 12.5, fritvalgPct: 0, shSoPct: 0,
       loenudviklingBeregningsgrundlag: 'KL-lønaftaler',

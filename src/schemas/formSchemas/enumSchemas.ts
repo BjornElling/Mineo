@@ -19,6 +19,14 @@ export type Helbredsstatus = z.infer<typeof helbredsstatusEnum>;
 export const tilstandEnum = z.enum(['sygemeldt', 'delvist-sygemeldt']);
 export type Tilstand = z.infer<typeof tilstandEnum>;
 
+/**
+ * Tilstanden i en TAF-periode. Der er bevidst kun to værdier: er skadelidte fuldt arbejdsdygtig, er der ingen
+ * hjemmel til et krav, og perioden hører ikke til i TAF-tabellen. Svie/smerte har sin egen enum, fordi de to
+ * tabellers perioder ikke altid følges ad.
+ */
+export const tafTilstandEnum = z.enum(['uarbejdsdygtig', 'delvist-uarbejdsdygtig']);
+export type TafTilstand = z.infer<typeof tafTilstandEnum>;
+
 export const arbejdsstatusEnum = z.enum([
   'Uarbejdsdygtig',
   'Delvist raskmeldt',

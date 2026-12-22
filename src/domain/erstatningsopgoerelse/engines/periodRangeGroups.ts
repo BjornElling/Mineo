@@ -1,6 +1,7 @@
 import type { ISODateString } from '../../../types/branded';
 import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
 import { buildBeregningsperiodeRange, buildTafRanges } from '../helpers/indtaegtPerioder';
+import { mergeIsoDateRanges } from './isoRangeAlgebra';
 import { skalKomprimereIndkomstBeregning } from '../validation/eoNummerValidering';
 import { endOfMonthIso, startOfMonthIso, startOfYearIso, endOfYearIso, type IsoRange } from '../../../utils/isoDateHelpers';
 
@@ -107,7 +108,8 @@ export const buildPeriodRangeGroups = (
   const groups: PeriodRangeGroup[] = [];
   const beregningsperiodeRange =
     eoValues.beregnesUdFra === 'Beregningsperiode' ? buildBeregningsperiodeRange(eoValues) : undefined;
-  const tafRanges = buildTafRanges(eoValues);
+  // Gruppen viser bilagets rækker i TAF-perioden; et skift i tilstand deler dem ikke.
+  const tafRanges = mergeIsoDateRanges(buildTafRanges(eoValues));
 
   // Beregningsperiodens rækker hører med, når opgørelsen viser udregningen af lønnen før skaden – i 1. opgørelse og i
   // en senere opgørelse med «Skjul beregning efter første opgørelse: Nej». Fulgte gruppen alene opgørelsens

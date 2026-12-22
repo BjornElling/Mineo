@@ -1,5 +1,6 @@
 import type { MidlertidigtEetAfgoerelseGroup } from './midlertidigtEetInsertRows';
 import type { IsoRange } from '../engines/periodRangeGroups';
+import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
 import { sumMaanedsbroekForInterval } from '../../dates/maanedsbroek';
 import { fromKroner, roundHeleKroner, sumMoneyOre, toKroner } from '../../money/money';
 import type { ISODateString } from '../../../types/branded';
@@ -44,6 +45,8 @@ export const buildMidlertidigtEetPdfGroupsForTafRanges = (
   tafRanges: readonly IsoRange[]
 ): readonly ClampedMidlertidigtEetGroup[] => {
   if (groups.length === 0 || tafRanges.length === 0) return [];
+  // Beløbet afrundes pr. periode. Et skift i TAF-periodens tilstand må ikke give en ekstra afrunding.
+  const perioder = mergeIsoDateRanges(tafRanges);
 
   const pendingRows: PendingClampedMidlertidigtEetRow[] = [];
   const outputGroups = groups.map((group) => ({
@@ -62,7 +65,7 @@ export const buildMidlertidigtEetPdfGroupsForTafRanges = (
       const rowEnd = parseISODate(row.til);
       if (!rowStart || !rowEnd || rowStart > rowEnd) continue;
 
-      for (const tafRange of tafRanges) {
+      for (const tafRange of perioder) {
         const clamped = clampIsoRange(tafRange, row.fra, row.til);
         if (!clamped) continue;
         const clampedStart = parseISODate(clamped.fra);

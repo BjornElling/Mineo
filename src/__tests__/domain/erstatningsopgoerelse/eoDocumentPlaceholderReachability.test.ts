@@ -109,7 +109,7 @@ const buildAngivetMaanedsloenCase = (
     tafArbejdsstatus: 'Uarbejdsdygtig',
     maanedsloenenUdgoer: maanedsloen,
     tafPerioder: [
-      { id: 'taf-1', fra: toISODateString('2022-04-01'), til: toISODateString('2022-06-30'), loseFeriedage: 0 },
+      { id: 'taf-1', fra: toISODateString('2022-04-01'), til: toISODateString('2022-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ],
     loenindkomstAnsaettelsesforhold: [],
   };

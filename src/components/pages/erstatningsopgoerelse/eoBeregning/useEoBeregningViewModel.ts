@@ -719,7 +719,7 @@ export function useEoBeregningViewModel(props: EOberegningTabProps) {
   }, [beregnesTabtArbejdsfortjeneste, beregningView, eoValues, harTafPeriodeFejl, stamdataValues.skadedato]);
   const harIndtastedeTafPerioder =
     beregnesTabtArbejdsfortjeneste &&
-    (eoValues.tafPerioder ?? []).some((row) => row.fra || row.til || typeof row.loseFeriedage === 'number');
+    (eoValues.tafPerioder ?? []).some((row) => !isTafRowEmpty(row));
   // Samme regel som svie/smerte ovenfor.
   const harTafPerioder = harTafPeriodeFejl || (harIndtastedeTafPerioder && tafPerioderLabels.length > 0);
   const tafPerioderLines = tafPerioderLabels;

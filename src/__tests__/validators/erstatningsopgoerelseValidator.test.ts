@@ -190,7 +190,7 @@ describe('canonical rangevalidering', () => {
     const values = makeValues({
       uspecificeredeFerieFridage: -1,
       oevrigeFravaersdage: 367,
-      tafPerioder: [{ id: 'taf-1', fra: undefined, til: undefined, loseFeriedage: 1000 }],
+      tafPerioder: [{ id: 'taf-1', fra: undefined, til: undefined, tilstand: 'uarbejdsdygtig', loseFeriedage: 1000 }],
       sfggAnsaettelsesforhold: [{
         ansaettelsesforholdId: 'af-1',
         sfggBeregningskilde: 'Ingen',
@@ -383,7 +383,7 @@ describe('TAF validering', () => {
   it('fanger delvist udfyldt TAF-periode', () => {
     const values = makeValues({
       tafPerioder: [
-        { id: '1', fra: iso('2024-01-01'), til: undefined },
+        { id: '1', fra: iso('2024-01-01'), til: undefined, tilstand: 'uarbejdsdygtig' },
       ],
     });
     expect(hasError(values, 'Til-dato er ikke angivet')).toBe(true);
@@ -392,7 +392,7 @@ describe('TAF validering', () => {
   it('fanger fra > til i TAF-periode', () => {
     const values = makeValues({
       tafPerioder: [
-        { id: '1', fra: iso('2024-01-20'), til: iso('2024-01-01') },
+        { id: '1', fra: iso('2024-01-20'), til: iso('2024-01-01'), tilstand: 'uarbejdsdygtig' },
       ],
     });
     expect(hasError(values, 'Til-dato skal være på eller efter fra-dato')).toBe(true);
@@ -405,7 +405,7 @@ describe('TAF validering', () => {
       tafBeregningsperiodeTil: iso('2004-12-31'),
       loenindkomstAnsaettelsesforhold: [],
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2005-01-01'), til: iso('2005-01-31') },
+        { id: 'taf-1', fra: iso('2005-01-01'), til: iso('2005-01-31'), tilstand: 'uarbejdsdygtig' },
       ],
       offentligeYdelserRows: [{
         id: 'ydelse-1',
@@ -434,7 +434,7 @@ describe('TAF validering', () => {
   it('emitterer IKKE en pre-compute satsdæknings-fejl for TAF-opreguleringens startår', () => {
     const values = makeValues({
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2004-01-01'), til: iso('2004-01-31') },
+        { id: 'taf-1', fra: iso('2004-01-01'), til: iso('2004-01-31'), tilstand: 'uarbejdsdygtig' },
       ],
       opgørelseLavetDen: iso('2024-01-01'),
     });
@@ -449,7 +449,7 @@ describe('TAF validering', () => {
   it('emitterer IKKE en pre-compute satsdæknings-fejl for TAF-opreguleringens slutår', () => {
     const values = makeValues({
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2026-01-01'), til: iso('2026-01-31') },
+        { id: 'taf-1', fra: iso('2026-01-01'), til: iso('2026-01-31'), tilstand: 'uarbejdsdygtig' },
       ],
       opgørelseLavetDen: iso('2027-01-01'),
     });
@@ -480,7 +480,7 @@ describe('regulering af offentlige ydelser – satsdækning', () => {
       tafBeregningsperiodeFra: iso('2028-01-01'),
       tafBeregningsperiodeTil: iso('2028-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2028-01-01'), til: iso('2028-12-31') },
+        { id: 'taf-1', fra: iso('2028-01-01'), til: iso('2028-12-31'), tilstand: 'uarbejdsdygtig' },
       ],
       offentligeYdelserRows: [{
         id: 'ydelse-1',
@@ -506,7 +506,7 @@ describe('regulering af offentlige ydelser – satsdækning', () => {
       tafBeregningsperiodeFra: iso('2024-01-01'),
       tafBeregningsperiodeTil: iso('2024-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31') },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig' },
       ],
       offentligeYdelserRows: [{
         id: 'ydelse-1',
@@ -531,7 +531,7 @@ describe('regulering af offentlige ydelser – satsdækning', () => {
       tafBeregningsperiodeFra: iso('2027-01-01'),
       tafBeregningsperiodeTil: iso('2027-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2027-01-01'), til: iso('2027-12-31') },
+        { id: 'taf-1', fra: iso('2027-01-01'), til: iso('2027-12-31'), tilstand: 'uarbejdsdygtig' },
       ],
       offentligeYdelserRows: [{
         id: 'ydelse-1',
@@ -622,7 +622,7 @@ describe('SFGG validering', () => {
       },
       loenindkomstAnsaettelsesforhold: [{ ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'af-1', harOverenskomst: false, pensionPct: 0 }],
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-05-31') },
+        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-05-31'), tilstand: 'uarbejdsdygtig' },
       ],
       sfggAnsaettelsesforhold: [{
         ansaettelsesforholdId: 'af-1',
@@ -655,7 +655,7 @@ describe('SFGG validering', () => {
       },
       loenindkomstAnsaettelsesforhold: [{ ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'af-1', harOverenskomst: false, pensionPct: 0 }],
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-05-31') },
+        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-05-31'), tilstand: 'uarbejdsdygtig' },
       ],
       sfggAnsaettelsesforhold: [{
         ansaettelsesforholdId: 'af-1',
@@ -726,7 +726,7 @@ describe('SFGG validering', () => {
         pensionPct: 0,
       }],
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-05-31') },
+        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-05-31'), tilstand: 'uarbejdsdygtig' },
       ],
       sfggAnsaettelsesforhold: [{
         ansaettelsesforholdId: 'af-1',
@@ -1010,7 +1010,7 @@ describe('TAF – clampede feriedage', () => {
       vedroererPeriodeFra: iso('2024-01-01'),
       vedroererPeriodeTil: iso('2024-01-05'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-10'), loseFeriedage: 5 },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: 5 },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -1036,7 +1036,7 @@ describe('TAF – clampede feriedage', () => {
       vedroererPeriodeFra: iso('2024-01-01'),
       vedroererPeriodeTil: iso('2024-01-05'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-12'), loseFeriedage: 5 },
+        { id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-12'), tilstand: 'uarbejdsdygtig', loseFeriedage: 5 },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -1076,7 +1076,7 @@ describe('TAF – clampede feriedage', () => {
 
     const values = makeValues({
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2010-01-01'), til: iso('2011-12-31'), loseFeriedage: loseFeriedageWithinRawRange },
+        { id: 'taf-1', fra: iso('2010-01-01'), til: iso('2011-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: loseFeriedageWithinRawRange },
       ],
       midlertidigtEETAfgorelse: 'Ja',
       midlertidigEETVirkningsdato: iso('2011-07-01'),
@@ -1116,7 +1116,7 @@ describe('TAF – fanger manglende fra-dato alene', () => {
   it('fanger manglende fra-dato med til-dato til stede', () => {
     const values = makeValues({
       tafPerioder: [
-        { id: '1', fra: undefined, til: iso('2024-01-31') },
+        { id: '1', fra: undefined, til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' },
       ],
     });
     expect(hasError(values, 'Fra-dato er ikke angivet')).toBe(true);
@@ -1125,7 +1125,7 @@ describe('TAF – fanger manglende fra-dato alene', () => {
   it('melder en række med kun løse feriedage som én mangel', () => {
     const values = makeValues({
       tafPerioder: [
-        { id: '1', fra: undefined, til: undefined, loseFeriedage: 3 },
+        { id: '1', fra: undefined, til: undefined, tilstand: 'uarbejdsdygtig', loseFeriedage: 3 },
       ],
     });
     expect(hasError(values, 'Fra- og til-dato er ikke angivet')).toBe(true);

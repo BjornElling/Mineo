@@ -8,7 +8,7 @@ describe('resolveIndkomstFerieperioder', () => {
     beregnesUdFra: 'Beregningsperiode' as const,
     tafBeregningsperiodeFra: iso('2019-01-15'),
     tafBeregningsperiodeTil: iso('2020-01-14'),
-    tafPerioder: [{ id: 't1', fra: iso('2018-06-01'), til: iso('2018-12-31'), loseFeriedage: undefined }],
+    tafPerioder: [{ id: 't1', fra: iso('2018-06-01'), til: iso('2018-12-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined }],
   };
 
   it('bruger hver ferietabel kun i sin egen periode', () => {

@@ -72,7 +72,7 @@ const buildValidEo = (): ErstatningsopgoerelseValues => {
     tafBeregningsperiodeTil: toISODateString('2022-06-30'),
     // TAF-perioden ligger efter beregningsperioden: et overlap er en rød feltfejl og ville spærre.
     tafPerioder: [
-      { id: 'taf-1', fra: toISODateString('2022-07-01'), til: toISODateString('2022-09-30'), loseFeriedage: 2 },
+      { id: 'taf-1', fra: toISODateString('2022-07-01'), til: toISODateString('2022-09-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 2 },
     ],
     oevrigeKravPerioder: [
       { id: 'ok-1', dato: toISODateString('2022-05-01'), udgiftTil: 'Medicin', beloeb: asAmount(1500) },
@@ -208,7 +208,7 @@ describe('buildErstatningsopgoerelseReaderProjection', () => {
       kravPaaOevrigeErstatningskrav: 'Nej',
       tafBeregningsperiodeFra: toISODateString('2024-04-01'),
       tafBeregningsperiodeTil: toISODateString('2024-06-30'),
-      tafPerioder: [{ id: 'taf-public', fra: toISODateString('2024-07-01'), til: toISODateString('2024-07-31') }],
+      tafPerioder: [{ id: 'taf-public', fra: toISODateString('2024-07-01'), til: toISODateString('2024-07-31'), tilstand: 'uarbejdsdygtig' }],
       sfggAnsaettelsesforhold: [{ ...createSfggIngenRow('af-1'), sfggBeregningskilde: 'Manuelt angivet',
         sfggManuelDagssats: asAmount(100) }],
       loenindkomstAnsaettelsesforhold: [{
@@ -310,7 +310,7 @@ describe('buildErstatningsopgoerelseReaderProjection', () => {
         { id: 'ss-1', fra: toISODateString('2022-02-15'), til: toISODateString('2022-02-20'), tilstand: 'sygemeldt' },
       ],
       tafPerioder: [
-        { id: 'taf-1', fra: toISODateString('2022-02-15'), til: toISODateString('2022-02-20'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: toISODateString('2022-02-15'), til: toISODateString('2022-02-20'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ],
     };
     const projection = buildErstatningsopgoerelseReaderProjection(buildReader(eo, validStamdata));
@@ -334,7 +334,7 @@ describe('buildErstatningsopgoerelseReaderProjection', () => {
       tafBeregningsperiodeTil: toISODateString('2025-06-30'),
       vedroererPeriodeFra: toISODateString('2025-07-11'),
       vedroererPeriodeTil: toISODateString('2026-09-20'),
-      tafPerioder: [{ id: 'taf-regression', fra: toISODateString('2026-05-25'), til: toISODateString('2026-09-20') }],
+      tafPerioder: [{ id: 'taf-regression', fra: toISODateString('2026-05-25'), til: toISODateString('2026-09-20'), tilstand: 'uarbejdsdygtig' }],
       loenindkomstAnsaettelsesforhold: [{
         ...initial.loenindkomstAnsaettelsesforhold[0],
         harOverenskomst: false,
@@ -681,8 +681,8 @@ describe('buildErstatningsopgoerelseReaderProjection', () => {
       vedroererPeriodeTil: toISODateString('2022-12-31'),
       differencekravDato: toISODateString('2022-09-01'),
       tafPerioder: [
-        { id: 'taf-valid', fra: toISODateString('2022-07-01'), til: toISODateString('2022-07-31') },
-        { id: 'taf-cutoff', fra: toISODateString('2022-08-01'), til: toISODateString('2022-09-30') },
+        { id: 'taf-valid', fra: toISODateString('2022-07-01'), til: toISODateString('2022-07-31'), tilstand: 'uarbejdsdygtig' },
+        { id: 'taf-cutoff', fra: toISODateString('2022-08-01'), til: toISODateString('2022-09-30'), tilstand: 'uarbejdsdygtig' },
       ],
     };
     const projection = buildErstatningsopgoerelseReaderProjection(buildReader(eo, validStamdata), {

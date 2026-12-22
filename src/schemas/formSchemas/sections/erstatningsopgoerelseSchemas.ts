@@ -28,6 +28,7 @@ import {
   offentligLoenTypeEnum,
   sygeferiegodtgoerelseBeregningskildeEnum,
   sygeferiegodtgoerelseSatsvalgEnum,
+  tafTilstandEnum,
   tilstandEnum,
   tillaegAngivesSomEnum,
   eoBilagLoenindkomstOgOffentligeYdelserIndgaarSchema,
@@ -49,6 +50,8 @@ export const tafPeriodeRowSchema = z.object({
   id: entityId(),
   fra: optionalIsoDateString,
   til: optionalIsoDateString,
+  // Uden valg er tilstanden en manglende indtastning; den har bevidst intet default.
+  tilstand: z.preprocess(normalizeEmptyToUndefined, tafTilstandEnum.optional()),
   loseFeriedage: wholeNumber,
 }).strict();
 
@@ -186,6 +189,8 @@ const indtaegtFoerSkadenSchema = z.object({
   oevrigeFravaersdage: wholeNumber,
   oevrigeFravaersdageBeskrivelse: optionalString,
   maanedsloenenUdgoer: amountValue,
+  // Kun relevant, når mindst én TAF-periode er «Delvist uarbejdsdygtig» (`erMaanedsloenVedDelvisRelevant`).
+  maanedsloenenVedDelvisUarbejdsdygtighedUdgoer: amountValue,
   dagsloenenUdgoer: amountValue,
   angivetMaanedsloenBaseretPaa: optionalString,
   angivetMaanedsloenOpreguleresFraDato: optionalIsoDateString,
@@ -310,6 +315,8 @@ const loenindkomstAnsaettelsesforholdBaseSchema = z.object({
   // ved «Beregningsperiode» og bevares urørte, når denne tabel er i brug.
   loenindkomstSatsTableData: z.array(loenindkomstSatsRowSchema).default([]),
   fuldLoenUnderFerie: jaNejEnum.default('Nej'),
+  // Kun et udtrykkeligt valg gemmes. Uden valg følger svaret «Overenskomst» (`resolveRetTilSjetteFerieuge`).
+  retTilSjetteFerieuge: z.preprocess(normalizeEmptyToUndefined, jaNejEnum.optional()),
 }).strict();
 
 const loenindkomstAnciennitetSchema = z.object({

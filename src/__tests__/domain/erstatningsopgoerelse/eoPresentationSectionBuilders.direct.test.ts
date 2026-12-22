@@ -26,7 +26,7 @@ const buildFixture = () => {
     beregnesUdFra: 'Angivet månedsløn' as const,
     maanedsloenenUdgoer: asAmountValue(30000),
     kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
-    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), loseFeriedage: 0 }],
+    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     loenindkomstAnsaettelsesforhold: [
       {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -151,7 +151,7 @@ describe('eoPresentationSectionBuilders – direkte partitioner', () => {
       beregnesUdFra: 'Angivet dagsløn',
       maanedsloenenUdgoer: undefined,
       dagsloenenUdgoer: asAmountValue(1000),
-      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: 2 }],
+      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 2 }],
       ferieperioder: [{ id: 'ferie-1', fra: iso('2024-01-08'), til: iso('2024-01-10') }],
     };
     const ferie = buildTabtArbejdsfortjenesteModel(ferieValues, {
@@ -165,7 +165,7 @@ describe('eoPresentationSectionBuilders – direkte partitioner', () => {
 
     const ferieOgIngenLoese = buildTabtArbejdsfortjenesteModel({
       ...ferieValues,
-      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: 0 }],
+      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     }, {
       tafNetto: { ...data.engines.tafNetto, tafBeregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE },
       tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }],
@@ -184,7 +184,7 @@ describe('eoPresentationSectionBuilders – direkte partitioner', () => {
     const ingenFerie = buildTabtArbejdsfortjenesteModel({
       ...ferieValues,
       ferieperioder: [],
-      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: 0 }],
+      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     }, {
       tafNetto: { ...data.engines.tafNetto, tafBeregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE },
       tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }],

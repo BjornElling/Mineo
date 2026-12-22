@@ -60,6 +60,7 @@ const INDEPENDENT_TAF_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-manglende-til-literal',
     fra: toISODateString('2024-01-01'),
     til: undefined,
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   ferieperioder: [],

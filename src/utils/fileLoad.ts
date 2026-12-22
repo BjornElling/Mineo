@@ -11,7 +11,7 @@ import { CalculationError } from './errorMessages';
 import { type UnknownPath } from './persistenceLoadSanitization';
 import { parseInboundPersistedSection } from './inboundPersistedSection';
 import { adaptPersistedFileDataForLoad } from '../persistence/persistedLoadAdapter';
-import { omlaegLoenindkomstSatsTabel } from '../persistence/loenindkomstSatsTabelMigrering';
+import { omlaegErstatningsopgoerelse } from '../persistence/eoOmlaegning';
 import {
   assertLoadableEoFile,
   createManualLoadSource,
@@ -185,11 +185,11 @@ const processDecryptedContainer = (args: {
     }
   }
 
-  // Tværsektionel omlægning, der kræver både stamdata og EO-oplysninger (satstabellens dato kommer fra samme
-  // behovsfunktion som dækningskontrollen). Den bevarer sagens tal og giver hverken preflight eller advarsel.
+  // Tværsektionelle omlægninger, der kræver hele den validerede sag. De bevarer sagens tal og giver hverken
+  // preflight eller advarsel.
   const eoSnapshot = snapshot.erstatningsopgoerelse as PersistedSectionMap['erstatningsopgoerelse'] | undefined;
   if (eoSnapshot !== undefined) {
-    snapshot.erstatningsopgoerelse = omlaegLoenindkomstSatsTabel({
+    snapshot.erstatningsopgoerelse = omlaegErstatningsopgoerelse({
       sourceVersion: sourcePersistedDataVersion,
       erstatningsopgoerelse: eoSnapshot,
       stamdata: snapshot.stamdata as PersistedSectionMap['stamdata'] | undefined,

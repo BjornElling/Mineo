@@ -29,6 +29,7 @@ import {
   type EoCanonicalOutput,
 } from './eoCanonicalOutput';
 import { buildTafRanges } from '../helpers/indtaegtPerioder';
+import { kraevTafTilstand, type TafRangeMedTilstand } from '../engines/tafRanges';
 import { reportSystemIssue } from '../../../utils/systemIssueReporter';
 import { asError } from '../../../utils/typeGuards';
 import {
@@ -153,7 +154,7 @@ export const hasEoSnapshotData = (
 };
 
 const buildCanonicalOutput = (args: Readonly<{
-  tafRanges: ReadonlyArray<{ fra: ISODateString; til: ISODateString }>;
+  tafRanges: readonly TafRangeMedTilstand[];
   svieSmerte: SvieSmerteEngineOutput;
   tafNetto: TafNettoBeregningResult;
   totals: EoSnapshotComputedData['totals'];
@@ -504,7 +505,9 @@ export const computeEoSnapshot = (args: Readonly<{
       };
     }
 
-    const tafRanges = buildTafRanges(projectedTafValues, { skadedatoISO: projectedTafStamdata.skadedato });
+    const tafRanges = kraevTafTilstand(
+      buildTafRanges(projectedTafValues, { skadedatoISO: projectedTafStamdata.skadedato })
+    );
     const forlig = parseForligsgrad(projectedForligInput);
     const forligFactor = forlig?.factor ?? null;
     const svieSmerte = computeSvieSmerteEngine(projectedSvieSmerteInput);

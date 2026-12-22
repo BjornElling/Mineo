@@ -30,7 +30,7 @@ describe('SFGG-regulering i PDF og Word', () => {
       ...values.eoAngivetLoenLoenudvikling,
       loenudviklingBeregningsgrundlag: form, loenudviklingStatistikModel: 'SBLON2 (Danmarks Statistik)',
     };
-    values.tafPerioder = [{ id: 'taf', fra: tafDato, til: tafDato, loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf', fra: tafDato, til: tafDato, tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.loenindkomstAnsaettelsesforhold = [createSfggEmployment({
       feriePct: 12.5, loenudviklingBeregningsgrundlag: 'Ingen',
       indtaegtsoplysningerTableData: [{

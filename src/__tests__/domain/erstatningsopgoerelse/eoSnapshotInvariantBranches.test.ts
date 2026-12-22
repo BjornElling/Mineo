@@ -56,7 +56,7 @@ const buildValidTafValues = () => {
     sfggAlleredeBetaltBeloeb: undefined,
   }];
   eoValues.tafPerioder = [
-    { id: 'taf-branch', fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), loseFeriedage: 0 },
+    { id: 'taf-branch', fra: toISODateString('2024-01-01'), til: toISODateString('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
   ];
   return eoValues;
 };

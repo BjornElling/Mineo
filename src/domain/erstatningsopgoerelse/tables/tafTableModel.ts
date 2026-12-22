@@ -1,5 +1,5 @@
 import type { RowId } from '../../../utils/rowId';
-import type { TafPeriodeRow } from '../../../schemas/formSchemas';
+import { tafTilstandEnum, type TafPeriodeRow } from '../../../schemas/formSchemas';
 import { createRowId } from '../../../utils/rowId';
 import { commitIsoDateFromDraftString } from '../../dates/dateCommit';
 import { ensureRowsWithTrailingEmpty } from '../../../utils/tableRows';
@@ -13,6 +13,7 @@ export const createEmptyTafCommittedRow = (id: RowId): TafPeriodeRow => ({
   id,
   fra: undefined,
   til: undefined,
+  tilstand: undefined,
   loseFeriedage: undefined,
 });
 
@@ -23,6 +24,7 @@ export const ensureTafRows = (rows: TafPeriodeRow[] | undefined): TafPeriodeRow[
           id: row.id || createTafRowId(),
           fra: row.fra,
           til: row.til,
+          tilstand: row.tilstand,
           loseFeriedage: row.loseFeriedage,
         }))
       : [createEmptyTafCommittedRow(createTafRowId())];
@@ -35,15 +37,18 @@ export const committedToTafDraftRows = (rows: TafPeriodeRow[]): TafDraftRow[] =>
     id: row.id,
     fra: row.fra ?? '',
     til: row.til ?? '',
+    tilstand: row.tilstand ?? '',
     loseFeriedage: typeof row.loseFeriedage === 'number' ? String(row.loseFeriedage) : '',
   }));
 };
 
 export const tafDraftToCommittedRow = (draft: TafDraftRow): TafPeriodeRow => {
+  const parsedTilstand = tafTilstandEnum.safeParse(draft.tilstand.trim());
   return {
     id: draft.id,
     fra: commitIsoDateFromDraftString(draft.fra),
     til: commitIsoDateFromDraftString(draft.til),
+    tilstand: parsedTilstand.success ? parsedTilstand.data : undefined,
     loseFeriedage: parseOptionalIntegerFromString(draft.loseFeriedage),
   };
 };

@@ -65,7 +65,10 @@ const findSammenhaengendePerioder = <TRow extends PeriodeRaekke>(
   return Object.freeze(advarsler);
 };
 
-/** TAF-perioder, der hænger sammen. Tavst, når TAF-kravet ikke er «Ja» – tabellen er da skjult. */
+/**
+ * TAF-perioder, der hænger sammen OG har samme tilstand. Et skift i tilstand skal stå i to rækker. Tavst, når
+ * TAF-kravet ikke er «Ja» – tabellen er da skjult.
+ */
 export const resolveTafSammenhaengendePerioder = (
   values: Pick<ErstatningsopgoerelseValues, 'kravPaaTabtArbejdsfortjeneste' | 'tafPerioder'>,
 ): readonly SammenhaengendePeriodeAdvarsel[] => {
@@ -74,7 +77,7 @@ export const resolveTafSammenhaengendePerioder = (
     values.tafPerioder,
     { fra: eoTafPeriodeFraField, til: eoTafPeriodeTilField },
     'TAF-perioderne',
-    () => true,
+    (a, b) => a.tilstand !== undefined && a.tilstand === b.tilstand,
   );
 };
 

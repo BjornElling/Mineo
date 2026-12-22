@@ -56,6 +56,8 @@ export const createDefaultLoenindkomstAnsaettelsesforhold = (
     // Tom: et nyt kort viser én tom indtastningsrække, og der opfindes ingen dato (`loenindkomstSatsTabel.ts`).
     loenindkomstSatsTableData: [],
     fuldLoenUnderFerie: safeSettings.defaultFuldLoenUnderFerie ? 'Ja' : 'Nej',
+    // Intet valg: svaret følger «Overenskomst», indtil brugeren selv vælger.
+    retTilSjetteFerieuge: undefined,
     loenPaaHelligdage: safeSettings.defaultLoenPaaHelligdage,
     // Altid slået TIL på et nyt kort – også når «Løn på helligdage» starter som SH-udbetaling, hvor knappen er
     // skjult og værdien ikke læses (`harValgtStoreBededagstillaeg` kræver almindelig løn). Vælges «Almindelig løn»

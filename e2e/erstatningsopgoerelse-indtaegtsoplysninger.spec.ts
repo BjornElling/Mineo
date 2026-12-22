@@ -16,6 +16,7 @@ import {
   setVerbatimFieldValueAndSettle,
   startFieldBlinkRecording,
   test,
+  vaelgTafTilstand,
 } from './support/mineoTest';
 
 const setDate = setVerbatimFieldValueAndSettle;
@@ -42,6 +43,7 @@ const fillSag = async (page: Page): Promise<void> => {
     .locator('tbody tr[data-mineo-row-id]').first().locator('input[data-mineo-field-address]');
   await setDate(tafRaekke.nth(0), '01-01-2024');
   await setDate(tafRaekke.nth(1), '31-12-2024');
+  await vaelgTafTilstand(page);
   await page.getByRole('combobox', { name: 'Beregnes ud fra', exact: true }).click();
   await page.getByRole('option', { name: 'Beregningsperiode', exact: true }).click();
   await setDate(page.locator("input[name='tafBeregningsperiodeFra']"), '01-06-2017');

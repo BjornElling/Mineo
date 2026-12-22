@@ -39,7 +39,7 @@ const hydrate = (maanedsloen: number | undefined): void => {
     vedroererPeriodeFra: iso('2024-01-01'),
     vedroererPeriodeTil: iso('2024-12-31'),
     opgørelseLavetDen: iso('2025-02-01'),
-    tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined }],
+    tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
     beregnesUdFra: 'Angivet månedsløn',
     maanedsloenenUdgoer: maanedsloen === undefined ? undefined : { kind: 'number', value: maanedsloen },
     eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, loenudviklingBeregningsgrundlag: 'Ingen' },

@@ -19,7 +19,7 @@ import {
   resolveAnsaettelsesforholdNavn,
   formatAnsaettelsesforholdKortOverskrift,
 } from '../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
-import { mergeIsoDateRanges } from '../../../domain/erstatningsopgoerelse/engines/isoRangeAlgebra';
+import { mergeTafRanges } from '../../../domain/erstatningsopgoerelse/engines/tafRanges';
 import {
   buildClampedTafRanges,
   resolveTafConstraintBounds,
@@ -157,7 +157,7 @@ describe('buildIncomeInputRanges', () => {
       vedroererPeriodeFra: iso('2026-02-23'),
       vedroererPeriodeTil: iso('2026-06-21'),
       tafPerioder: [
-        { id: 'taf1', fra: iso('2026-02-23'), til: iso('2026-06-21'), loseFeriedage: 0 },
+        { id: 'taf1', fra: iso('2026-02-23'), til: iso('2026-06-21'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ],
       loenindkomstAnsaettelsesforhold: [],
       offentligeYdelserRows: [
@@ -288,7 +288,7 @@ describe('buildTafRanges', () => {
 
   it('returnerer tom liste for taf-rækker uden fra/til', () => {
     const eo = makeEo({
-      tafPerioder: [{ id: 'r1', fra: undefined, til: undefined, loseFeriedage: 0 }],
+      tafPerioder: [{ id: 'r1', fra: undefined, til: undefined, tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     });
     expect(buildTafRanges(eo)).toHaveLength(0);
   });
@@ -298,7 +298,7 @@ describe('buildTafRanges', () => {
       vedroererPeriodeFra: iso('2022-01-01'),
       vedroererPeriodeTil: iso('2024-12-31'),
       tafPerioder: [
-        { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-06-30'), loseFeriedage: 0 },
+        { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ],
     });
     const ranges = buildTafRanges(eo);
@@ -313,8 +313,8 @@ describe('buildTafRanges', () => {
       vedroererPeriodeFra: iso('2022-01-01'),
       vedroererPeriodeTil: iso('2024-12-31'),
       tafPerioder: [
-        { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-01-31'), loseFeriedage: 0 },
-        { id: 'r2', fra: iso('2023-02-01'), til: iso('2023-02-28'), loseFeriedage: 0 },
+        { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
+        { id: 'r2', fra: iso('2023-02-01'), til: iso('2023-02-28'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ],
     });
     const ranges = buildTafRanges(eo);
@@ -328,8 +328,8 @@ describe('buildTafRanges', () => {
       vedroererPeriodeFra: iso('2022-01-01'),
       vedroererPeriodeTil: iso('2024-12-31'),
       tafPerioder: [
-        { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-01-31'), loseFeriedage: 0 },
-        { id: 'r2', fra: iso('2023-03-01'), til: iso('2023-03-31'), loseFeriedage: 0 },
+        { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
+        { id: 'r2', fra: iso('2023-03-01'), til: iso('2023-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ],
     });
     const ranges = buildTafRanges(eo);
@@ -342,14 +342,13 @@ describe('buildTafRanges', () => {
       vedroererPeriodeTil: iso('2024-01-31'),
       differencekravDato: iso('2024-02-01'),
       tafPerioder: [
-        { id: 'r1', fra: iso('2023-12-20'), til: iso('2024-01-15'), loseFeriedage: 0 },
-        { id: 'r2', fra: iso('2024-01-16'), til: iso('2024-02-15'), loseFeriedage: 0 },
+        { id: 'r1', fra: iso('2023-12-20'), til: iso('2024-01-15'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
+        { id: 'r2', fra: iso('2024-01-16'), til: iso('2024-02-15'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ],
     });
 
-    const inspektionEquivalentRanges = mergeIsoDateRanges(
-      buildClampedTafRanges(eo.tafPerioder ?? [], resolveTafConstraintBounds(eo)),
-      { mergeAdjacent: true }
+    const inspektionEquivalentRanges = mergeTafRanges(
+      buildClampedTafRanges(eo.tafPerioder ?? [], resolveTafConstraintBounds(eo))
     );
 
     expect(inspektionEquivalentRanges).toEqual(buildTafRanges(eo));

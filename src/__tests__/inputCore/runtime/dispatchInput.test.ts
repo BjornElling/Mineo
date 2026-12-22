@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { getProductionInputCatalog } from '../../../inputCore/catalog/productionCatalog';
-import { omlaegLoenindkomstSatsTabel } from '../../../persistence/loenindkomstSatsTabelMigrering';
+import { omlaegErstatningsopgoerelse } from '../../../persistence/eoOmlaegning';
 import { eoEmploymentFields, eoLoenindkomstSatsFields } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
+import { eoTafPeriodeFraField } from '../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import {
   createDefaultLoenindkomstAnsaettelsesforhold,
   createErstatningsopgoerelseInitialValues,
@@ -947,7 +948,7 @@ describe('currentSessionEnvelope', () => {
       persistedDataVersion: '3.17',
       input: { sections: { erstatningsopgoerelse: eo }, rejectedInputs: { [gammelAdresse]: { raw: '4,,5', reason: 'format' } } },
     }));
-    const startup = initializeInputRuntime(store, getProductionInputCatalog(), { migrateEo: omlaegLoenindkomstSatsTabel });
+    const startup = initializeInputRuntime(store, getProductionInputCatalog(), { migrateEo: omlaegErstatningsopgoerelse });
     expect(startup.notice).toBeNull();
     const parsed = store.getState().input;
     const af = parsed.sections.erstatningsopgoerelse?.loenindkomstAnsaettelsesforhold[0];
@@ -955,6 +956,38 @@ describe('currentSessionEnvelope', () => {
       expect.objectContaining({ id: 'af-1-satsraekke', dato: '2023-03-01', feriePct: 12.5, fritvalgPct: undefined }),
     ]);
     expect(parsed.rejectedInputs).toEqual({ [nyAdresse]: { raw: '4,,5', reason: 'format' } });
+  });
+
+  it('sætter «Uarbejdsdygtig» på en ældre sessions TAF-rækker – også en række med kun en afvist dato', () => {
+    const { loenindkomstAnsaettelsesforhold: _runtime, ...initial } = createErstatningsopgoerelseInitialValues();
+    const afvistDato = serializeFieldAddress(eoTafPeriodeFraField.bind('afvist').address);
+    const session = (persistedDataVersion: string) => ({
+      ...(JSON.parse(serializeCurrentEnvelope(createEmptySettledInput())) as Record<string, unknown>),
+      persistedDataVersion,
+      input: {
+        sections: {
+          erstatningsopgoerelse: {
+            ...initial,
+            kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
+            loenindkomstAnsaettelsesforhold: [],
+            tafPerioder: [{ id: 'hel', fra: '2024-01-01', til: '2024-01-31' }, { id: 'afvist' }],
+          },
+        },
+        rejectedInputs: { [afvistDato]: { raw: '99-99-2024', reason: 'format' } },
+      },
+    });
+    const tilstande = (version: string) => {
+      sessionStorage.setItem(key, JSON.stringify(session(version)));
+      const friskStore = __createSlimInputTestStore();
+      const startup = initializeInputRuntime(friskStore, getProductionInputCatalog(), { migrateEo: omlaegErstatningsopgoerelse });
+      expect(startup.notice).toBeNull();
+      const { input } = friskStore.getState();
+      expect(input.rejectedInputs).toEqual({ [afvistDato]: { raw: '99-99-2024', reason: 'format' } });
+      return input.sections.erstatningsopgoerelse?.tafPerioder.map((row) => row.tilstand);
+    };
+    expect(tilstande('3.18')).toEqual(['uarbejdsdygtig', 'uarbejdsdygtig']);
+    // Samme session gemt af den nye version: valget mangler og bliver ved med det.
+    expect(tilstande(PERSISTED_DATA_VERSION)).toEqual([undefined, undefined]);
   });
 
   it('afviser en ukendt eller fremtidig persisted dataversion fail-closed', () => {

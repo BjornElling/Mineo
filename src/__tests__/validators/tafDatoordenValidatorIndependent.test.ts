@@ -59,6 +59,7 @@ const INDEPENDENT_TAF_DATE_ORDER_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-omvendt-datoorden',
     fra: toISODateString('2024-01-31'),
     til: toISODateString('2024-01-01'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   ferieperioder: [],

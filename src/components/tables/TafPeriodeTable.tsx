@@ -1,20 +1,22 @@
 import * as React from 'react';
-import { TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { MenuItem, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import InfoTooltipIcon from '../common/InfoTooltipIcon';
 import StandardLooseTable, { StandardLooseHeaderCell } from './StandardLooseTable';
 import { RowDeleteButton, RowDeleteLaneCell } from './RowDeleteButton';
 import { GridDateCell, GridIntegerCell } from '../../inputCore/react/fields/gridCells';
+import GridChoiceCell from '../../inputCore/react/fields/GridChoiceCell';
 import {
   eoTafPeriodeFraField,
   eoTafPeriodeLoseFeriedageField,
   eoTafPeriodeTilField,
+  eoTafPeriodeTilstandField,
   eoTafPerioderCollection,
 } from '../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import { serializeFieldAddress, type CollectionRef, type SerializedFieldAddress } from '../../inputCore/fieldAddress';
 import type { FieldIssue, FieldIssueSet } from '../../inputCore/inputIssue';
 import type { FieldWarning } from '../../inputCore/fieldWarning';
 import { TAF_LOSE_FERIEDAGE_LABEL } from '../../domain/erstatningsopgoerelse/validation/tafRowRules';
-import type { TafPeriodeRow } from '../../schemas/formSchemas';
+import { TAF_TILSTAND_LABELS, type TafPeriodeRow } from '../../schemas/formSchemas';
 import { createEmptyTafCommittedRow, createTafRowId } from '../../domain/erstatningsopgoerelse/tables/tafTableModel';
 import { formatAsAmountTrimmed } from '../../utils/formatUtils';
 import { useCollectionTable } from './useCollectionTable';
@@ -46,6 +48,10 @@ export type TafPeriodeTableProps = Readonly<{
   cellWarnings?: ReadonlyMap<SerializedFieldAddress, FieldWarning>;
 }>;
 
+/** Overgangen fra fuld til delvis er en grænse i dagene, og derfor står datoreglen ved kolonnen. */
+const TILSTAND_TOOLTIP = 'Vælg \'Delvist uarbejdsdygtig\' fra den dag, skadelidte ikke længere er fuldt sygemeldt – også ved fleksjob. '
+  + 'Fra den dato beregnes der ikke længere feriegodtgørelse oven i løn under ferie.';
+
 const createEmptyRow = (id: string): TafPeriodeRow => createEmptyTafCommittedRow(id);
 const collection = eoTafPerioderCollection.template as CollectionRef;
 
@@ -61,6 +67,7 @@ const TafPeriodeTable = React.memo(({
   const columns = React.useMemo(() => [
     { colId: 'fra', getSortValue: (row: TafPeriodeRow) => row.fra },
     { colId: 'til', getSortValue: (row: TafPeriodeRow) => row.til },
+    { colId: 'tilstand', getSortValue: (row: TafPeriodeRow) => row.tilstand },
     { colId: 'loseFeriedage', getSortValue: (row: TafPeriodeRow) => row.loseFeriedage },
     { colId: 'beregnet', getSortValue: (row: TafPeriodeRow) => derivedById[row.id] ?? undefined },
   ], [derivedById]);
@@ -85,14 +92,18 @@ const TafPeriodeTable = React.memo(({
   const renderOrder = table.buildRenderRows(sortedRows);
 
   return (
-    <StandardLooseTable sx={{ width: visLoseFeriedage ? '860px' : '660px', tableLayout: 'fixed', mb: 3, '& .MuiTableCell-root': { textAlign: 'center', whiteSpace: 'nowrap' }, '& thead th': { textAlign: 'center' } }}>
+    <StandardLooseTable sx={{ width: visLoseFeriedage ? '1080px' : '880px', tableLayout: 'fixed', mb: 3, '& .MuiTableCell-root': { textAlign: 'center', whiteSpace: 'nowrap' }, '& thead th': { textAlign: 'center' } }}>
       <TableHead><TableRow>
         <StandardLooseHeaderCell sx={{ width: 180 }} {...sortableHeader('fra')}>Fra o.m.</StandardLooseHeaderCell>
         <StandardLooseHeaderCell sx={{ width: 180 }} {...sortableHeader('til')}>Til o.m.</StandardLooseHeaderCell>
+        <StandardLooseHeaderCell sx={{ width: 260 }} {...sortableHeader('tilstand')}>
+          Tilstand
+          <InfoTooltipIcon title={TILSTAND_TOOLTIP} />
+        </StandardLooseHeaderCell>
         {visLoseFeriedage ? (
           <StandardLooseHeaderCell sx={{ width: 200 }} {...sortableHeader('loseFeriedage')}>{TAF_LOSE_FERIEDAGE_LABEL}</StandardLooseHeaderCell>
         ) : null}
-        <StandardLooseHeaderCell sx={{ width: 300 }} {...sortableHeader('beregnet')}>
+        <StandardLooseHeaderCell sx={{ width: 260 }} {...sortableHeader('beregnet')}>
           {derivedColumnHeader}
           <InfoTooltipIcon title={`Kun ${derivedColumnHeader} i EO-perioden fremgår`} />
         </StandardLooseHeaderCell>
@@ -104,7 +115,7 @@ const TafPeriodeTable = React.memo(({
         // med hele ejerstien (§2.2), så opslaget kan ikke ramme en anden række end den, cellen redigerer.
         const fraCell = table.buildCellSpec(row, eoTafPeriodeFraField, 0);
         const tilCell = table.buildCellSpec(row, eoTafPeriodeTilField, 1);
-        const loseCell = table.buildCellSpec(row, eoTafPeriodeLoseFeriedageField, 2);
+        const loseCell = table.buildCellSpec(row, eoTafPeriodeLoseFeriedageField, 3);
         const issueFor = (cell: { field: { address: Parameters<typeof serializeFieldAddress>[0] } }):
           FieldIssue | undefined =>
           cellIssues?.get(serializeFieldAddress(cell.field.address));
@@ -126,9 +137,18 @@ const TafPeriodeTable = React.memo(({
             {...(tilIssue === undefined ? {} : { collectionRuleIssue: tilIssue })}
             {...(tilWarning === undefined ? {} : { warning: tilWarning })}
           /></TableCell>
+          <TableCell><GridChoiceCell
+            gridCell={{ rowId: row.rowId, colIndex: 2 }}
+            cell={table.buildCellSpec(row, eoTafPeriodeTilstandField, 2)}
+            placeholder="Vælg tilstand"
+          >
+            {TAF_TILSTAND_LABELS.options.map(({ value, label }) => (
+              <MenuItem key={value} value={value}>{label}</MenuItem>
+            ))}
+          </GridChoiceCell></TableCell>
           {visLoseFeriedage ? (
             <TableCell><GridIntegerCell
-              gridCell={{ rowId: row.rowId, colIndex: 2 }}
+              gridCell={{ rowId: row.rowId, colIndex: 3 }}
               cell={loseCell}
               {...(loseIssue === undefined ? {} : { collectionRuleIssue: loseIssue })}
             /></TableCell>

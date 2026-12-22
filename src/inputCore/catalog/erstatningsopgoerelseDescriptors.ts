@@ -1,3 +1,4 @@
+import { tafTilstandEnum } from '../../schemas/formSchemas/enumSchemas';
 import type {
   AfsluttesMed,
   Arbejdsstatus,
@@ -9,6 +10,7 @@ import type {
   SvieSmerteDelvisSygemeldingSats,
   SygeferiegodtgoerelseBeregningskilde,
   SygeferiegodtgoerelseSatsvalg,
+  TafTilstand,
   Tilstand,
 } from '../../schemas/formSchemas/enumSchemas';
 import type { AmountValue } from '../../schemas/amountExpressionSchema';
@@ -67,6 +69,7 @@ import type {
 import { memoizeRelevancePerView } from '../fieldRelevance';
 import {
   erAngivetLoenGrenRelevant,
+  erMaanedsloenVedDelvisRelevant,
   erBeregningsperiodeFerieRelevant,
   erBilagsnumreRelevant,
   erEETKlageRelevant,
@@ -435,6 +438,13 @@ const angivetLoenGrenRelevant = (gren: 'Angivet månedsløn' | 'Angivet dagsløn
     kravPaaTabtArbejdsfortjeneste: readEo(view, eoKravPaaTabtArbejdsfortjenesteField),
     beregnesUdFra: readEo(view, eoBeregnesUdFraField),
   }, gren);
+const maanedsloenVedDelvisRelevant = (view: CanonicalView): boolean =>
+  erMaanedsloenVedDelvisRelevant({
+    kravPaaTabtArbejdsfortjeneste: readEo(view, eoKravPaaTabtArbejdsfortjenesteField),
+    beregnesUdFra: readEo(view, eoBeregnesUdFraField),
+    tafPerioder: view.listEntityIds(eoTafPerioderCollection.template as CollectionRef)
+      .map((rowId) => ({ tilstand: view.readCanonical(eoTafPeriodeTilstandField.bind(rowId)) })),
+  });
 const oevrigeKravSektionAktiv = (view: CanonicalView): boolean =>
   erOevrigeKravSektionAktiv({ kravPaaOevrigeErstatningskrav: readEo(view, eoKravPaaOevrigeErstatningskravField) });
 const varigeMenAfgoerelseAktiv = (view: CanonicalView): boolean =>
@@ -843,6 +853,10 @@ export const eoMaanedsloenenUdgoerField = amountField(
   'maanedsloenenUdgoer', 'Månedslønnen udgør', whenEo(angivetLoenGrenRelevant('Angivet månedsløn')),
   'Månedslønnen',
 );
+export const eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField = amountField(
+  'maanedsloenenVedDelvisUarbejdsdygtighedUdgoer', 'Månedslønnen ved delvis uarbejdsdygtighed udgør',
+  whenEo(maanedsloenVedDelvisRelevant), 'Månedslønnen',
+);
 export const eoDagsloenenUdgoerField = amountField(
   'dagsloenenUdgoer', 'Dagslønnen udgør', whenEo(angivetLoenGrenRelevant('Angivet dagsløn')),
   'Dagslønnen',
@@ -968,6 +982,17 @@ const tafPeriodeDates = rowDatePair('tafPerioder', 'fra', 'til', 'Fra o.m.', 'Ti
 }, whenEo(tafSektionAktiv));
 export const eoTafPeriodeFraField = tafPeriodeDates.fra;
 export const eoTafPeriodeTilField = tafPeriodeDates.til;
+export const eoTafPeriodeTilstandField = defineStructuralField<TafTilstand | undefined>({
+  id: 'eo.tafPerioder.tilstand',
+  template: rowTemplate('tafPerioder', 'tilstand'),
+  codec: createChoiceFieldCodec<TafTilstand>(tafTilstandEnum.options),
+  emptyValue: undefined,
+  isEmpty: isUndefined,
+  label: 'Tilstand',
+  controlKind: 'choice',
+  createEmptySection: createEmptyErstatningsopgoerelseSection,
+  relevance: whenEo(tafSektionAktiv),
+});
 export const eoTafPeriodeLoseFeriedageField = defineStructuralField<number | undefined>({
   id: 'eo.tafPerioder.loseFeriedage',
   template: rowTemplate('tafPerioder', 'loseFeriedage'),
@@ -1349,6 +1374,7 @@ export const erstatningsopgoerelseFields = catalogFields(
   eoOevrigeFravaersdageField,
   eoOevrigeFravaersdageBeskrivelseField,
   eoMaanedsloenenUdgoerField,
+  eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField,
   eoDagsloenenUdgoerField,
   eoAngivetMaanedsloenBaseretPaaField,
   eoAngivetMaanedsloenOpreguleresFraDatoField,
@@ -1364,6 +1390,7 @@ export const erstatningsopgoerelseFields = catalogFields(
   eoBilagsnumreOevrigeErstatningskravField,
   eoTafPeriodeFraField,
   eoTafPeriodeTilField,
+  eoTafPeriodeTilstandField,
   eoTafPeriodeLoseFeriedageField,
   eoFerieperiodeFraField,
   eoFerieperiodeTilField,

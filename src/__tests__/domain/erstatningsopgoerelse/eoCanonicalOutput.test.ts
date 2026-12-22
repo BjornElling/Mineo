@@ -30,7 +30,7 @@ describe('eoCanonicalOutput', () => {
       svieSmerteTidligereTotal: asAmountValue(0),
       svieSmerteAktuelPeriode: asAmountValue(0),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -87,7 +87,7 @@ describe('eoCanonicalOutput', () => {
       beregnesUdFra: 'Angivet månedsløn' as const,
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
       ],
       offentligeYdelserRows: [
         {
@@ -188,7 +188,7 @@ describe('eoCanonicalOutput – fail-closed drift-guard (schema-invariant)', () 
       beregnesUdFra: 'Angivet månedsløn' as const,
       maanedsloenenUdgoer: asAmountValue(30000),
       kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
-      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), loseFeriedage: 0 }],
+      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 }],
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -264,7 +264,7 @@ describe('eoCanonicalOutput – fail-closed drift-guard (schema-invariant)', () 
       maanedsloenenUdgoer: asAmountValue(30000),
       kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
       angivetMaanedsloenOpreguleresFraDato: iso('2024-01-01'),
-      tafPerioder: [{ id: 'taf-half', fra: iso('2024-04-01'), til: iso('2024-04-30') }],
+      tafPerioder: [{ id: 'taf-half', fra: iso('2024-04-01'), til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig' as const }],
       eoAngivetLoenLoenudvikling: {
         ...initial.eoAngivetLoenLoenudvikling,
         loenudviklingBeregningsgrundlag: 'Manuel procentsats' as const,
@@ -309,7 +309,7 @@ describe('eoCanonicalOutput – determinisme over JSON-round-trip (genberegning 
       svieSmerteDelvisSygemeldingSats: 'fuld' as const,
       svieSmerteTidligereTotal: asAmountValue(0),
       svieSmerteAktuelPeriode: asAmountValue(0),
-      tafPerioder: [{ id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), loseFeriedage: 0 }],
+      tafPerioder: [{ id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 }],
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),

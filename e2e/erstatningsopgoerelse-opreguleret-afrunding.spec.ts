@@ -23,7 +23,7 @@ test('opreguleret TAF viser samme afrundingslinje som TAF fordelt på år', asyn
         ...caseFixture.data.erstatningsopgoerelse,
         vedroererPeriodeFra: '2025-12-03',
         forligAnsvarsgradProcent: 17,
-        tafPerioder: [{ id: 'taf-afrunding', fra: '2025-12-03', til: '2026-09-20' }],
+        tafPerioder: [{ id: 'taf-afrunding', fra: '2025-12-03', til: '2026-09-20', tilstand: 'uarbejdsdygtig' }],
       },
     },
   };

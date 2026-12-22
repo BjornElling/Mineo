@@ -11,12 +11,13 @@ import {
 } from '../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import { buildEoTaftRows } from '../../../domain/eoRowEvaluation/eoRowTaftRows';
 import { EMPTY_FIELD_ISSUE_SET } from '../../../inputCore/inputIssue';
-import type { ErstatningsopgoerelseValues, SvieSmertePeriodeRow, TafPeriodeRow } from '../../../schemas/formSchemas';
+import type { ErstatningsopgoerelseValues, SvieSmertePeriodeRow, TafPeriodeRow, TafTilstand } from '../../../schemas/formSchemas';
 import { toISODateString } from '../../../types/branded';
 
 const iso = (value: string) => toISODateString(value);
 
-const taf = (id: string, fra: string, til: string): TafPeriodeRow => ({ id, fra: iso(fra), til: iso(til), loseFeriedage: undefined });
+const taf = (id: string, fra: string, til: string): TafPeriodeRow =>
+  ({ id, fra: iso(fra), til: iso(til), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined });
 const svie = (id: string, fra: string, til: string, tilstand: SvieSmertePeriodeRow['tilstand']): SvieSmertePeriodeRow =>
   ({ id, fra: iso(fra), til: iso(til), tilstand });
 
@@ -54,12 +55,26 @@ describe('resolveTafSammenhaengendePerioder', () => {
       tafPerioder: [taf('a', '2026-01-01', '2026-02-01'), taf('b', '2026-02-01', '2026-02-28')],
     }))).toEqual([]);
     expect(resolveTafSammenhaengendePerioder(values({
-      tafPerioder: [{ id: 'a', fra: iso('2026-01-01'), til: undefined, loseFeriedage: undefined }, taf('b', '2026-02-01', '2026-02-28')],
+      tafPerioder: [{ id: 'a', fra: iso('2026-01-01'), til: undefined, tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }, taf('b', '2026-02-01', '2026-02-28')],
     }))).toEqual([]);
     expect(resolveTafSammenhaengendePerioder(values({
       kravPaaTabtArbejdsfortjeneste: 'Nej',
       tafPerioder: [taf('a', '2026-01-01', '2026-01-31'), taf('b', '2026-02-01', '2026-02-28')],
     }))).toEqual([]);
+  });
+
+  it('advarer kun, når de to perioder har samme tilstand – et skift skal netop stå i to rækker', () => {
+    const med = (foerste: TafTilstand | undefined, anden: TafTilstand | undefined) => resolveTafSammenhaengendePerioder(values({
+      tafPerioder: [
+        { ...taf('a', '2026-01-01', '2026-01-31'), tilstand: foerste },
+        { ...taf('b', '2026-02-01', '2026-02-28'), tilstand: anden },
+      ],
+    })).map((advarsel) => advarsel.rowId);
+    expect(med('delvist-uarbejdsdygtig', 'delvist-uarbejdsdygtig')).toEqual(['b']);
+    expect(med('uarbejdsdygtig', 'delvist-uarbejdsdygtig')).toEqual([]);
+    expect(med('delvist-uarbejdsdygtig', 'uarbejdsdygtig')).toEqual([]);
+    // Uden valgt tilstand er det endnu uvist, om der er et skift.
+    expect(med(undefined, undefined)).toEqual([]);
   });
 
   it('står som ikke-blokerende linje i «Fejl og advarsler» med link til den seneste rækkes fra-dato', () => {

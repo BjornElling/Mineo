@@ -44,8 +44,9 @@ export const resolveLoenindkomstSatsbehov = (
   const sygedage = resolveSfggDageForAnsaettelser({
     values,
     stamdata,
-    tafRanges: buildTafRanges(values, { skadedatoISO }),
-    tafRangesSidenSkaden: buildTafRangesUdenEoPeriode(values, { skadedatoISO }),
+    // Sygedagene afhænger ikke af tilstanden; perioderne lægges sammen som i `computeTafNettoBeregning`.
+    tafRanges: mergeIsoDateRanges(buildTafRanges(values, { skadedatoISO })),
+    tafRangesSidenSkaden: mergeIsoDateRanges(buildTafRangesUdenEoPeriode(values, { skadedatoISO })),
   });
   for (const af of values.loenindkomstAnsaettelsesforhold ?? []) {
     if (af.tillaegAngivesSom === TILLAEG_ANGIVES_SOM.BELOEB && options.medBeloebTilstand !== true) continue;

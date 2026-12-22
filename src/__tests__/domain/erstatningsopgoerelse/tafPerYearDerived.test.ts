@@ -166,7 +166,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-04'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-04'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-01-02'), tilDato: toISODateString('2024-01-04'), ydelse: asAmountValue(100), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -197,7 +197,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-12-01'), tilDato: toISODateString('2024-12-31'), ydelse: asAmountValue(40000), tillaeg: undefined, ydelsestype: 'dagpenge' },
@@ -231,7 +231,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2023-12-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2023-12-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2023-12-01'), tilDato: toISODateString('2023-12-31'), ydelse: asAmountValue(5000), tillaeg: undefined, ydelsestype: 'dagpenge' },
@@ -260,7 +260,7 @@ describe('buildTafPerYearResult', () => {
       tafBeregningsperiodeFra: iso('2024-01-01'),
       tafBeregningsperiodeTil: iso('2024-01-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2025-01-01'), til: iso('2026-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2025-01-01'), til: iso('2026-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-01-01'), tilDato: toISODateString('2024-01-31'), ydelse: asAmountValue(3100), tillaeg: undefined, ydelsestype: 'dagpenge' },
@@ -286,7 +286,7 @@ describe('buildTafPerYearResult', () => {
       tafBeregningsperiodeFra: iso('2024-01-01'),
       tafBeregningsperiodeTil: iso('2024-01-05'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-08'), til: iso('2025-01-10'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-08'), til: iso('2025-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-01-01'), tilDato: toISODateString('2024-01-05'), ydelse: asAmountValue(5000), tillaeg: undefined, ydelsestype: 'sygedagpenge' },
@@ -336,7 +336,7 @@ describe('buildTafPerYearResult', () => {
       forligAnsvarsgradProcent: 50,
       tidligereModtagetTaf: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
@@ -366,7 +366,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-03'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-03'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
@@ -413,7 +413,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-03'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-03'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
@@ -451,7 +451,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(2000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-12-01'), tilDato: toISODateString('2025-01-31'), ydelse: asAmountValue(100), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -496,7 +496,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1500),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -538,7 +538,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1500),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -584,7 +584,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1500),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-01-29'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-01-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -625,7 +625,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1500),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -667,7 +667,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(50),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-01-29'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-01-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -710,7 +710,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(10),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -752,7 +752,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1500),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-10'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [],
       offentligeYdelserRows: [
@@ -792,7 +792,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1234.56),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2023-06-22'), til: iso('2025-05-31'), loseFeriedage: 3 },
+        { id: 'taf-1', fra: iso('2023-06-22'), til: iso('2025-05-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 3 },
       ],
       offentligeYdelserRows: [
         {
@@ -829,7 +829,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-11-01'), til: iso('2025-02-28'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-11-01'), til: iso('2025-02-28'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-11-01'), tilDato: toISODateString('2025-02-28'), ydelse: asAmountValue(100), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -861,7 +861,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(2000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       // Ydelse kun i 2024 → 2025 har ingen fradrag
       offentligeYdelserRows: [
@@ -898,7 +898,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(3000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-12-30'), tilDato: toISODateString('2025-01-03'), ydelse: asAmountValue(50), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -928,7 +928,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1500),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2020-06-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2020-06-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2020-06-01'), tilDato: toISODateString('2024-12-31'), ydelse: asAmountValue(500), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -957,7 +957,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(25000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2023-10-01'), til: iso('2025-03-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2023-10-01'), til: iso('2025-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2023-10-01'), tilDato: toISODateString('2025-03-31'), ydelse: asAmountValue(200), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -988,7 +988,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(10),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-02'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-02'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-12-30'), tilDato: toISODateString('2025-01-02'), ydelse: asAmountValue(1), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -1017,7 +1017,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(4567.89),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2020-03-15'), til: iso('2025-11-30'), loseFeriedage: 5 },
+        { id: 'taf-1', fra: iso('2020-03-15'), til: iso('2025-11-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 5 },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2020-03-15'), tilDato: toISODateString('2025-11-30'), ydelse: asAmountValue(12000), tillaeg: asAmountValue(1500), ydelsestype: 'Sygedagpenge' },
@@ -1047,7 +1047,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(3000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-10'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
@@ -1123,7 +1123,7 @@ describe('buildTafPerYearResult', () => {
     };
 
     const eoValues = makeValues({
-      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-10'), loseFeriedage: undefined }],
+      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
       loenindkomstAnsaettelsesforhold: [
         { ...createDefaultLoenindkomstAnsaettelsesforhold(), loenudviklingBeregningsgrundlag: 'Ingen' },
       ],
@@ -1146,7 +1146,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(2000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-06-17'), til: iso('2024-06-17'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-06-17'), til: iso('2024-06-17'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-06-17'), tilDato: toISODateString('2024-06-17'), ydelse: asAmountValue(50), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -1181,7 +1181,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(3000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-31'), til: iso('2025-01-01'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-31'), til: iso('2025-01-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-12-31'), tilDato: toISODateString('2025-01-01'), ydelse: asAmountValue(500), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -1220,7 +1220,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(3000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-10'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2024-01-01'), tilDato: toISODateString('2024-01-10'), ydelse: asAmountValue(500), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -1250,7 +1250,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1500),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2023-06-22'), til: iso('2025-05-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2023-06-22'), til: iso('2025-05-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         { id: 'y1', fraDato: toISODateString('2023-06-22'), tilDato: toISODateString('2025-05-31'), ydelse: asAmountValue(100), tillaeg: asAmountValue(0), ydelsestype: 'Sygedagpenge' },
@@ -1321,7 +1321,7 @@ describe('buildTafPerYearResult', () => {
     };
     const eoValues = makeValues({
       tafPerioder: [
-        { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
     });
     const outcome = buildTafPerYearBuildOutcome(source, eoValues, { tafRanges: tafRangesFromValues(eoValues) });
@@ -1358,7 +1358,7 @@ describe('buildTafPerYearResult', () => {
     };
     const eoValues = makeValues({
       tafPerioder: [
-        { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
     });
 
@@ -1403,7 +1403,7 @@ describe('buildTafPerYearResult', () => {
     };
     const eoValues = makeValues({
       tafPerioder: [
-        { id: 'taf-1', fra: toISODateString('2024-01-02'), til: toISODateString('2024-01-05'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: toISODateString('2024-01-02'), til: toISODateString('2024-01-05'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         { ...createDefaultLoenindkomstAnsaettelsesforhold(), loenudviklingBeregningsgrundlag: 'Ingen' },
@@ -1425,7 +1425,7 @@ describe('buildTafPerYearResult', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1500),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-06-01'), til: iso('2025-03-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-06-01'), til: iso('2025-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1489,7 +1489,7 @@ describe('buildTafPerYearResult', () => {
     const eoValues = makeValues({
       beregnesUdFra: 'Angivet dagsløn',
       tafPerioder: [
-        { id: 'taf-1', fra: toISODateString('2024-01-06'), til: toISODateString('2024-01-07'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: toISODateString('2024-01-06'), til: toISODateString('2024-01-07'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         { ...createDefaultLoenindkomstAnsaettelsesforhold(), loenudviklingBeregningsgrundlag: 'Ingen' },
@@ -1512,7 +1512,7 @@ describe('buildTafPerYearResult', () => {
       dagsloenenUdgoer: asAmountValue(2000),
       tidligereModtagetTaf: asAmountValue(100.01),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-06'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-06'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
@@ -1543,7 +1543,7 @@ describe('buildTafPerYearResult', () => {
       maanedsloenenUdgoer: asAmountValue(30000),
       tidligereModtagetTaf: asAmountValue(300),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
@@ -1686,7 +1686,7 @@ describe('buildTafPerYearBuildOutcome: kanonisk midlertidigt EET-fradrag', () =>
     midlertidigtEetFraEetSiden: 'Ja',
     beregnesUdFra: 'Angivet månedsløn',
     maanedsloenenUdgoer: asAmountValue(10_000),
-    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined }],
+    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
     offentligeYdelserRows: [{
       id: 'eet-1',
       fraDato: iso('2024-01-01'),

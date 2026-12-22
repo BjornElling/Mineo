@@ -34,6 +34,7 @@ const tafRows = (template: ReturnType<typeof buildValues>['tafTemplate'], shape:
     ...template,
     fra: iso('2024-01-01'),
     til: shape === 'fuld' ? iso('2024-12-31') : undefined,
+    tilstand: shape === 'fuld' ? 'uarbejdsdygtig' as const : undefined,
   }];
 };
 

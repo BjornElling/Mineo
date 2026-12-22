@@ -28,7 +28,7 @@ describe('klReguleringPdfWord', () => {
     values.angivetMaanedsloenBaseretPaa = 'Samlet løn på reguleringsdatoen';
     values.angivetMaanedsloenOpreguleresFraDato = iso(basis);
     values.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag = 'KL-lønaftaler';
-    values.tafPerioder = [{ id: 'taf', fra: values.vedroererPeriodeFra, til: values.vedroererPeriodeTil, loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf', fra: values.vedroererPeriodeFra, til: values.vedroererPeriodeTil, tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     const projection = eoSnapshotToEoDocument(computeEoSnapshot({ revision: 'kl-visning', stamdataValues: stamdata, eoValues: values }));
     if (projection.kind === 'blocked') throw new Error(projection.message);
     const run = (session: DocumentGenerationSession) => generateErstatningsopgoerelseDocument(session, stamdata, values, {

@@ -30,6 +30,7 @@ describe('historisk KL-lønaftale-kæde som TAF-consumer', () => {
       id: 'td020-kl-historisk',
       fra: iso('2005-04-01'),
       til: iso('2010-03-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {

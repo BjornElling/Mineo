@@ -53,6 +53,7 @@ const makeContext = (includeRangeFromDates: ReadonlySet<ReturnType<typeof toISOD
       id: 'taf-1',
       fra: iso('2022-10-01'),
       til: iso('2022-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: undefined,
     },
   ];
@@ -302,7 +303,7 @@ describe('renderLoenindkomstSection periode-underoverskrifter', () => {
     // Hver ferie i sin egen periode (`resolveIndkomstFerieperioder`): to TAF-ferier i TAF-perioden.
     ctx.eoValues.tafPerioder = [
       ...ctx.eoValues.tafPerioder,
-      { id: 'taf-ferie', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+      { id: 'taf-ferie', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
     ];
     ctx.eoValues.ferieperioder = [
       { id: 'ferie-1', fra: iso('2024-01-11'), til: iso('2024-01-11') },

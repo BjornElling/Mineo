@@ -58,7 +58,7 @@ describe('evaluateTafPerioder', () => {
 
   it('returnerer ok for en gyldig række uden overlap eller cutoff', () => {
     const evaluation = evaluateTafPerioder(
-      [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31') }],
+      [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' }],
       {
         skadedatoISO: iso('2010-06-01'),
         erErhvervssygdom: false,
@@ -75,7 +75,7 @@ describe('evaluateTafPerioder', () => {
 
   it('rapporterer en datogrænsefejl fra rækkens samlede validering', () => {
     const evaluation = evaluateTafPerioder(
-      [{ id: 'taf-1', fra: iso('2017-01-01'), til: iso('2017-01-31') }],
+      [{ id: 'taf-1', fra: iso('2017-01-01'), til: iso('2017-01-31'), tilstand: 'uarbejdsdygtig' }],
       {
         skadedatoISO: iso('2018-06-01'),
         erErhvervssygdom: false,
@@ -93,7 +93,7 @@ describe('evaluateTafPerioder', () => {
 
   it('gentager ikke afskæringsbeskeden, når hele perioden ligger efter afgørelsen', () => {
     const evaluation = evaluateTafPerioder(
-      [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31') }],
+      [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig' }],
       {
         skadedatoISO: iso('2010-06-01'),
         erErhvervssygdom: false,

@@ -62,6 +62,7 @@ const INDEPENDENT_DIFFERENCEKRAV_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-difference-facit',
     fra: iso('2024-01-01'),
     til: iso('2024-01-05'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   ferieperioder: [],

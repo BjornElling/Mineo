@@ -4,7 +4,7 @@ import {
   PERSISTED_DATA_VERSION_HISTORY,
 } from '../../config/persistenceVersion';
 import { PERSISTED_SECTION_KEYS, type PersistedSectionKey, type PersistedSectionMap } from '../../config/persistenceRegistry';
-import type { omlaegLoenindkomstSatsTabel } from '../../persistence/loenindkomstSatsTabelMigrering';
+import type { EoOmlaegning } from '../../persistence/eoOmlaegningTyper';
 import { cloneAndDeepFreeze } from '../../utils/deepFreeze';
 import { parseInboundPersistedSection } from '../../utils/inboundPersistedSection';
 import {
@@ -58,7 +58,7 @@ export const serializeCurrentEnvelope = (input: SettledInput): string => JSON.st
  * stedet for at overskrive dem. Returnerer et dybtfrossent `SettledInput` uden katalog-XOR – det udfører
  * `catalog.validateSettledInput` i hydration/dispatch.
  */
-export const parseCurrentEnvelope = (raw: string, migrateEo?: typeof omlaegLoenindkomstSatsTabel): SettledInput => {
+export const parseCurrentEnvelope = (raw: string, migrateEo?: EoOmlaegning): SettledInput => {
   const parsed = currentInputEnvelopeSchema.parse(JSON.parse(raw));
   if (!CURRENT_SESSION_SOURCE_VERSIONS.has(parsed.persistedDataVersion)) {
     throw new Error(`Sessionen indeholder en ukendt persisted-data-version: ${parsed.persistedDataVersion}.`);
@@ -92,8 +92,8 @@ export const parseCurrentEnvelope = (raw: string, migrateEo?: typeof omlaegLoeni
     sections[sectionKey] = inbound.data;
   }
 
-  // Samme tværsektionelle omlægning som `.eo`-load (`fileLoad.ts`): en session fra en ældre version må ikke få en
-  // anden satstabel end den samme sag åbnet fra fil. Afviste indtastninger i de gamle satsfelter flyttes med.
+  // Samme tværsektionelle omlægning som `.eo`-load (`fileLoad.ts`): en session fra en ældre version må ikke blive
+  // omlagt anderledes end den samme sag åbnet fra fil. Afviste indtastninger følger med, når deres felt flytter.
   let rejectedInputs = parsed.input.rejectedInputs;
   const eoSection = sections.erstatningsopgoerelse as PersistedSectionMap['erstatningsopgoerelse'] | null | undefined;
   if (migrateEo && eoSection !== null && eoSection !== undefined) {

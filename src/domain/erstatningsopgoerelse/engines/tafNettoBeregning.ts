@@ -16,6 +16,7 @@ import { buildIndkomstSkadestidspunkt } from './indkomstSkadestidspunktBeregning
 import { buildTafArbejdsdageSet, buildLoenudviklingBeregning, type LoenudviklingBeregning } from './loenudviklingBeregning';
 import type { ReguleringOpslag } from './regulering/reguleringOpslag';
 import { buildOffentligeYdelserUdviklingModel } from './offentligeYdelserUdviklingBeregning';
+import { mergeIsoDateRanges } from './isoRangeAlgebra';
 import { computeSygeferiegodtgoerelse } from './sfggEngine';
 import type { SygeferiegodtgoerelseResult } from './sfggResult';
 import type {
@@ -116,7 +117,9 @@ export const computeTafNettoBeregning = (
     medDagsgrundlag?: boolean;
   }>
 ): TafNettoBeregningResult => {
-  const tafRanges = options.tafRanges;
+  // Et skift i tilstand må ikke i sig selv ændre et beløb: motorerne afrunder pr. periode og får derfor hele
+  // sammenhængende perioder. De løse feriedage finder selv rækkens tilstand (`tafDaySets.ts`).
+  const tafRanges = mergeIsoDateRanges(options.tafRanges);
   const midlertidigtEetGroups = options.midlertidigtEetGroups ?? [];
   const beregnes = values.kravPaaTabtArbejdsfortjeneste === 'Ja';
   const harTafPerioder = beregnes && tafRanges.length > 0;
@@ -173,7 +176,9 @@ export const computeTafNettoBeregning = (
       values,
       stamdata: stamdataValues,
       tafRanges,
-      tafRangesSidenSkaden: buildTafRangesUdenEoPeriode(values, { skadedatoISO: stamdataValues.skadedato }),
+      tafRangesSidenSkaden: mergeIsoDateRanges(
+        buildTafRangesUdenEoPeriode(values, { skadedatoISO: stamdataValues.skadedato })
+      ),
       reguleringOpslagPerAnsaettelse: buildSfggReguleringOpslagMap(values, loenudviklingBeregning),
     })
     : { totalOre: zeroMoneyOre(), perAnsaettelsesforhold: [], perYear: [], firstExcludedDate: null };

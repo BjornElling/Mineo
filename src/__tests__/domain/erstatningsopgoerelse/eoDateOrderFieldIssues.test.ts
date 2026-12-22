@@ -178,7 +178,7 @@ describe('EO dato-par: kronologien er en strukturel feltfejl på begge felter', 
     const evaluation = buildReader({
       ...baseEo(),
       tafPerioder: [
-        { id: 't1', fra: toISODateString('2022-06-30'), til: toISODateString('2022-04-01') },
+        { id: 't1', fra: toISODateString('2022-06-30'), til: toISODateString('2022-04-01'), tilstand: 'uarbejdsdygtig' },
       ],
       ferieperioder: [
         { id: 'f1', fra: toISODateString('2022-06-30'), til: toISODateString('2022-04-01') },
@@ -230,7 +230,7 @@ describe('EO dato-par: kronologien er en strukturel feltfejl på begge felter', 
       tafBeregningsperiodeFra: toISODateString('2022-04-01'),
       tafBeregningsperiodeTil: toISODateString('2022-06-30'),
       tafPerioder: [
-        { id: 'taf-1', fra: toISODateString('2022-06-30'), til: toISODateString('2022-04-01'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: toISODateString('2022-06-30'), til: toISODateString('2022-04-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ],
       svieSmertePerioder: [
         { id: 'svie-mangler', fra: undefined, til: toISODateString('2022-04-01'), tilstand: 'sygemeldt' },
@@ -276,7 +276,7 @@ describe('EO dato-par: kronologien er en strukturel feltfejl på begge felter', 
       tafBeregningsperiodeFra: toISODateString('2022-04-01'),
       tafBeregningsperiodeTil: toISODateString('2022-06-30'),
       tafPerioder: [
-        { id: 'taf-1', fra: toISODateString('2022-04-01'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: toISODateString('2022-04-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ],
     });
     const projection = buildErstatningsopgoerelseReaderProjection(evaluation.reader, { revision: 'r' });

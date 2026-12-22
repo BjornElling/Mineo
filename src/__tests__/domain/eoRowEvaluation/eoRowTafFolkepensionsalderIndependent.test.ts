@@ -61,6 +61,7 @@ const INDEPENDENT_FOLKEPENSIONSALDER_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-folkepensionsalder-facit',
     fra: iso('2024-01-01'),
     til: iso('2024-12-31'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   ferieperioder: [],

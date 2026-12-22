@@ -64,7 +64,7 @@ const makeAllHiddenButFilled = (): ErstatningsopgoerelseValues => ({
 
   // TAF: sektion slået fra, men perioder + ferie + tidligere-modtaget udfyldt
   kravPaaTabtArbejdsfortjeneste: 'Nej',
-  tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-02-01'), loseFeriedage: 3 }],
+  tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-02-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: 3 }],
   ferieperioder: [{ id: 'f1', fra: iso('2024-01-10'), til: iso('2024-01-12') }],
   tidligereModtagetTaf: amount(8_000),
 

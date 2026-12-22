@@ -51,7 +51,7 @@ describe('Overenskomst offentlig – manglende løntrin inden for dækning fail-
     values.angivetMaanedsloenBaseretPaa = 'Testgrundlag';
     values.angivetMaanedsloenOpreguleresFraDato = iso('2024-04-01');
     // TAF-perioden dækker 01-10-2024, hvor lønopslaget (mocket) mangler løntrinnet.
-    values.tafPerioder = [{ id: 'taf-off-fc', fra: iso('2024-04-01'), til: iso('2025-03-31'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-off-fc', fra: iso('2024-04-01'), til: iso('2025-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       loenudviklingBeregningsgrundlag: 'Overenskomst',

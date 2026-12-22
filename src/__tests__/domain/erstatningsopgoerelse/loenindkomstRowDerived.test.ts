@@ -203,7 +203,7 @@ describe('calculateLoenindkomstRowDerived', () => {
       loenindkomstAnsaettelsesforhold: [ansaettelsesforhold],
       // Ferien fradrages kun i sin egen periode (`resolveIndkomstFerieperioder`): TAF-afsnittets ferie i
       // TAF-perioden. Ved angivet løn er der ingen beregningsperiode, så to TAF-ferier udgør de to dage.
-      tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), loseFeriedage: undefined }],
+      tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined }],
       ferieperioder: [
         { id: 'ferie-1', fra: toISODateString('2024-01-11'), til: toISODateString('2024-01-11') },
         { id: 'ferie-2', fra: toISODateString('2024-01-12'), til: toISODateString('2024-01-12') },
@@ -299,7 +299,7 @@ describe('calculateLoenindkomstRowDerived', () => {
       ...createBaseContext(),
       beregnesUdFra: 'Angivet dagsløn' as const,
       loenindkomstAnsaettelsesforhold: [ansaettelsesforhold],
-      tafPerioder: [{ id: 'taf-1', fra: dag, til: dag, loseFeriedage: undefined }],
+      tafPerioder: [{ id: 'taf-1', fra: dag, til: dag, tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined }],
       ferieperioder: [{ id: 'ferie-1', fra: dag, til: dag }],
       fravaerPerioder: [],
     };

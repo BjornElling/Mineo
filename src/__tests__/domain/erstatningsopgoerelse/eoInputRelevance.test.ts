@@ -16,10 +16,12 @@ import {
   erTidligereModtagetTafRelevant,
   erAnsaettelsesforholdOphoertRelevant,
   erSidsteArbejdsdagRelevant,
+  erMaanedsloenVedDelvisRelevant,
+  erRetTilSjetteFerieugeRelevant,
   neutralizeIrrelevantEoInputs,
 } from '../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
 import { computeSvieSmerteEngine } from '../../../domain/erstatningsopgoerelse/engines/svieSmerteEngine';
-import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
+import type { ErstatningsopgoerelseValues, TafTilstand } from '../../../schemas/formSchemas';
 
 const iso = (value: string) => toISODateString(value);
 const asAmountValue = (value: number): AmountValue => ({ kind: 'number', value });
@@ -105,7 +107,7 @@ describe('eoInputRelevance', () => {
       const result = neutralizeIrrelevantEoInputs(
         makeValues({
           kravPaaTabtArbejdsfortjeneste: 'Skjul',
-          tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-02-01'), loseFeriedage: undefined }],
+          tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-02-01'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined }],
           ferieperioder: [{ id: 'f1', fra: iso('2024-01-10'), til: iso('2024-01-12') }],
           kravPaaOevrigeErstatningskrav: 'Nej',
           oevrigeKravPerioder: [{ id: 'o1', dato: iso('2024-01-01'), udgiftTil: 'Medicin', beloeb: asAmountValue(100) }],
@@ -185,8 +187,8 @@ describe('eoInputRelevance', () => {
 
     it('blanker løse feriedage i TAF-rækker når beregningen sker i måneder', () => {
       const tafPerioder = [
-        { id: 'taf-med-løse-dage', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: 2 },
-        { id: 'taf-uden-løse-dage', fra: iso('2024-02-01'), til: iso('2024-02-29'), loseFeriedage: undefined },
+        { id: 'taf-med-løse-dage', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 },
+        { id: 'taf-uden-løse-dage', fra: iso('2024-02-01'), til: iso('2024-02-29'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ];
       const values = makeValues({
         kravPaaTabtArbejdsfortjeneste: 'Ja',
@@ -202,6 +204,45 @@ describe('eoInputRelevance', () => {
         tafPerioder[1],
       ]);
       expect(values.tafPerioder).toEqual(tafPerioder);
+    });
+
+    it('neutraliserer «Månedslønnen ved delvis uarbejdsdygtighed udgør», når den ikke kan bruges, men bevarer værdien', () => {
+      const med = (beregnesUdFra: 'Angivet månedsløn' | 'Angivet dagsløn' | 'Beregningsperiode', tilstand: TafTilstand | undefined) => {
+        const values = makeValues({
+          kravPaaTabtArbejdsfortjeneste: 'Ja',
+          beregnesUdFra,
+          maanedsloenenVedDelvisUarbejdsdygtighedUdgoer: asAmountValue(29_000),
+          tafPerioder: [
+            { id: 'fuld', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' },
+            { id: 'anden', fra: iso('2024-02-01'), til: iso('2024-02-29'), tilstand },
+          ],
+        });
+        expect(erMaanedsloenVedDelvisRelevant(values))
+          .toBe(neutralizeIrrelevantEoInputs(values).maanedsloenenVedDelvisUarbejdsdygtighedUdgoer !== undefined);
+        expect(values.maanedsloenenVedDelvisUarbejdsdygtighedUdgoer).toEqual(asAmountValue(29_000));
+        return erMaanedsloenVedDelvisRelevant(values);
+      };
+      expect(med('Angivet månedsløn', 'delvist-uarbejdsdygtig')).toBe(true);
+      expect(med('Angivet månedsløn', 'uarbejdsdygtig')).toBe(false);
+      expect(med('Angivet månedsløn', undefined)).toBe(false);
+      expect(med('Angivet dagsløn', 'delvist-uarbejdsdygtig')).toBe(false);
+      expect(med('Beregningsperiode', 'delvist-uarbejdsdygtig')).toBe(false);
+    });
+
+    it('neutraliserer «Ret til 6. ferieuge», når spørgsmålet ikke stilles, men bevarer valget', () => {
+      const med = (beregnesUdFra: 'Angivet månedsløn' | 'Beregningsperiode', fuldLoenUnderFerie: 'Ja' | 'Nej') => {
+        const employment = {
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'af-1', fuldLoenUnderFerie, retTilSjetteFerieuge: 'Nej' as const,
+        };
+        const values = makeValues({ kravPaaTabtArbejdsfortjeneste: 'Ja', beregnesUdFra, loenindkomstAnsaettelsesforhold: [employment] });
+        const effektiv = neutralizeIrrelevantEoInputs(values).loenindkomstAnsaettelsesforhold[0]?.retTilSjetteFerieuge;
+        expect(erRetTilSjetteFerieugeRelevant(values, employment)).toBe(effektiv !== undefined);
+        expect(values.loenindkomstAnsaettelsesforhold[0]?.retTilSjetteFerieuge).toBe('Nej');
+        return effektiv;
+      };
+      expect(med('Beregningsperiode', 'Ja')).toBe('Nej');
+      expect(med('Beregningsperiode', 'Nej')).toBeUndefined();
+      expect(med('Angivet månedsløn', 'Ja')).toBeUndefined();
     });
 
     it('UNDTAGELSE: bevarer komprimeret løn-/beregningsgrundlag ved EO 2+ (TAF beregnes fortsat heraf)', () => {

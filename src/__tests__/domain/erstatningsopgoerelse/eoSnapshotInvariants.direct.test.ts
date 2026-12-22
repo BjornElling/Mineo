@@ -33,7 +33,7 @@ import { moneyOre } from '../../../domain/money/money';
 
 const makeValues = () => {
   const values = createErstatningsopgoerelseInitialValues();
-  values.tafPerioder = [{ id: 'taf-1', fra: undefined, til: undefined, loseFeriedage: 0 }];
+  values.tafPerioder = [{ id: 'taf-1', fra: undefined, til: undefined, tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
   values.svieSmertePerioder = [{ id: 'ss-1', fra: undefined, til: undefined, tilstand: 'sygemeldt' }];
   values.oevrigeKravPerioder = [{ id: 'krav-1', dato: undefined, udgiftTil: undefined, beloeb: undefined }];
   return values;

@@ -82,8 +82,8 @@ describe('collectTafRowCellIssues', () => {
       kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
       ferieperioder: [],
       tafPerioder: [
-        { id: 't1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-10'), loseFeriedage: 0 },
-        { id: 't2', fra: toISODateString('2024-01-05'), til: toISODateString('2024-01-15'), loseFeriedage: 0 },
+        { id: 't1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-10'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
+        { id: 't2', fra: toISODateString('2024-01-05'), til: toISODateString('2024-01-15'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
       ],
     };
     const [issue] = collectTafRowCellIssues(values, { skadedato: toISODateString('2018-06-01'), skadestype: 'Arbejdsulykke' });

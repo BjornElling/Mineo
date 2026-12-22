@@ -35,7 +35,7 @@ const makeValues = () => {
   values.kravPaaTabtArbejdsfortjeneste = 'Ja';
   values.beregnesUdFra = 'Beregningsperiode';
   values.tafBeregningsperiodeTil = iso('2024-01-01');
-  values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), loseFeriedage: undefined }];
+  values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
   values.loenindkomstAnsaettelsesforhold = [{
     ...createDefaultLoenindkomstAnsaettelsesforhold(),
     id: 'af-1',
@@ -82,7 +82,7 @@ describe('buildEoIndkomstRows – advarsel ved fravalgt Store Bededagstillæg', 
 
   it('advarer ikke, når hele TAF-perioden ligger før 1. januar 2024', () => {
     const values = makeValues();
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2023-11-01'), til: iso('2023-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2023-11-01'), til: iso('2023-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     expect(warningRowIds(values)).toEqual([]);
   });

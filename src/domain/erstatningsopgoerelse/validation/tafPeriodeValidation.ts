@@ -9,7 +9,14 @@ import { buildTafCutoffErrorMessage, buildTafPeriodeCutoffErrorMessage } from '.
 import { buildNoValidDateRangeMessage, isNonEmptyString } from './eoDateRangeMessages';
 import { resolveSkadestypeDatoLabel } from '../../policies/stamdataCalculations';
 import type { FieldIssue } from '../../../inputCore/inputIssue';
-import { assessPeriodeDatoMangler, buildPeriodeRaekkeNavn, resolvePeriodeNavneDatoer, TAF_OVERLAP_LINJE } from './tafRowRules';
+import {
+  assessPeriodeDatoMangler,
+  buildPeriodeRaekkeNavn,
+  resolvePeriodeNavneDatoer,
+  TAF_OVERLAP_LINJE,
+  TILSTAND_IKKE_ANGIVET_MESSAGE,
+} from './tafRowRules';
+import type { TafTilstand } from '../../../schemas/formSchemas';
 
 /**
  * Ren (React-/kontrol-frit) blokerings-afgørelse for TAF-periode-rækker.
@@ -28,6 +35,7 @@ export type TafPeriodeRowInput = Readonly<{
   id: string;
   fra?: ISODateString;
   til?: ISODateString;
+  tilstand?: TafTilstand | undefined;
   loseFeriedage?: number | undefined;
 }>;
 
@@ -46,10 +54,12 @@ const isRed = (issue: FieldIssue | undefined): issue is FieldIssue =>
   issue !== undefined && issue.severity === 'error' && issue.message.trim() !== '';
 
 export type TafPeriodeCanonicalAssessment = Readonly<{
-  /** Rækken indeholder mindst én dato, løse feriedage eller et rødt feltissue. */
+  /** Rækken indeholder mindst én dato, en tilstand, løse feriedage eller et rødt feltissue. */
   isActive: boolean;
   /** Den ene manglende-dato-besked deles af rækkevisningen og dokumentgaten. */
   missingDate: ReturnType<typeof assessPeriodeDatoMangler>;
+  /** En udfyldt række uden valgt tilstand. En manglende indtastning, ikke en rød fejl. */
+  missingTilstand: boolean;
   dateOrderError: boolean;
   hasOverlap: boolean;
 }>;
@@ -71,10 +81,12 @@ export const assessTafPeriodeRows = (
     const harFra = isNonEmptyString(periode.fra) || isRed(issues.fra);
     const harTil = isNonEmptyString(periode.til) || isRed(issues.til);
     const harLose = typeof periode.loseFeriedage === 'number' || isRed(issues.loseFeriedage);
-    const isActive = harFra || harTil || harLose;
+    const harTilstand = periode.tilstand !== undefined;
+    const isActive = harFra || harTil || harTilstand || harLose;
     result.set(periode.id, {
       isActive,
       missingDate: isActive ? assessPeriodeDatoMangler(harFra, harTil) : undefined,
+      missingTilstand: isActive && !harTilstand,
       dateOrderError: hasDateOrderError(periode.fra, periode.til),
       hasOverlap: overlappingIds.has(periode.id),
     });
@@ -105,13 +117,13 @@ export type TafPeriodeEvaluation =
   | Readonly<{ kind: 'skip' }>
   | Readonly<{ kind: 'ok' }>
   /**
-   * Blokerende fejl. `field` angiver hvilket input fejlen er forankret til (fra-/til-dato), så
+   * Blokerende fejl. `field` angiver hvilket input fejlen er forankret til, så
    * UI'et kan pege på den korrekte celle uden at gætte kolonnen ud fra beskedens ordlyd.
    */
   | Readonly<{
     kind: 'error';
     message: string;
-    field?: 'fra' | 'til' | 'loseFeriedage';
+    field?: 'fra' | 'til' | 'tilstand' | 'loseFeriedage';
     summaryDeduplicationGroup?: 'taf-periode-overlap' | 'ferieperiode-overlap';
   }>;
 
@@ -171,7 +183,7 @@ const evaluateOne = (
   if (!assessment.isActive) return { kind: 'skip' };
 
   // Én linje pr. række med rækkens navn og ALLE dens mangler; linket går til den første.
-  const dele: Array<Readonly<{ message: string; field: 'fra' | 'til' | 'loseFeriedage' }>> = [];
+  const dele: Array<Readonly<{ message: string; field: 'fra' | 'til' | 'tilstand' | 'loseFeriedage' }>> = [];
   // Afskæringen nævnes af periodens samlede besked, men den dannes kun, når begge datoer er læsbare. Mangler
   // den ene, bærer cellens egen afskæringstekst linjen.
   const periodeBeskedDannes = isNonEmptyString(periode.fra) && isNonEmptyString(periode.til);
@@ -196,6 +208,7 @@ const evaluateOne = (
     );
     if (rangeOrCutoff) dele.push(rangeOrCutoff);
   }
+  if (assessment.missingTilstand) dele.push({ message: TILSTAND_IKKE_ANGIVET_MESSAGE, field: 'tilstand' });
   if (isRowLineIssue(cellIssues.loseFeriedage)) {
     dele.push({ message: cellIssues.loseFeriedage.message.trim(), field: 'loseFeriedage' });
   }

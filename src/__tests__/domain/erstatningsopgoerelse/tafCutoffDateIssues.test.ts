@@ -19,7 +19,7 @@ const eoWith = (overrides: Partial<ErstatningsopgoerelseValues>): Erstatningsopg
   loenindkomstAnsaettelsesforhold: [],
   kravPaaTabtArbejdsfortjeneste: 'Ja',
   tafPerioder: [
-    { id: 'taf-1', fra: toISODateString('2016-01-01'), til: toISODateString('2016-06-30'), loseFeriedage: 0 },
+    { id: 'taf-1', fra: toISODateString('2016-01-01'), til: toISODateString('2016-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
   ],
   ...overrides,
 });
@@ -44,7 +44,7 @@ describe('collectTafCutoffDateIssues', () => {
       eoWith({
         differencekravDato: toISODateString('2016-06-30'),
         tafPerioder: [
-          { id: 't', fra: toISODateString('2016-01-01'), til: toISODateString('2016-06-30'), loseFeriedage: 0 },
+          { id: 't', fra: toISODateString('2016-01-01'), til: toISODateString('2016-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
         ],
       }),
       SKADEDATO_EFTER_2011
@@ -56,7 +56,7 @@ describe('collectTafCutoffDateIssues', () => {
       eoWith({
         differencekravDato: toISODateString('2016-07-01'),
         tafPerioder: [
-          { id: 't', fra: toISODateString('2016-01-01'), til: toISODateString('2016-06-30'), loseFeriedage: 0 },
+          { id: 't', fra: toISODateString('2016-01-01'), til: toISODateString('2016-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
         ],
       }),
       SKADEDATO_EFTER_2011
@@ -138,6 +138,7 @@ describe('collectTafCutoffDateIssues', () => {
           id: 't',
           fra: 'ugyldig-dato' as unknown as ISODateString,
           til: toISODateString('2016-06-30'),
+          tilstand: 'uarbejdsdygtig',
           loseFeriedage: 0,
         }],
       }),
@@ -155,6 +156,7 @@ describe('collectTafCutoffDateIssues', () => {
           id: 't',
           fra: toISODateString('2016-01-01'),
           til: 'ugyldig-dato' as unknown as ISODateString,
+          tilstand: 'uarbejdsdygtig',
           loseFeriedage: 0,
         }],
       }),

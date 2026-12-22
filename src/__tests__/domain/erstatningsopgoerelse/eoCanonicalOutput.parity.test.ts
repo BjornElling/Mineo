@@ -7,6 +7,7 @@ import {
 } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { STAMDATA_INITIAL_VALUES } from '../../../domain/stamdata/stamdataInitialValues';
 import { EoCanonicalOutputSchema, type EoCanonicalOutput } from '../../../domain/erstatningsopgoerelse/snapshot/eoCanonicalOutput';
+import { kraevTafTilstand } from '../../../domain/erstatningsopgoerelse/engines/tafRanges';
 import { buildTafRanges } from '../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
 import type { EoModel } from '../../../domain/erstatningsopgoerelse/shared/eoTypes';
 import { computeEoSnapshot } from '../../../domain/erstatningsopgoerelse/snapshot/eoSnapshot';
@@ -56,7 +57,7 @@ const scenarios: readonly Scenario[] = [
       svieSmerteTidligereTotal: asAmountValue(0),
       svieSmerteAktuelPeriode: asAmountValue(0),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
       ],
       kravPaaOevrigeErstatningskrav: 'Ja' as const,
       oevrigeKravPerioder: [
@@ -70,7 +71,7 @@ const scenarios: readonly Scenario[] = [
     eoValues: {
       ...createValidBase(),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-29'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-29'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
       ],
       offentligeYdelserRows: [
         {
@@ -94,7 +95,7 @@ const scenarios: readonly Scenario[] = [
       tafBeregningsperiodeTil: iso('2024-01-31'),
       loenindkomstAnsaettelsesforhold: [],
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2025-01-01'), til: iso('2025-01-31'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2025-01-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
       ],
       offentligeYdelserRows: [
         {
@@ -120,7 +121,7 @@ const scenarios: readonly Scenario[] = [
     eoValues: {
       ...createValidBase(),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
       ],
       kravPaaOevrigeErstatningskrav: 'Ja' as const,
       oevrigeKravPerioder: [
@@ -138,7 +139,7 @@ const scenarios: readonly Scenario[] = [
       dagsloenenUdgoer: asAmountValue(1000),
       maanedsloenenUdgoer: undefined,
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-29'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-29'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
       ],
       eoAngivetLoenLoenudvikling: {
         ...createValidBase().eoAngivetLoenLoenudvikling,
@@ -200,7 +201,7 @@ const projectCanonicalFromPdfModel = (
     // TAF-perioder kan ikke projiceres tabsfrit fra PDF-modellens formaterede linjer.
     // Begge pipelines bruger buildTafRanges(eoValues), så identisk input giver identisk
     // canonical periodisering i både PDF-projektion og buildEoCanonicalOutput.
-    tafPerioder: buildTafRanges(eoValues),
+    tafPerioder: [...kraevTafTilstand(buildTafRanges(eoValues))],
   },
   regulering: {
     loenudviklingTotalFoerForligOre:

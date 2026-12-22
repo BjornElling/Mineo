@@ -21,6 +21,7 @@ describe('Læreroverenskomstens TAF-forbruger', () => {
       id: 'td020-laerer-taf',
       fra: fraDato,
       til: tilDato,
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {

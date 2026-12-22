@@ -88,6 +88,7 @@ export const harTafPeriodeIngenArbejdsdage = (clamped: IsoRange | null): boolean
 export const FRA_DATO_IKKE_ANGIVET_MESSAGE = 'Fra-dato er ikke angivet';
 export const TIL_DATO_IKKE_ANGIVET_MESSAGE = 'Til-dato er ikke angivet';
 export const FRA_OG_TIL_DATO_IKKE_ANGIVET_MESSAGE = 'Fra- og til-dato er ikke angivet';
+export const TILSTAND_IKKE_ANGIVET_MESSAGE = 'Tilstand er ikke angivet';
 
 /**
  * Rækkens manglende datoer som ÉN besked. `harFra`/`harTil` er sande også for en celle med en rød værdi:

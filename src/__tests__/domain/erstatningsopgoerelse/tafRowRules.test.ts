@@ -25,7 +25,7 @@ describe('buildPeriodeRaekkeNavn', () => {
 
 describe('TAF-rækkens direkte regler', () => {
   it('bygger max-beskeden og finder maksimum for løse feriedage', () => {
-    const row = { id: 'taf-1', fra: iso('2024-01-08'), til: iso('2024-01-12'), loseFeriedage: 6 };
+    const row = { id: 'taf-1', fra: iso('2024-01-08'), til: iso('2024-01-12'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 6 };
     const values = {
       ferieperioder: [],
       vedroererPeriodeFra: iso('2024-01-01'),
@@ -39,7 +39,7 @@ describe('TAF-rækkens direkte regler', () => {
 
   it('navngiver den talte del, når erstatningsperioden afgrænser rækken', () => {
     // Sagen: TAF 01-01-2024 – 05-01-2024 med to løse dage; erstatningsperioden er kun fredag 05-01-2024.
-    const row = { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-05'), loseFeriedage: 2 };
+    const row = { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-05'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 };
     const values = { ferieperioder: [], vedroererPeriodeFra: iso('2024-01-05'), vedroererPeriodeTil: iso('2024-01-05') };
 
     const overskridelse = resolveTafLoseFeriedageMaksimum(row, values, iso('2024-01-01'));
@@ -51,7 +51,7 @@ describe('TAF-rækkens direkte regler', () => {
   });
 
   it('navngiver den talte del, når en afskæring afgrænser rækken', () => {
-    const row = { id: 'taf-1', fra: iso('2024-01-08'), til: iso('2024-01-19'), loseFeriedage: 9 };
+    const row = { id: 'taf-1', fra: iso('2024-01-08'), til: iso('2024-01-19'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 9 };
     const values = {
       ferieperioder: [],
       vedroererPeriodeFra: iso('2024-01-01'),
@@ -68,9 +68,9 @@ describe('TAF-rækkens direkte regler', () => {
   it('returnerer ingen maksimumsfejl for tom, ugyldig eller gyldig størrelse', () => {
     const values = { ferieperioder: [], vedroererPeriodeFra: iso('2024-01-01'), vedroererPeriodeTil: iso('2024-01-31') };
 
-    expect(resolveTafLoseFeriedageMaksimum({ id: 'tom', fra: iso('2024-01-08'), til: iso('2024-01-12'), loseFeriedage: undefined }, values, undefined)).toBeUndefined();
-    expect(resolveTafLoseFeriedageMaksimum({ id: 'ugyldig', fra: iso('2024-02-01'), til: iso('2024-01-31'), loseFeriedage: 2 }, values, undefined)).toBeUndefined();
-    expect(resolveTafLoseFeriedageMaksimum({ id: 'gyldig', fra: iso('2024-01-08'), til: iso('2024-01-12'), loseFeriedage: 2 }, values, undefined)).toBeUndefined();
+    expect(resolveTafLoseFeriedageMaksimum({ id: 'tom', fra: iso('2024-01-08'), til: iso('2024-01-12'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined }, values, undefined)).toBeUndefined();
+    expect(resolveTafLoseFeriedageMaksimum({ id: 'ugyldig', fra: iso('2024-02-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 }, values, undefined)).toBeUndefined();
+    expect(resolveTafLoseFeriedageMaksimum({ id: 'gyldig', fra: iso('2024-01-08'), til: iso('2024-01-12'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 }, values, undefined)).toBeUndefined();
   });
 
   it('skelner mellem weekend, hverdag og manglende clamp', () => {

@@ -25,7 +25,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2024-01-01');
     values.vedroererPeriodeTil = iso('2024-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Statistik';
@@ -49,7 +49,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2024-01-01');
     values.vedroererPeriodeTil = iso('2025-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2025-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2025-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Manuelt angivet';
@@ -83,7 +83,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2024-01-01');
     values.vedroererPeriodeTil = iso('2025-07-01');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2025-07-01'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2025-07-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Manuelt angivet';
@@ -112,7 +112,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2009-01-01');
     values.vedroererPeriodeTil = iso('2012-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Overenskomst';
@@ -136,7 +136,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2009-01-01');
     values.vedroererPeriodeTil = iso('2012-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Overenskomst';
@@ -158,7 +158,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2024-01-01');
     values.vedroererPeriodeTil = iso('2025-04-30');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2025-04-30'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2025-04-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Manuelt angivet';
@@ -188,7 +188,7 @@ describe('buildEoIndkomstRows regulering details', () => {
       values.beregnesUdFra = 'Beregningsperiode';
       values.vedroererPeriodeFra = iso('2020-01-01');
       values.vedroererPeriodeTil = iso(tafTil);
-      values.tafPerioder = [{ id: 'taf-1', fra: iso('2020-01-01'), til: iso(tafTil), loseFeriedage: undefined }];
+      values.tafPerioder = [{ id: 'taf-1', fra: iso('2020-01-01'), til: iso(tafTil), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
       const af = values.loenindkomstAnsaettelsesforhold[0];
       af.loenudviklingBeregningsgrundlag = 'KRL satstabel';
       af.loenudviklingKRLSatstabel = 'KTO (kommuner)';
@@ -242,7 +242,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2009-01-01');
     values.vedroererPeriodeTil = iso('2012-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Overenskomst';
@@ -265,7 +265,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2009-01-01');
     values.vedroererPeriodeTil = iso('2012-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Overenskomst';
@@ -286,7 +286,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2020-01-01');
     values.vedroererPeriodeTil = iso('2030-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2020-01-01'), til: iso('2030-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2020-01-01'), til: iso('2030-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'KRL satstabel';
@@ -308,7 +308,7 @@ describe('buildEoIndkomstRows regulering details', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2010-01-01');
     values.vedroererPeriodeTil = iso('2030-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2010-01-01'), til: iso('2030-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2010-01-01'), til: iso('2030-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'KRL satstabel';
@@ -351,7 +351,7 @@ describe('buildEoIndkomstRows multi-ansættelse – af A maskerer ikke af B (U2)
     values.tafBeregningsperiodeTil = iso('2020-01-01');
     values.vedroererPeriodeFra = iso('2020-01-01');
     values.vedroererPeriodeTil = iso('2020-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2020-01-01'), til: iso('2020-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2020-01-01'), til: iso('2020-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const [afA, afB] = values.loenindkomstAnsaettelsesforhold;
     afA.id = 'af-a';
@@ -391,7 +391,7 @@ describe('buildEoIndkomstRows escape-hatch – flipper kun severity, ikke værdi
     values.beregnesUdFra = 'Beregningsperiode';
     values.vedroererPeriodeFra = iso('2009-01-01');
     values.vedroererPeriodeTil = iso('2012-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Overenskomst';
     af.overenskomstId = 'laerer-overenskomsten';
@@ -427,7 +427,7 @@ describe('buildEoIndkomstRows alleVaerdier – manuel-form-domæneforskel (U6)',
     const values = cloneInitialValues();
     values.beregnesUdFra = 'Beregningsperiode';
     values.tafBeregningsperiodeTil = iso('2023-01-01');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2023-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2023-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     values.loenindkomstAnsaettelsesforhold[0].loenudviklingBeregningsgrundlag = basis;
     return values;
   };

@@ -28,7 +28,7 @@ describe('buildEoOevrigeKravRows visibility', () => {
     const values = createErstatningsopgoerelseInitialValues();
     values.vedroererPeriodeFra = iso('2024-01-01');
     values.vedroererPeriodeTil = iso('2024-12-31');
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     values.offentligeYdelserRows = [
       {
         id: 'oy-1',

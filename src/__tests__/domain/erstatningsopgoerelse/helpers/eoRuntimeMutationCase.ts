@@ -68,7 +68,7 @@ export const baseCase = (): EoRuntimeCase => {
       vedroererPeriodeFra: '2024-01-01',
       vedroererPeriodeTil: '2024-12-31',
       opgørelseLavetDen: '2025-02-01',
-      tafPerioder: [{ id: 't1', fra: '2024-01-01', til: '2024-12-31', loseFeriedage: undefined }],
+      tafPerioder: [{ id: 't1', fra: '2024-01-01', til: '2024-12-31', tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
       ferieperioder: [],
       fravaerPerioder: [],
       beregnesUdFra: 'Beregningsperiode',
@@ -88,7 +88,7 @@ export const mutations: ReadonlyArray<readonly [string, (input: EoRuntimeCase) =
   ['tom TAF-periode', ({ erstatningsopgoerelse: eo }) => { eo.tafPerioder = []; }],
   ['ufuldstændig TAF-periode', ({ erstatningsopgoerelse: eo }) => { eo.tafPerioder[0]!.til = undefined; }],
   ['TAF kun på en helligdag', ({ erstatningsopgoerelse: eo }) => {
-    eo.tafPerioder = [{ id: 'taf', fra: iso('2024-12-25'), til: iso('2024-12-25'), loseFeriedage: 5 }];
+    eo.tafPerioder = [{ id: 'taf', fra: iso('2024-12-25'), til: iso('2024-12-25'), tilstand: 'uarbejdsdygtig', loseFeriedage: 5 }];
   }],
   ['ferie dækker hele TAF-perioden', ({ erstatningsopgoerelse: eo }) => {
     eo.ferieperioder = [{ id: 'ferie', fra: iso('2024-01-01'), til: iso('2024-12-31') }];

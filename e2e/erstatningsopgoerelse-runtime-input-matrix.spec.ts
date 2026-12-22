@@ -7,6 +7,7 @@ import {
   setFieldValueAndSettle,
   setVerbatimFieldValueAndSettle,
   test,
+  vaelgTafTilstand,
 } from './support/mineoTest';
 
 const setDate = setVerbatimFieldValueAndSettle;
@@ -37,6 +38,7 @@ test.describe('Erstatningsopgørelse – runtime-matrix på tværs af faner', ()
       .locator('tbody tr[data-mineo-row-id]').first();
     await setDate(tafRow.getByRole('textbox', { name: 'Fra o.m.', exact: true }), '01-01-2024');
     await setDate(tafRow.getByRole('textbox', { name: 'Til o.m.', exact: true }), '31-12-2024');
+    await vaelgTafTilstand(page);
 
     await page.getByRole('tab', { name: 'Lønindkomst', exact: true }).click();
     await expect(visiblePanel(page).locator('[data-section-id="loenindkomst"] .section-header')).toHaveText('Ansættelsesforhold');

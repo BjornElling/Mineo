@@ -118,7 +118,7 @@ describe('computeTafNettoBeregning', () => {
     values.angivetDagsloenOpreguleresFraDato = iso('2023-01-01');
     values.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag = 'KRL satstabel';
     values.eoAngivetLoenLoenudvikling.loenudviklingKRLSatstabel = 'KTO (kommuner)';
-    values.tafPerioder = [{ id: 'taf', fra: iso('2024-09-23'), til: iso('2024-10-04'), loseFeriedage: 6 }];
+    values.tafPerioder = [{ id: 'taf', fra: iso('2024-09-23'), til: iso('2024-10-04'), tilstand: 'uarbejdsdygtig', loseFeriedage: 6 }];
     values.loenindkomstAnsaettelsesforhold = [createEmployment({
       indtaegtsoplysningerTableData: [{ id: 'reference', col0_maaned: '1', col1_maaned: '2023', col0_uge: '', col1_uge: '', col0_dag: undefined, col1_dag: undefined, col2: asAmount(10000), col3: undefined, col4: undefined, col5: undefined }],
       loenindkomstSatsTableData: [],
@@ -875,7 +875,7 @@ describe('computeTafNettoBeregning', () => {
     values.kravPaaTabtArbejdsfortjeneste = 'Ja';
     values.tafBeregningsperiodeFra = iso('2023-01-01');
     values.tafBeregningsperiodeTil = iso('2023-12-31');
-    values.tafPerioder = [{ id: 'taf', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.loenindkomstAnsaettelsesforhold = [applyAutoSatsFields({
       ...createDefaultLoenindkomstAnsaettelsesforhold(),
       harOverenskomst: true,

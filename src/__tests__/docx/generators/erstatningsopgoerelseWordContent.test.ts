@@ -153,7 +153,7 @@ describe('erstatningsopgørelse → Word-indhold', () => {
     eo.vedroererPeriodeTil = toISODateString('2024-01-31');
     eo.tafBeregningsperiodeFra = toISODateString('2024-01-01');
     eo.tafBeregningsperiodeTil = toISODateString('2024-01-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -225,7 +225,7 @@ describe('erstatningsopgørelse → Word-indhold', () => {
     eo.vedroererPeriodeTil = toISODateString('2025-06-30');
     eo.tafBeregningsperiodeFra = toISODateString('2022-06-01');
     eo.tafBeregningsperiodeTil = toISODateString('2025-06-30');
-    eo.tafPerioder = [{ id: 'taf-1', fra: toISODateString('2022-06-01'), til: toISODateString('2025-06-30'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: toISODateString('2022-06-01'), til: toISODateString('2025-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const preparedEo = withSfggIngenForEmployments(eo);
     const reguleringSelected = {
@@ -274,7 +274,7 @@ describe('erstatningsopgørelse → Word-indhold', () => {
     eo.vedroererPeriodeTil = toISODateString('2026-03-31');
     eo.tafBeregningsperiodeFra = toISODateString('2024-04-01');
     eo.tafBeregningsperiodeTil = toISODateString('2026-03-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: toISODateString('2024-04-01'), til: toISODateString('2026-03-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: toISODateString('2024-04-01'), til: toISODateString('2026-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const preparedEo = withSfggIngenForEmployments(eo);
     const klSelected = {

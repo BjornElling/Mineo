@@ -73,7 +73,7 @@ export const INPUT_COLLECTION_LEDGER: readonly CollectionLedgerEntry[] = [
   {
     id: 'eo.tafPerioder', section: 'erstatningsopgoerelse', path: '', collection: 'tafPerioder',
     entityIdProperty: 'id',
-    childFields: [f('fra', 'date'), f('til', 'date'), f('loseFeriedage', 'integer')],
+    childFields: [f('fra', 'date'), f('til', 'date'), f('tilstand', 'choice', 'choice'), f('loseFeriedage', 'integer')],
     nestedCollectionIds: [],
   },
   {
@@ -132,7 +132,8 @@ export const INPUT_COLLECTION_LEDGER: readonly CollectionLedgerEntry[] = [
       f('fritvalgPct', 'percent'), f('shSoPct', 'percent'),
       f('pensionPct', 'percent'), f('feriePct', 'percent'),
       f('tillaegAngivesSom', 'choice', 'choice'), f('loenperiode', 'choice', 'choice'),
-      f('fuldLoenUnderFerie', 'choice', 'toggle'), f('anciennitetstillaegSatsAngivesPer', 'choice', 'choice'),
+      f('fuldLoenUnderFerie', 'choice', 'toggle'), f('retTilSjetteFerieuge', 'choice', 'toggle'),
+      f('anciennitetstillaegSatsAngivesPer', 'choice', 'choice'),
       f('loenPaaHelligdage', 'choice', 'choice'), f('beregnStoreBededagstillaeg', 'boolean', 'toggle'), f('loenudviklingBeregningsgrundlag', 'choice', 'choice'),
       f('loenudviklingStatistikModel', 'choice', 'choice'), f('loenudviklingKRLSatstabel', 'choice', 'choice'),
       f('offentligLoenType', 'choice', 'choice'), f('anciennitetstillaegSats', 'amount'),

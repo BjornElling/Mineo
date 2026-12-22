@@ -48,7 +48,7 @@ const buildValues = (patch: Readonly<{
   const values = createErstatningsopgoerelseInitialValues();
   values.kravPaaTabtArbejdsfortjeneste = 'Ja';
   values.beregnesUdFra = patch.beregnesUdFra ?? 'Angivet månedsløn';
-  values.tafPerioder = [{ id: 'taf-1', fra: iso('2023-03-01'), til: iso('2023-12-31'), loseFeriedage: undefined }];
+  values.tafPerioder = [{ id: 'taf-1', fra: iso('2023-03-01'), til: iso('2023-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
   values.loenindkomstAnsaettelsesforhold = [createSfggEmployment({
     indtaegtsoplysningerTableData: [...(patch.loen ?? [loenRaekke('2', '2023', 30000)])],
   })];

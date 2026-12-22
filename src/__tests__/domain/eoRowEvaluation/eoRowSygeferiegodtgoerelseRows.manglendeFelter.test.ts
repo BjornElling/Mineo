@@ -24,7 +24,7 @@ const values = (patch: Partial<ErstatningsopgoerelseValues['sfggAnsaettelsesforh
   base.maanedsloenenUdgoer = asAmount(30000);
   base.vedroererPeriodeFra = iso('2023-03-01');
   base.vedroererPeriodeTil = iso('2023-05-31');
-  base.tafPerioder = [{ id: 'taf-1', fra: iso('2023-03-01'), til: iso('2023-05-31'), loseFeriedage: undefined }];
+  base.tafPerioder = [{ id: 'taf-1', fra: iso('2023-03-01'), til: iso('2023-05-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
   base.loenindkomstAnsaettelsesforhold = [createSfggEmployment({ feriePct: 12.5 })];
   base.sfggAnsaettelsesforhold = [{ ...createSfggIngenRow('af-1'), sfggBeregningskilde: 'Ferieloven', ...patch }];
   return base;

@@ -76,7 +76,7 @@ const NESTED_ROW_SCHEMA_CASES: readonly NestedRowSchemaCase[] = [
     valid: { id: 'row-1' },
     unknown: { id: 'row-1', ukendtFelt: true },
     missing: {},
-    invalid: { id: 'row-1', loseFeriedage: 'ikke-et-tal' },
+    invalid: { id: 'row-1', loseFeriedage: 'ikke-et-tal', tilstand: 'uarbejdsdygtig' },
   },
   {
     name: 'ferieperiode',

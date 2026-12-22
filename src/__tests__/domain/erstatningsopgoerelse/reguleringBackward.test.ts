@@ -30,7 +30,7 @@ describe('historisk regulering og nedre dækningsgrænse', () => {
     values.beregnesUdFra = 'Angivet månedsløn';
     values.maanedsloenenUdgoer = { kind: 'number', value: 40_000 };
     values.angivetMaanedsloenOpreguleresFraDato = iso('2025-01-01');
-    values.tafPerioder = [{ id: 't', fra: iso('2023-01-01'), til: iso('2025-01-01'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 't', fra: iso('2023-01-01'), til: iso('2025-01-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     Object.assign(values.eoAngivetLoenLoenudvikling, { loenudviklingBeregningsgrundlag: 'Overenskomst',
       overenskomstId, offentligLoenType: 'Månedsløn', offentligLoenTrin: 1, offentligLoenGruppe: 0,
       loenPaaHelligdage: 'Almindelig løn', feriePct: 12.5 });
@@ -56,7 +56,7 @@ describe('historisk regulering og nedre dækningsgrænse', () => {
     values.kravPaaTabtArbejdsfortjeneste = 'Ja';
     values.beregnesUdFra = 'Beregningsperiode';
     values.tafBeregningsperiodeTil = iso('2024-01-01');
-    values.tafPerioder = [{ id: 't', fra: iso('2010-01-01'), til: iso('2025-01-01'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 't', fra: iso('2010-01-01'), til: iso('2025-01-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     const employment = createDefaultLoenindkomstAnsaettelsesforhold();
     Object.assign(employment, { loenudviklingBeregningsgrundlag: 'Overenskomst', overenskomstId: 'bygge-anlaeg' });
     values.loenindkomstAnsaettelsesforhold = [employment];

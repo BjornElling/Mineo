@@ -199,8 +199,8 @@ For EO gælder:
     lå, og et ansættelsesforhold, hvis rækker ikke dækker ferien, nedsættes ikke. En række uden løn dækker ingen dage
   - **TAF-perioden:** lønnen for hver feriedag udgår af den lønrække, den ligger i
   - **SH-dage:** dagene tælles ikke, men lønnen for dem bliver i indkomsten; intet andet erstatter den
-- de løse feriedage er de samme dage i dagtællingen og i indkomsten: de første ledige hverdage i den samlede periode
-  (`buildFeriedageSetForRange`). Beregnes kun en del af perioden (et kalenderår), placeres de stadig fra hele periodens start
+- de løse feriedage er de samme dage i dagtællingen og i indkomsten: de første ledige hverdage i den sammenhængende
+  periode med rækkens egen tilstand (`buildFeriedageSetForRange`, `buildTafFeriedageSet`). Beregnes kun en del af perioden (et kalenderår), placeres de stadig fra hele periodens start
 - ved angivet løn stilles spørgsmålet om løn under ferie ikke, og indkomsten i TAF-perioden er uændret. I måneder
   fradrages ferie aldrig
 - enhver beregning, kontrol og visning af beregningsperiodens indkomst går gennem `buildIncomeForBeregningsperiode`

@@ -60,6 +60,7 @@ const INDEPENDENT_TAF_LOSE_FERIEDAGE_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-lose-feriedage',
     fra: toISODateString('2024-01-02'),
     til: toISODateString('2024-01-08'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 6,
   }],
   ferieperioder: [],

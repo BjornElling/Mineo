@@ -39,6 +39,7 @@ const withCommonTafInput = (): ErstatningsopgoerelseValues => {
     id: 'taf-1',
     fra: iso('2024-01-01'),
     til: iso('2024-12-31'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: undefined,
   }];
   return values;

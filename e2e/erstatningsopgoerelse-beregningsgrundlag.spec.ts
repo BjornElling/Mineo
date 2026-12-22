@@ -7,6 +7,7 @@ import {
   setFieldValueAndSettle,
   setVerbatimFieldValueAndSettle,
   test,
+  vaelgTafTilstand,
 } from './support/mineoTest';
 
 const setDate = setVerbatimFieldValueAndSettle;
@@ -122,6 +123,7 @@ test.describe('Erstatningsopgørelse – beregningsgrundlaget for TAF', () => {
     const tafRow = page.locator('table').filter({ hasText: 'TAF-måneder' }).first().locator('tbody tr').first();
     await setDate(tafRow.getByRole('textbox', { name: 'Fra o.m.', exact: true }), '01-01-2022');
     await setDate(tafRow.getByRole('textbox', { name: 'Til o.m.', exact: true }), '31-12-2024');
+    await vaelgTafTilstand(page);
 
     await vaelgBeregnesUdFra(page, 'Angivet dagsløn');
     await setFieldValueAndSettle(page.locator("input[name='dagsloenenUdgoer']"), '1000');
@@ -164,6 +166,7 @@ test.describe('Erstatningsopgørelse – beregningsgrundlaget for TAF', () => {
       .locator('tbody tr[data-mineo-row-id]').first().locator('input[data-mineo-field-address]');
     await setDate(tafRaekke.nth(0), '01-06-2018');
     await setDate(tafRaekke.nth(1), '30-06-2018');
+    await vaelgTafTilstand(page);
 
     const fra = page.locator("input[name='tafBeregningsperiodeFra']");
     await expect(fra).toHaveAttribute('aria-invalid', 'true');

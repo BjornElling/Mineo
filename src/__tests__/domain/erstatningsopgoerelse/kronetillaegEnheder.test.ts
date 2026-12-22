@@ -49,7 +49,7 @@ const buildAngivetLoenValues = (params: Readonly<{
     values.maanedsloenenUdgoer = amount(30000);
     values.angivetMaanedsloenOpreguleresFraDato = REGULERINGSDATO;
   }
-  values.tafPerioder = [{ id: 'taf-1', fra: TAF.fra, til: TAF.til, loseFeriedage: 0 }];
+  values.tafPerioder = [{ id: 'taf-1', fra: TAF.fra, til: TAF.til, tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
   values.eoAngivetLoenLoenudvikling = {
     ...values.eoAngivetLoenLoenudvikling,
     overenskomstId: params.overenskomstId ?? 'kl-overenskomst',

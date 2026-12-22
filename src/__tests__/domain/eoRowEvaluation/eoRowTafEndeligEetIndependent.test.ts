@@ -62,6 +62,7 @@ const INDEPENDENT_ENDELIG_EET_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-endelig-eet-facit',
     fra: iso('2024-01-01'),
     til: iso('2024-06-30'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   ferieperioder: [],

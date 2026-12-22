@@ -28,7 +28,7 @@ const buildComputedFixture = () => {
     beregnesUdFra: 'Angivet månedsløn' as const,
     maanedsloenenUdgoer: asAmountValue(30000),
     kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
-    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), loseFeriedage: 0 }],
+    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 }],
     loenindkomstAnsaettelsesforhold: [
       {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -60,7 +60,7 @@ const buildCanonicalArgs = () => {
   return {
     data,
     args: {
-      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-06-30') }],
+      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig' as const }],
       svieSmerte: data.engines.svieSmerte,
       tafNetto: data.engines.tafNetto,
       totals: data.totals,

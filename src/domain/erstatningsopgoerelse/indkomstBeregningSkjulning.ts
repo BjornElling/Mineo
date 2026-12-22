@@ -50,6 +50,7 @@ const SKJULTE_BEREGNINGSGRUNDLAG_FELTER: ReadonlySet<keyof Erstatningsopgoerelse
   'oevrigeFravaersdage',
   'oevrigeFravaersdageBeskrivelse',
   'maanedsloenenUdgoer',
+  'maanedsloenenVedDelvisUarbejdsdygtighedUdgoer',
   'dagsloenenUdgoer',
   'angivetMaanedsloenBaseretPaa',
   'angivetDagsloenBaseretPaa',

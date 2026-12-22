@@ -7,6 +7,7 @@ import {
   setFieldValueAndSettle,
   setVerbatimFieldValueAndSettle,
   test,
+  vaelgTafTilstand,
 } from './support/mineoTest';
 import { BROWSER_LANE_TAG } from './support/lanes';
 
@@ -618,6 +619,7 @@ test.describe('Blinkmarkeringen males i browseren', () => {
         .locator('tbody tr[data-mineo-row-id]').first();
       await setVerbatimFieldValueAndSettle(tafRow.locator('input').nth(0), '01-01-2020');
       await setVerbatimFieldValueAndSettle(tafRow.locator('input').nth(1), '31-12-2020');
+      await vaelgTafTilstand(page);
       await enableEetImport(page);
       // En fejl, der spærrer importen, siger følgen først.
       const issueMessage = 'Midlertidigt EET kan ikke hentes fra Erhvervsevnetab-siden: der er en afgørelse uden afgørelsesdato';
@@ -702,6 +704,7 @@ test.describe('Blinkmarkeringen males i browseren', () => {
       const tafRow = page.locator('[data-section-id="taf"] table').first()
         .locator('tbody tr[data-mineo-row-id]').first();
       await setVerbatimFieldValueAndSettle(tafRow.locator('input').nth(0), '01-01-2020');
+      await vaelgTafTilstand(page);
       await enableEetImport(page);
 
       // Uden en fuldstændig TAF-periode er der intet at importere. TAF-fejlen ejer derfor
@@ -759,6 +762,7 @@ test.describe('Blinkmarkeringen males i browseren', () => {
         .locator('tbody tr[data-mineo-row-id]').first();
       await setVerbatimFieldValueAndSettle(tafRow.locator('input').nth(0), '01-01-2020');
       await setVerbatimFieldValueAndSettle(tafRow.locator('input').nth(1), '31-12-2020');
+      await vaelgTafTilstand(page);
       await enableEetImport(page);
 
       const warningMessage = 'Der er angivet en midlertidig afgørelse efter en endelig afgørelse.';

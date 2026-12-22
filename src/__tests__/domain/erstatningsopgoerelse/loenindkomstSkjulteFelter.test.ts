@@ -109,7 +109,7 @@ const sag = (patch: Partial<ErstatningsopgoerelseValues> = {}): Erstatningsopgoe
     beregnesUdFra: 'Angivet månedsløn',
     maanedsloenenUdgoer: asAmount(30000),
     eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, loenudviklingBeregningsgrundlag: 'Ingen' },
-    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-15'), til: iso('2024-01-31'), loseFeriedage: undefined }],
+    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-15'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
     loenindkomstAnsaettelsesforhold: [employment()],
     sfggAnsaettelsesforhold: [sfggRow({})],
     ...patch,

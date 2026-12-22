@@ -4,6 +4,7 @@ import {
   LEGACY_PERSISTED_DATA_VERSION,
   PERSISTED_DATA_VERSION,
   PERSISTED_DATA_VERSION_HISTORY,
+  persistedDataVersionsBefore,
 } from '../config/persistenceVersion';
 import { nullToUndefinedDeep } from '../utils/nullToUndefinedDeep';
 import { isRecord } from '../utils/typeGuards';
@@ -196,27 +197,11 @@ const migrateMissingStoreBededagToggle = (value: unknown): unknown => {
 };
 
 /**
- * Første persisted-data-version, hvor begge kronetillæg i reguleringen bærer en gemt enhed, som er
+ * Kildeversionerne fra før 3.15 – den første version, hvor begge kronetillæg i reguleringen bærer en gemt enhed, som er
  * brugerens eget valg. Enheden gemmes med beløbet og udledes aldrig af et andet felt; et kronetillæg regnes
  * altid om til pakkens enhed («Ansættelse» ved offentlig overenskomst), aldrig til TAF-enheden.
  */
-const FIRST_VERSION_WITH_KRONETILLAEG_ENHEDER = '3.15';
-
-/**
- * Kildeversionerne fra før {@link FIRST_VERSION_WITH_KRONETILLAEG_ENHEDER}.
- *
- * Historiklisten må kun udvides i enden, så positionen før versionen er netop de tidligere udgivelser.
- * Mængden opslås eksplicit pr. kildeversion; en senere version (3.16 osv.) kommer aldrig med og får
- * dermed ikke sin gemte enhed overskrevet. Mangler versionen i historikken, stopper modulet ved
- * indlæsning frem for at migrere alt eller intet tavst.
- */
-const VERSIONS_BEFORE_KRONETILLAEG_ENHEDER: ReadonlySet<string> = (() => {
-  const index = PERSISTED_DATA_VERSION_HISTORY.indexOf(FIRST_VERSION_WITH_KRONETILLAEG_ENHEDER);
-  if (index < 0) {
-    throw new Error(`Persisted-data-versionen ${FIRST_VERSION_WITH_KRONETILLAEG_ENHEDER} mangler i historikken.`);
-  }
-  return new Set<string>(PERSISTED_DATA_VERSION_HISTORY.slice(0, index));
-})();
+const VERSIONS_BEFORE_KRONETILLAEG_ENHEDER = persistedDataVersionsBefore('3.15');
 
 /** Den enhed, «Ansættelse» giver: feltet «Forhøjet grundløn» viste altid «/ time» ved Timeløn, ellers «/ måned». */
 const resolveHistoriskAnsaettelsesEnhed = (offentligLoenType: unknown): 'Time' | 'Måned' =>
@@ -517,7 +502,7 @@ const MISSING_PERSISTED_FIELD_POLICIES: readonly MissingPersistedFieldPolicy[] =
   'overenskomstId', 'overenskomstLoenmodtager', 'overenskomstArbejdsgiver', 'reguleringsdato', 'beregnStoreBededagstillaeg',
 ].map((field) => ({
   sectionKey: 'aarsloen',
-  sourceVersions: PERSISTED_DATA_VERSION_HISTORY.slice(0, PERSISTED_DATA_VERSION_HISTORY.indexOf('3.17')),
+  sourceVersions: [...persistedDataVersionsBefore('3.17')],
   path: [field],
   value: () => undefined,
   behavior: 'silentDefault',

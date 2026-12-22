@@ -284,7 +284,7 @@ describe('eoSnapshotToTafKravGrafDocument', () => {
         ...snapshot.data,
         pdfModel: {
           ...snapshot.data?.pdfModel,
-          tafRanges: [{ fra: iso('2024-12-01'), til: iso('2025-01-31') }],
+          tafRanges: [{ fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig' as const }],
         },
       } as EoSnapshotComputedData,
     });
@@ -430,7 +430,7 @@ describe('eoSnapshotToTafKravGrafDocument', () => {
     const snapshot = buildSnapshot();
     const model = {
       ...snapshot.data?.pdfModel,
-      tafRanges: [{ fra: iso('2023-09-18'), til: iso('2023-10-08') }],
+      tafRanges: [{ fra: iso('2023-09-18'), til: iso('2023-10-08'), tilstand: 'uarbejdsdygtig' as const }],
       tabtArbejdsfortjeneste: {
         ...snapshot.data?.pdfModel.tabtArbejdsfortjeneste,
         tafBeregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE,
@@ -520,7 +520,7 @@ describe('eoSnapshotToTafKravGrafDocument', () => {
     const snapshot = buildSnapshot();
     const model = {
       ...snapshot.data?.pdfModel,
-      tafRanges: [{ fra: iso('2024-06-01'), til: iso('2024-06-30') }],
+      tafRanges: [{ fra: iso('2024-06-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig' as const }],
       tabtArbejdsfortjeneste: {
         ...snapshot.data?.pdfModel.tabtArbejdsfortjeneste,
         tafBeregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE,

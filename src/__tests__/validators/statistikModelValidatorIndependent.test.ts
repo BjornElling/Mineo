@@ -66,6 +66,7 @@ const INDEPENDENT_STATISTIK_MODEL_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-statistik-model',
     fra: toISODateString('2024-01-01'),
     til: toISODateString('2024-01-31'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   ferieperioder: [],

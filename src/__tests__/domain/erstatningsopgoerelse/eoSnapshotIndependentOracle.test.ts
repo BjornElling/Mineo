@@ -108,6 +108,7 @@ describe('uafhængigt håndfacit gennem EO-snapshot', () => {
       id: 'taf-weekend',
       fra: iso('2024-07-01'),
       til: iso('2024-07-07'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     eoValues.offentligeYdelserRows = [{
@@ -186,6 +187,7 @@ describe('uafhængigt håndfacit gennem EO-snapshot', () => {
       id: 'taf-1',
       fra: iso('2024-01-01'),
       til: iso('2024-01-05'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     eoValues.loenindkomstAnsaettelsesforhold = [];
@@ -210,6 +212,7 @@ describe('uafhængigt håndfacit gennem EO-snapshot', () => {
     expect(snapshot.readyBranches?.tafPerioder).toEqual([{
       fra: iso('2024-01-01'),
       til: iso('2024-01-03'),
+      tilstand: 'uarbejdsdygtig',
     }]);
     expect(snapshot.dagsgrundlag?.dates.slice(0, 3)).toEqual([
       iso('2024-01-01'),

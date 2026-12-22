@@ -100,7 +100,7 @@ describe('produktdescriptors – dato-, periode- og relevansregler', () => {
         tidligereSsMax: 'Nej',
         kravPaaTabtArbejdsfortjeneste: 'Ja',
         svieSmertePerioder: [{ id: 'ss', fra: toISODateString('2031-01-01'), til: toISODateString('2031-01-01') }],
-        tafPerioder: [{ id: 'taf', fra: toISODateString('2032-01-01'), til: toISODateString('2032-01-01') }],
+        tafPerioder: [{ id: 'taf', fra: toISODateString('2032-01-01'), til: toISODateString('2032-01-01'), tilstand: 'uarbejdsdygtig' }],
       }));
       const fields = [
         eoSvieSmertePeriodeFraField.bind('ss'),

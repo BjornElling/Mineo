@@ -679,6 +679,7 @@ describe('tafPeriodeRowSchema', () => {
       id: 'r1',
       fra: toISODateString('2023-01-01'),
       til: toISODateString('2023-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 5,
     });
     expect(result.success).toBe(true);
@@ -689,6 +690,7 @@ describe('tafPeriodeRowSchema', () => {
       id: 'r1',
       fra: undefined,
       til: undefined,
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: -1,
     });
     expect(result.success).toBe(true);

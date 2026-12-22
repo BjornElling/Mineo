@@ -195,7 +195,7 @@ const buildLoenOgYdelserFixture = (): EoFixture => {
   eo.tafBeregningsperiodeFra = toISODateString('2024-01-01');
   eo.tafBeregningsperiodeTil = toISODateString('2024-03-31');
   eo.tafPerioder = [
-    { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-03-31'), loseFeriedage: undefined },
+    { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
   ];
   eo.loenindkomstAnsaettelsesforhold = [
     {
@@ -277,7 +277,7 @@ const buildAslReguleringFixture = (): EoFixture => {
   eo.tafBeregningsperiodeFra = toISODateString('2022-06-01');
   eo.tafBeregningsperiodeTil = toISODateString('2025-06-30');
   eo.tafPerioder = [
-    { id: 'taf-1', fra: toISODateString('2022-06-01'), til: toISODateString('2025-06-30'), loseFeriedage: undefined },
+    { id: 'taf-1', fra: toISODateString('2022-06-01'), til: toISODateString('2025-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
   ];
   const prepared = withSfggIngenForEmployments(eo);
   return { stamdata, eo: prepared, selected: { ...allBilag, loenindkomst: false, offentligeYdelser: false, shDage: false } };
@@ -301,7 +301,7 @@ const buildKlReguleringFixture = (): EoFixture => {
   eo.tafBeregningsperiodeFra = toISODateString('2024-04-01');
   eo.tafBeregningsperiodeTil = toISODateString('2026-03-31');
   eo.tafPerioder = [
-    { id: 'taf-1', fra: toISODateString('2024-04-01'), til: toISODateString('2026-03-31'), loseFeriedage: undefined },
+    { id: 'taf-1', fra: toISODateString('2024-04-01'), til: toISODateString('2026-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
   ];
   const prepared = withSfggIngenForEmployments(eo);
   return { stamdata, eo: prepared, selected: { ...allBilag, loenindkomst: false, offentligeYdelser: false, shDage: false } };

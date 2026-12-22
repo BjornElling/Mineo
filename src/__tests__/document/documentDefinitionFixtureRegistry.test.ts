@@ -329,6 +329,7 @@ const readyTafInput = (): SettledInput => {
         id: 'taf-1',
         fra: toISODateString('2024-07-01'),
         til: toISODateString('2024-12-31'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 0,
       }],
       loenindkomstAnsaettelsesforhold: [{

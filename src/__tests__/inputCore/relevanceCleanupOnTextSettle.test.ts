@@ -51,7 +51,7 @@ describe('rydning af skjulte røde felter ved en tekstindtastning (§7.5 pkt. 2)
       beregnesUdFra: 'Beregningsperiode' as const,
       tafBeregningsperiodeFra: toISODateString('2023-01-01'),
       tafBeregningsperiodeTil: toISODateString('2023-12-31'),
-      tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), loseFeriedage: undefined }],
+      tafPerioder: [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
       loenindkomstAnsaettelsesforhold: [{
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         id: 'af-1',

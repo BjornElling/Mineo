@@ -86,7 +86,7 @@ const cellMessage = <T,>(projection: ReturnType<typeof project>['projection'], f
   projection.tafCellIssues.get(serializeFieldAddress(field.address))?.message;
 
 const taf = (id: string, fra: string | undefined, til: string | undefined, loseFeriedage?: number) =>
-  ({ id, fra: fra === undefined ? undefined : iso(fra), til: til === undefined ? undefined : iso(til), loseFeriedage });
+  ({ id, fra: fra === undefined ? undefined : iso(fra), til: til === undefined ? undefined : iso(til), tilstand: 'uarbejdsdygtig' as const, loseFeriedage });
 const ferie = (id: string, fra: string | undefined, til: string | undefined) =>
   ({ id, fra: fra === undefined ? undefined : iso(fra), til: til === undefined ? undefined : iso(til) });
 

@@ -117,6 +117,11 @@ verserende EET-klage ophæver de to EET-afskæringer, aldrig differencekravets.
 
 Overlappende TAF-perioder merges til sammenhængende intervaller inden beregning for at undgå dobbeltoptælling.
 
+**Hver TAF-række har en tilstand:** «Uarbejdsdygtig» eller «Delvist uarbejdsdygtig». Den er uden forvalg, og en udfyldt
+række uden tilstand spærrer opgørelsen med linjen «Tilstand er ikke angivet». Rækker lægges kun sammen, når tilstanden er
+ens, og den gule advarsel om en sammenhængende periode i to rækker gives kun da – et skift skal netop stå i to rækker.
+Tilstanden ændrer ikke i sig selv beløbet.
+
 **Huller mellem TAF-rækker advares ikke.** Et sygeforløb med afbrydelser er forventeligt, og en advarsel ville
 næsten altid være falsk. Ønsket om en hul-advarsel er afvist og må ikke genforeslås.
 

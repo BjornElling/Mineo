@@ -47,7 +47,7 @@ const byggKlModel = () => {
   values.beregnesUdFra = 'Angivet månedsløn';
   values.maanedsloenenUdgoer = asAmount(30000);
   values.angivetMaanedsloenOpreguleresFraDato = iso('2024-04-01');
-  values.tafPerioder = [{ id: 'taf-kl-fc', fra: iso('2024-04-01'), til: iso('2025-03-31'), loseFeriedage: 0 }];
+  values.tafPerioder = [{ id: 'taf-kl-fc', fra: iso('2024-04-01'), til: iso('2025-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
   values.eoAngivetLoenLoenudvikling = {
     ...values.eoAngivetLoenLoenudvikling,
     loenudviklingBeregningsgrundlag: 'KL-lønaftaler',

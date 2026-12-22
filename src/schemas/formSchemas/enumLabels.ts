@@ -1,8 +1,10 @@
 import {
   loenperiodeEnum,
   svieSmerteDelvisSygemeldingSatsEnum,
+  tafTilstandEnum,
   type Loenperiode,
   type SvieSmerteDelvisSygemeldingSats,
+  type TafTilstand,
 } from './enumSchemas';
 
 /**
@@ -51,3 +53,9 @@ export const LOENPERIODE_LABELS: EnumLabels<Loenperiode> = buildEnumLabels(
 /** Svie/smerte-satsen ved delvis sygemelding. */
 export const SVIE_SMERTE_DELVIS_SYGEMELDING_SATS_LABELS: EnumLabels<SvieSmerteDelvisSygemeldingSats> =
   buildEnumLabels(svieSmerteDelvisSygemeldingSatsEnum.options, { fuld: 'Fuld sats', halv: 'Halv sats' });
+
+/** Tilstanden i en TAF-periode. */
+export const TAF_TILSTAND_LABELS: EnumLabels<TafTilstand> = buildEnumLabels(
+  tafTilstandEnum.options,
+  { uarbejdsdygtig: 'Uarbejdsdygtig', 'delvist-uarbejdsdygtig': 'Delvist uarbejdsdygtig' }
+);

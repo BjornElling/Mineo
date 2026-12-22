@@ -66,6 +66,7 @@ const buildValues = (employments: readonly Employment[]) => {
     id: 'taf-1',
     fra: toISODateString('2022-06-01'),
     til: toISODateString('2025-06-30'),
+    tilstand: 'uarbejdsdygtig',
   }] as typeof eo.tafPerioder;
   eo.beregnesUdFra = 'Beregningsperiode';
   eo.tafBeregningsperiodeFra = toISODateString('2021-06-01');

@@ -14,12 +14,14 @@ describe('buildTafArbejdsdageSet', () => {
         id: 'taf-ugyldig',
         fra: toISODateString('2024-01-12'),
         til: toISODateString('2024-01-08'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 0,
       },
       {
         id: 'taf-gyldig',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-19'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 0,
       },
     ];
@@ -45,12 +47,14 @@ describe('buildTafArbejdsdageSet', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-08'),
         til: toISODateString('2024-01-12'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 2,
       },
       {
         id: 'taf-2',
         fra: toISODateString('2024-01-13'),
         til: toISODateString('2024-01-19'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 1,
       },
     ];

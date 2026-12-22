@@ -2,7 +2,7 @@
 
 **Status:** Normativ kontrakt
 **Type:** Tværgående kontrakt
-**Senest verificeret mod kode:** 2026-12-19
+**Senest verificeret mod kode:** 2026-12-22
 **Formål:** At fastlægge ufravigelige regler og EO-tjekliste for tilføjelse af nye felter til persisterede skemaer, så eksisterende `.eo`-filer fortsat kan indlæses, og ny funktionalitet kobles korrekt til alle relevante led.
 
 ---
@@ -371,6 +371,15 @@ en godkendt default. De gældende er:
    reguleringsform var «Overenskomst» eller «Manuelt angivet». Nu vises og læses valget efter lønnen
    (`indskudte-loentillaeg-contract.md`). Et tilvalg, der hidtil var uden virkning, sættes derfor til
    fravalgt ved omlægningen, så tillægget og beløbet er uændret; et tilvalg, der virkede, bevares synligt.
+9. **Tilstand i TAF-perioden (filer før 3.19).** `uarbejdsdygtighedMigrering.ts` sætter «Uarbejdsdygtig» på hver
+   TAF-række med indhold, også en ufuldstændig, uden preflight eller besked. En helt tom række røres ikke, da den ellers
+   ville fremstå som påbegyndt; en række med kun en afvist indtastning i sessionen har indhold. Løse feriedage er skjulte
+   og uden virkning, når sagen opgøres i måneder; en række, der dér kun har sådanne dage, står tom for brugeren og røres
+   heller ikke, da den ellers ville få en ny spærrende besked om manglende datoer. Kildens version alene afgør, om
+   trinnet gælder: i en fil fra 3.19 er en manglende tilstand et valg, brugeren endnu ikke har truffet.
+
+Punkt 8 og 9 kræver hele den validerede sag og køres af `omlaegErstatningsopgoerelse` (`eoOmlaegning.ts`) i den rækkefølge –
+for `.eo`-load og for den aktive session. Et nyt trin af samme art tilføjes dér, efter satstabellen.
 
 Et load-alias kan også ligge i læsningen: en ydelsestype, der er gemt som sin viste label («Kontanthjælp»), forstås
 som nøglen alle steder gennem `canonicalYdelsestypeKey`; filen ændres først, når brugeren vælger en ny type.

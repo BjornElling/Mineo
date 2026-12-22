@@ -90,7 +90,7 @@ describe('tableModel roundtrip', () => {
   });
 
   it('taf draft↔committed bevarer id og loseFeriedage', () => {
-    const committed = [{ id: 't1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-10'), loseFeriedage: 3 }] as const;
+    const committed = [{ id: 't1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: 3 }] as const;
     const draft = committedToTafDraftRows([...committed])[0];
     const back = tafDraftToCommittedRow(draft);
     expect(back).toEqual(committed[0]);
@@ -105,6 +105,7 @@ describe('tableModel roundtrip', () => {
       id: '',
       fra: toISODateString('2024-01-01'),
       til: toISODateString('2024-01-10'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 1,
     }]);
     expect(withGeneratedId[0]?.id).toMatch(/^taf_row_/);
@@ -115,9 +116,9 @@ describe('tableModel roundtrip', () => {
       til: undefined,
       loseFeriedage: undefined,
     }])[0];
-    expect(emptyDraft).toEqual({ id: 't-empty', fra: '', til: '', loseFeriedage: '' });
+    expect(emptyDraft).toEqual({ id: 't-empty', fra: '', til: '', tilstand: '', loseFeriedage: '' });
 
-    const emptyCommitted = tafDraftToCommittedRow({ id: 't-empty', fra: '', til: '', loseFeriedage: '' });
+    const emptyCommitted = tafDraftToCommittedRow({ id: 't-empty', fra: '', til: '', tilstand: '', loseFeriedage: '' });
     expect(emptyCommitted).toEqual({ id: 't-empty', fra: undefined, til: undefined, loseFeriedage: undefined });
   });
 
@@ -141,7 +142,7 @@ describe('tableModel roundtrip', () => {
     const svie = ensureSvieRows([{ id: 's1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-10'), tilstand: 'sygemeldt' }]);
     expect(isSvieSmerteRowEmpty(svie[svie.length - 1])).toBe(true);
 
-    const taf = ensureTafRows([{ id: 't1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-10'), loseFeriedage: 1 }]);
+    const taf = ensureTafRows([{ id: 't1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: 1 }]);
     expect(isTafRowEmpty(taf[taf.length - 1])).toBe(true);
 
     const oevrige = ensureOevrigeKravRows([{ id: 'o1', dato: toISODateString('2024-01-10'), udgiftTil: 'A', beloeb: { kind: 'number', value: 1 } }]);

@@ -80,6 +80,7 @@ describe('loenudviklingBeregning – fælles helpers', () => {
       id: 'taf-helper',
       fra: iso('2024-01-02'),
       til: iso('2024-01-05'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     const tafRanges = [{ fra: iso('2024-01-02'), til: iso('2024-01-05') }];
@@ -101,6 +102,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-2017',
       fra: iso('2017-05-01'),
       til: iso('2026-03-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 5,
     }];
     values.ferieperioder = [{
@@ -127,6 +129,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-2017',
       fra: iso('2017-05-01'),
       til: iso('2017-05-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 5,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -159,6 +162,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-easter',
       fra: iso('2024-03-29'),
       til: iso('2024-04-05'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -177,6 +181,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-easter',
       fra: iso('2024-03-29'),
       til: iso('2024-04-05'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -198,6 +203,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-krl',
       fra: iso('2024-04-01'),
       til: iso('2026-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -235,6 +241,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-krl-clamp',
       fra: iso('2000-01-01'),
       til: iso('2002-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -262,6 +269,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-krl-endpoint',
       fra: iso('2025-01-01'),
       til: iso('2027-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -297,6 +305,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-krl-mangler',
       fra: iso('2024-04-01'),
       til: iso('2024-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -320,6 +329,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-easter',
       fra: iso('2024-03-29'),
       til: iso('2024-04-05'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -340,6 +350,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-kl',
       fra: iso('2024-04-01'),
       til: iso('2026-03-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -375,6 +386,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-kl-chain',
       fra: iso('2024-04-01'),
       til: iso('2026-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -425,6 +437,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-easter',
       fra: iso('2024-03-29'),
       til: iso('2024-04-05'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -466,6 +479,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-manuel-procentsats',
       fra: iso('2024-07-01'),
       til: iso('2026-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -515,6 +529,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-krl',
       fra: iso('2015-01-01'),
       til: iso('2018-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -547,6 +562,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-statistik',
       fra: iso('2005-01-01'),
       til: iso('2007-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -582,6 +598,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-kl',
       fra: iso('2024-04-01'),
       til: iso('2025-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -613,6 +630,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-cross-store-bededag',
       fra: iso('2023-01-01'),
       til: iso('2024-09-30'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -655,6 +673,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-2005',
       fra: iso('2005-01-01'),
       til: iso('2005-01-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -685,6 +704,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-3-aar',
       fra: iso('2020-06-15'),
       til: iso('2022-08-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -721,7 +741,7 @@ describe('buildLoenudviklingModel', () => {
     values.beregnesUdFra = 'Angivet månedsløn';
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenOpreguleresFraDato = iso(regDato);
-    values.tafPerioder = [{ id: 'taf-asl', fra: iso(range.fra), til: iso(range.til), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-asl', fra: iso(range.fra), til: iso(range.til), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       loenudviklingBeregningsgrundlag: 'Statistik',
@@ -788,7 +808,7 @@ describe('buildLoenudviklingModel', () => {
     values.beregnesUdFra = 'Angivet månedsløn';
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenOpreguleresFraDato = iso('2023-01-01');
-    values.tafPerioder = [{ id: 'taf-ok-carry', fra: iso('2023-01-01'), til: iso('2035-12-31'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-ok-carry', fra: iso('2023-01-01'), til: iso('2035-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       overenskomstId: 'bygge-anlaeg',
@@ -826,7 +846,7 @@ describe('buildLoenudviklingModel', () => {
     values.beregnesUdFra = 'Angivet månedsløn';
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenOpreguleresFraDato = iso(regDato);
-    values.tafPerioder = [{ id: 'taf-stat', fra: iso(range.fra), til: iso(range.til), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-stat', fra: iso(range.fra), til: iso(range.til), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       loenudviklingBeregningsgrundlag: 'Statistik',
@@ -899,6 +919,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-christmas',
       fra: iso('2024-12-25'),
       til: iso('2024-12-26'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {
@@ -958,6 +979,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-missing-period',
       fra: iso('2024-01-01'),
       til: iso('2024-01-05'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
 
@@ -981,6 +1003,7 @@ describe('buildLoenudviklingModel', () => {
         id: 'taf-no-income',
         fra: iso('2024-01-02'),
         til: iso('2024-01-05'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 0,
       }];
       const baseAf = createDefaultLoenindkomstAnsaettelsesforhold();
@@ -1019,6 +1042,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-missing-divisor',
       fra: iso('2024-01-02'),
       til: iso('2024-01-05'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     const baseAf = createDefaultLoenindkomstAnsaettelsesforhold();
@@ -1084,6 +1108,7 @@ describe('buildLoenudviklingModel', () => {
       id: 'taf-aktiv-uden-indkomst',
       fra: iso('2024-01-02'),
       til: iso('2024-01-05'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     const baseAf = createDefaultLoenindkomstAnsaettelsesforhold();
@@ -1138,6 +1163,7 @@ describe('buildLoenudviklingModel – Manuelt angivet i Beløb-tilstand (tillæg
       id: 'taf-cross-store-bededag',
       fra: iso('2023-01-01'),
       til: iso('2024-09-30'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     const rows = options?.rows ?? [{ id: 'manual-base', dato: '2022-12-31', grundloen: 1000 }];
@@ -1454,7 +1480,7 @@ const buildByggeAnlaegParityValues = (
     values.angivetMaanedsloenBaseretPaa = 'Testgrundlag';
     values.angivetMaanedsloenOpreguleresFraDato = baseIso;
   }
-  values.tafPerioder = [{ id: 'taf-bygge-anlaeg-paritet', fra: tafFra, til: tafTil, loseFeriedage: 0 }];
+  values.tafPerioder = [{ id: 'taf-bygge-anlaeg-paritet', fra: tafFra, til: tafTil, tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
   const manualRows = basis === 'Manuelt angivet'
     ? buildByggeAnlaegManualRows(baseIso, tafFra, tafTil, stableFeriePct)
     : [];
@@ -1547,7 +1573,7 @@ describe('buildLoenudviklingModel – Form: Ingen', () => {
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenBaseretPaa = 'Testgrundlag';
     values.angivetMaanedsloenOpreguleresFraDato = iso('2024-01-01');
-    values.tafPerioder = [{ id: 'taf-ingen', fra: iso('2024-01-01'), til: iso('2024-06-30'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-ingen', fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       loenPaaHelligdage: 'Almindelig løn',
@@ -1580,7 +1606,7 @@ describe('buildLoenudviklingModel – Form: Ingen', () => {
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenBaseretPaa = 'Testgrundlag';
     values.angivetMaanedsloenOpreguleresFraDato = iso('2024-01-01');
-    values.tafPerioder = [{ id: 'taf-uvalgt', fra: iso('2024-01-01'), til: iso('2024-06-30'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-uvalgt', fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       loenPaaHelligdage: 'Almindelig løn',
@@ -1602,7 +1628,7 @@ describe('buildLoenudviklingModel – Form: Ingen', () => {
     values.beregnesUdFra = 'Beregningsperiode';
     values.tafBeregningsperiodeFra = iso('2022-01-01');
     values.tafBeregningsperiodeTil = iso('2022-12-31'); // reguleringsdato = beregningsperiodens slut
-    values.tafPerioder = [{ id: 'taf-mix', fra: iso('2023-01-01'), til: iso('2024-12-31'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-mix', fra: iso('2023-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
 
     const baseAf = createDefaultLoenindkomstAnsaettelsesforhold();
     values.loenindkomstAnsaettelsesforhold = [
@@ -1690,7 +1716,7 @@ describe('buildLoenudviklingModel – Overenskomst offentlig (KL)', () => {
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenBaseretPaa = 'Testgrundlag';
     values.angivetMaanedsloenOpreguleresFraDato = iso(regDatoIso);
-    values.tafPerioder = [{ id: 'taf-off', fra: iso(tafFra), til: iso(tafTil), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-off', fra: iso(tafFra), til: iso(tafTil), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       loenudviklingBeregningsgrundlag: 'Overenskomst',
@@ -1745,6 +1771,7 @@ describe('buildLoenudviklingModel – Overenskomst offentlig (KL)', () => {
       id: 'taf-rltn-facit',
       fra: fraDato,
       til: tilDato,
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: 0,
     }];
     values.eoAngivetLoenLoenudvikling = {

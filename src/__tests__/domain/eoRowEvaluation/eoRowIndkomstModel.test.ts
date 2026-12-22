@@ -108,7 +108,7 @@ describe('buildLoenindkomstTableLines', () => {
     af.indtaegtsoplysningerTableData = [{ id: 'row-1', col0_maaned: '7', col1_maaned: '2024', col2: amount(1000) }];
     values.ferieperioder = [{ id: 'ferie-1', fra: toISODateString('2024-07-01'), til: toISODateString('2024-07-31') }];
     // TAF-afsnittets ferie gælder kun i TAF-perioderne (`resolveIndkomstFerieperioder`).
-    values.tafPerioder = [{ id: 'taf-1', fra: toISODateString('2024-07-01'), til: toISODateString('2024-07-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: toISODateString('2024-07-01'), til: toISODateString('2024-07-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     // Situationen er ikke en fejl: lønnen medregnes via fald-tilbage-fordeling, download må ikke spærres.
     expect(linesFor(values)).toEqual([expect.objectContaining({

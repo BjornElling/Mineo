@@ -36,6 +36,7 @@ import {
   buildTafLoseFeriedageMaxMessage,
   resolveTafLoseFeriedageMaksimum,
   TAF_OVERLAP_LINJE,
+  TILSTAND_IKKE_ANGIVET_MESSAGE,
 } from '../domain/erstatningsopgoerelse/validation/tafRowRules';
 import { assessTafPeriodeRows } from '../domain/erstatningsopgoerelse/validation/tafPeriodeValidation';
 import { getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde, LoenudviklingKildeError } from '../domain/erstatningsopgoerelse/helpers/angivetLoenHelpers';
@@ -498,7 +499,7 @@ function validateSvieSmerte(values: ErstatningsopgoerelseValues): ValidationErro
  * Validerer TAF-perioder og relaterede indstillinger
  *
  * Regler:
- * - Ikke-tomme perioder skal have fra og til udfyldt
+ * - Ikke-tomme perioder skal have fra, til og tilstand udfyldt
  * - fra <= til
  * - beregnesUdFra skal have matchende data udfyldt
  * - Lønudviklingsstrategi skal være valgt og konsistent
@@ -529,6 +530,13 @@ function validateTAF(
       errors.push({
         path: `tafPerioder[${i}].fra`,
         message: DATE_ORDER_ERROR_MESSAGE,
+        severity: 'error',
+      });
+    }
+    if (assessment.missingTilstand) {
+      errors.push({
+        path: `tafPerioder[${i}].tilstand`,
+        message: TILSTAND_IKKE_ANGIVET_MESSAGE,
         severity: 'error',
       });
     }

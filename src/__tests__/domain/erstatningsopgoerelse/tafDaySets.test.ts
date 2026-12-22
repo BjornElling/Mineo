@@ -477,7 +477,7 @@ describe('buildTafArbejdsdageSetForRange', () => {
 describe('buildTafArbejdsdageSetFromRows', () => {
   it('returnerer tomt sæt for eksplicit tom autoritativ range og bruger rå rækker ellers', () => {
     const emptyAuthoritative = buildTafArbejdsdageSetFromRows(
-      [{ id: 'taf-1', fra: iso('2024-02-05'), til: iso('2024-02-07'), loseFeriedage: 1 }],
+      [{ id: 'taf-1', fra: iso('2024-02-05'), til: iso('2024-02-07'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 1 }],
       [],
       { authoritativeRanges: [] }
     );
@@ -485,7 +485,7 @@ describe('buildTafArbejdsdageSetFromRows', () => {
 
     const fromRows = buildTafArbejdsdageSetFromRows(
       [
-        { id: 'invalid', fra: undefined, til: iso('2024-02-07'), loseFeriedage: 2 },
+        { id: 'invalid', fra: undefined, til: iso('2024-02-07'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 },
         { id: 'taf-2', fra: iso('2024-02-05'), til: iso('2024-02-07') },
       ],
       []
@@ -499,6 +499,7 @@ describe('buildTafArbejdsdageSetFromRows', () => {
         id: 'taf-1',
         fra: iso('2024-01-01'),
         til: iso('2024-01-12'),
+        tilstand: 'uarbejdsdygtig' as const,
         loseFeriedage: 2,
       }],
       [],
@@ -516,6 +517,7 @@ describe('buildTafArbejdsdageSetFromRows', () => {
       id: 'taf-1',
       fra: iso('2024-02-01'),
       til: iso('2024-02-09'),
+      tilstand: 'uarbejdsdygtig' as const,
       loseFeriedage: 2,
     }];
     const authoritativeRanges = [{ fra: iso('2024-02-05'), til: iso('2024-02-09') }];
@@ -534,8 +536,8 @@ describe('buildTafArbejdsdageSetFromRows', () => {
   it('placerer løse feriedage én gang på merged autoritativ range', () => {
     const result = buildTafArbejdsdageSetFromRows(
       [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-05'), loseFeriedage: 1 },
-        { id: 'taf-2', fra: iso('2024-01-06'), til: iso('2024-01-12'), loseFeriedage: 1 },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-05'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 1 },
+        { id: 'taf-2', fra: iso('2024-01-06'), til: iso('2024-01-12'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 1 },
       ],
       [],
       { authoritativeRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-12') }] }
@@ -549,8 +551,8 @@ describe('buildTafArbejdsdageSetFromRows', () => {
 
   it('placerer løse feriedage inden for hver separat autoritativ range', () => {
     const rows = [
-      { id: 'taf-1', fra: iso('2024-02-05'), til: iso('2024-02-09'), loseFeriedage: 2 },
-      { id: 'taf-2', fra: iso('2024-02-19'), til: iso('2024-02-23'), loseFeriedage: 3 },
+      { id: 'taf-1', fra: iso('2024-02-05'), til: iso('2024-02-09'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 },
+      { id: 'taf-2', fra: iso('2024-02-19'), til: iso('2024-02-23'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 3 },
     ];
     const authoritativeRanges = [
       { fra: iso('2024-02-05'), til: iso('2024-02-09') },
@@ -589,6 +591,7 @@ describe('buildTafFerieFravaerSummary', () => {
         id: 'taf-1',
         fra: iso('2024-01-01'),
         til: iso('2024-01-12'),
+        tilstand: 'uarbejdsdygtig' as const,
         loseFeriedage: 2,
       }],
       [],
@@ -601,7 +604,7 @@ describe('buildTafFerieFravaerSummary', () => {
 
   it('summerer kun gyldige feriedage i autoritative ranges', () => {
     const summary = buildTafFerieFravaerSummary(
-      [{ id: 'taf-1', fra: iso('2024-03-04'), til: iso('2024-03-15'), loseFeriedage: 0 }],
+      [{ id: 'taf-1', fra: iso('2024-03-04'), til: iso('2024-03-15'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 }],
       [
         { id: 'invalid-missing', fra: undefined, til: iso('2024-03-05') },
         { id: 'invalid-reversed', fra: iso('2024-03-07'), til: iso('2024-03-06') },

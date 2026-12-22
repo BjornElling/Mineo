@@ -101,7 +101,7 @@ describe('collectAllEoRows integration', () => {
     eoValues.tafBeregningsperiodeFra = toISODateString('2023-01-01');
     eoValues.tafBeregningsperiodeTil = toISODateString('2023-12-31');
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), loseFeriedage: 0 },
+      { id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
 
     const snapshot = computeEoSnapshot({
@@ -155,7 +155,7 @@ describe('collectAllEoRows integration', () => {
     eoValues.vedroererPeriodeFra = toISODateString('2010-01-04');
     eoValues.vedroererPeriodeTil = toISODateString('2010-01-05');
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: toISODateString('2010-01-04'), til: toISODateString('2010-01-05'), loseFeriedage: undefined },
+      { id: 'taf-1', fra: toISODateString('2010-01-04'), til: toISODateString('2010-01-05'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
     ];
     eoValues.sfggAnsaettelsesforhold = [
       {

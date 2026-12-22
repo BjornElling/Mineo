@@ -58,6 +58,7 @@ const INDEPENDENT_MANUEL_LOEN_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-manuel-loen',
     fra: toISODateString('2024-01-01'),
     til: toISODateString('2024-01-31'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   ferieperioder: [],

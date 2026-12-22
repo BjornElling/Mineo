@@ -14,6 +14,7 @@ import { createDate } from '../../../utils/dateUtils';
 import { resolveYdelsestype } from '../../../data/ydelsestyper';
 import { type DateInterval, type IsoRange, validateIsoRange } from '../../../utils/isoDateHelpers';
 import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
+import { mergeTafRanges, type TafRange } from '../engines/tafRanges';
 import {
   buildClampedTafRanges,
   clampTafRange,
@@ -282,25 +283,29 @@ const parseOffentligInterval = (row: OffentligeYdelserRow): DateInterval | null 
 export const buildTafRangesUdenEoPeriode = (
   values: TafCalculationValues,
   options?: Readonly<{ skadedatoISO?: ISODateString }>
-): IsoRange[] => {
+): TafRange[] => {
   // 1. Clamp mod fejlgivende øvre grænser (differencekrav, endelig EET, og ved skader
   //    opstået før 2011-06-16 tillige midlertidig EET) – validator rapporterer violation
   const constraintSource = { ...values, skadedatoISO: options?.skadedatoISO };
   const fejlgivendeBounds = resolveTafFejlgivendeBounds(constraintSource);
   const afterFejlgivende = buildClampedTafRanges(values.tafPerioder ?? [], fejlgivendeBounds);
-  // 2. Merge overlappende og tilstødende ranges
-  return mergeIsoDateRanges(afterFejlgivende, { mergeAdjacent: true });
+  // 2. Merge overlappende og tilstødende ranges med samme tilstand
+  return mergeTafRanges(afterFejlgivende);
 };
 
+/**
+ * TAF-perioderne i opgørelsen, hver med sin tilstand. En sammenhængende periode med et skift i tilstand er to
+ * perioder. En læser, hvis tal eller tekst ikke må ændre sig ved et skift, lægger dem sammen med `mergeIsoDateRanges`.
+ */
 export const buildTafRanges = (
   values: TafCalculationValues,
   options?: Readonly<{ skadedatoISO?: ISODateString }>
-): IsoRange[] => {
+): TafRange[] => {
   // Tre-trins clamping (jf. eo-snapshot-contract.md §2.3); trin 1 og 2 i `buildTafRangesUdenEoPeriode`.
   const merged = buildTafRangesUdenEoPeriode(values, options);
   // 3. Stille clamping mod EO-perioden (ingen fejlindikation)
   const eoBounds = resolveTafEoPeriodeBounds(values);
-  const result: IsoRange[] = [];
+  const result: TafRange[] = [];
   for (const range of merged) {
     const clamped = clampTafRange(range, eoBounds);
     if (clamped) result.push(clamped);

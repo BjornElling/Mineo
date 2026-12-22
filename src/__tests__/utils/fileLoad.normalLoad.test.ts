@@ -163,6 +163,70 @@ describe('fileLoad – normalLoadFlow', () => {
     }
   });
 
+  it('sætter «Uarbejdsdygtig» tavst i en ældre fil og lader en manglende tilstand mangle i en ny', async () => {
+    const tafPerioder = [
+      { id: 'hel', fra: '2024-01-01', til: '2024-01-31', loseFeriedage: 2 },
+      { id: 'kun-fra', fra: '2024-03-01' },
+    ];
+    for (const version of ['3.18', PERSISTED_DATA_VERSION]) {
+      const content = await encryptLoadContainer({
+        erstatningsopgoerelse: { ...createErstatningsopgoerelseInitialValues(), kravPaaTabtArbejdsfortjeneste: 'Ja', tafPerioder },
+      }, version);
+      selectFileMock.mockResolvedValueOnce(new File([content], 'tilstand.eo'));
+      readFileMock.mockResolvedValueOnce(content);
+      const result = await loadFromFile();
+      // 'loaded' og ikke 'preflight': brugeren ser ingen besked.
+      expect(result.status).toBe('loaded');
+      if (result.status !== 'loaded') return;
+      expect(result.snapshot.erstatningsopgoerelse).toHaveProperty(
+        'tafPerioder',
+        version === '3.18' ? tafPerioder.map((row) => ({ ...row, tilstand: 'uarbejdsdygtig' })) : tafPerioder,
+      );
+    }
+  });
+
+  it('gemmer og indlæser tilstand, ret til 6. ferieuge og månedslønnen ved delvis uarbejdsdygtighed uændret', async () => {
+    const catalog = getProductionInputCatalog();
+    const input = catalog.validateSettledInput({
+      sections: {
+        ...createEmptyPersistedInputSections(),
+        erstatningsopgoerelse: {
+          ...createErstatningsopgoerelseInitialValues(),
+          kravPaaTabtArbejdsfortjeneste: 'Ja',
+          beregnesUdFra: 'Angivet månedsløn',
+          maanedsloenenVedDelvisUarbejdsdygtighedUdgoer: { kind: 'number', value: 29000 },
+          tafPerioder: [
+            { id: 'fuld', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig' },
+            { id: 'delvis', fra: toISODateString('2024-02-01'), til: toISODateString('2024-02-29'), tilstand: 'delvist-uarbejdsdygtig' },
+            { id: 'mangler', fra: toISODateString('2024-04-01'), til: toISODateString('2024-04-30') },
+          ],
+          loenindkomstAnsaettelsesforhold: [
+            { ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'valgt', fuldLoenUnderFerie: 'Ja', harOverenskomst: true, retTilSjetteFerieuge: 'Nej' },
+            { ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'uden-valg', fuldLoenUnderFerie: 'Ja', harOverenskomst: true },
+          ],
+        },
+      },
+      rejectedInputs: {},
+    });
+    const saved = projectEoSave(input, catalog);
+    expect(saved.status).toBe('ready');
+    if (saved.status !== 'ready') return;
+    const content = await encryptLoadContainer(saved.snapshot);
+    selectFileMock.mockResolvedValueOnce(new File([content], 'tilstand.eo'));
+    readFileMock.mockResolvedValueOnce(content);
+    const result = await loadFromFile();
+    expect(result.status).toBe('loaded');
+    if (result.status !== 'loaded') return;
+    expect(result.snapshot.erstatningsopgoerelse).toEqual(input.sections.erstatningsopgoerelse);
+    const eo = result.snapshot.erstatningsopgoerelse;
+    expect(eo).toHaveProperty('tafPerioder.1.tilstand', 'delvist-uarbejdsdygtig');
+    expect(eo).not.toHaveProperty('tafPerioder.2.tilstand', expect.anything());
+    // Uden brugerens valg gemmes intet, selv om svaret følger overenskomsten.
+    expect(eo).toHaveProperty('loenindkomstAnsaettelsesforhold.0.retTilSjetteFerieuge', 'Nej');
+    expect(eo).not.toHaveProperty('loenindkomstAnsaettelsesforhold.1.retTilSjetteFerieuge', expect.anything());
+    expect(eo).toHaveProperty('maanedsloenenVedDelvisUarbejdsdygtighedUdgoer', { kind: 'number', value: 29000 });
+  });
+
   it('returnerer success med snapshot ved gyldig fil', async () => {
     const content = await makeValidContainer();
     const file = new File([content], 'sag.eo', { type: 'application/octet-stream' });

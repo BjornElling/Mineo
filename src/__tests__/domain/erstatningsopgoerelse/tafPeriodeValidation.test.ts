@@ -43,10 +43,10 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
   it('deler komplethed, datoorden og overlap i den kanoniske rækkevurdering', () => {
     const rows = [
       { id: 'tom' },
-      { id: 'kun-løse-dage', loseFeriedage: 3 },
-      { id: 'omvendt', fra: iso('2024-01-10'), til: iso('2024-01-01') },
-      { id: 'overlap-a', fra: iso('2024-02-01'), til: iso('2024-02-10') },
-      { id: 'overlap-b', fra: iso('2024-02-05'), til: iso('2024-02-15') },
+      { id: 'kun-løse-dage', loseFeriedage: 3, tilstand: 'uarbejdsdygtig' as const },
+      { id: 'omvendt', fra: iso('2024-01-10'), til: iso('2024-01-01'), tilstand: 'uarbejdsdygtig' as const },
+      { id: 'overlap-a', fra: iso('2024-02-01'), til: iso('2024-02-10'), tilstand: 'uarbejdsdygtig' as const },
+      { id: 'overlap-b', fra: iso('2024-02-05'), til: iso('2024-02-15'), tilstand: 'uarbejdsdygtig' as const },
     ];
     const assessment = assessTafPeriodeRows(rows);
     const visible = evaluateTafPerioder(rows, context());
@@ -54,6 +54,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
     expect(assessment.get('tom')).toEqual({
       isActive: false,
       missingDate: undefined,
+      missingTilstand: false,
       dateOrderError: false,
       hasOverlap: false,
     });
@@ -83,7 +84,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
 
   it('viser samlet datomangel for en række med kun løse feriedage', () => {
     const result = evaluateTafPerioder([
-      { id: 'kun-lose', loseFeriedage: 3 },
+      { id: 'kun-lose', loseFeriedage: 3, tilstand: 'uarbejdsdygtig' as const },
       { id: 'tom' },
     ], context());
 
@@ -97,8 +98,8 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
 
   it('medtager kun relevante celleissues og behandler en løse-feriedage-fejl som rækkeissue', () => {
     const result = evaluateTafPerioder([
-      { id: 'r1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: 2 },
-      { id: 'r2', fra: iso('2024-01-15'), til: iso('2024-02-01') },
+      { id: 'r1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 },
+      { id: 'r2', fra: iso('2024-01-15'), til: iso('2024-02-01'), tilstand: 'uarbejdsdygtig' as const },
     ], context(), (rowId) => rowId === 'r1'
       ? {
           fra: issue('taf.fra.tafCutoff', 'Fra-datoen er afskåret'),
@@ -122,7 +123,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
 
   it('forankrer en cutoff-issue fra en delvist udfyldt række før datomanglen', () => {
     const result = evaluateTafPerioder([
-      { id: 'mangler-til', fra: iso('2024-08-01') },
+      { id: 'mangler-til', fra: iso('2024-08-01'), tilstand: 'uarbejdsdygtig' as const },
     ], context(), () => ({ fra: issue('taf.fra.tafCutoff', 'Fra-datoen ligger efter afskæringen') }));
 
     expect(result.get('mangler-til')).toEqual({
@@ -132,10 +133,40 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
     });
   });
 
+  it('melder en manglende tilstand på rækkens linje og fører til cellen – efter datoerne', () => {
+    const rows = [
+      { id: 'kun-tilstand-mangler', fra: iso('2024-01-01'), til: iso('2024-01-31') },
+      { id: 'dato-og-tilstand', fra: iso('2024-02-01') },
+      { id: 'kun-tilstand', tilstand: 'delvist-uarbejdsdygtig' as const },
+      { id: 'udfyldt', fra: iso('2024-03-01'), til: iso('2024-03-31'), tilstand: 'delvist-uarbejdsdygtig' as const },
+      { id: 'tom' },
+    ];
+    const result = evaluateTafPerioder(rows, context());
+
+    expect(result.get('kun-tilstand-mangler')).toEqual({
+      kind: 'error',
+      message: 'TAF-perioden 01-01-2024 - 31-01-2024: Tilstand er ikke angivet',
+      field: 'tilstand',
+    });
+    expect(result.get('dato-og-tilstand')).toEqual({
+      kind: 'error',
+      message: 'TAF-perioden fra 01-02-2024: Til-dato er ikke angivet; Tilstand er ikke angivet',
+      field: 'til',
+    });
+    // En valgt tilstand gør rækken påbegyndt, også uden datoer.
+    expect(result.get('kun-tilstand')).toEqual({
+      kind: 'error',
+      message: `TAF-perioden uden datoer: ${FRA_OG_TIL_DATO_IKKE_ANGIVET_MESSAGE}`,
+      field: 'fra',
+    });
+    expect(result.get('udfyldt')).toEqual({ kind: 'ok' });
+    expect(result.get('tom')).toEqual({ kind: 'skip' });
+  });
+
   it('giver én fælles overlaplinje for to komplette overlappende rækker', () => {
     const result = evaluateTafPerioder([
-      { id: 'første', fra: iso('2024-01-01'), til: iso('2024-01-10') },
-      { id: 'anden', fra: iso('2024-01-05'), til: iso('2024-01-15') },
+      { id: 'første', fra: iso('2024-01-01'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig' as const },
+      { id: 'anden', fra: iso('2024-01-05'), til: iso('2024-01-15'), tilstand: 'uarbejdsdygtig' as const },
     ], context());
 
     expect(result.get('første')).toEqual({
@@ -154,7 +185,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
 
   it('prioriterer datoordrefejlen og forankrer den til til-datoen', () => {
     const result = evaluateTafPerioder([
-      { id: 'omvendt', fra: iso('2024-01-10'), til: iso('2024-01-01') },
+      { id: 'omvendt', fra: iso('2024-01-10'), til: iso('2024-01-01'), tilstand: 'uarbejdsdygtig' as const },
     ], context());
 
     expect(result.get('omvendt')).toEqual({
@@ -166,7 +197,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
 
   it('forankrer en cutoff, der kun rammer til-datoen, til til-cellen', () => {
     const result = evaluateTafPerioder([
-      { id: 'til-afskaaret', fra: iso('2024-01-01'), til: iso('2024-08-01') },
+      { id: 'til-afskaaret', fra: iso('2024-01-01'), til: iso('2024-08-01'), tilstand: 'uarbejdsdygtig' as const },
     ], context({ differencekravDato: iso('2024-07-01') }));
 
     const evaluation = result.get('til-afskaaret');
@@ -178,7 +209,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
 
   it('forankrer en ren øvre boundsfejl til til-datoen', () => {
     const result = evaluateTafPerioder([
-      { id: 'for-sen', fra: iso('2024-01-01'), til: iso('2099-01-01') },
+      { id: 'for-sen', fra: iso('2024-01-01'), til: iso('2099-01-01'), tilstand: 'uarbejdsdygtig' as const },
     ], context());
 
     const evaluation = result.get('for-sen');
@@ -190,7 +221,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
 
   it('bruger anmeldelsesdatoen i den direkte erhvervssygdoms-boundsgren', () => {
     const result = evaluateTafPerioder([
-      { id: 'for-tidlig', fra: iso('2013-05-31'), til: iso('2013-05-31') },
+      { id: 'for-tidlig', fra: iso('2013-05-31'), til: iso('2013-05-31'), tilstand: 'uarbejdsdygtig' as const },
     ], context({ skadedatoISO: iso('2018-06-01'), erErhvervssygdom: true }));
 
     const evaluation = result.get('for-tidlig');
@@ -202,7 +233,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
 
   it('medtager aktive EET-datoforgreninger og respekterer en verserende klage', () => {
     const aktiv = evaluateTafPerioder([
-      { id: 'aktiv', fra: iso('2024-01-01'), til: iso('2024-01-10') },
+      { id: 'aktiv', fra: iso('2024-01-01'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig' as const },
     ], context({
       differencekravDato: iso('2025-07-01'),
       endeligEETBeregnetDato: iso('2025-08-01'),
@@ -210,7 +241,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
       aktivMidlertidigEETBeregnetDato: iso('2025-09-01'),
     }));
     const klage = evaluateTafPerioder([
-      { id: 'klage', fra: iso('2024-01-01'), til: iso('2024-01-10') },
+      { id: 'klage', fra: iso('2024-01-01'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig' as const },
     ], context({
       endeligEETBeregnetDato: iso('2023-01-01'),
       midlertidigEETBeregnetDato: iso('2023-02-01'),
@@ -222,7 +253,7 @@ describe('evaluateTafPerioder – direkte rækkegrene', () => {
     expect(klage.get('klage')).toEqual({ kind: 'ok' });
 
     const udenSkadedato = evaluateTafPerioder([
-      { id: 'uden-skadedato', fra: iso('2024-01-01'), til: iso('2024-01-10') },
+      { id: 'uden-skadedato', fra: iso('2024-01-01'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig' as const },
     ], context({ skadedatoISO: undefined }));
     expect(udenSkadedato.get('uden-skadedato')).toEqual({ kind: 'ok' });
   });

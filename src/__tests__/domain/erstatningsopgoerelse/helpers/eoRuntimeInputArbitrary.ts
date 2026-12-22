@@ -20,6 +20,7 @@ import {
   svieSmerteDelvisSygemeldingSatsEnum,
   sygeferiegodtgoerelseBeregningskildeEnum,
   sygeferiegodtgoerelseSatsvalgEnum,
+  tafTilstandEnum,
   tilstandEnum,
   tillaegAngivesSomEnum,
 } from '../../../../schemas/formSchemas/enumSchemas';
@@ -245,6 +246,7 @@ const employment = (ctx: Context, id: string): PersistedLoenindkomstAnsaettelses
     loenperiode: rng.pick(loenperiodeEnum.options),
     indtaegtsoplysningerTableData: rows(ctx, 6, (index) => loenRow(ctx, `${id}-loen-${String(index)}`)),
     fuldLoenUnderFerie: rng.pick(jaNejEnum.options),
+    retTilSjetteFerieuge: optEnum(ctx, jaNejEnum.options),
     ...anciennitet(ctx),
     ...loenudviklingOgSatser(ctx, id),
   };
@@ -365,6 +367,7 @@ export const generateErstatningsopgoerelse = (ctx: Context): PersistedErstatning
       id: `taf-${String(index)}`,
       fra: optDate(ctx),
       til: optDate(ctx),
+      tilstand: optEnum(ctx, tafTilstandEnum.options),
       loseFeriedage: optWhole(ctx, [1, 0, 5, 25, 400]),
     })),
     ferieperioder: periodRows(ctx, 'ferie', 3),
@@ -381,6 +384,7 @@ export const generateErstatningsopgoerelse = (ctx: Context): PersistedErstatning
     oevrigeFravaersdage: optWhole(ctx, [1, 0, 10, 260, 10_000]),
     oevrigeFravaersdageBeskrivelse: optText(ctx),
     maanedsloenenUdgoer: optAmount(ctx),
+    maanedsloenenVedDelvisUarbejdsdygtighedUdgoer: optAmount(ctx),
     dagsloenenUdgoer: optAmount(ctx),
     angivetMaanedsloenBaseretPaa: optText(ctx),
     angivetMaanedsloenOpreguleresFraDato: optDate(ctx),
@@ -469,6 +473,8 @@ const makeCoherent = (ctx: Context, generated: GeneratedEoCase): GeneratedEoCase
   eo.tafPerioder = consecutivePeriods(ctx, tafCount, 0, 365).map((period, index) => ({
     id: `taf-${String(index)}`,
     ...period,
+    // Skiftevis, så perioderne både er tilstødende og skifter tilstand, uden at seedenes øvrige sager flytter sig.
+    tilstand: tafTilstandEnum.options[index % tafTilstandEnum.options.length],
     loseFeriedage: rng.chance(0.5) ? undefined : rng.int(0, 3),
   }));
   eo.ferieperioder = rng.chance(0.6) ? [] : [{ id: 'ferie-0', ...orderedPeriod(ctx, 10, 60) }];

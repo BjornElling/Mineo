@@ -49,7 +49,7 @@ const tafValues = (patch: Partial<ErstatningsopgoerelseValues> = {}): Erstatning
   kravPaaTabtArbejdsfortjeneste: 'Ja',
   beregnesUdFra: 'Angivet dagsløn',
   dagsloenenUdgoer: { kind: 'number', value: 1000 },
-  tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), loseFeriedage: undefined }],
+  tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
   ferieperioder: [],
   ...patch,
 });
@@ -84,8 +84,8 @@ describe('buildEoTaftRows – dækningsadvarslen venter på en afvist dato', () 
   it('tier, mens en dato i en TAF-række er afvist', () => {
     const values = tafValues({
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), loseFeriedage: undefined },
-        { id: 'taf-2', fra: undefined, til: iso('2024-06-30'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
+        { id: 'taf-2', fra: undefined, til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
     });
     expect(row(tafRows(values, issues(afvist(eoTafPeriodeFraField.bind('taf-2')))), 'taf.ophoerSkyldes')).toBeUndefined();

@@ -39,7 +39,7 @@ const createArbejdsdageInput = (): SettledInput => {
     tafBeregningsperiodeFra: toISODateString('2018-05-01'),
     tafBeregningsperiodeTil: toISODateString('2018-05-31'),
     fravaerPerioder: [{ id: 'ferie-1', fra: undefined, til: toISODateString('2018-05-04') }],
-    tafPerioder: [{ id: 'taf-1', fra: toISODateString('2019-01-01'), til: toISODateString('2019-01-31'), loseFeriedage: undefined }],
+    tafPerioder: [{ id: 'taf-1', fra: toISODateString('2019-01-01'), til: toISODateString('2019-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
     loenindkomstAnsaettelsesforhold: [{
       ...createDefaultLoenindkomstAnsaettelsesforhold(),
       id: 'af-1',

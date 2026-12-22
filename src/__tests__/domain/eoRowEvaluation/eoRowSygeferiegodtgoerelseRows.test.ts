@@ -59,6 +59,7 @@ const buildRows = (
       id: 'taf-1',
       fra: toISODateString('2024-01-01'),
       til: toISODateString('2024-01-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: undefined,
     }];
   }
@@ -113,6 +114,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
       id: 'taf-1',
       fra: toISODateString('2024-01-01'),
       til: toISODateString('2024-09-30'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: undefined,
     }];
     values.loenindkomstAnsaettelsesforhold[0] = {
@@ -334,6 +336,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -464,6 +467,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-02-01'),
         til: toISODateString('2024-02-01'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -510,12 +514,14 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-16'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
       {
         id: 'taf-2',
         fra: toISODateString('2024-01-20'),
         til: toISODateString('2024-01-21'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -584,6 +590,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-16'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -707,6 +714,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -802,6 +810,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -875,6 +884,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-29'),
         til: toISODateString('2024-02-06'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -946,6 +956,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-29'),
         til: toISODateString('2024-02-06'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -991,6 +1002,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1041,6 +1053,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-03-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1094,6 +1107,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-26'),
         til: toISODateString('2024-12-31'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1137,6 +1151,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-26'),
         til: toISODateString('2024-12-31'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1200,6 +1215,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1251,6 +1267,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-29'),
         til: toISODateString('2024-02-04'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1316,6 +1333,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-02-26'),
         til: toISODateString('2024-03-05'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1439,6 +1457,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-02-26'),
         til: toISODateString('2024-03-05'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1499,6 +1518,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-12-30'),
         til: toISODateString('2025-01-03'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1556,6 +1576,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1614,6 +1635,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-26'),
         til: toISODateString('2024-03-05'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1663,6 +1685,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2010-01-04'),
         til: toISODateString('2010-01-05'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1722,6 +1745,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2011-02-21'),
         til: toISODateString('2011-03-04'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1776,6 +1800,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-04'),
         til: toISODateString('2024-01-05'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1840,6 +1865,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -1933,6 +1959,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -2003,6 +2030,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-01-15'),
         til: toISODateString('2024-01-15'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];
@@ -2065,6 +2093,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
         id: 'taf-1',
         fra: toISODateString('2024-12-30'),
         til: toISODateString('2025-01-03'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: undefined,
       },
     ];

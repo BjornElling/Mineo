@@ -164,18 +164,21 @@ describe('reguleringsPresentation', () => {
         id: 'taf-late',
         fra: iso('2025-01-01'),
         til: iso('2025-01-31'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 0,
       },
       {
         id: 'taf-early',
         fra: iso('2024-03-01'),
         til: iso('2024-03-31'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 0,
       },
       {
         id: 'taf-invalid',
         fra: undefined,
         til: iso('2024-02-01'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 0,
       },
     ];
@@ -308,7 +311,7 @@ describe('reguleringsPresentation', () => {
       values.beregnesUdFra = 'Angivet månedsløn';
       values.maanedsloenenUdgoer = asAmountValue(30000);
       values.angivetMaanedsloenOpreguleresFraDato = iso(REG);
-      values.tafPerioder = [{ id: 'taf-anc', fra: iso(REG), til: iso('2025-12-31'), loseFeriedage: 0 }];
+      values.tafPerioder = [{ id: 'taf-anc', fra: iso(REG), til: iso('2025-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
       values.eoAngivetLoenLoenudvikling = {
         ...values.eoAngivetLoenLoenudvikling,
         ...overenskomstFelter,

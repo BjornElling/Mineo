@@ -4,6 +4,7 @@ import { dateRanges_aarsloen, getCurrentYear, MIN_YEAR } from '../../config/date
 import { STATIC_DATE_BOUNDS } from '../../utils/dateRangeErrorMessages';
 import {
   anciennitetSatsPerEnum,
+  jaNejEnum,
   krlSatstabelEnum,
   loenPaaHelligdageEnum,
   loenperiodeEnum,
@@ -93,6 +94,7 @@ import {
   erLoenudviklingFeltRelevant,
   erSidsteArbejdsdagRelevant,
   erFuldLoenUnderFerieRelevant,
+  erRetTilSjetteFerieugeRelevant,
   erTabtArbejdsfortjenesteSektionAktiv,
   type LoenudviklingFelt,
 } from '../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
@@ -357,6 +359,12 @@ const satsTabelRelevance = <T,>(): RelevanceRule<T> => (field, view) =>
   erLoenindkomstSatsTabelAktiv(view.readCanonical(eoBeregnesUdFraField.bind()))
   && view.readCanonical(eoEmploymentFields.tillaegAngivesSom.bind(employmentIdFromField(field))) !== 'beloeb';
 
+const retTilSjetteFerieugeRelevance = <T,>(): RelevanceRule<T> => (field, view) =>
+  erRetTilSjetteFerieugeRelevant(
+    { beregnesUdFra: view.readCanonical(eoBeregnesUdFraField.bind()) },
+    { fuldLoenUnderFerie: view.readCanonical(eoEmploymentFields.fuldLoenUnderFerie.bind(employmentIdFromField(field))) },
+  );
+
 // Navngivne employment-descriptors, som readerprojektion og grid binder direkte. Aggregatarrayet
 // nedenfor afledes fra dette record, så kataloget ikke kan drive fra de eksporterede refs.
 export const eoEmploymentFields = {
@@ -376,6 +384,10 @@ export const eoEmploymentFields = {
   fuldLoenUnderFerie: reqChoiceField(
     EMP_ID, employmentPath, 'fuldLoenUnderFerie', 'Fuld løn under ferie', ['Ja', 'Nej'] as const, 'Nej', 'toggle',
     (_field, view) => erFuldLoenUnderFerieRelevant({ beregnesUdFra: view.readCanonical(eoBeregnesUdFraField.bind()) }),
+  ),
+  // Uden valg er feltet tomt, og svaret følger «Overenskomst» (`resolveRetTilSjetteFerieuge`).
+  retTilSjetteFerieuge: optField(
+    EMP_ID, employmentPath, 'retTilSjetteFerieuge', 'Ret til 6. ferieuge', 'toggle', createChoiceFieldCodec(jaNejEnum.options), undefined, retTilSjetteFerieugeRelevance(),
   ),
   harAnciennitetstillaegEfterSkadedatoen: createField<boolean>({ ownerId: EMP_ID, path: employmentPath, field: 'harAnciennitetstillaegEfterSkadedatoen', label: `Anciennitetstillæg efter ${STAMDATA_DATO_REFERENCE_DEFAULT.labelLower}`, contextualLabel: (view) => `Anciennitetstillæg efter ${resolveStamdataDatoReferenceFromView(view).labelLower}`, controlKind: 'toggle', codec: booleanFieldCodec, emptyValue: false, isEmpty: () => false, relevance: employmentLoenudviklingRelevance('anciennitet') }),
   anciennitetstillaegDato: empDate('anciennitetstillaegDato', 'Dato for opnået anciennitetstillæg', systemrammeSpec, employmentLoenudviklingRelevance('anciennitetDetaljer')),

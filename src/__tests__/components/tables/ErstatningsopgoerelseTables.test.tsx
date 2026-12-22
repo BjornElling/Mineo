@@ -59,7 +59,7 @@ describe('Erstatningsopgørelses tabeller over den fælles grid-adapter', () => 
   afterEach(cleanup);
 
   it('TAF-tabellen renderer committed rækkefølge og én trailing placeholder', () => {
-    const rows = [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), loseFeriedage: 2 }];
+    const rows = [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 }];
     hydrate({ ...createErstatningsopgoerelseInitialValues(), tafPerioder: rows });
 
     renderInRuntime(
@@ -73,8 +73,32 @@ describe('Erstatningsopgørelses tabeller over den fælles grid-adapter', () => 
     expect(screen.getByText('Løse ferie-/feriefridage')).toBeInTheDocument();
   });
 
+  it('TAF-tabellen har «Tilstand» mellem datoerne og de løse fridage, uden forvalg i en ny række', () => {
+    const rows = [{
+      id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'),
+      tilstand: 'delvist-uarbejdsdygtig' as const, loseFeriedage: 2,
+    }];
+    hydrate({ ...createErstatningsopgoerelseInitialValues(), tafPerioder: rows });
+
+    renderInRuntime(
+      <TafPeriodeTable committedRows={rows} derivedById={{ 'taf-1': 21 }} derivedColumnHeader="Dage" visLoseFeriedage />
+    );
+
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Fra o.m.', 'Til o.m.', 'Tilstand', 'Løse ferie-/feriefridage', 'Dage',
+    ]);
+    expect(screen.getByRole('img', {
+      name: "Vælg 'Delvist uarbejdsdygtig' fra den dag, skadelidte ikke længere er fuldt sygemeldt – også ved fleksjob. "
+        + 'Fra den dato beregnes der ikke længere feriegodtgørelse oven i løn under ferie.',
+    })).toBeInTheDocument();
+    expect(within(dataRows()[0]!).getByRole('combobox')).toHaveValue('Delvist uarbejdsdygtig');
+    const nyRaekke = within(dataRows()[1]!).getByRole('combobox');
+    expect(nyRaekke).toHaveValue('');
+    expect(nyRaekke).toHaveAttribute('placeholder', 'Vælg tilstand');
+  });
+
   it('TAF-tabellen skjuler løse feriedage, når TAF opgøres i måneder', () => {
-    const rows = [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), loseFeriedage: 2 }];
+    const rows = [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 }];
     hydrate({ ...createErstatningsopgoerelseInitialValues(), tafPerioder: rows });
 
     renderInRuntime(

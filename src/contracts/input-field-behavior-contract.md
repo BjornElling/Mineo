@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Mere specifikke domænekontrakter kan supplere denne kontrakt. Den er underordnet `form-contract.md`, `mineo-field-pattern.md`, `date-contract.md`, `amount-contract.md`, `error-contract.md` og `keyboard-navigation.md` for deres arkitekturelle emner; ved konflikt ejer dette dokument den her beskrevne brugeradfærd for de navngivne felter.  
-**Senest verificeret mod kode:** 2026-12-10
+**Senest verificeret mod kode:** 2026-12-22
 
 Dette dokument beskriver den autoritative brugeradfærd for inputfelter og kontroller. Generelle regler (§1–§2)
 gælder alle felter; feltspecifikke regler (§3–§8) gælder de angivne felter.
@@ -807,7 +807,9 @@ af skadedatoen og 01-01-2005. Ved Erhvervssygdom er den i stedet den seneste af 
 - Overlap mellem perioder giver rød markering af de involverede datofelter og konkret overlap-tooltip.
 - To perioder med samme tilstand, hvor den ene begynder dagen efter, at den anden slutter, giver gul ring på de to
   datoer, der mødes, og en ikke-blokerende linje i «Fejl og advarsler»: perioden kan skrives i én række.
-  Forskellig tilstand giver ingen advarsel. TAF-perioderne følger samme regel uden tilstandskravet.
+  Forskellig tilstand giver ingen advarsel. TAF-perioderne følger samme regel.
+- En TAF-række kræver på samme måde Fra-dato, Til-dato og Tilstand. Tilstanden har intet forvalg; mangler den, får
+  cellen ingen rød ring, men linjen på Beregning-siden spærrer og fører til cellen.
 
 ### 5.2 `Fra-dato` og `Til-dato`
 

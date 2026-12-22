@@ -50,6 +50,7 @@ import {
   eoTafPeriodeFraField,
   eoTafPeriodeLoseFeriedageField,
   eoTafPeriodeTilField,
+  eoTafPeriodeTilstandField,
   eoTidligereModtagetTafField,
   eoTidligereSsMaxField,
   eoUspecificeredeFerieFridageField,
@@ -382,6 +383,7 @@ const focusByRowPattern = (row: EoRowModel, message: string): EoIssueFocusTarget
   const tafRowId = rowIdSuffix(row.id, 'taf.periode.');
   if (tafRowId) {
     if (hint === 'loseFeriedage') return target(eoTafPeriodeLoseFeriedageField.bind(tafRowId));
+    if (hint === 'tilstand') return target(eoTafPeriodeTilstandField.bind(tafRowId));
     return target(dateFieldFromHint(hint, message, eoTafPeriodeFraField, eoTafPeriodeTilField).bind(tafRowId));
   }
 

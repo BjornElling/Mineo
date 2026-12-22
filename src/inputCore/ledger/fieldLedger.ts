@@ -105,7 +105,8 @@ export const TOP_LEVEL_FIELD_CODECS: Readonly<Record<SectionKey, Readonly<Record
     uspecificeredeFerieFridage: t('integer'), oevrigeFravaersdage: t('integer'),
     oevrigeFravaersdageBeskrivelse: t('optionalText'),
     angivetMaanedsloenBaseretPaa: t('optionalText'), angivetDagsloenBaseretPaa: t('optionalText'),
-    maanedsloenenUdgoer: t('amount'), dagsloenenUdgoer: t('amount'),
+    maanedsloenenUdgoer: t('amount'), maanedsloenenVedDelvisUarbejdsdygtighedUdgoer: t('amount'),
+    dagsloenenUdgoer: t('amount'),
     // Bilagsnumre
     visBilagsnumre: tog('choice'), bilagsnumreMenAfgoerelse: t('optionalText'), bilagsnumreEetAfgoerelser: t('optionalText'),
     bilagsnumreSvieSmerteDokumentation: t('optionalText'), bilagsnumreBeregningsgrundlagTaf: t('optionalText'),
@@ -136,4 +137,4 @@ export const TOP_LEVEL_FIELD_CODECS: Readonly<Record<SectionKey, Readonly<Record
 };
 
 /** Baseline-count (§6). Låst mod de levende schemas i completeness-testen – ingen placeholder. */
-export const EXPECTED_FIELD_REF_COUNT = 253;
+export const EXPECTED_FIELD_REF_COUNT = 256;

@@ -60,7 +60,7 @@ describe('reguleringOpslag', () => {
       ...values.eoAngivetLoenLoenudvikling,
       loenudviklingBeregningsgrundlag: 'Statistik', loenudviklingStatistikModel: 'SBLON2 (Danmarks Statistik)',
     };
-    values.tafPerioder = [{ id: 'taf', fra: iso('2023-12-29'), til: iso('2024-01-05'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf', fra: iso('2023-12-29'), til: iso('2024-01-05'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.ferieperioder = [{ id: 'ferie', fra: iso('2023-12-29'), til: iso('2023-12-31') }];
     const resultat = buildLoenudviklingBeregning(
       values, STAMDATA_INITIAL_VALUES, TAF_BEREGNES_SOM.ARBEJDSDAGE, null,

@@ -148,7 +148,8 @@ export const renderShDageSection = (ctx: SHDageSectionContext): void => {
   if (tafRanges.length === 0) {
     safeAddWrappedText('Ingen periode');
   } else {
-    formatRangesLong(tafRanges).forEach((line) => safeAddWrappedText(line));
+    // Helligdagene afhænger ikke af tilstanden, så perioden vises samlet, også når tilstanden skifter.
+    formatRangesLong(mergeIsoDateRanges(tafRanges)).forEach((line) => safeAddWrappedText(line));
     const tafHelligdage = findHelligdageInRanges(tafRanges);
     if (tafHelligdage.length === 0) {
       safeAddWrappedText('Ingen helligdage');

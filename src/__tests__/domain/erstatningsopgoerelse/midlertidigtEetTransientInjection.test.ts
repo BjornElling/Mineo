@@ -105,7 +105,7 @@ const createValidEoBase = () => {
     vedroererPeriodeFra: iso('2024-01-01'),
     vedroererPeriodeTil: iso('2024-12-31'),
     tafPerioder: [
-      { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), loseFeriedage: 0 },
+      { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ],
     loenindkomstAnsaettelsesforhold: [
       {
@@ -211,7 +211,7 @@ describe('midlertidigt EET transient injection', () => {
       midlertidigtEetFraEetSiden: 'Ja' as const,
       vedroererPeriodeFra: iso('2023-06-22'),
       vedroererPeriodeTil: iso('2026-09-30'),
-      tafPerioder: [{ id: 'taf-1', fra: iso('2023-10-09'), til: iso('2025-08-28'), loseFeriedage: 0 }],
+      tafPerioder: [{ id: 'taf-1', fra: iso('2023-10-09'), til: iso('2025-08-28'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     };
     const reportedStamdata = { ...stamdata, skadedato: iso('2023-06-22') };
     const reportedEetValues: ErhvervsevnetabComposedValues = {
@@ -428,7 +428,7 @@ describe('midlertidigt EET transient injection', () => {
   // importen må ikke spærre dokumenterne – heller ikke når EET-siden selv har fejl.
   it.each([
     ['ingen TAF-perioder', []],
-    ['TAF-perioder uden for EO-perioden', [{ id: 'taf-1', fra: iso('2025-02-01'), til: iso('2025-04-30'), loseFeriedage: 0 }]],
+    ['TAF-perioder uden for EO-perioden', [{ id: 'taf-1', fra: iso('2025-02-01'), til: iso('2025-04-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }]],
   ])('spærrer ikke importen, når der er %s', (_label, tafPerioder) => {
     const eoValues = {
       ...createValidEoBase(),
@@ -621,7 +621,7 @@ describe('midlertidigt EET transient injection', () => {
     const eoValues = {
       ...createValidEoBase(),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-05'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-05'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ],
       midlertidigtEetFraEetSiden: 'Nej' as const,
       offentligeYdelserRows: [{

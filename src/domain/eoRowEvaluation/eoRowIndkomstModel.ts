@@ -126,6 +126,7 @@ export const isLoenindkomstAnsaettelsesforholdEffectivelyEmpty = (
     af.tillaegAngivesSom === 'beloeb' ||
     af.loenperiode !== 'maaned' ||
     af.fuldLoenUnderFerie !== defaultFuldLoenUnderFerie ||
+    af.retTilSjetteFerieuge !== undefined ||
     af.loenPaaHelligdage !== appSettings.defaultLoenPaaHelligdage ||
     af.saerligFraDatoRegulering !== undefined ||
     hasAnyLoenRowInput ||

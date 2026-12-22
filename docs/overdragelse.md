@@ -30,7 +30,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | Fase | Indhold | Status |
 |---|---|---|
 | U0 | Ét beregningsgrundlag i dagsløn (U §4.4a) | Gennemført |
-| U1 | Felterne i data: «Tilstand», «Ret til 6. ferieuge», månedsløn ved delvis uarbejdsdygtighed, tilstandsbevidst sammenlægning | Ikke begyndt |
+| U1 | Felterne i data: «Tilstand», «Ret til 6. ferieuge», månedsløn ved delvis uarbejdsdygtighed, tilstandsbevidst sammenlægning | Gennemført |
 | U2 | Omregning af ferietillæg, to lønpakker i måneder og omlægning af gemte satser | Ikke begyndt |
 | U3 | Brugerflade og advarsler (U §4.1–4.3, §4.6–4.7, §5) | Ikke begyndt |
 | U4 | Dokumenter (U §6) og dokumentation (U §12, fase 5) | Ikke begyndt |
@@ -60,6 +60,27 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - Feriesatsen er fortsat den, brugeren har skrevet. U2 skal omregne ferietillægget i arbejdsdage, før den bruges på den nedsatte løn.
 - Facit fra planens §4.4a er låst i `fradragAfFerieVedLoenUnderFerie.test.ts` med 12,5 % indtastet.
 
+**Fra U1 – felterne i data og perioder med tilstand**
+
+- `engines/tafRanges.ts` ejer perioderne: `TafRange` er `{ fra, til, tilstand }`, og `mergeTafRanges` lægger kun perioder
+  med samme tilstand sammen. Tilstanden følger med gennem opgørelsens grænser, afskæringerne, dagtællingen, årsopdelingen og
+  `periodiseringer.tafPerioder[].tilstand` i det kanoniske output. `kraevTafTilstand` kaster, hvis en række uden tilstand når
+  motoren; validatoren har da allerede spærret.
+- Løse feriedage placeres pr. række af `placeLoseFeriedageForRows` (`tafDaySets.ts`), så de bliver i deres egen tilstand.
+- Beløbene regnes fortsat på perioder lagt sammen efter dato: `computeTafNettoBeregning` og `buildTafPerYearBuildOutcome` samler
+  dem i begyndelsen. U2 skal dele månederne efter tilstand, **før** de samles, og kun i måneder. I arbejdsdage må et skift i
+  tilstand aldrig ændre beløbet.
+- `maanedsloenenVedDelvisUarbejdsdygtighedUdgoer` er i skema, felt, relevans og EO-værdier, men med vilje ikke i
+  `TafCalculationValues`; U2 tilføjer det dér sammen med kravet om, at det er udfyldt.
+- `resolveRetTilSjetteFerieuge` (`helpers/retTilSjetteFerieuge.ts`) er eneste vej til valget. Kun et udtrykkeligt valg gemmes.
+- Filversionen er 3.19. `omlaegErstatningsopgoerelse` (`persistence/eoOmlaegning.ts`) kører satstabellen og derefter
+  `omlaegUarbejdsdygtighed`. U2 lægger omregningen af feriesatser i samme kæde **efter** satstabellen og for versioner før 3.19. En fil gemt
+  med 3.19 mellem U1 og U2 får den ikke; branchen er ikke udgivet.
+- U3 mangler kun visningen af «Ret til 6. ferieuge» og månedslønnen ved delvis uarbejdsdygtighed samt §5's advarsler. Felter
+  og relevans ligger i `erstatningsopgoerelseDescriptors.ts` og `eoInputRelevance.ts`, og teksterne til tilstandene i
+  `TAF_TILSTAND_LABELS`. Så længe månedslønnen ikke vises, siger programmet intet om, at den mangler.
+- E2e: `vaelgTafTilstand(page, raekke, tilstand)` i `e2e/support/mineoTest.ts`. En sag med TAF-perioder skal have tilstand.
+
 ## Til udvikleren
 
 ### Fra U0 – ferie i sager, der opgøres i arbejdsdage
@@ -86,3 +107,14 @@ Ingen af punkterne standser arbejdet. De er valg, hvor planen var tavs, eller f�
 8. **Grafen viser ferie med løn som et uændret lønniveau** uden dyk og uden båndet «Ferie uden løn».
 9. **CSV-filen fordeler nedsættelsen i beregningsperioden på alle dage med løn,** så også feriedagene har et beløb dér. I
    TAF-perioden er feriedagene tomme.
+
+### Fra U1 – «Tilstand» i TAF-perioden
+
+Ingen beløb er ændret i åbnede sager. Punkterne er valg, hvor planen var tavs.
+
+1. **Tomme rækker i ældre sager får ingen tilstand.** Det gælder også en række, der kun har løse feriedage i en sag, der opgøres i
+   måneder. Dér er dagene skjult, så rækken ser tom ud. Fik den «Uarbejdsdygtig», ville sagen pludselig blive spærret, fordi rækken
+   mangler datoer. Skiftes sagen senere til arbejdsdage, viser programmet rækken og beder om både datoer og tilstand.
+2. **Mangler tilstanden, spærrer det altid,** også når perioden ligger helt uden for den periode, opgørelsen vedrører. Linjen lyder fx
+   «TAF-perioden 01-01-2024 - 31-03-2024: Tilstand er ikke angivet».
+3. **Tabellen er blevet bredere** for at give plads til hele teksten «Delvist uarbejdsdygtig».

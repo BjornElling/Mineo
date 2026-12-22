@@ -61,6 +61,7 @@ describe('uafhængigt rækkeprioritets- og periodefacit', () => {
       id: 'taf-1',
       fra: iso('2024-01-01'),
       til: undefined,
+      tilstand: 'uarbejdsdygtig' as const,
       loseFeriedage: 0,
     }];
 
@@ -139,6 +140,7 @@ describe('uafhængigt rækkeprioritets- og periodefacit', () => {
         id: 'taf-1',
         fra: iso('2024-01-01'),
         til: iso('2024-01-05'),
+        tilstand: 'uarbejdsdygtig' as const,
         loseFeriedage: 1,
       }],
       ferieperioder: [{
@@ -167,6 +169,7 @@ describe('uafhængigt rækkeprioritets- og periodefacit', () => {
         id: 'taf-month',
         fra: iso('2024-01-01'),
         til: iso('2024-01-31'),
+        tilstand: 'uarbejdsdygtig' as const,
         loseFeriedage: 0,
       }],
     };

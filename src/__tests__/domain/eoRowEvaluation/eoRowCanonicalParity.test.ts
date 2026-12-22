@@ -72,7 +72,7 @@ describe('eoRow canonical parity', () => {
       vedroererPeriodeFra: iso('2024-01-01'),
       vedroererPeriodeTil: iso('2024-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-03-31'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 0 },
       ],
       tidligereModtagetTaf: amount(12345.67),
       loenindkomstAnsaettelsesforhold: [

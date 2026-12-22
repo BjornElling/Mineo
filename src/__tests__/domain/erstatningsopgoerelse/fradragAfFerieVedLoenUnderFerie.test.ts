@@ -75,7 +75,7 @@ const buildValues = (employments: readonly Employment[], patch: Partial<Values> 
   tafBeregningsperiodeTil: BEREGNINGSPERIODE.til,
   vedroererPeriodeFra: TAF_AAR.fra,
   vedroererPeriodeTil: TAF_AAR.til,
-  tafPerioder: [{ id: 'taf', ...TAF_AAR, loseFeriedage: undefined }],
+  tafPerioder: [{ id: 'taf', ...TAF_AAR, tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
   loenindkomstAnsaettelsesforhold: [...employments],
   ...patch,
 });
@@ -107,7 +107,7 @@ describe('løn under ferie i arbejdsdage: tabet', () => {
 
   it('løse feriedage giver samme tab som daterede', () => {
     const loeseFoer = { uspecificeredeFerieFridage: 25 };
-    const loeseITaf = { tafPerioder: [{ id: 'taf', ...TAF_AAR, loseFeriedage: 25 }] };
+    const loeseITaf = { tafPerioder: [{ id: 'taf', ...TAF_AAR, tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 25 }] };
     expect(tab(buildValues([jobA()], loeseFoer))).toBe(470_640.72);
     expect(tab(buildValues([jobA()], { ...loeseFoer, ...loeseITaf }))).toBe(424_134.72);
     expect(tab(buildValues([jobA(), jobB(5_000)], { ...loeseFoer, ...loeseITaf }))).toBe(491_340);
@@ -262,7 +262,7 @@ describe('ferien virker i alle sager i arbejdsdage', () => {
     ['angivet månedsløn', [jobA()], { beregnesUdFra: 'Angivet månedsløn' }, false],
   ] as const)('%s', (_navn, employments, patch, forventet) => {
     const values = buildValues([...employments], {
-      ...patch, ...ferieITaf, ...ferieFoer, tafPerioder: [{ id: 'taf', ...TAF_AAR, loseFeriedage: 3 }],
+      ...patch, ...ferieITaf, ...ferieFoer, tafPerioder: [{ id: 'taf', ...TAF_AAR, tilstand: 'uarbejdsdygtig', loseFeriedage: 3 }],
     });
     expect(erTafLoseFeriedageRelevant(values)).toBe(forventet);
     expect(erBeregningsperiodeFerieRelevant(values)).toBe(forventet && values.beregnesUdFra === 'Beregningsperiode');
@@ -279,7 +279,7 @@ describe('alle visninger følger samme indkomst', () => {
     {
       ...ferieFoer, ...ferieITaf,
       vedroererPeriodeTil: TO_AAR.til,
-      tafPerioder: [{ id: 'taf', ...TO_AAR, loseFeriedage: 3 }],
+      tafPerioder: [{ id: 'taf', ...TO_AAR, tilstand: 'uarbejdsdygtig', loseFeriedage: 3 }],
     },
   )));
   const snapshot = computeEoSnapshot({

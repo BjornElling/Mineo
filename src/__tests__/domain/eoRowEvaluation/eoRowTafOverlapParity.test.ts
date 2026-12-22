@@ -12,9 +12,9 @@ describe('buildEoTaftRows overlap parity', () => {
     const values = {
       ...createErstatningsopgoerelseInitialValues(),
       tafPerioder: [
-        { id: 'a', fra: iso('2023-10-09'), til: iso('2023-12-31'), loseFeriedage: undefined },
-        { id: 'b', fra: iso('2025-01-01'), til: iso('2025-01-10'), loseFeriedage: undefined },
-        { id: 'c', fra: iso('2024-12-01'), til: iso('2025-01-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2023-10-09'), til: iso('2023-12-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
+        { id: 'b', fra: iso('2025-01-01'), til: iso('2025-01-10'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
+        { id: 'c', fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -48,7 +48,7 @@ describe('buildEoTaftRows overlap parity', () => {
       vedroererPeriodeFra: iso('2024-06-01'),
       vedroererPeriodeTil: iso('2024-06-15'),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-06-01'), til: iso('2024-08-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-06-01'), til: iso('2024-08-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -78,7 +78,7 @@ describe('buildEoTaftRows overlap parity', () => {
       vedroererPeriodeFra: iso('2024-01-01'),
       vedroererPeriodeTil: iso('2024-12-31'),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-02-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-02-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -108,7 +108,7 @@ describe('buildEoTaftRows overlap parity', () => {
       vedroererPeriodeFra: iso('2024-01-01'),
       vedroererPeriodeTil: iso('2024-12-31'),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-02-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-02-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -138,7 +138,7 @@ describe('buildEoTaftRows overlap parity', () => {
       vedroererPeriodeFra: iso('2024-01-01'),
       vedroererPeriodeTil: iso('2024-12-31'),
       tafPerioder: [
-        { id: 'a', fra: iso('2023-12-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2023-12-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -165,7 +165,7 @@ describe('buildEoTaftRows overlap parity', () => {
     const values = {
       ...createErstatningsopgoerelseInitialValues(),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [
         { id: 'f1', fra: iso('2024-01-05'), til: iso('2024-01-10') },
@@ -195,7 +195,7 @@ describe('buildEoTaftRows overlap parity', () => {
     const values = {
       ...createErstatningsopgoerelseInitialValues(),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [
         { id: 'f1', fra: iso('2024-01-05'), til: iso('2024-01-10') },
@@ -264,7 +264,7 @@ describe('buildEoTaftRows overlap parity', () => {
     const values = {
       ...createErstatningsopgoerelseInitialValues(),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -291,8 +291,8 @@ describe('buildEoTaftRows overlap parity', () => {
     const values = {
       ...createErstatningsopgoerelseInitialValues(),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
-        { id: 'b', fra: iso('2024-02-01'), til: iso('2024-02-29'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
+        { id: 'b', fra: iso('2024-02-01'), til: iso('2024-02-29'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -319,8 +319,8 @@ describe('buildEoTaftRows overlap parity', () => {
     const values = {
       ...createErstatningsopgoerelseInitialValues(),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
-        { id: 'b', fra: iso('2024-02-01'), til: undefined, loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
+        { id: 'b', fra: iso('2024-02-01'), til: undefined, tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -347,7 +347,7 @@ describe('buildEoTaftRows overlap parity', () => {
     const values = {
       ...createErstatningsopgoerelseInitialValues(),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -379,7 +379,7 @@ describe('buildEoTaftRows overlap parity', () => {
       ...createErstatningsopgoerelseInitialValues(),
       opgørelseLavetDen: iso('2024-01-01'),
       tafPerioder: [
-        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'a', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
     };
@@ -406,7 +406,7 @@ describe('buildEoTaftRows overlap parity', () => {
     const values = {
       ...createErstatningsopgoerelseInitialValues(),
       tafPerioder: [
-        { id: 'taf-pre-2011', fra: iso('2010-01-01'), til: iso('2011-12-31'), loseFeriedage: undefined },
+        { id: 'taf-pre-2011', fra: iso('2010-01-01'), til: iso('2011-12-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
       midlertidigtEETAfgorelse: 'Ja' as const,
@@ -437,7 +437,7 @@ describe('buildEoTaftRows overlap parity', () => {
     const values = {
       ...createErstatningsopgoerelseInitialValues(),
       tafPerioder: [
-        { id: 'taf-post-2011', fra: iso('2012-01-01'), til: iso('2012-12-31'), loseFeriedage: undefined },
+        { id: 'taf-post-2011', fra: iso('2012-01-01'), til: iso('2012-12-31'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined },
       ],
       ferieperioder: [],
       midlertidigtEETAfgorelse: 'Ja' as const,

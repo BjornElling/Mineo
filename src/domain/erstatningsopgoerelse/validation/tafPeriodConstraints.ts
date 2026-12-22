@@ -4,6 +4,7 @@ import { isISODateString, isoToDanish } from '../../../types/branded';
 import { minISO, maxISO, type IsoRange as CanonicalIsoRange } from '../../../utils/isoDateHelpers';
 import { TAF_MIDLERTIDIG_EET_SKAERINGSDATO } from '../helpers/eoConstants';
 import { getDayBeforeIso } from '../../../utils/isoDateHelpers';
+import type { TafRange } from '../engines/tafRanges';
 
 export type { IsoRange } from '../../../utils/isoDateHelpers';
 
@@ -306,10 +307,11 @@ export const resolveTafConstraintBounds = (
  * Clamper en TAF-range til bounds. Returnerer null hvis perioden reduceres til ingenting.
  *
  * Denne funktion er bounds-agnostisk – den kender ikke forskel på stille og fejlgivende clamping.
+ * Tilstanden følger perioden uændret med.
  * Kalderen er ansvarlig for at anvende korrekte bounds i korrekt rækkefølge
  * (jf. eo-snapshot-contract.md §2.3 og buildTafRanges i indtaegtPerioder.ts).
  */
-export const clampTafRange = (range: CanonicalIsoRange, bounds: TafConstraintBounds): CanonicalIsoRange | null => {
+export const clampTafRange = <TRange extends CanonicalIsoRange>(range: TRange, bounds: TafConstraintBounds): TRange | null => {
   let fra = range.fra;
   let til = range.til;
 
@@ -323,7 +325,7 @@ export const clampTafRange = (range: CanonicalIsoRange, bounds: TafConstraintBou
 
   if (fra > til) return null;
 
-  return { fra, til };
+  return { ...range, fra, til };
 };
 
 export const getValidTafRange = (row: Readonly<{ fra?: string | undefined; til?: string | undefined }>): CanonicalIsoRange | null => {
@@ -338,11 +340,11 @@ export const clampTafRow = (row: Readonly<{ fra?: string | undefined; til?: stri
   return clampTafRange(range, bounds);
 };
 
-export const buildClampedTafRanges = (rows: readonly TafPeriodeRow[], bounds: TafConstraintBounds): CanonicalIsoRange[] => {
-  const ranges: CanonicalIsoRange[] = [];
+export const buildClampedTafRanges = (rows: readonly TafPeriodeRow[], bounds: TafConstraintBounds): TafRange[] => {
+  const ranges: TafRange[] = [];
   for (const row of rows) {
     const clamped = clampTafRow(row, bounds);
-    if (clamped) ranges.push(clamped);
+    if (clamped) ranges.push({ ...clamped, tilstand: row.tilstand });
   }
   return ranges;
 };

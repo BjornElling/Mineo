@@ -40,15 +40,13 @@ forstå implementeringen, ikke som selvstændig kilde til sandhed.
    Validator rapporterer violation som issue, der blokerer relevante dokumenter. Rækkefølge: FØR
    EO-periode-clamping, så issuet ikke skjules af at EO-perioden forinden har afkortet perioden.
 
-4. **Løse feriedage er række-bundne før merge:** Hvis brugeren har indtastet
-   `loseFeriedage` på en TAF-række, knyttes disse dage til den oprindelige indtastede række
-   og placeres fra periodens start i netop denne række. Hvis flere TAF-rækker efterfølgende
-   merges, ændrer merge ikke den logiske placering af løse feriedage; placeringen sker
-   dermed pre-merge, ikke på baggrund af den samlede merged periode.
-
-5. **Merge:** Overlappende og tilstødende ranges slås sammen til sammenhængende perioder
-   (`mergeAdjacent: true`) via den kanoniske EO-helper i
+4. **Merge med tilstand:** Overlappende og tilstødende ranges med samme tilstand slås sammen (`mergeTafRanges` i
+   `src/domain/erstatningsopgoerelse/engines/tafRanges.ts`). Et skift i tilstand er altid en grænse. Skal kun datoerne
+   bruges, slås perioderne sammen på tværs af tilstand med den kanoniske EO-helper i
    `src/domain/erstatningsopgoerelse/engines/isoRangeAlgebra.ts`.
+
+5. **Løse feriedage placeres i rækkens egen tilstand:** `loseFeriedage` på en TAF-række placeres på de første ledige
+   hverdage i den sammenhængende periode med samme tilstand – aldrig på den anden side af et skift.
 
 6. **Stille clamping mod EO-perioden:** Fra-dato `< vedroererPeriodeFra` clampes til
    `vedroererPeriodeFra`. Til-dato `> vedroererPeriodeTil` clampes til `vedroererPeriodeTil`.
@@ -60,7 +58,7 @@ forstå implementeringen, ikke som selvstændig kilde til sandhed.
 Bemærk om projektioner: EO-domænet kan have flere tekniske TAF-forbrugere, fx en
 per-række/merged-output-sti og en snapshot-baseret aggregationssti. Det er ikke i sig selv
 et kontraktbrud, så længe de følger samme autoritative domænesemantik: clampede ranges som
-beregningsgrundlag, pre-merge placering af løse feriedage og ingen parallelle fallback-totaler.
+beregningsgrundlag, placering af løse feriedage i rækkens egen tilstand og ingen parallelle fallback-totaler.
 
 ---
 

@@ -44,7 +44,7 @@ const buildFixture = () => {
         'opgørelseLavetDen': '2024-02-01',
         vedroererPeriodeFra: '2023-03-01',
         vedroererPeriodeTil: '2023-12-31',
-        tafPerioder: [{ id: 'bb12j-taf', fra: '2023-03-01', til: '2023-12-31' }, { id: 'bb12j-taf-tom' }],
+        tafPerioder: [{ id: 'bb12j-taf', fra: '2023-03-01', til: '2023-12-31', tilstand: 'uarbejdsdygtig' }, { id: 'bb12j-taf-tom' }],
         beregnesUdFra: 'Beregningsperiode',
         tafBeregningsperiodeFra: '2022-03-01',
         tafBeregningsperiodeTil: '2023-02-28',
@@ -159,7 +159,7 @@ test.describe('Erstatningsopgørelse – sygeferiegodtgørelse', () => {
           'opgørelseLavetDen': '2024-07-01',
           vedroererPeriodeFra: '2024-01-01',
           vedroererPeriodeTil: '2024-06-30',
-          tafPerioder: [{ id: 'bb12j-taf-2', fra: '2024-01-01', til: '2024-06-30' }, { id: 'bb12j-taf-tom-2' }],
+          tafPerioder: [{ id: 'bb12j-taf-2', fra: '2024-01-01', til: '2024-06-30', tilstand: 'uarbejdsdygtig' }, { id: 'bb12j-taf-tom-2' }],
           loenindkomstAnsaettelsesforhold: [{
             ...employment,
             indtaegtsoplysningerTableData: [

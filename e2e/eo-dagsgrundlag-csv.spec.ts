@@ -38,7 +38,7 @@ test.describe('Beregning – dagsgrundlag som CSV', () => {
         eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, loenudviklingBeregningsgrundlag: 'Ingen' as const },
         vedroererPeriodeFra: iso('2024-01-01'),
         vedroererPeriodeTil: iso('2024-01-31'),
-        tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-14'), loseFeriedage: 0 }],
+        tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-14'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
         midlertidigtEETAfgorelse: 'Ja' as const,
         midlertidigEETAfgoerelseDato: iso('2024-01-15'),
         midlertidigEETVirkningsdato: iso('2024-01-15'),

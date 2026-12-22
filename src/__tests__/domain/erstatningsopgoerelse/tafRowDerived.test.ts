@@ -23,6 +23,7 @@ const makeTafRow = (id: string, fra?: string, til?: string, loseFeriedage?: numb
   id,
   fra: fra ? iso(fra) : undefined,
   til: til ? iso(til) : undefined,
+  tilstand: 'uarbejdsdygtig',
   loseFeriedage,
 });
 
@@ -262,7 +263,7 @@ describe('TAF- og ferieramme-reserver', () => {
   it('bygger TAF-ferierammen uden skadedato', () => {
     const values = makeValues({ tafPerioder: [makeTafRow('t1', '2024-01-01', '2024-01-31')] });
     expect(resolveTafFerieRamme(values, undefined)).toEqual([
-      { fra: iso('2024-01-01'), til: iso('2024-01-31') },
+      { fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' },
     ]);
   });
 });

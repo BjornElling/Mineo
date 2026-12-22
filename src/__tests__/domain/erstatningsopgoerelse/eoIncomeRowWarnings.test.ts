@@ -112,7 +112,7 @@ describe('resolveLoenindkomstRowWarnings', () => {
     ];
     values.loenindkomstAnsaettelsesforhold = [employment];
     values.ferieperioder = [{ id: 'ferie-1', fra: iso('2024-07-01'), til: iso('2024-07-31') }];
-    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-07-01'), til: iso('2024-07-31'), loseFeriedage: undefined }];
+    values.tafPerioder = [{ id: 'taf-1', fra: iso('2024-07-01'), til: iso('2024-07-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
     const warnings = resolveLoenindkomstRowWarnings(values, employment, iso('2024-01-01'), iso('2026-10-29'))
       .filter((warning) => warning.kind === 'ingenArbejdsdage');

@@ -43,7 +43,7 @@ const baseValues = (): ErstatningsopgoerelseValues => {
   values.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag = 'Ingen';
   values.vedroererPeriodeFra = iso('2023-03-01');
   values.vedroererPeriodeTil = iso('2023-05-31');
-  values.tafPerioder = [{ id: 'taf-1', fra: iso('2023-03-01'), til: iso('2023-05-31'), loseFeriedage: undefined }];
+  values.tafPerioder = [{ id: 'taf-1', fra: iso('2023-03-01'), til: iso('2023-05-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
   values.loenindkomstAnsaettelsesforhold = [createSfggEmployment({
     feriePct: 12.5,
     indtaegtsoplysningerTableData: [loenRaekke('2', '2023', 30000)],
@@ -314,8 +314,8 @@ describe('buildEoSygeferiegodtgoerelseRows – datofejl og advarsler', () => {
     values.vedroererPeriodeFra = iso('2015-01-01');
     values.vedroererPeriodeTil = iso('2015-06-30');
     values.tafPerioder = [
-      { id: 'taf-2014', fra: iso('2014-03-01'), til: iso('2014-12-31'), loseFeriedage: undefined },
-      { id: 'taf-2015', fra: iso('2015-01-01'), til: iso('2015-06-30'), loseFeriedage: undefined },
+      { id: 'taf-2014', fra: iso('2014-03-01'), til: iso('2014-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
+      { id: 'taf-2015', fra: iso('2015-01-01'), til: iso('2015-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
     ];
     values.loenindkomstAnsaettelsesforhold[0] = {
       ...values.loenindkomstAnsaettelsesforhold[0]!,

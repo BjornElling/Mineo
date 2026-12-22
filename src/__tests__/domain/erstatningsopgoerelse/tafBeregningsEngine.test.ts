@@ -21,6 +21,7 @@ describe('tafBeregningsEngine', () => {
         id: 'row-1',
         fra: toISODateString('2025-08-01'),
         til: toISODateString('2026-01-31'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 0,
       },
     ];
@@ -45,6 +46,7 @@ describe('tafBeregningsEngine', () => {
         id: 'row-1',
         fra: toISODateString('2024-02-05'),
         til: toISODateString('2024-02-09'),
+        tilstand: 'uarbejdsdygtig',
         loseFeriedage: 1,
       },
     ];
@@ -67,8 +69,8 @@ describe('tafBeregningsEngine', () => {
       vedroererPeriodeTil: toISODateString('2024-02-12'),
     };
     const tafPerioder: TafPeriodeRow[] = [
-      { id: 'row-1', fra: toISODateString('2024-02-05'), til: toISODateString('2024-02-09'), loseFeriedage: 1 },
-      { id: 'row-2', fra: toISODateString('2024-02-10'), til: toISODateString('2024-02-12'), loseFeriedage: 2 },
+      { id: 'row-1', fra: toISODateString('2024-02-05'), til: toISODateString('2024-02-09'), tilstand: 'uarbejdsdygtig', loseFeriedage: 1 },
+      { id: 'row-2', fra: toISODateString('2024-02-10'), til: toISODateString('2024-02-12'), tilstand: 'uarbejdsdygtig', loseFeriedage: 2 },
     ];
 
     const aggregated = computeTafArbejdsdageAggregation({
@@ -85,8 +87,8 @@ describe('tafBeregningsEngine', () => {
   it('returnerer null fra aggregation når alle TAF-rækker er ugyldige', () => {
     const values = baseValues();
     const tafPerioder: TafPeriodeRow[] = [
-      { id: 'row-1', fra: undefined, til: toISODateString('2024-01-10'), loseFeriedage: 0 },
-      { id: 'row-2', fra: toISODateString('2024-01-31'), til: toISODateString('2024-01-01'), loseFeriedage: 0 },
+      { id: 'row-1', fra: undefined, til: toISODateString('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
+      { id: 'row-2', fra: toISODateString('2024-01-31'), til: toISODateString('2024-01-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
     ];
 
     const aggregated = computeTafArbejdsdageAggregation({
@@ -102,11 +104,12 @@ describe('tafBeregningsEngine', () => {
   it('bruger kun autoritative ranges med overlappende kilde og bevarer ugyldige rækker', () => {
     const groups = buildMergedTafGroups(
       [
-        { id: 'invalid', fra: undefined, til: toISODateString('2024-02-05'), loseFeriedage: 4 },
+        { id: 'invalid', fra: undefined, til: toISODateString('2024-02-05'), tilstand: 'uarbejdsdygtig', loseFeriedage: 4 },
         {
           id: 'valid',
           fra: toISODateString('2024-02-01'),
           til: toISODateString('2024-02-05'),
+          tilstand: 'uarbejdsdygtig',
           loseFeriedage: 2,
         },
       ],

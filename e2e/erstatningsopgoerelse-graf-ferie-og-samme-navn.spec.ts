@@ -30,7 +30,7 @@ test('TAF-grafen viser betalt ferie og to ansættelser med samme navn i PDF', as
     kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
     vedroererPeriodeFra: iso('2024-01-01'),
     vedroererPeriodeTil: iso('2024-03-31'),
-    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), loseFeriedage: 0 }],
+    tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     ferieperioder: [{ id: 'ferie-1', fra: iso('2024-02-01'), til: iso('2024-02-29') }],
     eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, loenudviklingBeregningsgrundlag: 'Ingen' as const },
     loenindkomstAnsaettelsesforhold: [1_000, 2_000].map((value, index) => ({

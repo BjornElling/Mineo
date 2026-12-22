@@ -86,7 +86,7 @@ describe('renderShDageSection – TAF-periode uden helligdage', () => {
     const eoValues = createErstatningsopgoerelseInitialValues();
     // Periode i en sommer-uge 2024 uden helligdage
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: iso('2024-07-08'), til: iso('2024-07-12'), loseFeriedage: undefined },
+      { id: 'taf-1', fra: iso('2024-07-08'), til: iso('2024-07-12'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
     ];
     const { safeAddWrappedText, ctx } = makeContext(eoValues);
 
@@ -102,7 +102,7 @@ describe('renderShDageSection – TAF-periode med helligdage', () => {
     const eoValues = createErstatningsopgoerelseInitialValues();
     // Juleperioden 2024 indeholder helligdage (25. + 26. december)
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: iso('2024-12-24'), til: iso('2024-12-26'), loseFeriedage: undefined },
+      { id: 'taf-1', fra: iso('2024-12-24'), til: iso('2024-12-26'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
     ];
     const { ctx } = makeContext(eoValues);
 
@@ -115,7 +115,7 @@ describe('renderShDageSection – TAF-periode med helligdage', () => {
     autoTableMock.mockClear();
     const eoValues = createErstatningsopgoerelseInitialValues();
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: iso('2024-12-24'), til: iso('2024-12-26'), loseFeriedage: undefined },
+      { id: 'taf-1', fra: iso('2024-12-24'), til: iso('2024-12-26'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
     ];
     const { ctx } = makeContext(eoValues);
 
@@ -132,7 +132,7 @@ describe('renderShDageSection – TAF-periode med helligdage', () => {
     autoTableMock.mockClear();
     const eoValues = createErstatningsopgoerelseInitialValues();
     eoValues.tafPerioder = [
-      { id: 'taf-1', fra: iso('2024-12-24'), til: iso('2024-12-26'), loseFeriedage: undefined },
+      { id: 'taf-1', fra: iso('2024-12-24'), til: iso('2024-12-26'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
     ];
     const { ctx } = makeContext(eoValues);
 

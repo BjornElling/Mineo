@@ -26,6 +26,7 @@ const makeRow = (fra?: string, til?: string): TafPeriodeRow => ({
   id: 'r1',
   fra: fra as ISODateString | undefined,
   til: til as ISODateString | undefined,
+  tilstand: 'uarbejdsdygtig',
   loseFeriedage: 0,
 });
 
@@ -513,7 +514,7 @@ describe('buildClampedTafRanges', () => {
     const rows = [makeRow(toISODateString('2024-01-01'), toISODateString('2024-12-31'))];
     const result = buildClampedTafRanges(rows, {});
     expect(result).toHaveLength(1);
-    expect(result[0]).toEqual({ fra: toISODateString('2024-01-01'), til: toISODateString('2024-12-31') });
+    expect(result[0]).toEqual({ fra: toISODateString('2024-01-01'), til: toISODateString('2024-12-31'), tilstand: 'uarbejdsdygtig' });
   });
 
   it('ugyldige rækker (undefined fra) filtreres ud', () => {
@@ -561,8 +562,8 @@ describe('buildClampedTafRanges', () => {
       maxEnd: iso('2024-11-30'),
     });
     expect(result).toHaveLength(3);
-    expect(result[0]).toEqual({ fra: toISODateString('2024-03-01'), til: toISODateString('2024-06-30') });
-    expect(result[1]).toEqual({ fra: toISODateString('2024-07-01'), til: toISODateString('2024-09-30') });
-    expect(result[2]).toEqual({ fra: toISODateString('2024-10-01'), til: toISODateString('2024-11-30') });
+    expect(result[0]).toEqual({ fra: toISODateString('2024-03-01'), til: toISODateString('2024-06-30'), tilstand: 'uarbejdsdygtig' });
+    expect(result[1]).toEqual({ fra: toISODateString('2024-07-01'), til: toISODateString('2024-09-30'), tilstand: 'uarbejdsdygtig' });
+    expect(result[2]).toEqual({ fra: toISODateString('2024-10-01'), til: toISODateString('2024-11-30'), tilstand: 'uarbejdsdygtig' });
   });
 });

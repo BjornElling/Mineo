@@ -74,6 +74,7 @@ const erstatningsopgoerelse: ErstatningsopgoerelseValues = {
     id: 'taf-definition-1',
     fra: iso('2024-07-01'),
     til: iso('2024-12-31'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   loenindkomstAnsaettelsesforhold: [{
@@ -197,7 +198,7 @@ describe('TAF-dokumentdefinitioner og renderers', () => {
   it('siger «Der er ingen TAF-perioder i EO-perioden», når TAF er rejst uden periode i EO-perioden', () => {
     const tafFoerEoPerioden: ErstatningsopgoerelseValues = {
       ...erstatningsopgoerelse,
-      tafPerioder: [{ id: 'taf-foer', fra: iso('2024-01-01'), til: iso('2024-03-31'), loseFeriedage: 0 }],
+      tafPerioder: [{ id: 'taf-foer', fra: iso('2024-01-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
       vedroererPeriodeFra: iso('2024-06-01'),
     };
     for (const definition of [
@@ -240,7 +241,7 @@ describe('TAF-dokumentdefinitioner og renderers', () => {
     it('spærrer fortsat med en TAF-relevant fejl, og tooltippen nævner dokumentet', () => {
       const medTafFejl: ErstatningsopgoerelseValues = {
         ...medFejlISvieSmerteOgOevrigeKrav,
-        tafPerioder: [{ id: 'taf-omvendt', fra: iso('2024-12-31'), til: iso('2024-07-01'), loseFeriedage: 0 }],
+        tafPerioder: [{ id: 'taf-omvendt', fra: iso('2024-12-31'), til: iso('2024-07-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
       };
       const ctx = context(medTafFejl);
       expect(tooltipOf(tafFordeltPaaAarDocumentDefinition.project(ctx, undefined)))

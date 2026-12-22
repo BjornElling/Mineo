@@ -14,6 +14,7 @@ describe('buildEoTaftRows field error priority', () => {
           id: 'taf-1',
           fra: iso('2025-06-01'),
           til: iso('2025-07-15'),
+          tilstand: 'uarbejdsdygtig' as const,
           loseFeriedage: undefined,
         },
       ],

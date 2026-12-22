@@ -20,6 +20,7 @@ describe('uafhængigt facit for midlertidig EET-konsistens', () => {
           id: 'taf-after-midlertidig-eet',
           fra: iso('2010-01-01'),
           til: iso('2010-01-31'),
+          tilstand: 'uarbejdsdygtig',
           loseFeriedage: undefined,
         },
       ],
@@ -49,7 +50,7 @@ describe('uafhængigt facit for midlertidig EET-konsistens', () => {
     vedroererPeriodeTil: iso('2024-12-31'),
     midlertidigtEETAfgorelse: 'Ja',
     midlertidigEETAfgoerelseDato: iso('2023-03-01'),
-    tafPerioder: [{ id: 'taf-2024', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined }],
+    tafPerioder: [{ id: 'taf-2024', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
     offentligeYdelserRows: [],
     ...overrides,
   });

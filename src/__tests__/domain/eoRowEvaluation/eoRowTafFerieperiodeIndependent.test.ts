@@ -61,6 +61,7 @@ const INDEPENDENT_FERIEPERIODE_VALUES: ErstatningsopgoerelseValues = {
     id: 'taf-ferie-facit',
     fra: iso('2024-01-01'),
     til: iso('2024-01-05'),
+    tilstand: 'uarbejdsdygtig',
     loseFeriedage: 0,
   }],
   ferieperioder: [{

@@ -80,7 +80,7 @@ const buildTafValid = (): EoValues => {
   v.vedroererPeriodeFra = iso('2024-06-01');
   v.vedroererPeriodeTil = iso('2024-12-31');
   v.tafPerioder = [
-    { id: 'taf-1', fra: iso('2024-07-01'), til: iso('2024-08-31'), loseFeriedage: 0 },
+    { id: 'taf-1', fra: iso('2024-07-01'), til: iso('2024-08-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
   ];
   v.loenindkomstAnsaettelsesforhold = [
     {
@@ -164,7 +164,7 @@ const CASES: Case[] = [
     build: () => {
       const v = buildTafValid();
       v.tafPerioder = [
-        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-08-31'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-08-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ];
       return v;
     },
@@ -175,7 +175,7 @@ const CASES: Case[] = [
       const v = buildTafValid();
       v.differencekravDato = iso('2024-07-15');
       v.tafPerioder = [
-        { id: 'taf-1', fra: iso('2024-08-01'), til: iso('2024-08-31'), loseFeriedage: 0 },
+        { id: 'taf-1', fra: iso('2024-08-01'), til: iso('2024-08-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
       ];
       return v;
     },

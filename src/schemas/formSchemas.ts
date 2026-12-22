@@ -9,6 +9,8 @@ export {
   type Helbredsstatus,
   tilstandEnum,
   type Tilstand,
+  tafTilstandEnum,
+  type TafTilstand,
   arbejdsstatusEnum,
   type Arbejdsstatus,
   beregningsmetodeEnum,
@@ -50,6 +52,7 @@ export {
 export {
   LOENPERIODE_LABELS,
   SVIE_SMERTE_DELVIS_SYGEMELDING_SATS_LABELS,
+  TAF_TILSTAND_LABELS,
 } from './formSchemas/enumLabels';
 
 export { stamdataSchema, type StamdataValues } from './formSchemas/sections/stamdataSchemas';

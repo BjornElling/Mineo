@@ -4,7 +4,7 @@ import type { DeepReadonly } from '../../../types/deepReadonly';
 import { isISODateString } from '../../../types/branded';
 import { TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
 import { calculateTafArbejdsdageBreakdown } from './tafCalculations';
-import { mergeIsoDateRanges } from './isoRangeAlgebra';
+import { mergeTafRanges } from './tafRanges';
 import { rangesOverlap } from '../../../utils/closedDateRange';
 import { clampTafRange, getValidTafRange, resolveTafConstraintBounds, type TafConstraintBounds } from '../validation/tafPeriodConstraints';
 import { buildTafArbejdsdageSetFromRows } from './tafDaySets';
@@ -48,25 +48,18 @@ export const buildMergedTafGroups = (
         id: row.id,
         fra: validRange.fra,
         til: validRange.til,
+        tilstand: row.tilstand,
         loseFeriedage: typeof row.loseFeriedage === 'number' ? row.loseFeriedage : 0,
       };
     })
-    .filter(
-      (row): row is { index: number; id: string; fra: ISODateString; til: ISODateString; loseFeriedage: number } => Boolean(row)
-    );
+    .filter((row): row is NonNullable<typeof row> => row !== null);
 
   let validRows = rawValidRows;
 
   if (bounds) {
     validRows = validRows
-      .map((row) => {
-        const clamped = clampTafRange({ fra: row.fra, til: row.til }, bounds);
-        if (!clamped) return null;
-        return { ...row, fra: clamped.fra, til: clamped.til };
-      })
-      .filter(
-        (row): row is { index: number; id: string; fra: ISODateString; til: ISODateString; loseFeriedage: number } => Boolean(row)
-      );
+      .map((row) => clampTafRange(row, bounds))
+      .filter((row): row is NonNullable<typeof row> => row !== null);
   }
 
   if (validRows.length === 0) return invalidRows;
@@ -93,9 +86,9 @@ export const buildMergedTafGroups = (
     return [...invalidRows, ...authoritativeGroups];
   }
 
-  const ranges = mergeIsoDateRanges(validRows.map((row) => ({ fra: row.fra, til: row.til })), { mergeAdjacent: true });
+  const ranges = mergeTafRanges(validRows.map(({ fra, til, tilstand }) => ({ fra, til, tilstand })));
   const merged: MergedTafGroup[] = ranges.map((range) => {
-    const sourceRows = validRows.filter((row) => rangesOverlap(row, range));
+    const sourceRows = validRows.filter((row) => row.tilstand === range.tilstand && rangesOverlap(row, range));
     const firstSource = sourceRows[0];
     const loseFeriedage = sourceRows.reduce((sum, row) => sum + row.loseFeriedage, 0);
     return {

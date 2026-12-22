@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isoDateString } from '../../../schemas/formSchemas/baseSchemas';
+import { tafTilstandEnum } from '../../../schemas/formSchemas/enumSchemas';
 import {
   clampMoneyOreToZero,
   fromKroner,
@@ -13,6 +14,7 @@ import {
 } from '../../money/money';
 import type { SvieSmerteEngineOutput } from '../engines/svieSmerteEngine';
 import type { TafNettoBeregningResult } from '../engines/tafNettoBeregning';
+import type { TafRangeMedTilstand } from '../engines/tafRanges';
 import type { Calculable, LoenudviklingSegment } from '../shared/eoTypes';
 import type { MoneyOre } from '../../money/money';
 import type { OevrigeKravCanonicalInput } from './eoPresentationModel';
@@ -126,6 +128,7 @@ const eoCanonicalOutputSchema = z.object({
     tafPerioder: z.array(z.object({
       fra: isoDateSchema,
       til: isoDateSchema,
+      tilstand: tafTilstandEnum,
     }).strict()),
   }).strict(),
   regulering: z.object({
@@ -223,7 +226,7 @@ export const buildEoComputedTotals = (args: Readonly<{
 };
 
 export const buildEoCanonicalOutputFromComputed = (args: Readonly<{
-  tafRanges: ReadonlyArray<{ fra: z.infer<typeof isoDateSchema>; til: z.infer<typeof isoDateSchema> }>;
+  tafRanges: readonly TafRangeMedTilstand[];
   svieSmerte: SvieSmerteEngineOutput;
   tafNetto: TafNettoBeregningResult;
   totals: EoComputedTotals;

@@ -1,4 +1,4 @@
-import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
+import type { ErstatningsopgoerelseValues, TafPeriodeRow } from '../../../schemas/formSchemas';
 import { erDetteFoersteErstatningsopgoerelse } from '../validation/eoNummerValidering';
 import { isFerieRowEmpty, isOevrigeKravRowEmpty, isSvieSmerteRowEmpty, isTafRowEmpty } from './rowEmpty';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM, type TafBeregningsenhedInput } from './tafBeregningsenhed';
@@ -155,6 +155,17 @@ export const erAngivetLoenGrenRelevant = (
 ): boolean =>
   erTabtArbejdsfortjenesteSektionAktiv(values) && values.beregnesUdFra === gren;
 
+/**
+ * «Månedslønnen ved delvis uarbejdsdygtighed udgør» er relevant: grundlaget er en angivet månedsløn, og mindst én
+ * TAF-periode er «Delvist uarbejdsdygtig». Uden en delvis periode er der ingen måneder at bruge beløbet på.
+ */
+export const erMaanedsloenVedDelvisRelevant = (
+  values: Pick<ErstatningsopgoerelseValues, 'kravPaaTabtArbejdsfortjeneste' | 'beregnesUdFra'>
+    & Readonly<{ tafPerioder: readonly Pick<TafPeriodeRow, 'tilstand'>[] }>,
+): boolean =>
+  erAngivetLoenGrenRelevant(values, 'Angivet månedsløn')
+  && values.tafPerioder.some((row) => row.tilstand === 'delvist-uarbejdsdygtig');
+
 /** Den angivne løns lønudvikling vises: TAF-sektionen er aktiv, og «Beregnes ud fra» er en af de to angivne lønninger. */
 export const erAngivetLoenLoenudviklingRelevant = (
   values: Pick<ErstatningsopgoerelseValues, 'kravPaaTabtArbejdsfortjeneste' | 'beregnesUdFra'>,
@@ -281,6 +292,15 @@ export const erFuldLoenUnderFerieRelevant = (
   values: Pick<ErstatningsopgoerelseValues, 'beregnesUdFra'>,
 ): boolean => values.beregnesUdFra === 'Beregningsperiode';
 
+/**
+ * «Ret til 6. ferieuge» stilles kun ved løn under ferie: uden den indtaster brugeren selv feriegodtgørelsen med
+ * den rigtige sats. Er spørgsmålet om løn under ferie skjult, er dette det også.
+ */
+export const erRetTilSjetteFerieugeRelevant = (
+  values: Pick<ErstatningsopgoerelseValues, 'beregnesUdFra'>,
+  employment: Pick<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number], 'fuldLoenUnderFerie'>,
+): boolean => erFuldLoenUnderFerieRelevant(values) && employment.fuldLoenUnderFerie === 'Ja';
+
 /* ----------------------------------------------------------------------------------------
  * Rene synligheds-prædikater (afgørelsesdatoer, klage, bilagsnumre).
  * Gater UI-/PDF-felter der ikke indgår i et beregnet tal. De neutraliseres derfor IKKE i
@@ -323,7 +343,10 @@ export const neutralizeIrrelevantEoInputs = (
 ): ErstatningsopgoerelseValues => {
   const patch: Partial<ErstatningsopgoerelseValues> = {};
 
-  const effectiveEmployments = values.loenindkomstAnsaettelsesforhold.map((employment) => {
+  const effectiveEmployments = values.loenindkomstAnsaettelsesforhold.map((indtastet) => {
+    const employment = indtastet.retTilSjetteFerieuge !== undefined && !erRetTilSjetteFerieugeRelevant(values, indtastet)
+      ? { ...indtastet, retTilSjetteFerieuge: undefined }
+      : indtastet;
     if (erAnsaettelsesforholdOphoertRelevant(employment)) {
       if (erSidsteArbejdsdagRelevant(employment) || employment.sidsteArbejdsdag === undefined) {
         return employment;
@@ -371,6 +394,10 @@ export const neutralizeIrrelevantEoInputs = (
     // I måneder har løse feriedage ingen virkning; neutraliseringen er forsvar i dybden for kald uden reader.
     patch.tafPerioder = values.tafPerioder.map((row) =>
       row.loseFeriedage === undefined ? row : { ...row, loseFeriedage: undefined });
+  }
+
+  if (!erMaanedsloenVedDelvisRelevant(values) && values.maanedsloenenVedDelvisUarbejdsdygtighedUdgoer !== undefined) {
+    patch.maanedsloenenVedDelvisUarbejdsdygtighedUdgoer = undefined;
   }
 
   // Øvrige erstatningskrav

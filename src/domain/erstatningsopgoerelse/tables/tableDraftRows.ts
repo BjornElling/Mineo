@@ -9,6 +9,7 @@ export type TafDraftRow = Readonly<{
   id: string;
   fra: string;
   til: string;
+  tilstand: string;
   loseFeriedage: string;
 }>;
 

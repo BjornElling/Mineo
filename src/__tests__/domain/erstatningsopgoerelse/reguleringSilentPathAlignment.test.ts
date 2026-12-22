@@ -60,7 +60,7 @@ const byggMotorModel = (konfigurer: (m: ReguleringsGrundlagFelter) => void) => {
   values.beregnesUdFra = 'Angivet månedsløn';
   values.maanedsloenenUdgoer = asAmount(30000);
   values.angivetMaanedsloenOpreguleresFraDato = iso(REG_DATO_FOER_FOERSTE_SATS);
-  values.tafPerioder = [{ id: 'taf-align', fra: iso(TAF_FRA), til: iso(TAF_TIL), loseFeriedage: 0 }];
+  values.tafPerioder = [{ id: 'taf-align', fra: iso(TAF_FRA), til: iso(TAF_TIL), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
   konfigurer(values.eoAngivetLoenLoenudvikling);
   return buildLoenudviklingModel(
     values,
@@ -79,7 +79,7 @@ const byggReguleringsvaerdiRowStatus = (konfigurer: (m: ReguleringsGrundlagFelte
   values.beregnesUdFra = 'Beregningsperiode';
   values.vedroererPeriodeFra = iso(TAF_FRA);
   values.vedroererPeriodeTil = iso(TAF_TIL);
-  values.tafPerioder = [{ id: 'taf-align', fra: iso(TAF_FRA), til: iso(TAF_TIL), loseFeriedage: undefined }];
+  values.tafPerioder = [{ id: 'taf-align', fra: iso(TAF_FRA), til: iso(TAF_TIL), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
   const af = values.loenindkomstAnsaettelsesforhold[0];
   konfigurer(af);
   const rows = buildEoIndkomstRows(values, iso(REG_DATO_FOER_FOERSTE_SATS));
@@ -118,7 +118,7 @@ describe('regulering S2 – privat overenskomst før dækning er gated af en syn
     values.beregnesUdFra = 'Angivet månedsløn';
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenOpreguleresFraDato = iso(REG_DATO_FOER_DAEKNING);
-    values.tafPerioder = [{ id: 'taf-s2', fra: iso('1900-01-01'), til: iso('1900-12-31'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-s2', fra: iso('1900-01-01'), til: iso('1900-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     konfigurerOverenskomst(values.eoAngivetLoenLoenudvikling);
     expect(() => buildLoenudviklingModel(
       values,
@@ -136,7 +136,7 @@ describe('regulering S2 – privat overenskomst før dækning er gated af en syn
     rowValues.beregnesUdFra = 'Beregningsperiode';
     rowValues.vedroererPeriodeFra = iso('1900-01-01');
     rowValues.vedroererPeriodeTil = iso('1900-12-31');
-    rowValues.tafPerioder = [{ id: 'taf-s2', fra: iso('1900-01-01'), til: iso('1900-12-31'), loseFeriedage: undefined }];
+    rowValues.tafPerioder = [{ id: 'taf-s2', fra: iso('1900-01-01'), til: iso('1900-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     const af = rowValues.loenindkomstAnsaettelsesforhold[0];
     af.harOverenskomst = true;
     konfigurerOverenskomst(af);
@@ -176,7 +176,7 @@ describe('regulering S3 – offentlig overenskomst før dækning er gated af en 
     values.beregnesUdFra = 'Angivet månedsløn';
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenOpreguleresFraDato = iso(REG_DATO_FOER_DAEKNING);
-    values.tafPerioder = [{ id: 'taf-s3', fra: iso('1900-01-01'), til: iso('1900-12-31'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-s3', fra: iso('1900-01-01'), til: iso('1900-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     konfigurerOffentlig(values.eoAngivetLoenLoenudvikling);
     expect(() => buildLoenudviklingModel(
       values,
@@ -194,7 +194,7 @@ describe('regulering S3 – offentlig overenskomst før dækning er gated af en 
     rowValues.beregnesUdFra = 'Beregningsperiode';
     rowValues.vedroererPeriodeFra = iso('1900-01-01');
     rowValues.vedroererPeriodeTil = iso('1900-12-31');
-    rowValues.tafPerioder = [{ id: 'taf-s3', fra: iso('1900-01-01'), til: iso('1900-12-31'), loseFeriedage: undefined }];
+    rowValues.tafPerioder = [{ id: 'taf-s3', fra: iso('1900-01-01'), til: iso('1900-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     const af = rowValues.loenindkomstAnsaettelsesforhold[0];
     af.harOverenskomst = true;
     konfigurerOffentlig(af);
@@ -218,7 +218,7 @@ describe('regulering (manuel) – før-basis-rækker droppes tal-neutralt', () =
     values.beregnesUdFra = 'Angivet månedsløn';
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenOpreguleresFraDato = iso(REG);
-    values.tafPerioder = [{ id: 'taf-man', fra: iso(REG), til: iso('2024-12-31'), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-man', fra: iso(REG), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       loenPaaHelligdage: 'Ingen',
@@ -275,7 +275,7 @@ describe('regulering S5 – manuel procentsats: ufuldstændig pct-række droppes
     values.beregnesUdFra = 'Angivet månedsløn';
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenOpreguleresFraDato = iso(REG);
-    values.tafPerioder = [{ id: 'taf-s5', fra: iso(REG), til: iso(TAF_SLUT), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-s5', fra: iso(REG), til: iso(TAF_SLUT), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       loenudviklingBeregningsgrundlag: 'Manuel procentsats',
@@ -310,7 +310,7 @@ describe('regulering S5 – manuel procentsats: ufuldstændig pct-række droppes
     };
     rowValues.beregnesUdFra = 'Beregningsperiode';
     rowValues.tafBeregningsperiodeTil = iso(REG);
-    rowValues.tafPerioder = [{ id: 'taf-s5', fra: iso(REG), til: iso(TAF_SLUT), loseFeriedage: undefined }];
+    rowValues.tafPerioder = [{ id: 'taf-s5', fra: iso(REG), til: iso(TAF_SLUT), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     const af = rowValues.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Manuel procentsats';
     af.loenudviklingManuelProcentsatsTableData = [
@@ -329,7 +329,7 @@ describe('regulering S5 – manuel procentsats: ufuldstændig pct-række droppes
     };
     rowValues.beregnesUdFra = 'Beregningsperiode';
     rowValues.tafBeregningsperiodeTil = iso(REG);
-    rowValues.tafPerioder = [{ id: 'taf-s5', fra: iso(REG), til: iso(TAF_SLUT), loseFeriedage: undefined }];
+    rowValues.tafPerioder = [{ id: 'taf-s5', fra: iso(REG), til: iso(TAF_SLUT), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     const af = rowValues.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Manuel procentsats';
     af.loenudviklingManuelProcentsatsTableData = [
@@ -348,7 +348,7 @@ describe('regulering S5 – manuel procentsats: ufuldstændig pct-række droppes
     };
     rowValues.beregnesUdFra = 'Beregningsperiode';
     rowValues.tafBeregningsperiodeTil = iso(REG);
-    rowValues.tafPerioder = [{ id: 'taf-s5', fra: iso(REG), til: iso(TAF_SLUT), loseFeriedage: undefined }];
+    rowValues.tafPerioder = [{ id: 'taf-s5', fra: iso(REG), til: iso(TAF_SLUT), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     const af = rowValues.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Manuel procentsats';
     af.loenudviklingManuelProcentsatsTableData = [
@@ -385,7 +385,7 @@ describe('regulering S6 – KL-lønaftaler efter sidste sats: motor carry-forwar
     values.beregnesUdFra = 'Angivet månedsløn';
     values.maanedsloenenUdgoer = asAmount(30000);
     values.angivetMaanedsloenOpreguleresFraDato = iso(REG_DATO);
-    values.tafPerioder = [{ id: 'taf-s6-kl', fra: iso(TAF_FRA_KL), til: iso(TAF_TIL_KL), loseFeriedage: 0 }];
+    values.tafPerioder = [{ id: 'taf-s6-kl', fra: iso(TAF_FRA_KL), til: iso(TAF_TIL_KL), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
     values.eoAngivetLoenLoenudvikling = {
       ...values.eoAngivetLoenLoenudvikling,
       loenudviklingBeregningsgrundlag: 'KL-lønaftaler',
@@ -413,7 +413,7 @@ describe('regulering S6 – KL-lønaftaler efter sidste sats: motor carry-forwar
     rowValues.tafBeregningsperiodeTil = iso(REG_DATO);
     rowValues.vedroererPeriodeFra = iso(TAF_FRA_KL);
     rowValues.vedroererPeriodeTil = iso(TAF_TIL_KL);
-    rowValues.tafPerioder = [{ id: 'taf-s6-kl', fra: iso(TAF_FRA_KL), til: iso(TAF_TIL_KL), loseFeriedage: undefined }];
+    rowValues.tafPerioder = [{ id: 'taf-s6-kl', fra: iso(TAF_FRA_KL), til: iso(TAF_TIL_KL), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     const af = rowValues.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'KL-lønaftaler';
     const rows = buildEoIndkomstRows(rowValues, iso(REG_DATO));
@@ -431,7 +431,7 @@ describe('regulering S6 – KL-lønaftaler efter sidste sats: motor carry-forwar
     // Slutdato 31-03-2027 = KL-dækningens tilDato → inden for dækning, ingen error.
     rowValues.vedroererPeriodeFra = iso(TAF_FRA_KL);
     rowValues.vedroererPeriodeTil = iso('2027-03-31');
-    rowValues.tafPerioder = [{ id: 'taf-s6-kl-ok', fra: iso(TAF_FRA_KL), til: iso('2027-03-31'), loseFeriedage: undefined }];
+    rowValues.tafPerioder = [{ id: 'taf-s6-kl-ok', fra: iso(TAF_FRA_KL), til: iso('2027-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     const af = rowValues.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'KL-lønaftaler';
     const rows = buildEoIndkomstRows(rowValues, iso(REG_DATO));

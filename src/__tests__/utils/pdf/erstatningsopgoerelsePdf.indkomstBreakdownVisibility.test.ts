@@ -214,7 +214,7 @@ const buildBaseInput = () => {
   eo.vedroererPeriodeTil = iso('2024-01-31');
   eo.tafBeregningsperiodeFra = iso('2024-01-01');
   eo.tafBeregningsperiodeTil = iso('2024-01-31');
-  eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined }];
+  eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
 
   eo.loenindkomstAnsaettelsesforhold = [
     createEmployment({
@@ -258,7 +258,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.dagsloenenUdgoer = asAmountValue(1500);
     eo.eoAngivetLoenLoenudvikling.loenPaaHelligdage = 'Almindelig løn';
     eo.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag = 'Ingen';
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: 2 }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 2 }];
     eo.ferieperioder = [
       { id: 'ferie-1', fra: iso('2023-12-29'), til: iso('2024-01-03') },
       { id: 'ferie-2', fra: iso('2024-01-04'), til: iso('2024-01-05') },
@@ -282,7 +282,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2025-12-31');
     eo.tafBeregningsperiodeFra = iso('2024-04-01');
     eo.tafBeregningsperiodeTil = iso('2025-12-31');
-    eo.tafPerioder = [{ id: 'taf-kl', fra: iso('2024-04-01'), til: iso('2025-12-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-kl', fra: iso('2024-04-01'), til: iso('2025-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag = 'KL-lønaftaler';
 
     renderPdf(stamdata, eo);
@@ -304,7 +304,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.dagsloenenUdgoer = asAmountValue(1500);
     eo.eoAngivetLoenLoenudvikling.loenPaaHelligdage = 'Almindelig løn';
     eo.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag = 'Ingen';
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: 2 }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 2 }];
 
     renderPdf(stamdata, eo);
 
@@ -337,7 +337,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.maanedsloenenUdgoer = asAmountValue(30000);
     eo.eoAngivetLoenLoenudvikling.loenPaaHelligdage = 'Almindelig løn';
     eo.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag = 'Ingen';
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.ferieperioder = [{ id: 'ferie-1', fra: iso('2024-01-02'), til: iso('2024-01-03') }];
 
     renderPdf(stamdata, eo);
@@ -646,7 +646,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2025-12-21');
     eo.tafBeregningsperiodeFra = iso('2023-07-01');
     eo.tafBeregningsperiodeTil = iso('2023-07-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-12-21'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-12-21'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       createEmployment({
         id: 'af-1',
@@ -719,7 +719,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2025-12-21');
     eo.tafBeregningsperiodeFra = iso('2023-07-01');
     eo.tafBeregningsperiodeTil = iso('2023-07-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-12-21'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-12-21'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       createEmployment({
         id: 'af-1',
@@ -787,7 +787,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2025-01-31');
     eo.tafBeregningsperiodeFra = iso('2024-12-01');
     eo.tafBeregningsperiodeTil = iso('2024-12-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.regulerOffentligeYdelser = 'Ja';
     eo.offentligeYdelserRows = [
       {
@@ -859,7 +859,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2025-12-31');
     eo.tafBeregningsperiodeFra = iso('2023-07-01');
     eo.tafBeregningsperiodeTil = iso('2023-07-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-12-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       createEmployment({
         id: 'af-1',
@@ -917,7 +917,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2025-12-31');
     eo.tafBeregningsperiodeFra = iso('2023-07-01');
     eo.tafBeregningsperiodeTil = iso('2023-07-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-12-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       createEmployment({
         id: 'af-1',
@@ -967,7 +967,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2025-01-31');
     eo.tafBeregningsperiodeFra = iso('2024-12-01');
     eo.tafBeregningsperiodeTil = iso('2024-12-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.regulerOffentligeYdelser = 'Ja';
     eo.offentligeYdelserRows = [
       {
@@ -1053,7 +1053,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     stamdata.skadedato = iso('2025-01-06');
     eo.vedroererPeriodeFra = iso('2025-01-06');
     eo.vedroererPeriodeTil = iso('2025-01-10');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2025-01-06'), til: iso('2025-01-10'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2025-01-06'), til: iso('2025-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       createEmployment({
         id: 'af-1',
@@ -1332,8 +1332,8 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
   it('viser flere SFGG-perioder som separate linjer', () => {
     const { stamdata, eo } = buildBaseInput();
     eo.tafPerioder = [
-      { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-05'), loseFeriedage: undefined },
-      { id: 'taf-2', fra: iso('2024-01-10'), til: iso('2024-01-12'), loseFeriedage: undefined },
+      { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-05'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
+      { id: 'taf-2', fra: iso('2024-01-10'), til: iso('2024-01-12'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
     ];
     eo.sfggAnsaettelsesforhold = [{
       ansaettelsesforholdId: 'af-1',
@@ -1424,6 +1424,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
       id: 'taf-1',
       fra: iso('2014-01-01'),
       til: iso('2014-12-31'),
+      tilstand: 'uarbejdsdygtig',
       loseFeriedage: undefined,
     }];
     eo.sfggAnsaettelsesforhold = [{
@@ -1471,7 +1472,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2012-10-31');
     eo.tafBeregningsperiodeFra = iso('2012-05-01');
     eo.tafBeregningsperiodeTil = iso('2012-05-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2012-05-01'), til: iso('2012-10-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2012-05-01'), til: iso('2012-10-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       createEmployment({
         id: 'af-1',
@@ -1523,7 +1524,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
 
   it('viser ikke SFGG-referenceperiode på SH-dage-siden når aktuelt SFGG-grundlag ikke er referenceperiode, selv om dokumentet indeholder gammel referenceperiode', () => {
     const { stamdata, eo } = buildBaseInput();
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-29'), til: iso('2025-01-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-29'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.sfggAnsaettelsesforhold = [{
       ansaettelsesforholdId: 'af-1',
       sfggBeregningskilde: 'Ferieloven',
@@ -1700,7 +1701,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     renderValues.vedroererPeriodeTil = iso('2025-02-01');
     renderValues.tafBeregningsperiodeFra = iso('2023-07-01');
     renderValues.tafBeregningsperiodeTil = iso('2023-07-31');
-    renderValues.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-02-01'), loseFeriedage: undefined }];
+    renderValues.tafPerioder = [{ id: 'taf-1', fra: iso('2023-07-01'), til: iso('2025-02-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     renderValues.loenindkomstAnsaettelsesforhold[0] = createEmployment({
       id: 'af-1',
       navnPaaArbejdssted: 'Byggearbejde',
@@ -1870,7 +1871,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2025-01-03');
     eo.tafBeregningsperiodeFra = iso('2024-12-01');
     eo.tafBeregningsperiodeTil = iso('2024-12-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-12-30'), til: iso('2025-01-03'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       createEmployment({
         id: 'af-1',
@@ -1936,7 +1937,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2024-02-06');
     eo.tafBeregningsperiodeFra = iso('2024-01-01');
     eo.tafBeregningsperiodeTil = iso('2024-01-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-02-06'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-02-06'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.ferieperioder = [{ id: 'ferie-1', fra: iso('2024-02-01'), til: iso('2024-02-02') }];
     eo.loenindkomstAnsaettelsesforhold = [
       createEmployment({
@@ -2002,7 +2003,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.eoNummer = '2';
     eo.vedroererPeriodeFra = iso('2025-01-01');
     eo.vedroererPeriodeTil = iso('2025-01-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2025-01-01'), til: iso('2025-01-31'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2025-01-01'), til: iso('2025-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       createEmployment({
         id: 'af-1',
@@ -2077,7 +2078,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.vedroererPeriodeTil = iso('2024-02-06');
     eo.tafBeregningsperiodeFra = iso('2024-01-01');
     eo.tafBeregningsperiodeTil = iso('2024-01-31');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-02-06'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-02-06'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.ferieperioder = [{ id: 'ferie-1', fra: iso('2024-02-01'), til: iso('2024-02-02') }];
     eo.sfggAnsaettelsesforhold = [{
       ansaettelsesforholdId: 'af-1',
@@ -2113,7 +2114,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     eo.eoNummer = '2';
     eo.vedroererPeriodeFra = iso('2024-01-29');
     eo.vedroererPeriodeTil = iso('2024-01-29');
-    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-01-29'), loseFeriedage: undefined }];
+    eo.tafPerioder = [{ id: 'taf-1', fra: iso('2024-01-29'), til: iso('2024-01-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.sfggAnsaettelsesforhold = [{
       ansaettelsesforholdId: 'af-1',
       sfggBeregningskilde: 'Manuelt angivet',

@@ -8,6 +8,7 @@ import {
   setFieldValueAndSettle,
   setVerbatimFieldValueAndSettle,
   test,
+  vaelgTafTilstand,
 } from './support/mineoTest';
 
 const setDate = setVerbatimFieldValueAndSettle;
@@ -34,6 +35,7 @@ const udfyldStoreBededagssag = async (page: Page): Promise<void> => {
   const tafRow = page.locator('table').filter({ hasText: 'TAF-måneder' }).first().locator('tbody tr').first();
   await setDate(tafRow.getByRole('textbox', { name: 'Fra o.m.', exact: true }), '01-01-2024');
   await setDate(tafRow.getByRole('textbox', { name: 'Til o.m.', exact: true }), '31-12-2024');
+  await vaelgTafTilstand(page);
 
   const arbejdsstatus = page.getByRole('combobox', { name: 'Arbejdssituation', exact: true });
   await arbejdsstatus.click();

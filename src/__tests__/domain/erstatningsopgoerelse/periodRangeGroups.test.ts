@@ -106,7 +106,7 @@ describe('buildPeriodRangeGroups – Perioden', () => {
         vedroererPeriodeFra: iso('2022-01-01'),
         vedroererPeriodeTil: iso('2024-12-31'),
         tafPerioder: [
-          { id: 'r1', fra: iso('2023-03-01'), til: iso('2023-05-31'), loseFeriedage: 0 },
+          { id: 'r1', fra: iso('2023-03-01'), til: iso('2023-05-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
         ],
       });
 
@@ -127,7 +127,7 @@ describe('buildPeriodRangeGroups – Perioden', () => {
         vedroererPeriodeFra: iso('2022-01-01'),
         vedroererPeriodeTil: iso('2024-12-31'),
         tafPerioder: [
-          { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-06-30'), loseFeriedage: 0 },
+          { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
         ],
       });
 
@@ -177,7 +177,7 @@ describe('buildPeriodRangeGroups – Perioden', () => {
         vedroererPeriodeFra: iso('2022-01-01'),
         vedroererPeriodeTil: iso('2024-12-31'),
         tafPerioder: [
-          { id: 'r1', fra: iso('2023-03-01'), til: iso('2023-05-31'), loseFeriedage: 0 },
+          { id: 'r1', fra: iso('2023-03-01'), til: iso('2023-05-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
         ],
       });
 
@@ -253,7 +253,7 @@ describe('buildPeriodRangeGroups – Perioden', () => {
         vedroererPeriodeFra: iso('2022-01-01'),
         vedroererPeriodeTil: iso('2024-12-31'),
         tafPerioder: [
-          { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-06-30'), loseFeriedage: 0 },
+          { id: 'r1', fra: iso('2023-01-01'), til: iso('2023-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 },
         ],
       });
 

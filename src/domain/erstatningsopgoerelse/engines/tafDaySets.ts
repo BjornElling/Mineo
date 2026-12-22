@@ -7,6 +7,7 @@ import { buildSHDageSetForDatoSet, buildSHDageSetForIsoRange } from '../../dates
 import { toNonNegativeInt } from '../../../utils/numberParsing';
 import { getValidTafRange } from '../validation/tafPeriodConstraints';
 import { mergeIsoDateRanges } from './isoRangeAlgebra';
+import { mergeTafRanges } from './tafRanges';
 import { rangesOverlap } from '../../../utils/closedDateRange';
 
 export type TafFerieFravaerSummary = Readonly<{
@@ -179,21 +180,35 @@ const intersectIsoRange = (left: IsoRange, right: IsoRange): IsoRange | null => 
   return fra <= til ? { fra, til } : null;
 };
 
-const sumLoseFeriedageForSourceRows = (
+/**
+ * De løse feriedage i én autoritativ TAF-periode, placeret i rækkens egen tilstand.
+ *
+ * Rækkerne er kilden til tilstanden, ikke `range`: perioden kan være lagt sammen på tværs af et skift i tilstand,
+ * uden at dagene fra den ene tilstand derved havner i den anden. Inden for samme tilstand er dagene additive pr.
+ * række – validerede rækker overlapper ikke – og placeres fra den sammenhængende periodes første ledige hverdag.
+ */
+const placeLoseFeriedageForRows = (
   rows: ReadonlyArray<TafPeriodeRow>,
+  ferieperioder: ReadonlyArray<FerieperiodeRow>,
   range: IsoRange
-): number => {
-  let sum = 0;
-  for (const row of rows) {
+): Set<ISODateString> => {
+  const raekker = rows.flatMap((row) => {
     const validRange = getValidTafRange(row);
-    if (!validRange || !rangesOverlap(validRange, range)) continue;
-    // Løse feriedage er additive pr. kilde-række: validerede TAF-kilde-rækker
-    // overlapper ikke, så flere rækker repræsenterer selvstændige ferieperioder.
-    // Dagene placeres først efter at autoritative TAF-ranges er merget/clampet,
-    // så samme merged range kun behandles én gang.
-    sum += typeof row.loseFeriedage === 'number' ? row.loseFeriedage : 0;
-  }
-  return sum;
+    const iPerioden = validRange && intersectIsoRange(validRange, range);
+    return iPerioden ? [{ ...iPerioden, tilstand: row.tilstand, loseFeriedage: row.loseFeriedage ?? 0 }] : [];
+  });
+  if (raekker.every((row) => row.loseFeriedage <= 0)) return new Set<ISODateString>();
+  return new Set(mergeTafRanges(raekker.map(({ fra, til, tilstand }) => ({ fra, til, tilstand }))).flatMap((periode) => {
+    const antal = raekker
+      .filter((row) => row.tilstand === periode.tilstand && rangesOverlap(row, periode))
+      .reduce((sum, row) => sum + row.loseFeriedage, 0);
+    const datoSet = buildDatoSetInclusive(periode.fra, periode.til);
+    const optaget = new Set<ISODateString>([
+      ...buildFerieDageSet(ferieperioder, datoSet),
+      ...buildShDageSet(isoDateToDate(periode.fra), isoDateToDate(periode.til), datoSet),
+    ]);
+    return [...placeLoseFeriedage(periode.fra, periode.til, antal, optaget)];
+  }));
 };
 
 /** Feriedagene i de autoritative TAF-perioder – de dage, `buildTafArbejdsdageSetFromRows` ikke tæller. */
@@ -202,20 +217,10 @@ export const buildTafFeriedageSet = (
   ferieperioder: ReadonlyArray<FerieperiodeRow>,
   authoritativeRanges: readonly IsoRange[]
 ): ReadonlySet<ISODateString> => new Set(authoritativeRanges.flatMap((range) =>
-  [...buildFeriedageSetForRange(range, ferieperioder, sumLoseFeriedageForSourceRows(rows, range))]));
-
-const buildPlacedLoseFeriedageForRange = (
-  range: IsoRange,
-  ferieperioder: ReadonlyArray<FerieperiodeRow>,
-  loseFeriedage: number
-): Set<ISODateString> => {
-  if (loseFeriedage <= 0) return new Set<ISODateString>();
-  const datoSet = buildDatoSetInclusive(range.fra, range.til);
-  const ferieDageSet = buildFerieDageSet(ferieperioder, datoSet);
-  const shDageSet = buildShDageSet(isoDateToDate(range.fra), isoDateToDate(range.til), datoSet);
-  const blockedLoseFerie = new Set<ISODateString>([...ferieDageSet, ...shDageSet]);
-  return placeLoseFeriedage(range.fra, range.til, loseFeriedage, blockedLoseFerie);
-};
+  [
+    ...buildFerieDageSet(ferieperioder, buildDatoSetInclusive(range.fra, range.til)),
+    ...placeLoseFeriedageForRows(rows, ferieperioder, range),
+  ]));
 
 /**
  * De feriedage i ÉN ferierække, der ligger inden for `ranges` – dagene, beregningen faktisk fradrager, talt
@@ -273,9 +278,7 @@ export const buildTafFerieFravaerSummary = (
 
   const loseFerieDates = new Set<ISODateString>();
   for (const range of authoritativeRanges) {
-    const loseFeriedage = sumLoseFeriedageForSourceRows(rows, range);
-    const placedLoseFeriedage = buildPlacedLoseFeriedageForRange(range, ferieperioder, loseFeriedage);
-    for (const dato of placedLoseFeriedage) {
+    for (const dato of placeLoseFeriedageForRows(rows, ferieperioder, range)) {
       loseFerieDates.add(dato);
     }
   }
@@ -307,10 +310,9 @@ export const buildTafArbejdsdageSetFromRows = (
 
   if (useAuthoritativeRanges) {
     for (const range of authoritativeRanges) {
-      const loseFeriedage = sumLoseFeriedageForSourceRows(rows, range);
-      const set = buildTafArbejdsdageSetForRange(range.fra, range.til, ferieperioder, loseFeriedage);
-      for (const dato of set) {
-        arbejdsdage.add(dato);
+      const loseFeriedage = placeLoseFeriedageForRows(rows, ferieperioder, range);
+      for (const dato of buildTafArbejdsdageSetForRange(range.fra, range.til, ferieperioder, 0)) {
+        if (!loseFeriedage.has(dato)) arbejdsdage.add(dato);
       }
     }
     return arbejdsdage;

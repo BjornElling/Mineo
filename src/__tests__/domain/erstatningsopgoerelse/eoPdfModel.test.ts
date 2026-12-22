@@ -254,7 +254,7 @@ describe('eoPdfModel', () => {
       tafArbejdsstatus: 'Førtidspension',
       differencekravDato: iso('2024-02-01'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -375,7 +375,7 @@ describe('eoPdfModel', () => {
       maanedsloenenUdgoer: asAmountValue(48705.13),
       kravPaaTabtArbejdsfortjeneste: 'Ja',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -400,7 +400,7 @@ describe('eoPdfModel', () => {
       maanedsloenenUdgoer: asAmountValue(48705.13),
       kravPaaTabtArbejdsfortjeneste: 'Ja',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -434,7 +434,7 @@ describe('eoPdfModel', () => {
       maanedsloenenUdgoer: asAmountValue(48705.13),
       kravPaaTabtArbejdsfortjeneste: 'Ja',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -584,7 +584,7 @@ describe('eoPdfModel', () => {
       maanedsloenenUdgoer: asAmountValue(48705.13),
       kravPaaTabtArbejdsfortjeneste: 'Ja',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -619,7 +619,7 @@ describe('eoPdfModel', () => {
       maanedsloenenUdgoer: asAmountValue(48705.13),
       kravPaaTabtArbejdsfortjeneste: 'Ja',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -656,7 +656,7 @@ describe('eoPdfModel', () => {
       maanedsloenenUdgoer: asAmountValue(48705.13),
       kravPaaTabtArbejdsfortjeneste: 'Ja',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2021-06-01'), til: iso('2021-08-15'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -780,7 +780,7 @@ describe('eoPdfModel', () => {
   it('afviser TAF-periode med kun fra', () => {
     const eoValues = makeValues({
       tafPerioder: [
-        { id: '1', fra: iso('2024-01-01'), til: undefined, loseFeriedage: undefined },
+        { id: '1', fra: iso('2024-01-01'), til: undefined, tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
     });
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2024-01-01') });
@@ -815,7 +815,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(1000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-02'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-02'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -849,7 +849,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-10'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -915,7 +915,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet dagsløn',
       dagsloenenUdgoer: asAmountValue(1000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-02'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-02'), til: iso('2024-01-02'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -952,7 +952,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(25000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -983,7 +983,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(25000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1017,7 +1017,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(25000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1053,7 +1053,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(25000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1088,7 +1088,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2023-01-01'),
       tafBeregningsperiodeTil: iso('2023-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1137,7 +1137,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(35000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2025-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2025-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1174,7 +1174,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2025-06-01'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2025-06-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1212,7 +1212,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(32000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-06-30'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1256,7 +1256,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(32000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2010-01-01'), til: iso('2013-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2010-01-01'), til: iso('2013-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -1302,7 +1302,7 @@ describe('eoPdfModel', () => {
     const basePatch: Partial<ErstatningsopgoerelseValues> = {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(32000),
-      tafPerioder: [{ id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-12-31'), loseFeriedage: undefined }],
+      tafPerioder: [{ id: 'taf-1', fra: iso('2024-05-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
     };
 
     const withMonthPer = makeValues({
@@ -1344,8 +1344,8 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(28000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), loseFeriedage: undefined },
-        { id: 'taf-2', fra: iso('2024-05-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
+        { id: 'taf-2', fra: iso('2024-05-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1389,7 +1389,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(28000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1430,7 +1430,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(28000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1471,7 +1471,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(28000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1509,7 +1509,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1548,7 +1548,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: beregningsmetodeEnum.enum['Angivet månedsløn'],
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-12-01'), til: iso('2025-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1588,7 +1588,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2023-01-01'),
       tafBeregningsperiodeTil: iso('2023-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1666,7 +1666,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2023-01-01'),
       tafBeregningsperiodeTil: iso('2023-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1744,7 +1744,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2023-01-01'),
       tafBeregningsperiodeTil: iso('2023-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -1837,7 +1837,7 @@ describe('eoPdfModel', () => {
       vedroererPeriodeTil: iso('2024-01-31'),
       tafArbejdsstatus: 'Fuldt arbejdsdygtig',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -1861,7 +1861,7 @@ describe('eoPdfModel', () => {
       vedroererPeriodeTil: iso('2024-01-31'),
       tafArbejdsstatus: 'Fuldt arbejdsdygtig',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-30'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -1981,7 +1981,7 @@ describe('eoPdfModel', () => {
       endeligtEETAfgorelse: 'Ja',
       endeligEETVirkningsdato: iso('2011-01-01'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2009-01-01'), til: iso('2010-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2009-01-01'), til: iso('2010-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2011,7 +2011,7 @@ describe('eoPdfModel', () => {
       endeligtEETAfgorelse: 'Ja',
       endeligEETVirkningsdato: iso('2010-06-01'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2009-01-01'), til: iso('2010-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2009-01-01'), til: iso('2010-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2039,7 +2039,7 @@ describe('eoPdfModel', () => {
       endeligtEETAfgorelse: 'Ja',
       endeligEETAfgoerelseDato: iso('2010-06-01'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2009-01-01'), til: iso('2010-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2009-01-01'), til: iso('2010-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2065,7 +2065,7 @@ describe('eoPdfModel', () => {
       midlertidigEETVirkningsdato: iso('2024-06-01'),
       endeligtEETAfgorelse: 'Nej',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2091,7 +2091,7 @@ describe('eoPdfModel', () => {
       maanedsloenenUdgoer: asAmountValue(30000),
       differencekravDato: iso('2024-07-01'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-06-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-06-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2119,7 +2119,7 @@ describe('eoPdfModel', () => {
       endeligEETVirkningsdato: iso('2024-08-01'),
       differencekravDato: iso('2024-06-15'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2163,7 +2163,7 @@ describe('eoPdfModel', () => {
       endeligEETVirkningsdato: iso('2024-07-01'),
       differencekravDato: iso('2024-07-01'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2189,7 +2189,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2021-03-01'),
       tafBeregningsperiodeTil: iso('2022-02-28'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -2241,7 +2241,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2024-01-01'),
       tafBeregningsperiodeTil: iso('2024-01-04'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-29'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
@@ -2291,7 +2291,7 @@ describe('eoPdfModel', () => {
       oevrigeFravaersdage: 1,
       oevrigeFravaersdageBeskrivelse: 'orlov',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -2345,7 +2345,7 @@ describe('eoPdfModel', () => {
       oevrigeFravaersdage: 1,
       oevrigeFravaersdageBeskrivelse: 'orlov',
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -2403,7 +2403,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeTil: periodeTil,
       uspecificeredeFerieFridage: loseFeriedage,
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-10'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       fravaerPerioder: [
         { id: 'f1', fra: ferieFra, til: ferieTil },
@@ -2467,7 +2467,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2024-01-01'),
       tafBeregningsperiodeTil: iso('2024-01-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-28'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-28'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2506,7 +2506,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2024-01-01'),
       tafBeregningsperiodeTil: iso('2024-02-29'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-03-01'), til: iso('2024-03-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-03-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2584,7 +2584,7 @@ describe('eoPdfModel', () => {
         tafBeregningsperiodeFra: iso('2024-01-01'),
         tafBeregningsperiodeTil: iso('2024-02-29'),
         tafPerioder: [
-          { id: 'taf-1', fra: iso('2024-03-01'), til: iso('2024-03-31'), loseFeriedage: undefined },
+          { id: 'taf-1', fra: iso('2024-03-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
         ],
         loenindkomstAnsaettelsesforhold: [
           {
@@ -2653,7 +2653,7 @@ describe('eoPdfModel', () => {
         tafBeregningsperiodeFra: iso('2023-10-01'),
         tafBeregningsperiodeTil: iso('2023-12-31'),
         tafPerioder: [
-          { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), loseFeriedage: undefined },
+          { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
         ],
         loenindkomstAnsaettelsesforhold: [
           {
@@ -2727,7 +2727,7 @@ describe('eoPdfModel', () => {
       maanedsloenenUdgoer: beregningsmetode === 'Angivet månedsløn' ? asAmountValue(32000) : undefined,
       dagsloenenUdgoer: beregningsmetode === 'Angivet dagsløn' ? asAmountValue(1500) : undefined,
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2015-01-01'), til: iso('2017-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2015-01-01'), til: iso('2017-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -2757,7 +2757,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2023-01-01'),
       tafBeregningsperiodeTil: iso('2023-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2015-01-01'), til: iso('2017-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2015-01-01'), til: iso('2017-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       offentligeYdelserRows: [
         {
@@ -2809,7 +2809,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2004-01-01'), til: iso('2005-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2004-01-01'), til: iso('2005-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2830,7 +2830,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2005-01-01'), til: iso('2006-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2005-01-01'), til: iso('2006-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2853,7 +2853,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2009-01-01'), til: iso('2012-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2880,7 +2880,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(32000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2010-01-01'), til: iso('2013-12-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2010-01-01'), til: iso('2013-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2910,7 +2910,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(32000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2023-12-01'), til: iso('2024-03-31'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2023-12-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2937,7 +2937,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2023-12-01'), til: iso('2024-04-30'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2023-12-01'), til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -2975,7 +2975,7 @@ describe('eoPdfModel', () => {
       tafBeregningsperiodeFra: iso('2023-01-01'),
       tafBeregningsperiodeTil: iso('2023-12-31'),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-03-01'), til: iso('2024-04-30'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-03-01'), til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -3020,7 +3020,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2023-06-01'), til: iso('2024-04-30'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2023-06-01'), til: iso('2024-04-30'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -3075,7 +3075,7 @@ describe('eoPdfModel', () => {
       beregnesUdFra: 'Angivet månedsløn',
       maanedsloenenUdgoer: asAmountValue(30000),
       tafPerioder: [
-        { id: 'taf-1', fra: iso('2024-01-26'), til: iso('2024-10-20'), loseFeriedage: undefined },
+        { id: 'taf-1', fra: iso('2024-01-26'), til: iso('2024-10-20'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
         {
@@ -3138,7 +3138,7 @@ describe('eoPdfModel', () => {
       const eoValues = makeValues({
         beregnesUdFra: 'Angivet månedsløn',
         maanedsloenenUdgoer: asAmountValue(32000),
-        tafPerioder: [{ id: 'taf-1', fra: iso('2006-01-01'), til: iso('2006-12-31'), loseFeriedage: undefined }],
+        tafPerioder: [{ id: 'taf-1', fra: iso('2006-01-01'), til: iso('2006-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
             ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -3166,7 +3166,7 @@ describe('eoPdfModel', () => {
       const eoValues = makeValues({
         beregnesUdFra: 'Angivet månedsløn',
         maanedsloenenUdgoer: asAmountValue(32000),
-        tafPerioder: [{ id: 'taf-1', fra: iso('2005-01-01'), til: iso('2006-12-31'), loseFeriedage: undefined }],
+        tafPerioder: [{ id: 'taf-1', fra: iso('2005-01-01'), til: iso('2006-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
             ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -3198,7 +3198,7 @@ describe('eoPdfModel', () => {
       const eoValues = makeValues({
         beregnesUdFra: 'Angivet månedsløn',
         maanedsloenenUdgoer: asAmountValue(32000),
-        tafPerioder: [{ id: 'taf-1', fra: iso('2005-04-01'), til: iso('2006-01-01'), loseFeriedage: undefined }],
+        tafPerioder: [{ id: 'taf-1', fra: iso('2005-04-01'), til: iso('2006-01-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
             ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -3234,7 +3234,7 @@ describe('eoPdfModel', () => {
       const eoValues = makeValues({
         beregnesUdFra: 'Angivet månedsløn',
         maanedsloenenUdgoer: asAmountValue(32000),
-        tafPerioder: [{ id: 'taf-1', fra: iso('2011-03-01'), til: iso('2011-12-31'), loseFeriedage: undefined }],
+        tafPerioder: [{ id: 'taf-1', fra: iso('2011-03-01'), til: iso('2011-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
             ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -3268,7 +3268,7 @@ describe('eoPdfModel', () => {
       const eoValues = makeValues({
         beregnesUdFra: 'Angivet månedsløn',
         maanedsloenenUdgoer: asAmountValue(32000),
-        tafPerioder: [{ id: 'taf-1', fra: iso('2012-01-01'), til: iso('2012-12-31'), loseFeriedage: undefined }],
+        tafPerioder: [{ id: 'taf-1', fra: iso('2012-01-01'), til: iso('2012-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
             ...createDefaultLoenindkomstAnsaettelsesforhold(),

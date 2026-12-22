@@ -22,7 +22,7 @@ const createInput = () => {
     kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
     vedroererPeriodeFra: iso('2024-02-01'),
     vedroererPeriodeTil: iso('2024-02-29'),
-    tafPerioder: [{ id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-29'), loseFeriedage: 0 }],
+    tafPerioder: [{ id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, loenudviklingBeregningsgrundlag: 'Ingen' as const },
     loenindkomstAnsaettelsesforhold: [{
       ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -83,7 +83,7 @@ describe('eoSnapshotToTafKravGrafDocument – fælles indkomstgrundlag', () => {
     const eoValues = {
       ...createInput(), beregnesUdFra: 'Angivet dagsløn' as const, dagsloenenUdgoer: amount(1_000),
       vedroererPeriodeFra: iso('2024-01-01'), vedroererPeriodeTil: iso('2024-03-31'),
-      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), loseFeriedage: 0 }],
+      tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-03-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
       ferieperioder: [{ id: 'ferie-februar', fra: iso('2024-02-01'), til: iso('2024-02-29') }],
     };
     const before = structuredClone(eoValues);
