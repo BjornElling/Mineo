@@ -4,6 +4,7 @@ import { erDetteFoersteErstatningsopgoerelse } from '../validation/eoNummerValid
 import { isFerieRowEmpty, isOevrigeKravRowEmpty, isSvieSmerteRowEmpty, isTafRowEmpty } from './rowEmpty';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM, type TafBeregningsenhedInput } from './tafBeregningsenhed';
 import { neutraliserLoenregelvalg } from '../../loen/loenpakkeregler';
+import { resolveSatsMedSjetteFerieuge, type SjetteFerieugeValg } from '../../loen/sjetteFerieuge';
 import { isOffentligOverenskomstId } from '../../../data/overenskomstRates';
 
 /**
@@ -296,12 +297,14 @@ export const erFuldLoenUnderFerieRelevant = (
 
 /**
  * «Ret til 6. ferieuge» stilles kun ved løn under ferie: uden den indtaster brugeren selv feriegodtgørelsen med
- * den rigtige sats. Er spørgsmålet om løn under ferie skjult, er dette det også.
+ * den rigtige sats. Er spørgsmålet om løn under ferie skjult, er dette det også. Er ugen allerede indeholdt i overenskomstens
+ * fritvalgs- eller SH/SO-sats, ændrer svaret intet; så vises forklaringen i stedet for feltet, og valget bevares.
  */
 export const erRetTilSjetteFerieugeRelevant = (
   values: Pick<ErstatningsopgoerelseValues, 'beregnesUdFra'>,
-  employment: Pick<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number], 'fuldLoenUnderFerie'>,
-): boolean => erFuldLoenUnderFerieRelevant(values) && employment.fuldLoenUnderFerie === 'Ja';
+  employment: Pick<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number], 'fuldLoenUnderFerie'> & SjetteFerieugeValg,
+): boolean => erFuldLoenUnderFerieRelevant(values) && employment.fuldLoenUnderFerie === 'Ja'
+  && resolveSatsMedSjetteFerieuge(employment) === undefined;
 
 /**
  * Hvad ansættelsesforholdets feriesats er – i det faste felt og i den manuelle lønudviklings kolonne: `'Ja'` = et

@@ -441,7 +441,8 @@ Gælder erstatningsopgørelsen, «TAF opreguleret til beregningsåret» og «TAF
    uarbejdsdygtighed som «… udgør» og ikke som «i tidligere erstatningsopgørelse beregnet til», fordi programmet ikke kan vide, om den er
    ny. Lønnen ved uarbejdsdygtighed beholder den sidste ordlyd.
 6. **Lønindkomstbilaget** skriver begge satser med deres perioder: «Feriegodtgørelse til og med 31-08-2025: 15 %» og «Ferietillæg
-   01-09-2025 - 31-12-2025: 1 %». Feriegodtgørelsen står «til og med», fordi den også gælder lønnen før TAF-perioden.
+   01-09-2025 - 31-12-2025: 1 %». Feriegodtgørelsen står «til og med», fordi den også gælder lønnen før TAF-perioden. Er 6. ferieuge
+   indeholdt i overenskomstens fritvalgs- eller SH/SO-sats, står det under satserne (`feriepenge-begreber-contract.md` §2e).
 7. **Arbejdsdage med løn under ferie:** «Heraf udgår løn for N feriedage» står under det job, lønnen udgår af.
 8. **Grafen** har ingen tekst om tilstanden. Kurven skifter niveau på selve skiftedagen, ikke ved månedens grænse.
 9. **Ordene er «uarbejdsdygtig» og «delvist uarbejdsdygtig».** «Overkompensation» må aldrig stå i et dokument; det er et internt ord for

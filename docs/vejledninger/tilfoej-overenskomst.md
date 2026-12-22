@@ -16,6 +16,8 @@ opskrift.
   har den en direkte SFGG-sats? Bortfalder SFGG under arbejdsgiverbetalt sygeløn?
 - Om SH-dage regnes med en afvigende sats (`shDageAlmindeligLoenRegel`: `fritvalgDelta`, `shSoDelta`,
   `shSoOverride`).
+- Om en af satserne allerede betaler 6. ferieuge (de fem feriefridage) – helt, eller kun når der ikke er almindelig løn på
+  helligdage (`sjetteFerieuge`). Angiv bestemmelsen i en kommentar over feltet.
 
 Ved tvivl om domænedata: stop og afklar før implementering.
 
@@ -41,6 +43,8 @@ Tilføj posten i `overenskomster` med samme tabellignende opstilling som de eksi
       },
     },
     shDageAlmindeligLoenRegel: { shSoDelta: -0.059 }, // kun hvis relevant
+    // § <nr.>: <hvad overenskomsten siger om betaling af feriefridage>
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false }, // eller 'ikkeIndeholdt'
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -68,6 +72,8 @@ Modulet afviser ved indlæsning en post, der bryder dem:
   SFGG-satser (og så er `referenceperiodeLabel` `null`); `direkteSatsErDifferentieret` ⇔ der findes
   differentierede satser; `fravigerFerielov` er sand ved direkte sats, ved bortfald under arbejdsgiverbetalt
   sygeløn og ved en anden referenceperiode end «4 uger».
+- Er 6. ferieuge indeholdt i en sats, er satsen over 0 i hver periode, også efter SH-dage-reglen, når ugen siges at blive i
+  satsen. Den kan kun udgå ved almindelig løn på helligdage, når der er en `shDageAlmindeligLoenRegel`.
 - ID'et er unikt blandt både private og offentlige overenskomster.
 
 Procenter skrives som decimaler (`0.1550` = 15,5 %), og `null` bruges kun om felter, overenskomsten ikke har.
@@ -89,6 +95,7 @@ m.fl.), så UI-komponenterne kræver typisk ingen ændringer.
 - Tilføj i `src/__tests__/data/overenskomstRates.test.ts` en test af, at ID'et findes via
   `getOverenskomstMetaById`, og af en eventuel `shDageAlmindeligLoenRegel`. Brug `toBeCloseTo` ved
   decimalsammenligning.
+- Tilføj overenskomsten i facit i `src/__tests__/domain/loen/sjetteFerieuge.test.ts`.
 - Opdatér katalogets golden-fingerprint for `overenskomster` i `src/__tests__/data/calculationDataCatalog.test.ts`
   med en begrundelse.
 - Kør `npm run check:types` og

@@ -7,12 +7,12 @@ import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
 import { mergeTafRanges } from '../engines/tafRanges';
 import { buildClampedTafRanges, resolveTafEoPeriodeBounds } from '../validation/tafPeriodConstraints';
 import { resolveFeriesatsSvar } from './eoInputRelevance';
-import { resolveRetTilSjetteFerieuge } from './retTilSjetteFerieuge';
+import { laeggesSjetteFerieugeTil } from './retTilSjetteFerieuge';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from './tafBeregningsenhed';
 
 export type FerieydelseAnsaettelsesforhold = Pick<
   LoenindkomstAnsaettelsesforhold,
-  'fuldLoenUnderFerie' | 'retTilSjetteFerieuge' | 'harOverenskomst' | 'tillaegAngivesSom'
+  'fuldLoenUnderFerie' | 'retTilSjetteFerieuge' | 'harOverenskomst' | 'overenskomstId' | 'loenPaaHelligdage' | 'tillaegAngivesSom'
 >;
 
 /**
@@ -38,7 +38,7 @@ export const anvendtFeriesats = (
 ): number | undefined => sats === undefined ? undefined : resolveFerieydelse({
   sats,
   fuldLoenUnderFerie: omregnesFeriesats(af, beregnesUdFra) ? 'Ja' : 'Nej',
-  retTilSjetteFerieuge: resolveRetTilSjetteFerieuge(af),
+  retTilSjetteFerieuge: laeggesSjetteFerieugeTil(af),
   loenpakke,
 }).sats;
 

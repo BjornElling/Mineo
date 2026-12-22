@@ -1,4 +1,5 @@
 import { resolveHoejFeriePctAdvarsel } from '../loen/feriePctYdelse';
+import { resolveSatsMedSjetteFerieuge } from '../loen/sjetteFerieuge';
 import { resolveFravalgtStoreBededagstillaegAdvarsel } from '../loen/storeBededagstillaeg';
 import { resolveAarsloenSatsBindings, resolveAarsloenTillaegsMode } from './aarsloenTillaeg';
 import { beregnOmregnetAarsloen } from './aarsloenCalculations';
@@ -178,7 +179,11 @@ export const computeAarsloenBeregning = ({
   // den er overenskomstens egen og vurderes ikke.
   const shSoErLaast = tillaegAngivesSom === 'overenskomst' && resolveAarsloenSatsBindings(values).shSoPct.kind !== 'bruger';
   const fejlmeddelelser = satserErIBrug && erAarsloenLoenforholdValgRelevante({ tillaegAngivesSom, omregningAktiveret }) && periodeData !== null
-    ? beregnFejlmeddelelser(feriePct, shSoErLaast ? undefined : shSoPct, fuldLoenUnderFerie, retTilSjetteFerieuge, loenPaaHelligdage, { medtagFerieuge: omregningAktiveret })
+    ? beregnFejlmeddelelser(feriePct, shSoErLaast ? undefined : shSoPct, fuldLoenUnderFerie, retTilSjetteFerieuge, loenPaaHelligdage, {
+      medtagFerieuge: omregningAktiveret,
+      sjetteFerieugeIndeholdtISats: tillaegAngivesSom === 'overenskomst'
+        && resolveSatsMedSjetteFerieuge({ harOverenskomst: true, overenskomstId: values.overenskomstId, loenPaaHelligdage }) !== undefined,
+    })
     : [];
 
   // Den høje feriesats vurderes, når satserne bruges – i Procent som i Overenskomst og som på Lønindkomst.

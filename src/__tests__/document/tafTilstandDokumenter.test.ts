@@ -141,6 +141,23 @@ describe('tilstanden i erstatningsopgørelsen', () => {
     ], ['indgår ferie ikke', 'tidligere erstatningsopgørelse']);
   });
 
+  it('forklarer, at 6. ferieuge er indeholdt i fritvalget, når der regnes med feriegodtgørelse', async () => {
+    const TEKST = '6. ferieuge er indeholdt i overenskomstens fritvalgssats og lægges derfor ikke til feriegodtgørelsen.';
+    // Beregningsgrundlagets satser fastsættes af overenskomsten på reguleringsdatoen: 15,5 % uden 4 % til SH-dage.
+    const job: Partial<Employment> = {
+      harOverenskomst: true, overenskomstId: 'industri-og-vvs-overenskomsten', fritvalgPct: 11.5, pensionPct: 10,
+    };
+    forvent(await laes(generatorer(sag([fuld('2025-03-01', '2025-12-31')], {}, job)).eo), [
+      'Feriegodtgørelse: 12,5 %', 'Fritvalg: 11,5 %', TEKST,
+    ], ['Feriegodtgørelse: 15 %']);
+    forvent(await laes(generatorer(sag(SKIFT, {}, job)).eo), ['Feriegodtgørelse til og med 31-08-2025: 12,5 %', TEKST]);
+    // Uden feriegodtgørelse er der intet at forklare.
+    forvent(await laes(generatorer(sag([delvis('2025-03-01', '2025-12-31')], {}, job)).eo), ['Ferietillæg: 1 %'], [TEKST]);
+    forvent(await laes(generatorer(sag([fuld('2025-03-01', '2025-12-31')], {}, {
+      ...job, overenskomstId: 'industriens-overenskomst', fritvalgPct: 9,
+    })).eo), ['Feriegodtgørelse: 15 %'], ['6. ferieuge er indeholdt']);
+  });
+
   it('skift i dagsløn: ferien forklares, og beløbet deles ikke', async () => {
     const ferie = { fravaerPerioder: [{ id: 'f', fra: iso('2024-07-08'), til: iso('2024-08-09') }] };
     forvent(await laes(generatorer(sag(SKIFT, ferie, I_DAGSLOEN)).eo), [

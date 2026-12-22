@@ -396,11 +396,18 @@ const satsTabelRelevance = <T,>(): RelevanceRule<T> => (field, view) =>
   erLoenindkomstSatsTabelAktiv(view.readCanonical(eoBeregnesUdFraField.bind()))
   && view.readCanonical(eoEmploymentFields.tillaegAngivesSom.bind(employmentIdFromField(field))) !== 'beloeb';
 
-const retTilSjetteFerieugeRelevance = <T,>(): RelevanceRule<T> => (field, view) =>
-  erRetTilSjetteFerieugeRelevant(
+const retTilSjetteFerieugeRelevance = <T,>(): RelevanceRule<T> => (field, view) => {
+  const id = employmentIdFromField(field);
+  return erRetTilSjetteFerieugeRelevant(
     { beregnesUdFra: view.readCanonical(eoBeregnesUdFraField.bind()) },
-    { fuldLoenUnderFerie: view.readCanonical(eoEmploymentFields.fuldLoenUnderFerie.bind(employmentIdFromField(field))) },
+    {
+      fuldLoenUnderFerie: view.readCanonical(eoEmploymentFields.fuldLoenUnderFerie.bind(id)),
+      harOverenskomst: view.readCanonical(eoEmploymentFields.harOverenskomst.bind(id)),
+      overenskomstId: view.readCanonical(eoEmploymentFields.overenskomstId.bind(id)),
+      loenPaaHelligdage: view.readCanonical(eoEmploymentFields.loenPaaHelligdage.bind(id)),
+    },
   );
+};
 
 /** Valgene mellem private og offentlige lønregler (`domain/loen/loenpakkeregler.ts`). */
 const loenregelfeltRelevance = <T,>(felt: keyof RelevanteLoenregelfelter): RelevanceRule<T> => (field, view) => {
@@ -442,7 +449,8 @@ export const eoEmploymentFields = {
     EMP_ID, employmentPath, 'fuldLoenUnderFerie', 'Fuld løn under ferie', ['Ja', 'Nej'] as const, 'Nej', 'toggle',
     (_field, view) => erFuldLoenUnderFerieRelevant({ beregnesUdFra: view.readCanonical(eoBeregnesUdFraField.bind()) }),
   ),
-  // Uden valg er feltet tomt, og svaret følger «Overenskomst» (`resolveRetTilSjetteFerieuge`).
+  // Uden valg er feltet tomt, og svaret følger «Overenskomst» (`resolveRetTilSjetteFerieuge`). Irrelevant, når
+  // overenskomstens sats indeholder ugen.
   retTilSjetteFerieuge: optField(
     EMP_ID, employmentPath, 'retTilSjetteFerieuge', 'Ret til 6. ferieuge', 'toggle', createChoiceFieldCodec(jaNejEnum.options), undefined, retTilSjetteFerieugeRelevance(),
   ),

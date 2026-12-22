@@ -4,7 +4,7 @@ import { opdelFeriegodtgoerelse } from '../../loen/ferieydelse';
 import { vurderEoFeriesats } from '../validation/loenindkomstSatsAssessment';
 import { formatPercentFixed2 } from './eoSharedUtils';
 import { omregnesFeriesats, resolveAnvendtFeriesats, type FerieydelseAnsaettelsesforhold } from './loenpakke';
-import { resolveRetTilSjetteFerieuge } from './retTilSjetteFerieuge';
+import { laeggesSjetteFerieugeTil } from './retTilSjetteFerieuge';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from './tafBeregningsenhed';
 
 const forhoejelseTekst = (forhoejelse: number): string =>
@@ -27,7 +27,7 @@ export const resolveFerieydelseOmregningTekst = (
   const ferietillaeg = resolveAnvendtFeriesats(af, values.beregnesUdFra, 'ferietillaeg');
   if (ferietillaeg === undefined || vurderEoFeriesats(ferietillaeg, 'Ja')?.kind === 'deviation') return undefined;
 
-  const { grundsats, forhoejelse, sats } = opdelFeriegodtgoerelse(ferietillaeg, resolveRetTilSjetteFerieuge(af));
+  const { grundsats, forhoejelse, sats } = opdelFeriegodtgoerelse(ferietillaeg, laeggesSjetteFerieugeTil(af));
   const sum = forhoejelse === 0 ? '' : ` = ${formatPercentFixed2(sats)}`;
   const feriegodtgoerelse = `${formatPercentFixed2(grundsats)}${forhoejelseTekst(forhoejelse)}${sum} feriegodtgørelse`;
   return computeTafBeregningsenhed(values) === TAF_BEREGNES_SOM.MAANEDER

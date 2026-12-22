@@ -100,7 +100,8 @@ angivet»), som er satsen fra en senere dato (`src/domain/erstatningsopgoerelse/
 4. **Skiftes svaret, ændres den indtastede sats ikke.** Strider den mod det nye svar, bliver den rød. En tavs omregning
    kunne ændre et tal, brugeren har aflæst på en lønseddel.
 5. **«Ret til 6. ferieuge»** vises under «Fuld løn under ferie», når svaret er Ja. Uden et eget valg følger svaret
-   «Overenskomst» (`resolveRetTilSjetteFerieuge`).
+   «Overenskomst» (`resolveRetTilSjetteFerieuge`). Er ugen indeholdt i overenskomstens fritvalgs- eller SH/SO-sats, vises
+   forklaringen i §2e i stedet for spørgsmålet.
 6. **Brugerens egne satser omregnes aldrig.** Det gælder satstabellen ved angivet løn og den manuelle lønudviklingstabel, når
    tillæggene angives i beløb. Kun ansættelsesforholdets satsfelt og den manuelle tabels rækker i procent omregnes, og de
    omregnes ens.
@@ -148,6 +149,28 @@ over 20 % (gul) og over 25 % (rød) er de samme som for feriegodtgørelse i §2b
 `ferieYdelseNavn` giver navnet til al tekst efter §2a; `resolveFaellesFerieYdelse` afgør en kolonnes overskrift
 (reguleringsværdiernes «Feriegodtg.»/«Ferietill.», generisk «Feriegodtg./-till.» ved blandede satser).
 
+### 2e. 6. ferieuge tæller kun med én gang
+
+I flere private overenskomster betaler fritvalgs- eller SH/SO-satsen allerede de fem feriefridage. Udviklerens afgørelse:
+
+1. **Er 6. ferieuge indeholdt i en sats, lægges den ikke også til feriegodtgørelsen.** Omregningen bruger da grundsatsen
+   12,5 % og ikke 15 %, også når der tidligere er gemt et Ja til «Ret til 6. ferieuge». Valget bevares i sagen og gælder igen,
+   hvis overenskomsten skiftes.
+2. **Overenskomstens sats nedsættes aldrig** for at gøre plads til ugen. Den er fastsat som ét tal og skal kunne genfindes i
+   overenskomsten.
+3. **Hver private overenskomst angiver det selv** i det påkrævede felt `sjetteFerieuge` (`src/data/overenskomstRates.ts`):
+   hvilken sats ugen er en del af, og om den bliver i satsen ved almindelig løn på helligdage. Modulet afviser ved indlæsning en
+   post, hvor ugen siges at ligge i en sats på 0 %.
+4. **Brugeren får det forklaret** på ansættelsesforholdet og i opgørelsens lønindkomstbilag under satserne, fx «6. ferieuge er
+   indeholdt i overenskomstens fritvalgssats og lægges derfor ikke til feriegodtgørelsen.» Uden løn under ferie skriver brugeren
+   selv feriegodtgørelsen; feltet siger da, at ugen ikke skal regnes med, og bilaget kun, at den er indeholdt. Teksten udelades ved
+   angivet løn og med tillæg i beløb, hvor overenskomstens satser ikke bruges, og bilaget nævner den ikke, når der kun regnes
+   med ferietillæg.
+5. **Årsløn** anbefaler ikke 15 % feriegodtgørelse, når ugen er indeholdt i den valgte overenskomsts satser.
+
+Alle flader spørger `resolveSatsMedSjetteFerieuge` (`src/domain/loen/sjetteFerieuge.ts`). De offentlige overenskomster har 6. ferieuge
+som en selvstændig ydelse og er ikke omfattet.
+
 ---
 
 ## 3. Autoritative kilder
@@ -158,6 +181,8 @@ over 20 % (gul) og over 25 % (rød) er de samme som for feriegodtgørelse i §2b
 - **Omregningen** ejes af `resolveFerieydelse` i `src/domain/loen/ferieydelse.ts`; erstatningsopgørelsen når den kun gennem
   `anvendtFeriesats` og `resolveAnvendtFeriesats` i `src/domain/erstatningsopgoerelse/helpers/loenpakke.ts`. Linjen under
   satsfeltet viser samme omregning delt op af `opdelFeriegodtgoerelse`.
+- **Om 6. ferieuge er indeholdt i en sats**, ejes af `src/domain/loen/sjetteFerieuge.ts`; `laeggesSjetteFerieugeTil` i
+  `src/domain/erstatningsopgoerelse/helpers/retTilSjetteFerieuge.ts` er omregningens eneste vej til svaret (§2e).
 - **Kravet om udfyldelse** ejes af `erFeriePctPaakraevet` i `src/domain/loen/feriePctKrav.ts` (§2c).
 - **Årsløns advarselstekster** dannes ét sted: `beregnFejlmeddelelser` i
   `src/domain/aarsloen/aarsloenValidationPolicies.ts`. Sidekomponenterne renderer dem og formulerer dem
@@ -177,6 +202,9 @@ over 20 % (gul) og over 25 % (rød) er de samme som for feriegodtgørelse i §2b
   valg ikke vurderes, feltets navn, at en rød sats ikke giver beløb, og grænsen over 25 %.
 - `src/__tests__/domain/loen/ferieydelse.test.ts` – hævder regel 3's formel i begge retninger.
 - `src/__tests__/domain/erstatningsopgoerelse/ferieydelseOmregning.test.ts` – hævder §2b pkt. 8.
+- `src/__tests__/domain/loen/sjetteFerieuge.test.ts` – hævder §2e for hver private overenskomst, og at en modstridende post afvises.
+- `src/__tests__/domain/erstatningsopgoerelse/retTilSjetteFerieuge.test.ts` – hævder §2e's sats og tekster.
+- `src/__tests__/document/tafTilstandDokumenter.test.ts` – hævder §2e's forklaring i de færdige PDF- og Word-filer.
 - `src/__tests__/components/pages/erstatningsopgoerelse/LoenindkomstTab.ferietillaeg.test.tsx` – hævder feltets navn, linjen
   under det og §2b pkt. 9 på skærmen.
 - `src/__tests__/domain/erstatningsopgoerelse/loenindkomstSatsAssessment.test.ts` – hævder §2b pkt. 3's tabel, og at et

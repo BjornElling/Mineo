@@ -95,7 +95,8 @@ describe('calculationDataCatalog', () => {
       'offentlige-loenregler': 'b913b4cbbe149ea2cbcb0df76bba1876aad1027efef175bd36cdb74aead9dc75',
       // Faglærte-overenskomstens fritvalg er 0, ikke null. Emballageoverenskomsten (fra 01-03-2017) er med.
       // HK/KL administration og IT (offentlig, samlet pension fra 01-01-2005, fritvalg fra 01-04-2027) er med.
-      overenskomster: 'e19d15d3d8731746e48c05cd3cdaa9b6262f6429fdfa19daa2da1ab86f611cc1',
+      // Hver private overenskomst angiver, om 6. ferieuge er indeholdt i dens satser (`sjetteFerieuge`).
+      overenskomster: '91f880b2c7fdd38a476d2e50d912f848c4a75672721ef2783c7b6e5dbf1a3749',
       procesrenter: 'cc7eab66d41839b6996a2cca1eb7866434ad1ca07f3b4e102c71f3c687602150',
       'statistiske-loenindeks': 'df2ee1847d5944a7b601e4ad702f0d108adbf4a355cf9cd424666fe2931fd4af',
       sygedagpenge: '451da9513aa79a496d801bf369480e5dd3efc316129ab75db401c87faa34e2f3',

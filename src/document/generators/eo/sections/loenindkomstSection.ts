@@ -15,6 +15,7 @@ import { getStandardLoenHeaderIndex, STANDARD_LOEN_FPFVSHSO_LABEL, STANDARD_LOEN
 import { calculateLoenindkomstRowDerived } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstRowDerived';
 import { FERIE_SATS_FELTNAVN, ferieYdelseNavn } from '../../../../domain/loen/feriePctYdelse';
 import { erLoenindkomstSatsTabelAktiv, resolveLoenraekkernesSatsbehov } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatsTabel';
+import { resolveSjetteFerieugeIndeholdtTekst } from '../../../../domain/erstatningsopgoerelse/helpers/retTilSjetteFerieuge';
 import { omregnesFeriesats, resolveAnvendtFeriesats, resolveLoenpakkeFordeling } from '../../../../domain/erstatningsopgoerelse/helpers/loenpakke';
 import { buildFeriesatsPerioder } from '../../../../domain/erstatningsopgoerelse/helpers/tafTilstandTekst';
 import type { TafRangeMedTilstand } from '../../../../domain/erstatningsopgoerelse/engines/tafRanges';
@@ -328,6 +329,12 @@ export const renderLoenindkomstSection = (ctx: LoenSectionContext): void => {
             skadestype: stamdataValues.skadestype,
           })}:`);
           synligeSatsLinjer.forEach(([label, value]) => writeLabelValueLine(label, formatPctFromInput(value)));
+          // Ellers ligner 12,5 % en fejl ved en overenskomst med 6. ferieuge. Regnes der kun med ferietillæg, er der intet
+          // at forklare.
+          const sjetteFerieugeTekst = satsperioder !== undefined || loenpakker.standard === 'feriegodtgoerelse'
+            ? resolveSjetteFerieugeIndeholdtTekst(eoValues, ansaettelsesforhold, 'dokument')
+            : undefined;
+          if (sjetteFerieugeTekst !== undefined) safeAddWrappedText(sjetteFerieugeTekst);
         }
       }
       if (ansaettelsesforhold.ansatPaaSkadestidspunktet && ansaettelsesforhold.ansaettelsesforholdOphoert) {

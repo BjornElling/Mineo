@@ -186,7 +186,7 @@ export const beregnFejlmeddelelser = (
   fuldLoenUnderFerie: boolean,
   retTilSjetteFerieuge: boolean,
   loenPaaHelligdage: LoenPaaHelligdage,
-  options: Readonly<{ medtagFerieuge?: boolean }> = {},
+  options: Readonly<{ medtagFerieuge?: boolean; sjetteFerieugeIndeholdtISats?: boolean }> = {},
 ): string[] => {
   const errors: string[] = [];
 
@@ -223,8 +223,9 @@ export const beregnFejlmeddelelser = (
     );
   }
 
-  // FEJL 5: 6. ferieuge med for lav feriegodtgørelse
-  if (options.medtagFerieuge !== false && !fuldLoenUnderFerie && retTilSjetteFerieuge && ferieProcent > 0 && ferieProcent < 15.0) {
+  // FEJL 5: 6. ferieuge med for lav feriegodtgørelse. Er ugen betalt gennem overenskomstens fritvalgs- eller SH/SO-sats,
+  // er 12,5 % den rigtige sats, og 15 % ville tælle ugen med to gange.
+  if (options.medtagFerieuge !== false && !options.sjetteFerieugeIndeholdtISats && !fuldLoenUnderFerie && retTilSjetteFerieuge && ferieProcent > 0 && ferieProcent < 15.0) {
     errors.push(
       'Retten til 6. ferieuge vil typisk skulle omsættes til feriegodtgørelse med 15 %.'
     );

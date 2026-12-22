@@ -11,7 +11,11 @@ sygdom.** Det følger af samspillet mellem ferieloven og erstatningsansvarsloven
 | Skadelidtes ret | Feriegodtgørelse |
 |---|---:|
 | Uden ret til 6. ferieuge | 12,5 % |
-| Med ret til 6. ferieuge | 15 % |
+| Med ret til 6. ferieuge, som ikke er betalt gennem overenskomstens fritvalgs- eller SH/SO-sats | 15 % |
+
+**6. ferieuge må ikke tælle med to gange.** I flere private overenskomster betaler fritvalgs- eller SH/SO-satsen allerede de fem
+feriefridage. Satsen er da 12,5 %, selv om skadelidte har ret til 6. ferieuge, og overenskomstens egen sats står uændret
+(`src/contracts/feriepenge-begreber-contract.md` §2e).
 
 Resultatet er en erstatning, der svarer til **12 måneders løn plus feriegodtgørelse oveni**. De 12 måneders løn dækker i
 forvejen ferien, så skadelidte bliver i en vis forstand overkompenseret. Det er ulogisk, men juridisk korrekt.

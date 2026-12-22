@@ -167,7 +167,8 @@ dokumenternes tekster i `document-output-contract.md` §A12.
 - **I arbejdsdage bygges der ikke et automatisk fradrag for ferie.** Hvor meget ferie der ligger i perioden, er et faktum, som kun
   brugeren kender. Glemmes 25 feriedage, bliver kravet ca. 11 % for højt; derfor er advarslen om manglende ferie vigtig.
 - **«Ret til 6. ferieuge» er et spørgsmål til brugeren,** fordi et ferietillæg på 1 % intet siger om 6. ferieuge. Udgangspunktet
-  følger «Overenskomst», og kun et udtrykkeligt valg gemmes.
+  følger «Overenskomst», og kun et udtrykkeligt valg gemmes. Spørgsmålet stilles ikke, når ugen er indeholdt i overenskomstens
+  fritvalgs- eller SH/SO-sats; så ville svaret Ja tælle den to gange (`feriepenge-begreber-contract.md` §2e).
 - **Angivet månedsløn** er ét beløb, som programmet ikke kan skille ad. En delvis periode har derfor sit eget felt, «Månedslønnen ved
   delvis uarbejdsdygtighed udgør». Begge beløb reguleres med samme procent. Angivet dagsløn har intet ekstra felt.
 - **Tillæg angivet som beløb** kan heller ikke skilles ad. Beregningen er den samme i begge tilstande, og der advares i måneder.

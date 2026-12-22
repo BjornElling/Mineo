@@ -266,6 +266,11 @@ describe('beregnFejlmeddelelser', () => {
       expect(errors.some(e => e.includes('6. ferieuge'))).toBe(true);
     });
 
+    it('12,5 % er rigtigt, når 6. ferieuge er betalt gennem overenskomstens fritvalgs- eller SH/SO-sats', () => {
+      const errors = beregnFejlmeddelelser(12.5, 0, false, true, 'SH-udbetaling', { sjetteFerieugeIndeholdtISats: true });
+      expect(errors.filter(e => e.includes('6. ferieuge'))).toHaveLength(0);
+    });
+
     it('6. ferieuge + feriePct = 15 → ingen FEJL 5', () => {
       const errors = beregnFejlmeddelelser(15, 0, false, true, 'Almindelig løn');
       expect(errors.filter(e => e.includes('6. ferieuge'))).toHaveLength(0);

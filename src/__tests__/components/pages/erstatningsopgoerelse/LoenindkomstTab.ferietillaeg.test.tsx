@@ -98,6 +98,20 @@ describe('Lønindkomst – ferietillæg og ret til 6. ferieuge', () => {
     expect(screen.getByRole('checkbox', { name: /Ret til 6\. ferieuge/ })).not.toBeChecked();
   }, ASYNC_TEST_TIMEOUT_MS);
 
+  it('forklarer i stedet for at spørge, når fritvalget indeholder 6. ferieuge', async () => {
+    vis({
+      fuldLoenUnderFerie: 'Ja', harOverenskomst: true, overenskomstId: 'industri-og-vvs-overenskomsten',
+      retTilSjetteFerieuge: 'Ja', feriePct: 1,
+    });
+    expect(await screen.findByText(
+      '6. ferieuge er indeholdt i overenskomstens fritvalgssats og lægges derfor ikke til feriegodtgørelsen.'
+    )).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Ret til 6\. ferieuge/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Uarbejdsdygtig: 12,50 % feriegodtgørelse. Delvist uarbejdsdygtig: 1,00 % ferietillæg.')).toBeInTheDocument();
+    // Det tidligere valg bevares i sagen, så det gælder igen ved en anden overenskomst.
+    expect(kort()?.retTilSjetteFerieuge).toBe('Ja');
+  }, ASYNC_TEST_TIMEOUT_MS);
+
   it('viser under satsfeltet, hvad ferietillægget bliver til, og kun ved løn under ferie', async () => {
     const user = userEvent.setup();
     vis({ fuldLoenUnderFerie: 'Ja', retTilSjetteFerieuge: 'Nej', feriePct: 1.95 });

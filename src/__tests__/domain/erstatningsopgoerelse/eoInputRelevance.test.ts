@@ -245,6 +245,22 @@ describe('eoInputRelevance', () => {
       expect(med('Angivet månedsløn', 'Ja')).toBeUndefined();
     });
 
+    it('stiller ikke spørgsmålet om 6. ferieuge, når overenskomstens sats indeholder den, men bevarer valget', () => {
+      const ret = (loenPaaHelligdage: 'SH-udbetaling' | 'Almindelig løn') => {
+        const employment = {
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'af-1', fuldLoenUnderFerie: 'Ja' as const,
+          harOverenskomst: true, overenskomstId: 'bygge-anlaeg', loenPaaHelligdage, retTilSjetteFerieuge: 'Ja' as const,
+        };
+        const values = makeValues({ beregnesUdFra: 'Beregningsperiode', loenindkomstAnsaettelsesforhold: [employment] });
+        const effektiv = neutralizeIrrelevantEoInputs(values).loenindkomstAnsaettelsesforhold[0]?.retTilSjetteFerieuge;
+        expect(erRetTilSjetteFerieugeRelevant(values, employment)).toBe(effektiv !== undefined);
+        expect(values.loenindkomstAnsaettelsesforhold[0]?.retTilSjetteFerieuge).toBe('Ja');
+        return effektiv;
+      };
+      expect(ret('Almindelig løn')).toBe('Ja');
+      expect(ret('SH-udbetaling')).toBeUndefined();
+    });
+
     it('UNDTAGELSE: bevarer komprimeret løn-/beregningsgrundlag ved EO 2+ (TAF beregnes fortsat heraf)', () => {
       const loenindkomst = createErstatningsopgoerelseInitialValues().loenindkomstAnsaettelsesforhold;
       const values = makeValues({

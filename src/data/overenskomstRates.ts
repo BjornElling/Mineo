@@ -98,11 +98,27 @@ export type OverenskomstSfggPolicy = Readonly<{
   readonly referenceperiodeLabel: string | null;
 }>;
 
+/** Satsen, som 6. ferieuge er en del af. `fritvalgEllerShSo`: den stod som SH/SO i de ældste perioder og siden som fritvalg. */
+export type SatsMedSjetteFerieuge = 'fritvalg' | 'shSo' | 'fritvalgEllerShSo';
+
+/**
+ * Er værdien af 6. ferieuge (de fem feriefridage) allerede en del af overenskomstens egne satser?
+ *
+ * Er den det, må den ikke også lægges til feriegodtgørelsen (`feriepenge-begreber-contract.md` §2e). Overenskomstens sats
+ * nedsættes aldrig, for den er fastsat som ét tal. `ogsaaVedAlmindeligLoenPaaShDage` er falsk, når den del, der betaler
+ * feriefridagene, udgår af satsen sammen med SH-betalingen (`shDageAlmindeligLoenRegel`).
+ */
+export type SjetteFerieugeISatserne =
+  | Readonly<{ indeholdtI: SatsMedSjetteFerieuge; ogsaaVedAlmindeligLoenPaaShDage: boolean }>
+  | 'ikkeIndeholdt';
+
 /**
  * Komplet overenskomst med metadata og satser
  */
 export interface Overenskomst {
   readonly meta: OverenskomstMeta;
+  /** Påkrævet, så en ny overenskomst ikke kan lægges ind uden stillingtagen. */
+  readonly sjetteFerieuge: SjetteFerieugeISatserne;
   readonly satser: ReadonlyArray<OverenskomstPeriodeSats>; // Nyeste foerst
   readonly shDageAlmindeligLoenRegel?: ShDageAlmindeligLoenRegel;
 }
@@ -384,6 +400,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { shSoDelta: -0.059 },
+    // § 70: Særlig Lønopsparing betaler søgnehelligdage og feriefridage. Med løn på SH-dage gives der også løn på feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false },
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null },
       [
@@ -442,6 +460,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { shSoDelta: -0.059 },
+    // Særlig Lønopsparing betaler søgnehelligdage og feriefridage. § 9, stk. 14: Med løn på SH-dage gives der også løn på feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false },
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null },
       [
@@ -499,6 +519,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: null,
       },
     },
+    // SH-opsparingen betaler søgnehelligdage og feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { sfgg: null },
       [
@@ -536,6 +558,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: '3 måneder',
       },
     },
+    // De 6,20 % er til «søgnehelligdage, overenskomstmæssige fridage og feriefridage».
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -580,6 +604,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: '4 uger',
       },
     },
+    // § 51: Feriefridage betales som ved sygdom.
+    sjetteFerieuge: 'ikkeIndeholdt',
     satser: satserFromTable(
       { shSoSats: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -617,6 +643,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { shSoDelta: -0.025 },
+    // § 2: Feriefridage gives med løn eller betales af en særskilt opsparing på 2,25 %, som ikke er med i satserne.
+    sjetteFerieuge: 'ikkeIndeholdt',
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -657,6 +685,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: null,
       },
     },
+    // § 5, stk. 3: De 6,75 % dækker søgnehelligdage og fem feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { fritvalg: 0, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -700,6 +730,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: null,
       },
     },
+    // § 38: Særlig lønopsparing betaler søgnehelligdage og feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null },
       [
@@ -756,6 +788,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: '4 uger',
       },
     },
+    // Stk. 12: Feriefridage gives med fuld løn.
+    sjetteFerieuge: 'ikkeIndeholdt',
     satser: satserFromTable(
       { fritvalg: 0, shSoSats: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -799,6 +833,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { fritvalgDelta: -0.04 },
+    // § 31, stk. 2: 2,50 % af fritvalget «dækker betaling for feriefridage».
+    sjetteFerieuge: { indeholdtI: 'fritvalg', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { shSoSats: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -833,6 +869,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { shSoDelta: -0.049 },
+    // § 53: Særlig Lønopsparing betaler søgnehelligdage og feriefridage. § 8: Med løn på SH-dage gives der også løn på feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false },
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -877,6 +915,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { fritvalgDelta: -0.04 },
+    // De 2,5 %, en virksomhed fra 2025 kan indbetale for feriefridage, kommer oven i satserne her.
+    sjetteFerieuge: 'ikkeIndeholdt',
     satser: satserFromTable(
       { shSoSats: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -920,6 +960,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: '4 uger',
       },
     },
+    // § 18: Feriefridage betales for sig.
+    sjetteFerieuge: 'ikkeIndeholdt',
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, shSoSats: 0, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -963,6 +1005,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { fritvalgDelta: -0.04 },
+    // Fritvalgskontoen, stk. 2: 2,50 % af fritvalget «dækker betaling for feriefridage».
+    sjetteFerieuge: { indeholdtI: 'fritvalg', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { shSoSats: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -994,6 +1038,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { fritvalgDelta: -0.05 },
+    // DM-A Fritvalgskonto: Satserne er dem, der gælder, når kontoen betaler feriefridage. Før 2018 står de som SH/SO-sats.
+    sjetteFerieuge: { indeholdtI: 'fritvalgEllerShSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -1034,6 +1080,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: '4 uger',
       },
     },
+    // Overenskomsten har hverken SH/SO-sats eller fritvalg i satserne her.
+    sjetteFerieuge: 'ikkeIndeholdt',
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, shSoSats: 0, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -1076,6 +1124,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: '4 uger',
       },
     },
+    // § 17: Særlig opsparing nævner ikke betaling af feriefridage.
+    sjetteFerieuge: 'ikkeIndeholdt',
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -1117,6 +1167,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { shSoDelta: -0.059 },
+    // § 39: Særlig lønopsparing betaler søgnehelligdage og feriefridage. § 3: Med løn på SH-dage gives der også løn på feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false },
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null },
       [
@@ -1166,6 +1218,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: '4 uger',
       },
     },
+    // § 2: Feriefridage gives med løn eller opgøres for sig.
+    sjetteFerieuge: 'ikkeIndeholdt',
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -1207,6 +1261,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { shSoDelta: -0.059 },
+    // § 54: Særlig Lønopsparing betaler søgnehelligdage og feriefridage. § 7: Med løn på SH-dage gives der også løn på feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false },
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null },
       [
@@ -1265,6 +1321,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     shDageAlmindeligLoenRegel: { shSoOverride: 0 },
+    // De fem særlige feriedage er en ret for sig. Fritvalget nævner dem ikke.
+    sjetteFerieuge: 'ikkeIndeholdt',
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -1304,6 +1362,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: '4 uger',
       },
     },
+    // § 34-35: SH-opsparingen på 5,25 % er 3,50 % til søgnehelligdage og 1,75 % til feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -1346,6 +1406,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: null,
       },
     },
+    // § 11, stk. 3: De 6,75 % dækker søgnehelligdage og fem feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { fritvalg: 0, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -1389,6 +1451,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: null,
       },
     },
+    // § 9, stk. 3: De 6,75 % dækker søgnehelligdage og fem feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { fritvalg: 0, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -1432,6 +1496,8 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
         referenceperiodeLabel: '4 uger',
       },
     },
+    // SH- og fritvalgsopsparingen indeholder 2,5 % til feriefridage.
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { fritvalg: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
@@ -1636,6 +1702,28 @@ export const assertPrivatOverenskomstFastsaetterTillaeg = (overenskomst: Overens
   }
 };
 overenskomster.forEach(assertPrivatOverenskomstFastsaetterTillaeg);
+
+/**
+ * Siges 6. ferieuge at være indeholdt i en sats, skal satsen være der i hver periode – også efter SH-dage-reglen, når
+ * den skal gælde dér. Ellers ville de 2,5 % udgå af feriegodtgørelsen uden at være betalt et andet sted.
+ */
+export const assertSjetteFerieugeFindesISatserne = (overenskomst: Overenskomst): void => {
+  const { sjetteFerieuge, shDageAlmindeligLoenRegel: regel, meta, satser } = overenskomst;
+  if (sjetteFerieuge === 'ikkeIndeholdt') return;
+  const { indeholdtI, ogsaaVedAlmindeligLoenPaaShDage } = sjetteFerieuge;
+  if (!ogsaaVedAlmindeligLoenPaaShDage && regel === undefined) {
+    throw new Error(`Overenskomst "${meta.id}": 6. ferieuge kan kun udgå ved almindelig løn på SH-dage, når satsen nedsættes dér`);
+  }
+  for (const raa of satser) {
+    const sats = ogsaaVedAlmindeligLoenPaaShDage && regel !== undefined ? applyShDageAlmindeligLoenRegel(raa, regel) : raa;
+    const vaerdi = indeholdtI === 'fritvalg' ? sats.fritvalg
+      : indeholdtI === 'shSo' ? sats.shSoSats
+        : Math.max(sats.fritvalg ?? 0, sats.shSoSats ?? 0);
+    if (!vaerdi) {
+      throw new Error(`Overenskomst "${meta.id}" (${raa.fraDato}): 6. ferieuge kan ikke være indeholdt i en sats på 0 %`);
+    }
+  }
+};
 offentligeOverenskomstSatser.forEach((entry) =>
   assertOverenskomstSatserNyesteFoerst(entry.satser, entry.id)
 );
@@ -1944,6 +2032,19 @@ const applyShDageAlmindeligLoenRegel = (
   }
 
   return { ...sats, shSoSats, fritvalg };
+};
+
+overenskomster.forEach(assertSjetteFerieugeFindesISatserne);
+
+/** Satsen, som 6. ferieuge er en del af. `undefined`, når den ikke er indeholdt, og for offentlige og ukendte overenskomster. */
+export const getSatsMedSjetteFerieuge = (
+  rawId: string,
+  almindeligLoenPaaShDage: boolean,
+): SatsMedSjetteFerieuge | undefined => {
+  const ref = resolveOverenskomstRefFromString(rawId);
+  const sjetteFerieuge = ref ? overenskomstById.get(ref.baseId)?.sjetteFerieuge : undefined;
+  if (sjetteFerieuge === undefined || sjetteFerieuge === 'ikkeIndeholdt') return undefined;
+  return almindeligLoenPaaShDage && !sjetteFerieuge.ogsaaVedAlmindeligLoenPaaShDage ? undefined : sjetteFerieuge.indeholdtI;
 };
 
 const getSatserForAlmindeligLoenPaaShDage = (
