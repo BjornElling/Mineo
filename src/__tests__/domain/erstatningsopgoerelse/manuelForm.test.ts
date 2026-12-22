@@ -53,6 +53,7 @@ const createKonsolideret = (
   loenPaaHelligdage: 'Almindelig løn',
   beregnStoreBededagstillaeg: true,
   feriePct: 12.5,
+  offentligeRegler: undefined,
   manualRows: [row('base', '2023-01-01', 1000)],
   tafRanges: [{ fra: iso('2023-01-01'), til: iso('2024-09-30') }],
   ...overrides,

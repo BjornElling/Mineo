@@ -10,6 +10,7 @@ import {
 } from '../../aarsloen/standardLoenRowCalculations';
 import { buildLoenArbejdsdageSet, resolveIncomeAllocationDays } from '../engines/periodiseringsMotor';
 import { parseAarsloenRowInterval } from '../../aarsloen/aarsloenRowInterval';
+import { erOffentligtLoenreguleret } from '../../loen/offentligeYdelserForSag';
 import { buildLoenindkomstRateSegments } from './loenindkomstSatser';
 import { resolveAnvendtFeriesats, resolveLoenpakkeFordeling } from './loenpakke';
 import { kraeverLoenraekkenSatser } from './loenindkomstSatsTabel';
@@ -113,6 +114,8 @@ export const calculateLoenindkomstRowDerived = (args: Readonly<{
   if (rateSegments === null) return UKENDT_ROW_DERIVED;
 
   if (!interval || rateSegments.length === 0) {
+    // De offentlige satser følger datoen, så en række uden en hel periode har endnu ingen.
+    if (mode !== 'beloeb' && erOffentligtLoenreguleret(ansaettelsesforhold)) return UKENDT_ROW_DERIVED;
     return calculateStandardLoenRowDerived(row, satser, { mode });
   }
 

@@ -1,8 +1,8 @@
 # Tilføj en privat overenskomst
 
 Fast opskrift til at indlægge en ny privat overenskomst i `overenskomster` i `src/data/overenskomstRates.ts`.
-De offentlige overenskomster (`offentligeOverenskomster` / `offentligeOverenskomstSatser`) følger ikke denne
-opskrift.
+De offentlige overenskomster (`offentligeOverenskomster`) følger ikke denne opskrift. Deres satser står i `src/data/KL/regelsaet/`
+og samles i `src/data/offentligeLoenreglerRegister.ts`.
 
 ## 1. Afklar inddata før kodning
 

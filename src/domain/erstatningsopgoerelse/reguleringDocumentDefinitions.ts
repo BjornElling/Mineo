@@ -21,6 +21,7 @@
  * navne og tre id'er i `CONSUMER_DOCUMENT_OUTPUTS`, og at skjule dem bag ét id ville bryde
  * katalogets "ét id = ét output"-invariant og dermed completeness-testen.
  */
+import type { OffentligLoenejer } from '../loen/offentligeYdelserForSag';
 import { getReguleringsDatoIntervalForOverenskomst, isOffentligOverenskomstId, resolveOverenskomstDisplay } from '../../data/overenskomstRates';
 import { getReguleringsDatoIntervalForKlLoenaftaler } from '../../data/klLoenaftaler';
 import { getReguleringsDatoIntervalForKRL, isKRLSatstabelId, type KRLSatstabelId } from '../../data/krlRates';
@@ -87,6 +88,7 @@ type LoenudviklingSource = Readonly<{
   offentligLoenType: string | undefined;
   offentligLoenTrin: number | undefined;
   offentligLoenGruppe: number | undefined;
+  offentligeSatsvalg: Pick<OffentligLoenejer, 'pensionSatsvalg' | 'fritvalgSatsvalg'>;
   offentligLoenEkstraGrundloen: AmountValue | undefined;
   offentligLoenEkstraGrundloenAngivesPer: 'Time' | 'Måned' | undefined;
   /** Etiketten for det valgte overenskomst-id. Bevidst scope-specifik – se `resolveCaseOverenskomstLabel`. */
@@ -129,6 +131,10 @@ const readCaseSource = (reader: InputReader): LoenudviklingSource => {
     offentligLoenType: readOptional(reader, f.offentligLoenType.bind()),
     offentligLoenTrin: readOptional(reader, f.offentligLoenTrin.bind()),
     offentligLoenGruppe: readOptional(reader, f.offentligLoenGruppe.bind()),
+    offentligeSatsvalg: {
+      pensionSatsvalg: readOptional(reader, f.pensionSatsvalg.bind()),
+      fritvalgSatsvalg: readOptional(reader, f.fritvalgSatsvalg.bind()),
+    },
     offentligLoenEkstraGrundloen: readOptional(reader, f.offentligLoenEkstraGrundloen.bind()),
     offentligLoenEkstraGrundloenAngivesPer: readOptional(reader, f.offentligLoenEkstraGrundloenAngivesPer.bind()),
     overenskomstLabel: resolveCaseOverenskomstLabel(overenskomstId),
@@ -148,6 +154,10 @@ const readEmploymentSource = (reader: InputReader, employmentId: string): Loenud
     offentligLoenType: readOptional(reader, f.offentligLoenType.bind(employmentId)),
     offentligLoenTrin: readOptional(reader, f.offentligLoenTrin.bind(employmentId)),
     offentligLoenGruppe: readOptional(reader, f.offentligLoenGruppe.bind(employmentId)),
+    offentligeSatsvalg: {
+      pensionSatsvalg: readOptional(reader, f.pensionSatsvalg.bind(employmentId)),
+      fritvalgSatsvalg: readOptional(reader, f.fritvalgSatsvalg.bind(employmentId)),
+    },
     offentligLoenEkstraGrundloen: readOptional(reader, f.offentligLoenEkstraGrundloen.bind(employmentId)),
     offentligLoenEkstraGrundloenAngivesPer: readOptional(reader, f.offentligLoenEkstraGrundloenAngivesPer.bind(employmentId)),
     overenskomstLabel: resolveEmploymentOverenskomstLabel(overenskomstId),
@@ -367,6 +377,7 @@ export type ReguleringDocumentInput = ReguleringCommonInput & Readonly<{
   offentligLoenType: string | undefined;
   offentligLoenTrin: number | undefined;
   offentligLoenGruppe: number | undefined;
+  offentligeSatsvalg: Pick<OffentligLoenejer, 'pensionSatsvalg' | 'fritvalgSatsvalg'>;
   offentligLoenEkstraGrundloen: number | undefined;
   offentligLoenEkstraGrundloenAngivesPer: 'Time' | 'Måned' | undefined;
 }>;
@@ -400,6 +411,7 @@ export const reguleringDocumentDefinition: MineoDocumentDefinition<ReguleringDoc
           offentligLoenType: source.offentligLoenType,
           offentligLoenTrin: source.offentligLoenTrin,
           offentligLoenGruppe: source.offentligLoenGruppe,
+          offentligeSatsvalg: source.offentligeSatsvalg,
           offentligLoenEkstraGrundloen: amountValueToNumber(source.offentligLoenEkstraGrundloen),
           offentligLoenEkstraGrundloenAngivesPer: source.offentligLoenEkstraGrundloenAngivesPer,
         },
@@ -417,6 +429,7 @@ export const reguleringDocumentDefinition: MineoDocumentDefinition<ReguleringDoc
         offentligLoenType: input.offentligLoenType,
         offentligLoenTrin: input.offentligLoenTrin,
         offentligLoenGruppe: input.offentligLoenGruppe,
+        offentligeSatsvalg: input.offentligeSatsvalg,
         offentligLoenEkstraGrundloen: input.offentligLoenEkstraGrundloen,
         offentligLoenEkstraGrundloenAngivesPer: input.offentligLoenEkstraGrundloenAngivesPer,
         visBrevhoved: ctx.visBrevhoved,

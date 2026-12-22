@@ -274,3 +274,21 @@ describe('tilstanden i grafen', () => {
     ]);
   });
 });
+
+describe('offentligt ansatte i dokumenterne', () => {
+  it('viser lærerens ydelser hver for sig og påstår ikke, at pensionen beregnes af tillæggene', async () => {
+    const { eo, opreguleret } = generatorer(sag(SKIFT, {}, {
+      harOverenskomst: true, overenskomstId: 'laerer-overenskomsten', feriePct: undefined, pensionPct: undefined,
+      loenudviklingBeregningsgrundlag: 'Overenskomst', offentligLoenType: 'Månedsløn', offentligLoenTrin: 30, offentligLoenGruppe: 1,
+    }));
+    // Pr. måned af 35.000 kr.: pension 6.055 og fritvalg 483. Sygemeldt: 15 % af 37.501,33 = 5.625,20 og 1,68 % = 588.
+    // Delvist: 2,68 % = 938.
+    const beloeb = ['573.014,40 kr. / 12 måneder = 47.751,20 kr.', '509.712,00 kr. / 12 måneder = 42.476,00 kr.'];
+    const ydelser = [
+      'Fritvalgstillæg (1,38 %) + Feriegodtgørelse (15,00 %) + Forhøjelse af ferietillæg (1,68 %)',
+      'Arbejdsgivers pensionsbidrag (17,30 % af pensionsgivende løn)',
+    ];
+    forvent(await laes(eo), [...beloeb, ...ydelser], ['af løn + tillæg', 'Store Bededag']);
+    forvent(await laes(opreguleret), [...beloeb, ...ydelser], ['af løn + tillæg']);
+  });
+});

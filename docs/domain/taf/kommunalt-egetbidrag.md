@@ -30,9 +30,8 @@ Det afgøres af den enkelte ydelses egen bestemmelse, aldrig af en generel regel
 
 ## Betydning i Mineo
 
-- **AG-pension er hele bidraget.** Satserne i `src/data/overenskomstRates.ts` og den sats, brugeren indtaster for en
-  KL-ansat, er det samlede pensionsbidrag. Det må ikke nedsættes til 2/3, og egetbidraget må ikke trækkes fra lønnen.
-- **Egetbidraget indgår ikke i Mineos beregninger.** Lønpakken har én fælles formel for private og offentlige
-  overenskomster: tillæggene regnes af lønnen uden egetbidrag, og pensionen regnes af løn plus tillæg
-  (`computeFormulaValue` og `calculateStandardLoenDerivedFromAmounts`). For KL-ansatte afviger det fra
-  bestemmelserne ovenfor. En ændring er beregningslogik og kræver udviklerens godkendelse.
+- **AG-pension er hele bidraget.** Satserne i `src/data/KL/regelsaet/` og den sats, brugeren indtaster for en
+  offentligt ansat, er det samlede pensionsbidrag. Det må ikke nedsættes til 2/3, og egetbidraget må ikke trækkes fra lønnen.
+- **Egetbidraget indgår i grundlaget for netop de ydelser, tabellen nævner.** Hver ydelse i de offentlige regelsæt angiver sit eget
+  grundlag (`src/domain/loen/kl/klLoenpakke.ts`). Pensionen beregnes kun af den pensionsgivende løn og aldrig af tillæggene.
+- **Den private formel kender ikke egetbidrag** (`src/domain/loen/privatLoenpakke.ts`).

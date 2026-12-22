@@ -1,0 +1,210 @@
+import { getOffentligLoenForDato } from '../../../data/offentligLoenLookup';
+import { toLoentrin } from '../../../data/offentligLoenTypes';
+import { isoToDanish, toISODateString } from '../../../types/branded';
+import {
+  datoraekke,
+  lavOffentligEo,
+  maanedsraekke,
+  naesteMaaned,
+  regnOffentligEo,
+  sidsteDag,
+  type OffentligSag,
+  type Tilstand,
+} from './helpers/offentligEoSag';
+
+type Ansaettelse = OffentligSag['af'];
+
+beforeEach(() => {
+  // Datoer efter dags dato afvises, og reglerne skal prøves til og med 2028.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2028-06-15T12:00:00Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const LAERER: Ansaettelse = { overenskomstId: 'laerer-overenskomsten' };
+const HK: Ansaettelse = { overenskomstId: 'hk-kl-administration-it' };
+const HK_TIME: Ansaettelse = { ...HK, ansaettelsesform: 'Timelønnet', fuldLoenUnderFerie: 'Nej' };
+const uden = (offentligtOmraade: 'Kommune' | 'Region' | 'Stat', satser: Ansaettelse): Ansaettelse =>
+  ({ harOverenskomst: false, arbejdsgiver: 'Offentlig', offentligtOmraade, retTilSjetteFerieuge: 'Ja', ...satser });
+
+const iMaaned = (af: Ansaettelse, maaned: string, tilstand: Tilstand, loen: number, ikkePensionsgivende?: number) => {
+  const naeste = naesteMaaned(maaned);
+  return regnOffentligEo(lavOffentligEo({
+    af: { ...af, indtaegtsoplysningerTableData: [maanedsraekke(maaned, loen, ikkePensionsgivende)] },
+    beregningsperiode: [maaned, maaned],
+    taf: [{ fra: `${naeste}-01`, til: sidsteDag(naeste), tilstand }],
+  }));
+};
+
+const DELVIST: Tilstand = 'delvist-uarbejdsdygtig';
+const SYG: Tilstand = 'uarbejdsdygtig';
+
+describe('facit regnet uden for programmet, gennem hele opgørelsen', () => {
+  it.each<[string, Ansaettelse, string, Tilstand, number, number | undefined, number]>([
+    ['1. lærer, april 2024', LAERER, '2024-04', DELVIST, 40_000, undefined, 48_545.62],
+    ['2. lærer, maj 2024', LAERER, '2024-05', DELVIST, 40_000, undefined, 48_544.00],
+    ['3. lærer, december 2026', LAERER, '2026-12', DELVIST, 40_000, undefined, 48_648.00],
+    ['4. lærer, juni 2027', LAERER, '2027-06', DELVIST, 40_000, undefined, 49_718.09],
+    ['5. lærer, januar 2028', LAERER, '2028-01', DELVIST, 40_000, undefined, 49_743.93],
+    ['6. lærer med ikke-pensionsgivende løn', LAERER, '2026-12', DELVIST, 40_000, 2_000, 50_701.60],
+    ['7. HK, december 2026', HK, '2026-12', DELVIST, 35_000, undefined, 41_818.00],
+    ['8. HK, juni 2027', HK, '2027-06', DELVIST, 35_000, undefined, 43_441.06],
+    ['9. HK, januar 2028', HK, '2028-01', DELVIST, 35_000, undefined, 43_470.35],
+    ['11. HK, timelønnet', HK_TIME, '2026-12', SYG, 35_000, undefined, 46_663.93],
+    ['12. HK, sygemeldt', HK, '2026-12', SYG, 35_000, undefined, 47_015.50],
+    ['13. HK, sygemeldt, marts 2024', HK, '2024-03', SYG, 35_000, undefined, 46_896.17],
+    ['14. lærer, sygemeldt', LAERER, '2026-12', SYG, 40_000, undefined, 54_692.40],
+    ['15. HK, valgt ferietillæg fremført', { ...HK, ferietillaegSatsvalg: 'ferietillaeg-standard' }, '2026-12', SYG, 35_000, undefined, 47_015.50],
+    ['16. HK, sygemeldt, juni 2027', HK, '2027-06', SYG, 35_000, undefined, 47_777.56],
+    ['17. lærer, fritvalg til pension', { ...LAERER, fritvalgSatsvalg: 'gaarTilPension' }, '2026-12', SYG, 40_000, undefined, 54_626.80],
+    ['18. UU-vejleder, juni 2027', { ...HK, pensionSatsvalg: '30.11-uu-vejledere' }, '2027-06', DELVIST, 35_000, undefined, 43_772.64],
+    ['regional akademiker', uden('Region', { pensionPct: 20.57, feriePct: 2.49 }), '2026-12', DELVIST, 40_000, undefined, 49_224.00],
+    ['statslig akademiker', uden('Stat', { pensionPct: 18.07, feriePct: 2.02 }), '2026-12', DELVIST, 40_000, undefined, 48_036.00],
+    ['uden overenskomst med samme satser som nr. 12', uden('Kommune', { pensionPct: 17, feriePct: 2.48 }), '2026-12', SYG, 35_000, undefined, 47_015.50],
+  ])('%s', (_navn, af, maaned, tilstand, loen, ikkePensionsgivende, facit) => {
+    const resultat = iMaaned(af, maaned, tilstand, loen, ikkePensionsgivende);
+    expect(resultat.fejl).toEqual([]);
+    expect(resultat.foerLoenKr).toBe(facit);
+    // Siden viser den samme løn i rækken. Dér afrundes hele lønpakken og ikke hver ydelse.
+    expect(Math.abs((resultat.visteRaekker[0] ?? 0) - facit)).toBeLessThan(0.02);
+  });
+});
+
+// ─── Uafhængig efterregning ───────────────────────────────────────
+
+type Trin = readonly (readonly [string, number])[];
+const paa = (trin: Trin, dato: string): number => trin.filter(([fra]) => fra <= dato).at(-1)?.[1] ?? 0;
+type Tavle = Readonly<{ pension: Trin; fritvalg: Trin; ferietillaeg: Trin; storeBededagTil: string; aarligt: number }>;
+/** Aftalernes satser, aflæst i planens §3 og skrevet af her. Testen læser ikke programmets data. */
+const TAVLER: Readonly<Record<string, Tavle>> = {
+  laerer: {
+    pension: [['2015-04-01', 17.3], ['2027-04-01', 17.45]],
+    fritvalg: [['2019-04-01', 0.83], ['2022-04-01', 1.38], ['2025-04-01', 1.64]],
+    ferietillaeg: [['2015-04-01', 2.15], ['2024-05-01', 2.68]],
+    storeBededagTil: '2024-05-01', aarligt: 2.35,
+  },
+  hk: {
+    pension: [['2016-04-01', 15.95], ['2022-04-01', 16.68], ['2025-04-01', 17], ['2027-04-01', 18]],
+    // 1,12 % er det midlertidige løntillæg, som følger fritvalgets regneregel.
+    fritvalg: [['2027-04-01', 1.12]],
+    ferietillaeg: [['2015-04-01', 1.95], ['2024-05-01', 2.48]],
+    storeBededagTil: '2024-05-01', aarligt: 2.35,
+  },
+  kommune: { pension: [['2000-01-01', 12.5]], fritvalg: [['2000-01-01', 1.2]], ferietillaeg: [['2000-01-01', 2.1]], storeBededagTil: '2024-05-01', aarligt: 2.35 },
+  region: { pension: [['2000-01-01', 12.5]], fritvalg: [['2000-01-01', 1.2]], ferietillaeg: [['2000-01-01', 2.1]], storeBededagTil: '2024-05-01', aarligt: 2.35 },
+  stat: { pension: [['2000-01-01', 12.5]], fritvalg: [['2000-01-01', 1.2]], ferietillaeg: [['2000-01-01', 2.1]], storeBededagTil: '2024-04-01', aarligt: 2.6 },
+};
+const SKREVNE: Ansaettelse = { pensionPct: 12.5, fritvalgPct: 1.2, feriePct: 2.1 };
+const ANSAETTELSER: Readonly<Record<string, Ansaettelse>> = {
+  laerer: LAERER,
+  hk: HK,
+  kommune: { overenskomstId: 'kl-overenskomst', ...SKREVNE },
+  region: { overenskomstId: 'rltn-overenskomst', ...SKREVNE },
+  stat: uden('Stat', SKREVNE),
+};
+
+const oere = (beloeb: number): number => Math.round((beloeb + 1e-9) * 100) / 100;
+
+/**
+ * Lønpakken før 2028, skrevet direkte efter reglerne: Ydelserne lægges side om side, og kun en tredjedel af pensionen er med.
+ * `rund` afrunder hver ydelse, som en opgørelse med linjer gør.
+ */
+const efterregn = (tavle: Tavle, dato: string, tilstand: Tilstand, loen: number, andenLoen: number, rund = oere): number => {
+  const pension = loen * paa(tavle.pension, dato) / 100;
+  const fritvalg = loen * paa(tavle.fritvalg, dato) / 100;
+  const ferietillaeg = paa(tavle.ferietillaeg, dato);
+  const bredtGrundlag = loen + andenLoen + fritvalg + pension / 3;
+  const i2027 = dato >= '2027-01-01';
+  const linjer = [
+    pension,
+    fritvalg,
+    ...(tilstand === DELVIST ? [(loen + andenLoen) * ferietillaeg / 100] : [
+      bredtGrundlag * (i2027 ? 12.5 : 15) / 100,
+      (loen + andenLoen) * (ferietillaeg - 1) / 100,
+    ]),
+    dato >= '2024-01-01' && dato < tavle.storeBededagTil ? (loen + andenLoen + pension + fritvalg) * 0.45 / 100 : 0,
+    i2027 ? bredtGrundlag * tavle.aarligt / 100 : 0,
+  ];
+  return linjer.reduce((sum, linje) => sum + rund(linje), loen + andenLoen);
+};
+
+describe('uafhængig efterregning', () => {
+  const MAANEDER = ['2023-12', '2024-01', '2024-03', '2024-04', '2024-05', '2025-03', '2025-04', '2026-12', '2027-01', '2027-03', '2027-04', '2027-12'];
+  it.each(Object.keys(ANSAETTELSER).flatMap((navn) => [[navn, SYG], [navn, DELVIST]] as const))('%s, %s: hver måned omkring et satsskift', (navn, tilstand) => {
+    MAANEDER.forEach((maaned, index) => {
+      const [loen, andenLoen] = [28_750 + index * 1_111, index % 2 === 0 ? 0 : 1_430];
+      const resultat = iMaaned(ANSAETTELSER[navn], maaned, tilstand, loen, andenLoen);
+      expect(resultat.fejl, maaned).toEqual([]);
+      const facit = efterregn(TAVLER[navn], `${maaned}-01`, tilstand, loen, andenLoen);
+      expect(resultat.foerLoenKr, maaned).toBeCloseTo(facit, 6);
+      expect(Math.abs((resultat.visteRaekker[0] ?? 0) - facit), maaned).toBeLessThan(0.03);
+      // Parallel og kumulativ beregning må ikke kunne forveksles.
+      const p = 1 + paa(TAVLER[navn].pension, `${maaned}-01`) / 100;
+      expect(Math.abs(facit - (loen * p + andenLoen) * (1 + paa(TAVLER[navn].ferietillaeg, `${maaned}-01`) / 100))).toBeGreaterThan(1);
+    });
+  });
+
+  it.each([
+    ['1. maj 2024', '2024-04-15', '2024-05-14', '2024-05-01', 16, 30],
+    ['1. januar 2027', '2026-12-20', '2027-01-08', '2027-01-01', 12, 20],
+  ] as const)('deler en lønrække hen over %s ved datoen', (_navn, fra, til, skift, dageFoer, dage) => {
+    const resultat = regnOffentligEo(lavOffentligEo({
+      af: { ...LAERER, loenperiode: 'dag', indtaegtsoplysningerTableData: [datoraekke(fra, til, 30_000)] },
+      beregningsperiode: [fra.slice(0, 7), til.slice(0, 7)],
+      taf: [{ fra: `${naesteMaaned(til.slice(0, 7))}-01`, til: sidsteDag(naesteMaaned(til.slice(0, 7))), tilstand: SYG }],
+    }));
+    const uafrundet = (beloeb: number): number => beloeb;
+    const facit = efterregn(TAVLER.laerer, fra, SYG, 30_000, 0, uafrundet) * dageFoer / dage
+      + efterregn(TAVLER.laerer, skift, SYG, 30_000, 0, uafrundet) * (dage - dageFoer) / dage;
+    expect(resultat.visteRaekker[0]).toBeCloseTo(facit, 2);
+    // Lønnen før skaden regnes i satserne på reguleringsdatoen, her beregningsperiodens sidste dag.
+    expect(resultat.foerLoenKr).toBeCloseTo(efterregn(TAVLER.laerer, skift, SYG, 30_000, 0), 6);
+  });
+});
+
+// ─── Samme løn før og efter skaden ────────────────────────────────
+
+describe('fuld løn under sygdom giver intet tab', () => {
+  const maaneder = (fra: string, antal: number): string[] => {
+    const ud = [fra];
+    while (ud.length < antal) ud.push(naesteMaaned(ud.at(-1) as string));
+    return ud;
+  };
+
+  const trinloen = (maaned: string): number => {
+    const loen = getOffentligLoenForDato('KL', isoToDanish(toISODateString(`${maaned}-01`)) as never, toLoentrin(30), 1)?.maanedsLoen;
+    if (loen === undefined) throw new Error(`Løntrinnet kendes ikke i ${maaned}`);
+    return loen;
+  };
+
+  // Før-lønnen er fra måneden før skiftet, og reguleringen fører den frem med løntrin og lønpakke. Tabet kan højst være
+  // reguleringsprocentens afrunding til to decimaler: 0,005 % af lønnen.
+  it.each((['2024-02', '2026-10'] as const).flatMap((start) =>
+    ([LAERER, HK] as const).flatMap((af) => ([[SYG], [DELVIST], [SYG, DELVIST]] as const)
+      .map((tilstande) => [start, af.overenskomstId, tilstande.join(' og '), af, tilstande] as const))))(
+    'fra %s, %s, %s', (start, _navn, _tilstand, af, tilstande) => {
+      const [foerste, ...taf] = maaneder(start, 7);
+      const halvvejs = Math.ceil(taf.length / tilstande.length);
+      const resultat = regnOffentligEo(lavOffentligEo({
+        af: {
+          ...af,
+          loenudviklingBeregningsgrundlag: 'Overenskomst',
+          offentligLoenType: 'Månedsløn', offentligLoenTrin: 30, offentligLoenGruppe: 1,
+          indtaegtsoplysningerTableData: [foerste as string, ...taf].map((maaned) => maanedsraekke(maaned, trinloen(maaned))),
+        },
+        beregningsperiode: [foerste as string, foerste as string],
+        taf: tilstande.map((tilstand, index) => {
+          const del = taf.slice(index * halvvejs, (index + 1) * halvvejs);
+          return { fra: `${del[0]}-01`, til: sidsteDag(del.at(-1) as string), tilstand };
+        }),
+      }));
+      expect(resultat.fejl).toEqual([]);
+      const { loenudvikling, tafIndtaegter } = resultat.netto ?? {};
+      expect(tafIndtaegter).toBeDefined();
+      const forventet = loenudvikling?.loenudviklingTotal.status === 'ok' ? loenudvikling.loenudviklingTotal.value : Number.NaN;
+      expect(forventet).toBeGreaterThan(6 * 3_500_000);
+      expect(resultat.netto?.tabtArbejdsfortjenesteOre ?? Number.NaN).toBeLessThanOrEqual(forventet * 0.00005 + 12);
+    });
+});

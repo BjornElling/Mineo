@@ -97,7 +97,7 @@ export const resolveLoenudviklingKilde = (
     // (`persistedLoadAdapter.ts`), så her udledes intet af et andet felt.
     anciennitetstillaegSatsAngivesPer: eo.anciennitetstillaegSatsAngivesPer,
     anciennitetstillaegSats: eo.anciennitetstillaegSats,
-    // Angivet løn har intet feriesatsfelt; under «Manuelt angivet» er basisrækkens celle brugerens feriesats, og en
+    // Angivet løn har ingen satsfelter; under «Manuelt angivet» er basisrækkens celle brugerens feriesats, og en
     // tom celle er 0 %. Den persisterede `feriePct` (fælles shape med ansættelsesforholdet) læses derfor ikke, så en
     // værdi i filen aldrig kan indgå usynligt.
     feriePct: undefined,

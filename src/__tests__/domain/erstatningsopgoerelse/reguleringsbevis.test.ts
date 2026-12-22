@@ -1,8 +1,9 @@
+import type { OffentligReguleringskilde } from '../../../domain/erstatningsopgoerelse/helpers/offentligRegulering';
 import { toLoentrin } from '../../../data/offentligLoenTypes';
 import { byggReguleringsResultat } from '../../../domain/erstatningsopgoerelse/engines/regulering/reguleringFormRegistry';
 import type { KonsolideretLoenudvikling } from '../../../domain/erstatningsopgoerelse/engines/regulering/reguleringForm';
 import { buildReguleringsbevis, reguleringsbevisSchema } from '../../../domain/erstatningsopgoerelse/engines/regulering/reguleringsbevis';
-import { computeFormulaValue } from '../../../domain/erstatningsopgoerelse/engines/reguleringFormulaUtils';
+import { beregnPakkevaerdi } from '../../../domain/loen/loenpakkeregler';
 import { toISODateString } from '../../../types/branded';
 
 const iso = toISODateString;
@@ -17,14 +18,22 @@ const packageCommon = {
   harAnciennitetstillaegEfterSkadedatoen: false,
   anciennitetstillaegDato: undefined, anciennitetstillaegSatsAngivesPer: 'Måned',
   anciennitetstillaegSatsValue: undefined, offentligLoenEkstraGrundloen: 0,
-  offentligLoenEkstraGrundloenAngivesPer: 'Måned', offentlig: null,
+  offentligLoenEkstraGrundloenAngivesPer: 'Måned', offentlig: null, offentligeRegler: undefined,
 } as const;
+
+const offentligKilde: OffentligReguleringskilde = {
+  ejer: { harOverenskomst: true, overenskomstId: 'kl-overenskomst', pensionPct: 0, feriePct: 1 },
+  loenpakke: 'feriegodtgoerelse',
+  svar: 'Ja',
+  raekker: [],
+};
 
 const models: ReadonlyArray<Readonly<{ name: string; model: KonsolideretLoenudvikling }>> = [
   { name: 'privat overenskomst', model: packageCommon },
   { name: 'offentlig overenskomst', model: {
     ...packageCommon, overenskomstId: 'kl-overenskomst', offentligLoenEkstraGrundloen: 1200,
     offentlig: { overenskomstType: 'KL', loenType: 'maanedsLoen', loentrin: toLoentrin(1), loengruppe: 0 },
+    offentligeRegler: offentligKilde,
   } },
   { name: 'statistik', model: { ...common, strategi: 'statistik', statistikModel: 'ILON12 (Danmarks Statistik)' } },
   { name: 'ASL', model: { ...common, strategi: 'statistik', statistikModel: 'ASL-årslønsmaksimum' } },
@@ -70,8 +79,8 @@ describe('autoritativt reguleringsgrundlag', () => {
       expect(evidence.appliedDeltaPct).toBe(segment.deltaPct);
       expect(evidence.rawFactor).toBe(evidence.periodValue / evidence.referenceValue);
       if (evidence.referenceComponents && evidence.periodComponents) {
-        expect(computeFormulaValue(evidence.referenceComponents)).toBe(evidence.referenceValue);
-        expect(computeFormulaValue(evidence.periodComponents)).toBe(evidence.periodValue);
+        expect(beregnPakkevaerdi(evidence.referenceComponents)).toBe(evidence.referenceValue);
+        expect(beregnPakkevaerdi(evidence.periodComponents)).toBe(evidence.periodValue);
       }
     }
   });
@@ -133,7 +142,7 @@ describe('autoritativt reguleringsgrundlag', () => {
   it('bevarer fritvalg og pension i både manuel basis og periode – lønstigningen er 2,28 %', () => {
     const model: KonsolideretLoenudvikling = {
       strategi: 'manual', label: 'Manuelt angivet', reguleringsdato: iso('2025-06-30'),
-      loenPaaHelligdage: 'Almindelig løn', beregnStoreBededagstillaeg: true, feriePct: 15,
+      loenPaaHelligdage: 'Almindelig løn', beregnStoreBededagstillaeg: true, feriePct: 15, offentligeRegler: undefined,
       manualRows: [
         { id: 'base', dato: iso('2025-06-30'), grundloen: { kind: 'number', value: 33436.04 }, feriepenge: 15, shSoSats: 0, fritvalg: 7.43, agPension: 12 },
         { id: 'change', dato: iso('2026-03-01'), grundloen: { kind: 'number', value: 34197.61 }, feriepenge: 15, shSoSats: 0, fritvalg: 7.43, agPension: 12 },

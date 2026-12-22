@@ -6,7 +6,7 @@
  */
 
 import { toISODateString as iso } from '../../types/branded';
-import type { Kilde, Omraaderegler, Ophoer } from '../offentligeLoenregler';
+import type { Aftalekilde, Kilde, Omraaderegler, Ophoer } from '../offentligeLoenregler';
 
 const ferie2020 = (sted: string): Kilde => ({
   dokument: 'Vejledning om ferie for ansatte i regioner 2020 med aftalerne OK 11.04.1 og OK 11.04.3',
@@ -26,7 +26,7 @@ const akademikere2024 = (sted: string): Kilde => ({
   link: 'https://djoef.dk/-/media/documents/k/kontrakter-og-overenskomster/region/overenskomster/overenskomst-for-akademikere-ansat-i-regioner-2024.pdf',
   status: 'faerdigTekst',
 });
-const forligOk26 = (sted: string): Kilde => ({
+const forligOk26 = (sted: string): Aftalekilde => ({
   dokument: 'Forlig mellem RLTN og Forhandlingsfællesskabet, OK26',
   sted,
   link: 'https://sl.dk/media/oswoaxti/rltn-generelle-forlig.pdf',
@@ -94,10 +94,8 @@ export const RLTN_FAELLESAFTALER: Omraaderegler = {
       feriegodtgoerelseEfterValg: AARLIGT_BIDRAG_MAANEDSLOENNET,
       timeloennet: {
         trin: [
-          {
-            fraOgMed: iso('2027-01-01'),
-            uafklaret: 'Aftalerne siger ikke, hvad regionalt timelønnede får i stedet for 6. ferieuge i 2027.',
-          },
+          // For 2027 siger aftalerne ikke udtrykkeligt, at bidraget også afløser timelønnedes 6. ferieuge.
+          { fraOgMed: iso('2027-01-01'), pct: 2.35, kilde: { ...forligOk26('Bilag 8, protokollat 3, § 3'), status: 'ikkeEntydigt' } },
           { fraOgMed: iso('2028-01-01'), pct: 2.35, kilde: forligOk26('Bilag 8, protokollat 3, § 3') },
         ],
       },

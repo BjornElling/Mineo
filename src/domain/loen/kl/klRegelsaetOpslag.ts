@@ -8,6 +8,7 @@
  * ud af et opslag, der ikke lykkedes.
  */
 
+import { z } from 'zod';
 import type { Ansaettelsesform, JaNej } from '../../../schemas/formSchemas';
 import type { ISODateString } from '../../../types/branded';
 import { OFFENTLIGE_LOENREGLER } from '../../../data/offentligeLoenreglerRegister';
@@ -23,7 +24,12 @@ import {
 } from '../../../data/offentligeLoenregler';
 import { getDayAfterIso, sortIsoDates } from '../../../utils/isoDateHelpers';
 import { roundByMethod } from '../../../utils/rounding';
-import { GRUNDSATS_UDEN_LOEN_UNDER_FERIE_PCT, opdelFeriegodtgoerelse, type Loenpakke } from '../ferieydelse';
+import {
+  erFeriegodtgoerelseMedSjetteFerieuge,
+  GRUNDSATS_UDEN_LOEN_UNDER_FERIE_PCT,
+  opdelFeriegodtgoerelse,
+  type Loenpakke,
+} from '../ferieydelse';
 
 /**
  * Lønnens dele. De to første er indtastet; resten opstår, når pension og fritvalg er beregnet. `arbejdsgiverbidrag` er de
@@ -54,11 +60,44 @@ export type Grundydelse = YdelseBase & Readonly<{ grundlag: NonEmpty<IndtastetLo
   | Readonly<{ art: 'pensionAfArbejdstidstillaeg' | 'fritvalgstillaeg' | 'midlertidigtLoentillaeg' }>
 );
 export type AfledtYdelse = YdelseBase & Readonly<{
-  art: 'saerligFeriegodtgoerelse' | 'feriegodtgoerelse' | 'storeBededag' | 'fritvalgsbidrag' | 'aarligtFritvalgsbidrag';
+  art: 'saerligFeriegodtgoerelse' | 'feriegodtgoerelse' | 'storeBededag' | 'fritvalgsbidrag' | 'aarligtFritvalgsbidrag' | 'shSo';
   grundlag: NonEmpty<Loendel>;
   udenLoenUnderFerie: boolean;
 }>;
 export type GaeldendeYdelse = Grundydelse | AfledtYdelse;
+
+const mindstEn = <T extends z.ZodType>(schema: T) => z.tuple([schema], schema);
+
+const kildeSchema: z.ZodType<Kilde> = z.union([
+  z.object({
+    dokument: z.string(), sted: z.string(), link: z.string(),
+    status: z.enum(['faerdigTekst', 'kopi', 'forlig', 'ikkeEntydigt']),
+  }).strict(),
+  z.object({ dokument: z.string(), sted: z.string(), status: z.literal('ikkeGenkontrolleret') }).strict(),
+]);
+const ydelseBase = {
+  betegnelse: z.string(),
+  pct: z.number().finite(),
+  dele: mindstEn(z.object({ betegnelse: z.string(), pct: z.number().finite(), kilde: kildeSchema.optional() }).strict()),
+};
+const indtastetGrundlag = mindstEn(z.enum(['pensionsgivende', 'ikkePensionsgivende']));
+/** Ydelserne, som reguleringsbeviset bærer dem. */
+export const gaeldendeYdelserSchema: z.ZodType<readonly GaeldendeYdelse[]> = z.array(z.union([
+  z.object({
+    ...ydelseBase, art: z.literal('pension'), grundlag: indtastetGrundlag, udbetalesSomLoenPct: z.number().finite(),
+  }).strict(),
+  z.object({
+    ...ydelseBase,
+    art: z.enum(['pensionAfArbejdstidstillaeg', 'fritvalgstillaeg', 'midlertidigtLoentillaeg']),
+    grundlag: indtastetGrundlag,
+  }).strict(),
+  z.object({
+    ...ydelseBase,
+    art: z.enum(['saerligFeriegodtgoerelse', 'feriegodtgoerelse', 'storeBededag', 'fritvalgsbidrag', 'aarligtFritvalgsbidrag', 'shSo']),
+    grundlag: mindstEn(z.enum(['pensionsgivende', 'ikkePensionsgivende', 'udbetaltFritvalg', 'egetbidrag', 'arbejdsgiverbidrag'])),
+    udenLoenUnderFerie: z.boolean(),
+  }).strict(),
+]));
 
 /** Værdien af et satsvalg, når brugeren selv skriver satsen. Alle andre værdier er id'et på en satsgruppe. */
 export const ANDEN_SATS = 'andenSats';
@@ -74,8 +113,15 @@ export type Ydelsesforhold = Readonly<{
   pension?: Satsvalg;
   ferieydelse?: Satsvalg;
   fritvalgsvalg?: Fritvalgsvalg;
-  /** Kun for regelsæt, hvor brugeren selv skriver fritvalget. */
+  /**
+   * Brugerens egen sats. Den bruges, hvor regelsættet overlader satsen til brugeren, og før overenskomstens første kendte
+   * sats, når sagen intet valg har. Det samme gælder pensionen.
+   */
   fritvalgPct?: number;
+  /** Søgnehelligdagsbetaling, som brugeren selv har skrevet. Ingen af regelsættene giver den. */
+  shSoPct?: number;
+  /** En regulering, der kun måler ændringen mellem to datoer, bruger den første kendte sats på dagene før den. */
+  maalerKunStigningen?: true | undefined;
 }>;
 
 export type Satsmangel = Readonly<{
@@ -88,7 +134,8 @@ export type Satsmangel = Readonly<{
 
 export type Ydelsesopslag =
   | Readonly<{ status: 'ok'; ydelser: readonly GaeldendeYdelse[] }>
-  | Readonly<{ status: 'mangler'; mangler: NonEmpty<Satsmangel> }>;
+  /** `kendteYdelser` er kun til at vise de felter, der er sikre. En lønpakke må ikke beregnes af dem. */
+  | Readonly<{ status: 'mangler'; mangler: NonEmpty<Satsmangel>; kendteYdelser: readonly GaeldendeYdelse[] }>;
 
 /** Procenter lægges sammen uden binær støj: 0,45 + 12,5 er 12,95. */
 const sum = (dele: readonly Satsdel[]): number =>
@@ -132,6 +179,10 @@ export const resolveOffentligeYdelser = (
     if (opslag.status === 'ophoert') {
       return mangel({ felt, aarsag: 'ophoert', forklaring: `Satsen «${betegnelse}» er ophørt.` });
     }
+    if (forhold.maalerKunStigningen) {
+      const foerste = serie.trin.find((trin) => 'pct' in trin);
+      if (foerste) return { betegnelse, pct: foerste.pct, kilde: foerste.kilde };
+    }
     return mangel({
       felt,
       aarsag: 'foerSatserne',
@@ -165,6 +216,9 @@ export const resolveOffentligeYdelser = (
     if (gruppe === undefined) {
       return mangel({ felt: 'pension', aarsag: 'ukendtGruppe', forklaring: 'Den valgte pensionssats hører ikke til overenskomsten.' });
     }
+    if (valg.valgt === undefined && valg.egenSats !== undefined && slaaSatsOp(gruppe.serie, dato).status === 'foerSatserne') {
+      return { betegnelse: 'Pension', pct: valg.egenSats };
+    }
     return kraevSats(gruppe.serie, 'pension', gruppe.betegnelse);
   };
 
@@ -181,7 +235,11 @@ export const resolveOffentligeYdelser = (
     } else {
       const valg = forhold.fritvalgsvalg ?? fritvalg.forvalg;
       if (fritvalg.slags === 'tillaeg') {
-        const tillaeg = kraevSats(fritvalg.serie, 'fritvalg', 'Fritvalgstillæg');
+        const brugerensEgen = forhold.fritvalgsvalg === undefined && forhold.fritvalgPct !== undefined
+          && slaaSatsOp(fritvalg.serie, dato).status === 'foerSatserne';
+        const tillaeg = brugerensEgen
+          ? { betegnelse: 'Fritvalgstillæg', pct: forhold.fritvalgPct ?? 0 }
+          : kraevSats(fritvalg.serie, 'fritvalg', 'Fritvalgstillæg');
         if (valg === 'udbetalesSomLoen') fritvalgstillaeg = tillaeg;
         else fritvalgTilPension = tillaeg;
       } else if (valg === 'udbetalesSomLoen') {
@@ -199,7 +257,7 @@ export const resolveOffentligeYdelser = (
     const sats = kraevSats(pensionAfArbejdstidstillaeg.serie, 'pension', 'Pension af arbejdstidstillæg');
     if (sats) ydelser.push({ art: 'pensionAfArbejdstidstillaeg', betegnelse: sats.betegnelse, pct: sats.pct, dele: [sats], grundlag: ['ikkePensionsgivende'] });
   }
-  if (fritvalgstillaeg) {
+  if (fritvalgstillaeg && fritvalgstillaeg.pct !== 0) {
     ydelser.push({ art: 'fritvalgstillaeg', betegnelse: 'Fritvalgstillæg', pct: fritvalgstillaeg.pct, dele: [fritvalgstillaeg], grundlag: ['pensionsgivende'] });
   }
   const midlertidigt = forFerieform(regelsaet.midlertidigtLoentillaeg);
@@ -247,8 +305,8 @@ export const resolveOffentligeYdelser = (
 
   const timeloennetHarRet = omraade.sjetteFerieugeForTimeloennede === 'alle' || forhold.retTilSjetteFerieuge === 'Ja';
   const harSjetteFerieuge = ferieform === 'timeloennet' ? timeloennetHarRet : forhold.retTilSjetteFerieuge !== 'Nej';
-  /** Den angivne sats til en timelønnet er hele ferieydelsen, så der lægges hverken 6. ferieuge eller dens afløser oveni. */
-  let egenSatsDaekkerAlt = false;
+  /** Rummer brugerens egen feriegodtgørelse allerede 6. ferieuge, lægges ugens afløser ikke oveni. */
+  let egenSatsMedSjetteFerieuge = false;
 
   if (ordningenGaelder) {
     if (ferieform === 'loenUnderFerie') {
@@ -290,8 +348,9 @@ export const resolveOffentligeYdelser = (
         tilfoej('saerligFeriegodtgoerelse', 'Forhøjelse af ferietillæg', AL_LOEN, [{ ...sats, pct: forhoejelse }]);
       }
     } else if (sats && ferieform !== 'loenUnderFerie') {
-      egenSatsDaekkerAlt = gruppe === 'egenSats' && ferieform === 'timeloennet';
-      const sjetteFerieuge = ferieform === 'timeloennet' && timeloennetHarRet && !egenSatsDaekkerAlt
+      egenSatsMedSjetteFerieuge = gruppe === 'egenSats' && erFeriegodtgoerelseMedSjetteFerieuge(sats.pct);
+      // Brugerens egen sats er hele feriegodtgørelsen på lønsedlen, så 6. ferieuge lægges ikke oveni.
+      const sjetteFerieuge = ferieform === 'timeloennet' && timeloennetHarRet && gruppe !== 'egenSats'
         && slaaSatsOp(omraade.sjetteFerieuge, dato).status !== 'ophoert'
         ? kraevSats(omraade.sjetteFerieuge, 'ferieydelse', '6. ferieuge')
         : undefined;
@@ -304,7 +363,7 @@ export const resolveOffentligeYdelser = (
     }
   }
 
-  if (harSjetteFerieuge && !egenSatsDaekkerAlt) {
+  if (harSjetteFerieuge && !egenSatsMedSjetteFerieuge) {
     const aarligt = satsHvisYdelsenFindes(fritvalgsordning.aarligt[ferieform], 'Årligt fritvalgsbidrag');
     if (aarligt) {
       tilfoej(
@@ -322,9 +381,13 @@ export const resolveOffentligeYdelser = (
     if (storeBededag) tilfoej('storeBededag', 'Store Bededagstillæg', SAEDVANLIG_LOEN_MED_PENSION, [storeBededag]);
   }
 
+  if (forhold.shSoPct) {
+    tilfoej('shSo', 'Søgnehelligdagsbetaling', AL_LOEN, [{ betegnelse: 'Angivet sats', pct: forhold.shSoPct }]);
+  }
+
   const [foersteMangel, ...flereMangler] = mangler;
   return foersteMangel
-    ? { status: 'mangler', mangler: [foersteMangel, ...flereMangler] }
+    ? { status: 'mangler', mangler: [foersteMangel, ...flereMangler], kendteYdelser: ydelser }
     : { status: 'ok', ydelser };
 };
 

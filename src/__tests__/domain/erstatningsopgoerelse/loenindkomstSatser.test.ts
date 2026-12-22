@@ -68,8 +68,8 @@ describe('syncManualBaseRowSatser', () => {
 // ─── resolveAutoStoreBededagPct ───────────────────────────────────────────────
 
 describe('resolveAutoStoreBededagPct', () => {
-  const almindelig = { loenPaaHelligdage: 'Almindelig løn' as const, beregnStoreBededagstillaeg: true };
-  const shUdbetaling = {
+  const almindelig = { harOverenskomst: false, loenPaaHelligdage: 'Almindelig løn' as const, beregnStoreBededagstillaeg: true };
+  const shUdbetaling = { harOverenskomst: false,
     loenPaaHelligdage: 'SH-udbetaling' as const,
     beregnStoreBededagstillaeg: false,
   };
@@ -93,7 +93,7 @@ describe('resolveAutoStoreBededagPct', () => {
 
   it('returnerer 0, når brugeren har fravalgt tillægget ved Almindelig løn', () => {
     expect(resolveAutoStoreBededagPct(
-      { loenPaaHelligdage: 'Almindelig løn', beregnStoreBededagstillaeg: false },
+      { harOverenskomst: false, loenPaaHelligdage: 'Almindelig løn', beregnStoreBededagstillaeg: false },
       toISODateString('2024-01-01')
     )).toBe(0);
   });
@@ -240,13 +240,14 @@ describe('applyAutoSatsFields – overenskomstsatser', () => {
       pensionPct: 9,
     };
 
-    const result = applyAutoSatsFields(beforeDateChange, toISODateString('2025-01-01'));
+    const result = applyAutoSatsFields(beforeDateChange, toISODateString('2024-02-01'));
 
     expect(result.fritvalgPct).toBe(3.5);
     expect(result.shSoPct).toBe(4.25);
     expect(result.pensionPct).toBe(9);
-    // bededag sættes korrekt selvom øvrige satser er brugerredigerede
+    // bededag sættes korrekt selvom øvrige satser er brugerredigerede; i kommunerne ophører tillægget 1. maj 2024
     expect(result.storeBededagPct).toBeCloseTo(0.45, 10);
+    expect(applyAutoSatsFields(result, toISODateString('2025-01-01')).storeBededagPct).toBe(0);
   });
 
   it('overskriver brugerinput med 0 når overenskomst låser feltet til 0', () => {
@@ -518,29 +519,20 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
     expect(segments[0]?.satser.storeBededagPct).toBeCloseTo(0.45, 10);
   });
 
-  it('falder tilbage til basissatser ved runtime-ugyldig offentlig periodegrænse', () => {
-    const ugyldigDato = 'ikke-en-dato' as ISODateString;
-    const segments = beregnSegmenter({
+  it('regner ikke en offentlig række med en runtime-ugyldig periodegrænse', () => {
+    expect(() => beregnSegmenter({
       ansaettelsesforhold: {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         harOverenskomst: true,
         overenskomstId: 'kl-overenskomst',
         loenPaaHelligdage: 'Almindelig løn' as const,
-        beregnStoreBededagstillaeg: true,
         feriePct: 1, retTilSjetteFerieuge: 'Nej',
+        pensionPct: 10,
       },
       skadedato: undefined,
-      fra: ugyldigDato,
+      fra: 'ikke-en-dato' as ISODateString,
       til: toISODateString('2024-12-31'),
-    });
-
-    expect(segments).toEqual([
-      expect.objectContaining({
-        fra: ugyldigDato,
-        til: toISODateString('2024-12-31'),
-        satser: expect.objectContaining({ feriePct: 12.5 }),
-      }),
-    ]);
+    })).toThrow('Uventet dag uden satser');
   });
 });
 

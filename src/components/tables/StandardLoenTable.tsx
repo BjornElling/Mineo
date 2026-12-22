@@ -9,14 +9,12 @@ import { amountValueToNumber } from '../../utils/expressionAmount';
 import type {
   StandardLoenTableColumnKey,
   StandardLoenTableFirstErrorCell,
-  StandardLoenTableSatser,
 } from '../../types/table';
 import type { CellPointMode, StandardLoenTableHandle } from '../../types/handles';
 import { createRowId } from '../../utils/rowId';
 import { scrollTargetIntoView } from '../../utils/scrollTargetIntoView';
 import { blinkFieldAttention } from '../../inputCore/react/fieldAttentionBlink';
 import {
-  calculateStandardLoenRowDerived,
   roundStandardLoenAmountToTwoDecimals,
   type StandardLoenRowDerived,
 } from '../../domain/aarsloen/standardLoenRowCalculations';
@@ -70,13 +68,13 @@ export type StandardLoenTableProps = {
   /** Feltsættet, der binder tabellen til en konkret collection + celle-descriptors (§2.5-parametrisering). */
   fieldSet: StandardLoenTableFieldSet;
   loenperiode: Loenperiode;
-  satser: StandardLoenTableSatser;
   // Beløb-tilstand: kolonnerne "FP/FV/SH/SO/St.B." og "Arb.g. Pension" bliver redigerbare beløbsfelter i stedet
   // for beregnede visningsfelter. Default 'procent' (nuværende adfærd).
   tillaegAngivesSom?: TillaegAngivesSom;
   useSmallFont?: boolean;
   saveOrderPath?: TableSaveOrderPath;
-  calculateDerivedRow?: (row: StandardLoenTableRow) => StandardLoenRowDerived;
+  /** Rækkens beregnede tillæg fra samme regler som beregningen. Tabellen har ingen egne satser. */
+  calculateDerivedRow: (row: StandardLoenTableRow) => StandardLoenRowDerived;
   /**
    * Eksplicit navigation-metadata for cellernes editorlokationer (§2.7): route + fane for den side/fane, tabellen
    * bor på. Tabellen renderes i flere kontekster (Årsløn vs. EO-lønindkomst), så route/fane kan ikke udledes af
@@ -113,7 +111,7 @@ const COL = {
 } as const;
 
 const StandardLoenTable = React.memo(React.forwardRef<StandardLoenTableHandle, StandardLoenTableProps>(
-  ({ fieldSet, loenperiode, satser, tillaegAngivesSom = 'procent', satserUkendte = false, useSmallFont = false, saveOrderPath, calculateDerivedRow, locationNav, cellWarnings }, ref) => {
+  ({ fieldSet, loenperiode, tillaegAngivesSom = 'procent', satserUkendte = false, useSmallFont = false, saveOrderPath, calculateDerivedRow, locationNav, cellWarnings }, ref) => {
     const beloebMode = tillaegAngivesSom === 'beloeb';
     const evaluation = useInputEvaluation();
     const collection: CollectionRef = fieldSet.collection;
@@ -166,14 +164,6 @@ const StandardLoenTable = React.memo(React.forwardRef<StandardLoenTableHandle, S
       [cellWarnings]
     );
 
-    const getSatserInput = React.useCallback(() => ({
-      feriePct: satser?.ferie,
-      fritvalgPct: satser?.fritvalg,
-      shSoPct: satser?.shSo,
-      storeBededagPct: satser?.bededag,
-      pensionPct: satser?.pension,
-    }), [satser?.bededag, satser?.ferie, satser?.fritvalg, satser?.pension, satser?.shSo]);
-
     // En rød sats skjules af readeren bag sin tomværdi, og en tom påkrævet sats er ukendt. Uden denne gren viser
     // rækken et tal regnet med satsen som 0 % – ved siden af en sammentælling, der siger «kan ikke beregnes».
     // Det samme gælder en rød beløbscelle i rækken selv. De afledte kolonner viser da samme «—» som
@@ -193,14 +183,14 @@ const StandardLoenTable = React.memo(React.forwardRef<StandardLoenTableHandle, S
 
     const calculateRow = React.useCallback(
       (row: StandardLoenTableRow): { col6: number; col7: number; col8: number } => {
-        const derived = calculateDerivedRow ? calculateDerivedRow(row) : calculateStandardLoenRowDerived(row, getSatserInput(), { mode: tillaegAngivesSom });
+        const derived = calculateDerivedRow(row);
         return {
           col6: derived.fpFvShSo,
           col7: derived.pension,
           col8: roundStandardLoenAmountToTwoDecimals(derived.samlet),
         };
       },
-      [calculateDerivedRow, getSatserInput, tillaegAngivesSom]
+      [calculateDerivedRow]
     );
 
     // ── Sortering ──────────────────────────────────────────────────────────────

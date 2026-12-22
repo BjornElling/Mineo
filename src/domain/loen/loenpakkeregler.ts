@@ -10,9 +10,9 @@ import type { OffentligtOmraade, Regelsaet } from '../../data/offentligeLoenregl
 import { getOverenskomstMetaById, isOffentligOverenskomstId, resolveOverenskomstRef } from '../../data/overenskomstRates';
 import type { Arbejdsgiver } from '../../schemas/formSchemas';
 import { resolveAktivOverenskomst, type OverenskomstValg } from './aktivOverenskomst';
-import { beregnKlLoenpakke, type OffentligeLoendele, type OffentligLoenpakke } from './kl/klLoenpakke';
-import type { GaeldendeYdelse } from './kl/klRegelsaetOpslag';
-import { computeFormulaValue, type FormulaComponents } from './privatLoenpakke';
+import { beregnKlLoenpakke, beregnOffentligeTillaeg, type OffentligeLoendele, type OffentligLoenpakke } from './kl/klLoenpakke';
+import { gaeldendeYdelserSchema, type GaeldendeYdelse } from './kl/klRegelsaetOpslag';
+import { computeFormulaValue, formulaComponentsSchema, type FormulaComponents } from './privatLoenpakke';
 
 export type Arbejdsgivervalg = OverenskomstValg & Readonly<{
   arbejdsgiver?: Arbejdsgiver | undefined;
@@ -109,4 +109,24 @@ export const beregnLoenpakke = (loendele: OffentligeLoendele, regler: Loenpakker
   // Der beregnes tillæg, men ikke pension, af den ikke-pensionsgivende løn.
   const afIkkePensionsgivende = computeFormulaValue({ ...regler.satser, pensionPct: 0, baseValue: loendele.ikkePensionsgivende });
   return { slags: 'privat', ialt: afPensionsgivende + afIkkePensionsgivende };
+};
+
+/**
+ * Lønpakken i en regulering: grundlønnen og satserne på én dato. Med `offentligeYdelser` beregnes pakken af dem, og
+ * procenterne er kun til visning.
+ */
+export const pakkekomponenterSchema = formulaComponentsSchema.extend({
+  offentligeYdelser: gaeldendeYdelserSchema.optional(),
+}).strict();
+export type Pakkekomponenter = FormulaComponents & Readonly<{ offentligeYdelser?: readonly GaeldendeYdelse[] | undefined }>;
+
+/** Uafrundet, for reguleringen er forholdet mellem to pakker. Grundlønnen er hele den pensionsgivende løn. */
+export const beregnPakkevaerdi = (komponenter: Pakkekomponenter): number => {
+  const { offentligeYdelser, ...privat } = komponenter;
+  if (offentligeYdelser === undefined) return computeFormulaValue(privat);
+  const { pension, oevrige } = beregnOffentligeTillaeg(
+    { pensionsgivende: komponenter.baseValue, ikkePensionsgivende: 0 },
+    offentligeYdelser,
+  );
+  return komponenter.baseValue + oevrige + pension;
 };

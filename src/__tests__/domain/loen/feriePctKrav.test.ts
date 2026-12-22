@@ -29,15 +29,14 @@ describe('erFeriePctPaakraevet – den fælles regel for begge lønflader', () =
       tillaegAngivesSom: TILLAEG_ANGIVES_SOM.PROCENT,
       indtaegtsoplysningerTableData: [raekkeMedLoen],
     };
-    // EO's krav læser slet ikke «Fuld løn under ferie» (feltet er ikke en del af inputtypen), så svaret er det samme
-    // for «Ja» og «Nej» – den fælles regels tredje led er altid sandt dér.
+    // For en privat ansat er svaret det samme for «Ja» og «Nej» – den fælles regels tredje led er altid sandt dér.
     for (const fuldLoenUnderFerie of ['Ja', 'Nej'] as const) {
-      const medValg: Parameters<typeof isFeriePctPaakraevet>[0] = { ...af, fuldLoenUnderFerie } as typeof af;
-      expect(isFeriePctPaakraevet(medValg)).toBe(
+      const medValg = { ...af, fuldLoenUnderFerie };
+      expect(isFeriePctPaakraevet(medValg, 'Beregningsperiode')).toBe(
         erFeriePctPaakraevet({ satserErIBrug: true, loenraekker: [raekkeMedLoen], satsenOpgoeresSomFeriegodtgoerelse: true })
       );
     }
-    expect(isFeriePctPaakraevet({ ...af, tillaegAngivesSom: TILLAEG_ANGIVES_SOM.BELOEB })).toBe(false);
+    expect(isFeriePctPaakraevet({ ...af, tillaegAngivesSom: TILLAEG_ANGIVES_SOM.BELOEB }, 'Beregningsperiode')).toBe(false);
   });
 
   it('linjen om en tom sats bruger feltets navn: det fælles i Årsløn, svarets ydelse i erstatningsopgørelsen', () => {

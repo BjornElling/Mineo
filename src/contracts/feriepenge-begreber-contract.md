@@ -46,6 +46,11 @@ Udviklerens afgørelse:
    raskmelding, herunder fleksjob, skal den ikke længere medregnes. Reglen står i
    `docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`.
 
+   **Hos offentligt ansatte har de to dele hvert sit grundlag.** Feriegodtgørelsen beregnes af lønnen, fritvalget og en tredjedel af
+   pensionen, forhøjelsen kun af lønnen. Fra 1. januar 2027 er grundsatsen for kommuner, regioner og staten 12,5 %, fordi 6. ferieuge
+   afløses af et årligt bidrag. Fra 1. januar 2028 er beregningen ikke afklaret, og programmet spærrer med en besked
+   (`eo-snapshot-contract.md` §1.2).
+
    **Programmet omregner selv; brugeren gør det aldrig.** `resolveFerieydelse` (`src/domain/loen/ferieydelse.ts`) ejer
    formlen og er det eneste sted, der kender grundsatserne. Resultatet er en `Ferieydelse`: ydelsens navn og sats. Hvilke
    dage der regnes med feriegodtgørelse og hvilke med ferietillæg, følger «Tilstand» i TAF-perioden
@@ -82,7 +87,7 @@ angivet»), som er satsen fra en senere dato (`src/domain/erstatningsopgoerelse/
 
 1. **Påkrævet, når kortet har lønoplysninger i procent-tilstand** – uanset beregningsmåde og reguleringsform.
    Lønrækkernes tillæg, fradraget for indtægt efter skaden og beregningsgrundlaget læser feltet i alle former,
-   og efter regel 1 får en lønmodtager altid en af de to ydelser.
+   og efter regel 1 får en lønmodtager altid en af de to ydelser. Giver en offentlig overenskomst selv satsen, må feltet stå tomt.
 2. **Et tomt felt er en manglende indtastning**: ingen rød ring (brugeren har ikke skrevet noget), men en
    blokerende linje i «Fejl og advarsler» med feltets navn – «Ferietillæg er ikke udfyldt».
 3. **Satsen skal passe til svaret på «Fuld løn under ferie»:**

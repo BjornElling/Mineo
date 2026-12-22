@@ -68,34 +68,14 @@ const buildInput = (
 };
 
 describe('deriveLoenindkomstVm', () => {
-  describe('satserByAfId', () => {
-    it('afspejler ansættelsesforholdets satser pr. af-id', () => {
-      const af: Ansaettelsesforhold = {
-        ...createDefaultLoenindkomstAnsaettelsesforhold(),
-        feriePct: 1, retTilSjetteFerieuge: 'Nej',
-        fritvalgPct: 4,
-        shSoPct: 1.5,
-        storeBededagPct: 0.45,
-        pensionPct: 12,
-      };
-      const model = deriveLoenindkomstVm(buildInput([af]));
-      expect(model.satserByAfId.get(af.id)).toEqual({
-        ferie: 12.5,
-        fritvalg: 4,
-        shSo: 1.5,
-        bededag: 0.45,
-        pension: 12,
-      });
-    });
-
+  describe('derivedCalculatorByAfId', () => {
     it('har en post pr. ansættelsesforhold', () => {
       const af1 = createDefaultLoenindkomstAnsaettelsesforhold();
       const af2 = createDefaultLoenindkomstAnsaettelsesforhold();
       const model = deriveLoenindkomstVm(buildInput([af1, af2]));
-      expect(model.satserByAfId.size).toBe(2);
       expect(model.derivedCalculatorByAfId.size).toBe(2);
-      expect(model.satserByAfId.has(af1.id)).toBe(true);
-      expect(model.satserByAfId.has(af2.id)).toBe(true);
+      expect(model.derivedCalculatorByAfId.has(af1.id)).toBe(true);
+      expect(model.derivedCalculatorByAfId.has(af2.id)).toBe(true);
     });
   });
 

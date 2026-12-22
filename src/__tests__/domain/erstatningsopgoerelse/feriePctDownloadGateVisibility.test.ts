@@ -100,7 +100,7 @@ describe('feriegodtgørelse: download-blokering ⟺ synlig fejl (ingen usynlig b
     const values = buildScenario({ grundlag: 'Overenskomst', tillaegAngivesSom: TILLAEG_ANGIVES_SOM.BELOEB });
     expect(feriePctBlocksInValidator(values)).toBe(false);
     expect(feriePctShownInRow(values)).toBe(false);
-    expect(isFeriePctPaakraevet(values.loenindkomstAnsaettelsesforhold[0])).toBe(false);
+    expect(isFeriePctPaakraevet(values.loenindkomstAnsaettelsesforhold[0], values.beregnesUdFra)).toBe(false);
   });
 
   it('kræver ikke feriegodtgørelse uden indtastede lønoplysninger', () => {

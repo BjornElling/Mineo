@@ -200,7 +200,7 @@ describe('buildErstatningsopgoerelseReaderProjection', () => {
     expect(assessOevrigeKravRow(row!, {}, undefined)).toEqual({ kind: 'empty' });
   });
 
-  it('fører offentlig referencesats for pension videre til SFGG fra samme beregningsklare input', () => {
+  it('regner ikke pension af sygeferiegodtgørelsen for en offentligt ansat, selv om kortet har overenskomstens pension', () => {
     const initial = buildValidEo();
     const stamdata = { ...validStamdata, skadedato: toISODateString('2024-03-01') };
     const eo: ErstatningsopgoerelseValues = {
@@ -224,8 +224,7 @@ describe('buildErstatningsopgoerelseReaderProjection', () => {
     expect(projection.eoValues.loenindkomstAnsaettelsesforhold[0].pensionPct).toBeGreaterThan(0);
     const sfgg = projection.snapshot.data?.engines.tafNetto.sygeferiegodtgoerelse;
     expect(sfgg?.totalOre).toBeGreaterThan(0);
-    expect(sfgg?.perAnsaettelsesforhold[0]?.segments[0]?.agPensionPct)
-      .toBe(projection.eoValues.loenindkomstAnsaettelsesforhold[0].pensionPct);
+    expect(sfgg?.perAnsaettelsesforhold[0]?.segments.map(({ agPensionPct }) => agPensionPct)).toEqual([0]);
     const direct = computeEoSnapshot({
       revision: 'direct', eoValues: projection.eoValues, stamdataValues: projection.stamdataValues,
     });

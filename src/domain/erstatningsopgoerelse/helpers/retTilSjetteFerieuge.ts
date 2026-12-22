@@ -1,4 +1,6 @@
 import type { ErstatningsopgoerelseValues, JaNej, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
+import type { Arbejdsgivervalg } from '../../loen/loenpakkeregler';
+import { erOffentligtLoenreguleret } from '../../loen/offentligeYdelserForSag';
 import {
   formatSjetteFerieugeIndeholdt,
   resolveSatsMedSjetteFerieuge,
@@ -6,16 +8,19 @@ import {
 } from '../../loen/sjetteFerieuge';
 import { resolveFeriesatsSvar } from './eoInputRelevance';
 
-type RetAnsaettelsesforhold = Pick<LoenindkomstAnsaettelsesforhold, 'retTilSjetteFerieuge' | 'harOverenskomst'>;
+type RetAnsaettelsesforhold = Pick<LoenindkomstAnsaettelsesforhold, 'retTilSjetteFerieuge' | 'harOverenskomst'>
+  & Arbejdsgivervalg;
 
 /**
  * Svaret på «Ret til 6. ferieuge» for ansættelsesforholdet, som feltet viser det.
  *
  * Kun brugerens eget valg gemmes. Uden et valg følger svaret «Overenskomst»: Ja, når ansættelsesforholdet har en
- * overenskomst, ellers Nej. Beregningen læser ikke svaret direkte, men {@link laeggesSjetteFerieugeTil}.
+ * overenskomst, ellers Nej. Offentligt ansatte har altid ret til 6. ferieuge som udgangspunkt. Beregningen læser ikke
+ * svaret direkte, men {@link laeggesSjetteFerieugeTil}.
  */
 export const resolveRetTilSjetteFerieuge = (employment: RetAnsaettelsesforhold): JaNej =>
-  employment.retTilSjetteFerieuge ?? (employment.harOverenskomst ? 'Ja' : 'Nej');
+  employment.retTilSjetteFerieuge
+  ?? (employment.harOverenskomst || erOffentligtLoenreguleret(employment) ? 'Ja' : 'Nej');
 
 /**
  * Skal de 2,5 % for 6. ferieuge lægges til feriegodtgørelsen? Nej, når overenskomstens fritvalgs- eller SH/SO-sats allerede

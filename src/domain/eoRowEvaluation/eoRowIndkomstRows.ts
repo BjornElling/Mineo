@@ -57,6 +57,7 @@ import type { FieldAddress } from '../../inputCore/fieldAddress';
 import type { OffentligeYdelserTableColumnKey } from '../../types/table';
 import { buildTafRanges, resolveTafBoundaryDatesInSkadetPeriode } from '../erstatningsopgoerelse/helpers/indtaegtPerioder';
 import { STORE_BEDEDAG_START } from '../../data/indskudteLoentillaeg';
+import { erOffentligtLoenreguleret } from '../loen/offentligeYdelserForSag';
 import { resolveManualRegulationIssue } from './eoManualRegulationIssue';
 import {
   formatManualRegulationRowName,
@@ -486,6 +487,8 @@ export const buildEoIndkomstRows = (
     );
     if (
       storeBededagFravalgtAdvarsel !== undefined
+      // En offentligt ansat får tillægget efter områdets aftale, uanset brugerens valg.
+      && !erOffentligtLoenreguleret(ansaettelsesforhold)
       && erStoreBededagstillaegRelevant({
         beregnesUdFra: values.beregnesUdFra,
         loenPaaHelligdage: ansaettelsesforhold.loenPaaHelligdage,

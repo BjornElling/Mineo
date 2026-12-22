@@ -92,11 +92,10 @@ describe('calculationDataCatalog', () => {
       'lovbestemte-satser': '35c6e46e47d972620826e525e87b1e5549b40d01e2473e98764d0db8ca223b37',
       'offentlig-loen-kl': 'eefc41377cd9106a097d1e76178a34583ea355cd854df4199c345db68bf5d64b',
       'offentlig-loen-rltn': 'e2974f3cf18a769be9525d095c8fee668dfdd681102c108c988aa9cef800aa84',
-      'offentlige-loenregler': 'b913b4cbbe149ea2cbcb0df76bba1876aad1027efef175bd36cdb74aead9dc75',
+      'offentlige-loenregler': '82b22f192f86a9af30b19febfa38c354ec62d942a33e9a11d7f1f9106f187277',
       // Faglærte-overenskomstens fritvalg er 0, ikke null. Emballageoverenskomsten (fra 01-03-2017) er med.
-      // HK/KL administration og IT (offentlig, samlet pension fra 01-01-2005, fritvalg fra 01-04-2027) er med.
       // Hver private overenskomst angiver, om 6. ferieuge er indeholdt i dens satser (`sjetteFerieuge`).
-      overenskomster: '91f880b2c7fdd38a476d2e50d912f848c4a75672721ef2783c7b6e5dbf1a3749',
+      overenskomster: '2b202e9c66226c16ec85c4df04eca662e36020d1925f87459679f6cdb104efee',
       procesrenter: 'cc7eab66d41839b6996a2cca1eb7866434ad1ca07f3b4e102c71f3c687602150',
       'statistiske-loenindeks': 'df2ee1847d5944a7b601e4ad702f0d108adbf4a355cf9cd424666fe2931fd4af',
       sygedagpenge: '451da9513aa79a496d801bf369480e5dd3efc316129ab75db401c87faa34e2f3',
@@ -109,7 +108,6 @@ describe('calculationDataCatalog', () => {
     expect(entry?.payload).toBe(overenskomstBeregningsdata);
     expect(overenskomstBeregningsdata.privateOverenskomster.length).toBeGreaterThan(0);
     expect(overenskomstBeregningsdata.offentligeOverenskomster.length).toBeGreaterThan(0);
-    expect(overenskomstBeregningsdata.offentligeOverenskomstSatser.length).toBeGreaterThan(0);
   });
 
   it('bevarer kapitaliseringsfaktorer og tabelvalg identisk med payloaden før katalogiseringen', () => {

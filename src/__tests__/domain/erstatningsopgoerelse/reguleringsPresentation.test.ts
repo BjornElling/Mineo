@@ -107,8 +107,11 @@ const withEngineEvidence = (params: ReguleringsindeksParams): readonly Loenudvik
     });
   }
   const form = FORM_REGISTRY[basis];
+  // Kun ved «Beregningsperiode» har en offentligt ansat felter til satserne.
+  const harOffentligeSatser = af.overenskomstId === 'kl-overenskomst' && af.pensionPct !== undefined;
   const resolved = form.konsolider({
-    active: [af], angivetLoen: true, beregnesUdFra: 'Angivet månedsløn', loenpakke: 'feriegodtgoerelse',
+    active: [af], angivetLoen: !harOffentligeSatser,
+    beregnesUdFra: harOffentligeSatser ? 'Beregningsperiode' : 'Angivet månedsløn', loenpakke: 'feriegodtgoerelse',
     anvendtReguleringsdato: params.anvendtReguleringsdato,
     tafRanges: params.segments.map(({ fra, til }) => ({ fra, til })),
     kraeverFeriePctVedBeregningsperiode: false, activeMedSynligeSatserOgLoenoplysninger: [],
@@ -655,7 +658,10 @@ describe('reguleringsPresentation', () => {
     expect(table?.columns[1]).toBe(header);
     expect(table?.rows.map((row) => [row[0], row[1]])).toEqual([
       ['01-10-2023', expect.stringContaining(satser[0])],
+      // Store Bededagstillægget begynder og afløses 1. maj af et højere ferietillæg. Lønnen er den samme.
+      ['01-01-2024', expect.stringContaining(satser[0])],
       ['01-04-2024', expect.stringContaining(satser[1])],
+      ['01-05-2024', expect.stringContaining(satser[1])],
       ['01-10-2024', expect.stringContaining(satser[2])],
     ]);
   });
@@ -690,12 +696,13 @@ describe('reguleringsPresentation', () => {
     });
 
     expect(rows.map((row) => row.fraDato)).toEqual([
-      '01-06-2023', '01-10-2023', '01-01-2024', '01-04-2024',
+      '01-06-2023', '01-10-2023', '01-01-2024', '01-04-2024', '01-05-2024',
       '01-10-2024', '01-10-2025', '01-11-2025',
     ]);
     expect(rows[0]?.tilDato).toBe('30-09-2023');
     expect(rows.at(-1)?.tilDato).toBe('31-12-2025');
-    expect(rows[0]?.indeksberegning).toContain('x');
+    // Ydelserne har hver sit grundlag, så pakkens beløb vises uden den private formels faktorer.
+    expect(rows[0]?.indeksberegning).toMatch(/^[\d.]+,\d\d$/);
     expect(rows[1]?.indeksberegning).toContain('/');
     for (const row of rows) {
       expect(row.indeks).not.toBe('');

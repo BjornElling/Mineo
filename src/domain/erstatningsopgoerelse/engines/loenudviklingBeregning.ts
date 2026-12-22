@@ -15,7 +15,7 @@ import { buildTafArbejdsdageSetFromRows } from './tafDaySets';
 import { hasIndtastetLoenoplysninger } from '../../standardLoen/loenoplysningerInput';
 import type { Calculable, IndkomstSkadestidspunktModel, LoenudviklingModel, LoenudviklingSegment } from '../shared/eoTypes';
 import type { MoneyOre } from '../../money/money';
-import { clampMoneyOreToZero, fromKroner, roundKroner, sumMoneyOre, zeroMoneyOre } from '../../money/money';
+import { clampMoneyOreToZero, fromKroner, roundKroner, sumMoneyOre, toKroner, zeroMoneyOre } from '../../money/money';
 import { asCalculable } from '../shared/eoTypes';
 import { resolveAnvendtReguleringsdato as resolveAnvendtReguleringsdatoShared } from '../helpers/eoSharedUtils';
 import type { ReguleringForloeb } from './reguleringForloeb';
@@ -218,6 +218,10 @@ export const buildLoenudviklingBeregning = (
     const { regulering, klKaedeloen } = segment.vaerdi;
     const deltaPct = regulering.appliedDeltaPct;
     const baseLoenOre = fromKroner(baseLoenRounded);
+    // KL-lønaftalernes beløb regnes af den regulerede løn i hele øre. Procenten kan give en øre til forskel ved en halv øre.
+    const amountOreFor = (antal: number) => klKaedeloen === undefined
+      ? segmentAmountOre(baseLoenRounded, antal, deltaPct)
+      : segmentAmountOre(toKroner(klKaedeloen.reguleretLoenOre), antal, 0);
     const faelles = {
       fra: segment.fra,
       til: segment.til,
@@ -243,7 +247,7 @@ export const buildLoenudviklingBeregning = (
         ...faelles,
         maaneder: maanederRaw,
         maanedsloenOre: baseLoenOre,
-        amountOre: segmentAmountOre(baseLoenRounded, maanederRaw, deltaPct),
+        amountOre: amountOreFor(maanederRaw),
       };
     }
     if (!tafArbejdageSet) {
@@ -260,7 +264,7 @@ export const buildLoenudviklingBeregning = (
       ...faelles,
       arbejdsdage,
       dagsloenOre: baseLoenOre,
-      amountOre: segmentAmountOre(baseLoenRounded, arbejdsdage, deltaPct),
+      amountOre: amountOreFor(arbejdsdage),
     };
   };
 
@@ -427,7 +431,7 @@ export const buildLoenudviklingBeregning = (
       const harToPakker = omregnesFeriesats(ansaettelsesforhold, values.beregnesUdFra);
       const modelForAf = buildFraPakker(
         resolvePakke(loenpakker.standard),
-        harToPakker ? resolvePakke('ferietillaeg') : undefined
+        harToPakker && loenpakker.ferietillaegPerioder.length > 0 ? resolvePakke('ferietillaeg') : undefined
       );
       const ansaettelsesforholdNavn = resolveAnsaettelsesforholdNavn(
         ansaettelsesforhold.navnPaaArbejdssted,
@@ -443,8 +447,11 @@ export const buildLoenudviklingBeregning = (
         beregnedeSegmenter: modelForAf.beregnedeSegmenter,
         forloeb: modelForAf.forloeb,
       });
-      // Sygeferiegodtgørelsen reguleres altid med lønpakken med feriegodtgørelse, uanset tilstand.
-      opslagPerAnsaettelse.set(ansaettelsesforhold.id, harToPakker && loenpakker.standard === 'ferietillaeg'
+      // Sygeferiegodtgørelsen reguleres altid med lønpakken med feriegodtgørelse, uanset tilstand. Pakken dannes kun, når
+      // sygeferiegodtgørelsen læser den: For offentligt ansatte findes den ikke fra 2028.
+      const sfggRow = values.sfggAnsaettelsesforhold.find((row) => row.ansaettelsesforholdId === ansaettelsesforhold.id);
+      const sfggLaeserOpslaget = sfggKildeUsesReferenceperiode(resolveSfggSource(sfggRow, ansaettelsesforhold).kind);
+      opslagPerAnsaettelse.set(ansaettelsesforhold.id, harToPakker && loenpakker.standard === 'ferietillaeg' && sfggLaeserOpslaget
         ? buildPakke(resolvePakke('feriegodtgoerelse')).opslag
         : modelForAf.reguleringOpslag);
     }
@@ -484,7 +491,7 @@ export const buildLoenudviklingBeregning = (
 
   // Satserne i den angivne løns regulering er brugerens egne og omregnes ikke; begge månedslønninger reguleres med
   // samme procent. Pakkerne adskiller sig derfor kun i grundlønnen.
-  const grundlag = resolveReguleringsStrategi(values, stamdataValues, { tafRanges, loenpakke: 'feriegodtgoerelse' });
+  const grundlag = resolveReguleringsStrategi(values, stamdataValues, { tafRanges, loenpakke: loenpakker.standard });
   const resolveAngivetPakke = (loenpakke: Loenpakke): Loenpakkegrundlag => {
     const baseLoen = tafBeregningsenhed === TAF_BEREGNES_SOM.MAANEDER
       ? resolveAngivetMaanedsloen(values, loenpakke)

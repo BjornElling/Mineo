@@ -22,6 +22,7 @@ import type { PeriodeResult } from '../../utils/periodeBeregning';
 import type { Loenperiode } from '../../types/loen';
 import type { AarsloenValues } from '../../schemas/formSchemas';
 import { buildAarsloenReaderProjection, type AarsloenReaderProjection } from './aarsloenProjection';
+import type { StandardLoenRowDerived } from './standardLoenRowCalculations';
 import { evaluateAarsloenDownloadGate, evaluateShDageDownloadGate } from './aarsloenDownloadGate';
 import { projectStamdataForDocumentIfEnabled } from '../stamdata/stamdataDocumentProjection';
 
@@ -63,6 +64,8 @@ export type AarsloenDocumentInput = Readonly<{
   satsKilde: AarsloenSatsKilde | null;
   tillaegAngivesSom: ReturnType<typeof resolveAarsloenTillaegsMode>;
   tableData: AarsloenValues['tableData'];
+  /** Rækkernes beregnede tillæg, som siden viser dem. */
+  raekkebeloeb: Readonly<Record<string, StandardLoenRowDerived>>;
   beregnetAarsloen: number;
   omregningTilFuldtAar: boolean;
   periodeData: PeriodeResult | null;
@@ -94,7 +97,7 @@ export const aarsloenDocumentDefinition: MineoDocumentDefinition<AarsloenDocumen
       }
       // Gaten har netop udelukket begge tilfælde; gentagelsen er typeindsnævring og fail-closed
       // sikkerhedsnet, ikke en selvstændig gate.
-      const { calculation, values } = projection;
+      const { calculation, values, loenregler } = projection;
       const documentStamdata = projectStamdataForDocumentIfEnabled(
         context.evaluation.reader,
         'document.aarsloen',
@@ -111,16 +114,17 @@ export const aarsloenDocumentDefinition: MineoDocumentDefinition<AarsloenDocumen
         status: 'ready',
         input: {
           satser: {
-            feriePct: values.feriePct,
-            fritvalgPct: values.fritvalgPct,
-            shSoPct: values.shSoPct,
-            storeBededagPct: values.storeBededagPct,
-            pensionPct: values.pensionPct,
+            feriePct: loenregler.satser.feriePct,
+            fritvalgPct: loenregler.satser.fritvalgPct,
+            shSoPct: loenregler.satser.shSoPct,
+            storeBededagPct: loenregler.satser.storeBededagPct,
+            pensionPct: loenregler.satser.pensionPct,
           },
           loenperiode: values.loenperiode,
           satsKilde: resolveAarsloenSatsKilde(values),
           tillaegAngivesSom: resolveAarsloenTillaegsMode(values.tillaegAngivesSom),
           tableData: values.tableData,
+          raekkebeloeb: Object.fromEntries(values.tableData.map((row) => [row.id, loenregler.beregnRaekke(row)])),
           beregnetAarsloen: calculation.beregnetAarsloen,
           omregningTilFuldtAar: projection.omregningGate.effectiveEnabled,
           periodeData: calculation.periodeData,
@@ -142,6 +146,7 @@ export const aarsloenDocumentDefinition: MineoDocumentDefinition<AarsloenDocumen
         satsKilde: input.satsKilde,
         tillaegAngivesSom: resolveAarsloenTillaegsMode(input.tillaegAngivesSom),
         tableData: input.tableData,
+        raekkebeloeb: input.raekkebeloeb,
         beregnetAarsloen: input.beregnetAarsloen,
         omregningTilFuldtAar: input.omregningTilFuldtAar,
         periodeData: input.periodeData,

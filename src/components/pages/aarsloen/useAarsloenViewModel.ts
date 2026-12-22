@@ -241,25 +241,14 @@ export function useAarsloenViewModel() {
     [beregningsData, periodeData, values.loenperiode, values.tableData]
   );
 
-  /** Løntabellens satser – samme afsluttede procenter, som beregningen bruger. */
-  const tableSatser = React.useMemo(
-    () => ({
-      ferie: values.feriePct,
-      fritvalg: values.fritvalgPct,
-      shSo: values.shSoPct,
-      bededag: values.storeBededagPct,
-      pension: values.pensionPct,
-    }),
-    [values.feriePct, values.fritvalgPct, values.pensionPct, values.shSoPct, values.storeBededagPct]
-  );
-
   return withPageMessages<'beregningsFejl' | 'downloadErrorMessage'>()({
     fields: FIELDS,
     locations: LOCATIONS,
     tableLocationNav: TABLE_LOCATION_NAV,
     tabelRef,
     values,
-    tableSatser,
+    /** Løntabellens beregnede kolonner – samme regler som beregningen og dokumentet. */
+    beregnRaekke: readerProjection.loenregler.beregnRaekke,
     /**
      * En sats er ukendt – tom påkrævet feriesats eller overenskomstsatser, der ikke kan slås op:
      * tabellens afledte kolonner viser «—» som sammentællingen.

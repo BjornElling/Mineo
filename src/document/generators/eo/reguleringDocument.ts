@@ -13,6 +13,7 @@ import { resolveAslAarsloensmaksimumForAar } from '../../../domain/satser/aslAar
 import {
   formatAmount2,
   formatAnciennitetConversion,
+  formatPercentFixed2,
   isAslStatistikModel,
   resolveStatistikModelId,
 } from '../../../domain/erstatningsopgoerelse/helpers/eoSharedUtils';
@@ -22,8 +23,6 @@ import {
 } from '../../../domain/erstatningsopgoerelse/helpers/eoSharedUtils';
 import {
   getEffektiveSatserForPeriode,
-  getOffentligTillaegsSatserForDato,
-  getOffentligTillaegsSatserForPeriode,
   getOverenskomst,
   getOffentligOverenskomstTypeById,
   resolveOverenskomstRef,
@@ -40,11 +39,19 @@ import {
   getStatistiskLoenudvikling,
   type StatistiskLoenudviklingId,
 } from '../../../data/statistiskeRates';
-import { danishDateToComparableNumber, type DanishDateString } from '../../../types/branded';
+import { danishDateToComparableNumber, danishToISO, isoToDanish, type DanishDateString, type ISODateString } from '../../../types/branded';
+import { getDayBeforeIso } from '../../../utils/isoDateHelpers';
+import {
+  resolveOffentligeSkaeringsdatoer,
+  resolvePensionOgFritvalg,
+  type OffentligLoenejer,
+} from '../../../domain/loen/offentligeYdelserForSag';
 import type { DocumentCommonOptions } from '../../layout/documentOptions';
 import { resolveDocumentArtifactFileName, sanitizeFilenamePart } from '../../layout/documentFormatUtils';
 import type { DocumentDownloadFormat } from '../../documentFormat';
 import { ILON12_DISCONTINUED_NOTE } from '../../../data/statistikNotes';
+
+type OffentligeSatsvalg = Pick<OffentligLoenejer, 'pensionSatsvalg' | 'fritvalgSatsvalg'>;
 
 type ReguleringDocumentParams = Readonly<{
   overenskomstLabel: string;
@@ -56,6 +63,8 @@ type ReguleringDocumentParams = Readonly<{
   offentligLoenType?: string;
   offentligLoenTrin?: number;
   offentligLoenGruppe?: number;
+  /** Valgene af pension og fritvalg. Uden dem vises overenskomstens forhåndsvalgte satser. */
+  offentligeSatsvalg?: OffentligeSatsvalg;
   offentligLoenEkstraGrundloen?: number;
   offentligLoenEkstraGrundloenAngivesPer?: 'Time' | 'Måned';
 }> &
@@ -170,6 +179,7 @@ const buildOverenskomstTable = (
     loenType?: string;
     loenTrin?: number;
     loenGruppe?: number;
+    satsvalg?: OffentligeSatsvalg;
   }>
 ): { columns: TableColumn[]; rows: string[][] } | null => {
   const offentligType = getOffentligOverenskomstTypeById(overenskomstId);
@@ -190,40 +200,42 @@ const buildOverenskomstTable = (
       getOffentligLoenForPeriode(offentligType, interval.fraDato, interval.tilDato, loentrin, loengruppe),
       (sats) => sats.effectiveDate
     );
-    const tillaegsSatser = getOffentligTillaegsSatserForPeriode(
-      overenskomstId,
-      interval.fraDato,
-      interval.tilDato,
-      applyAlmindeligLoenPaaShDageRegel
-    );
-    const hasShSo = tillaegsSatser.some((sats) => sats.shSoSats !== null && sats.shSoSats > 0);
-    const hasFritvalg = tillaegsSatser.some((sats) => sats.fritvalg !== null && sats.fritvalg > 0);
-    const hasAgPension = tillaegsSatser.some((sats) => sats.agPension !== null && sats.agPension > 0);
+    const ejer: OffentligLoenejer = { harOverenskomst: true, overenskomstId, ...offentlig.satsvalg };
+    const tillaegPaa = (dato: ISODateString) => resolvePensionOgFritvalg(ejer, dato);
+    const fraIso = danishToISO(interval.fraDato);
+    const tilIso = danishToISO(interval.tilDato);
+    // Pension og fritvalg kan ændre sig mellem to løntrinssatser. Så får datoen sin egen række.
+    const tillaegsskift = fraIso === undefined || tilIso === undefined ? [] : resolveOffentligeSkaeringsdatoer(ejer, fraIso, tilIso)
+      .filter((dato) => JSON.stringify(tillaegPaa(dato)) !== JSON.stringify(tillaegPaa(getDayBeforeIso(dato))));
+    const loendatoer = satser.flatMap((sats) => {
+      const dato = danishToISO(sats.effectiveDate);
+      return dato === undefined ? [] : [{ dato, sats }];
+    });
+    const raekker = [
+      ...loendatoer,
+      ...tillaegsskift.flatMap((dato) => {
+        const gaeldende = loendatoer.filter((loen) => loen.dato <= dato).at(-1);
+        return gaeldende === undefined || gaeldende.dato === dato ? [] : [{ dato, sats: gaeldende.sats }];
+      }),
+    ].sort((a, b) => a.dato.localeCompare(b.dato)).map(({ dato, sats }) => ({ dato, sats, tillaeg: tillaegPaa(dato) }));
+    const hasFritvalg = raekker.some(({ tillaeg }) => (tillaeg?.fritvalgPct ?? 0) > 0);
+    const hasAgPension = raekker.some(({ tillaeg }) => (tillaeg?.pensionPct ?? 0) > 0);
 
     const columns: TableColumn[] = [
       { header: 'Fra-dato' },
       { header: 'Månedsløn' },
       { header: 'Timeløn' },
-      ...(hasShSo ? [{ header: 'SH/SO' }] : []),
       ...(hasFritvalg ? [{ header: 'Fritvalg' }] : []),
       ...(hasAgPension ? [{ header: 'AG-pension' }] : []),
     ];
-
-    const rows = satser.map((sats) => {
-      const tillaegSats = getOffentligTillaegsSatserForDato(
-        overenskomstId,
-        sats.effectiveDate,
-        applyAlmindeligLoenPaaShDageRegel
-      );
-      return [
-        sats.effectiveDate,
-        formatCurrency(sats.maanedsLoen),
-        formatCurrency(sats.timeLoen),
-        ...(hasShSo ? [formatOverenskomstPercent(tillaegSats?.shSoSats)] : []),
-        ...(hasFritvalg ? [formatOverenskomstPercent(tillaegSats?.fritvalg)] : []),
-        ...(hasAgPension ? [formatOverenskomstPercent(tillaegSats?.agPension)] : []),
-      ];
-    });
+    const procent = (pct: number | undefined): string => pct === undefined ? '-' : formatPercentFixed2(pct);
+    const rows = raekker.map(({ dato, sats, tillaeg }) => [
+      isoToDanish(dato) ?? dato,
+      formatCurrency(sats.maanedsLoen),
+      formatCurrency(sats.timeLoen),
+      ...(hasFritvalg ? [procent(tillaeg?.fritvalgPct)] : []),
+      ...(hasAgPension ? [procent(tillaeg?.pensionPct)] : []),
+    ]);
 
     return { columns, rows };
   }
@@ -366,6 +378,7 @@ export const generateReguleringDocument = defineDocument<ReguleringDocumentParam
     offentligLoenType,
     offentligLoenTrin,
     offentligLoenGruppe,
+    offentligeSatsvalg,
     offentligLoenEkstraGrundloen,
     offentligLoenEkstraGrundloenAngivesPer,
   } = params;
@@ -405,6 +418,7 @@ export const generateReguleringDocument = defineDocument<ReguleringDocumentParam
       loenType: offentligLoenType,
       loenTrin: offentligLoenTrin,
       loenGruppe: offentligLoenGruppe,
+      satsvalg: offentligeSatsvalg,
     });
   }
 

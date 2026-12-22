@@ -161,6 +161,7 @@ describe('programmets data', () => {
   ])('har satserne fra den uafhængige kontrol af kilderne: %s', (id, forventet) => {
     const gruppe = [...pensionsgrupper, ...ferieydelsesgrupper].find((kandidat) => kandidat.id === id);
     const vist = gruppe?.serie.trin
+      .filter((post) => !('kilde' in post && post.kilde.status === 'ikkeGenkontrolleret'))
       .map((post) => `${post.fraOgMed}: ${'pct' in post ? post.pct.toFixed(2).replace('.', ',') : post.uafklaret}`)
       .join(' · ');
     expect(vist).toBe(forventet);
@@ -174,7 +175,20 @@ describe('programmets data', () => {
     expect(status(omraader.Kommune.fritvalgsordning.maanedligt.loenUnderFerie, '2028-01-01')).toBe('forlig');
     expect(status(omraader.Kommune.fritvalgsordning.aarligt.loenUnderFerie, '2027-01-01')).toBe('forlig');
     expect(status(pensionsgrupper[0].serie, '2020-01-01')).toBe('kopi');
+    for (const omraade of [omraader.Kommune, omraader.Region]) {
+      expect(status(omraade.fritvalgsordning.aarligt.timeloennet, '2027-01-01')).toBe('ikkeEntydigt');
+    }
     expect(status(pensionsgrupper[0].serie, '2027-04-01')).toBe('faerdigTekst');
+  });
+
+  it.each([
+    ['50.01-laerere', '2012-01-01: 17,30'],
+    ['30.11-trin-14-42', '2005-01-01: 14,30 · 2006-04-01: 15,10 · 2009-04-01: 15,50 · 2016-04-01: 15,95 · 2022-04-01: 16,68'],
+  ])('bruger kun programmets hidtidige sats før den første kontrollerede: %s', (id, forventet) => {
+    const trin = pensionsgrupper.find((gruppe) => gruppe.id === id)?.serie.trin ?? [];
+    const ukontrollerede = trin.flatMap((post) => ('kilde' in post && post.kilde.status === 'ikkeGenkontrolleret' ? [post] : []));
+    expect(ukontrollerede.map((post) => `${post.fraOgMed}: ${post.pct.toFixed(2).replace('.', ',')}`).join(' · ')).toBe(forventet);
+    expect(trin.slice(0, ukontrollerede.length)).toEqual(ukontrollerede);
   });
 
   it('forhåndsvælger kun ferietillæg, hvor overenskomsten eller området har én sats', () => {

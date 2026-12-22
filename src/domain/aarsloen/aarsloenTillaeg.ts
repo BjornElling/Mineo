@@ -7,6 +7,7 @@ import {
   type OverenskomstSatsBinding,
   type OverenskomstSatsBindings,
 } from '../loen/overenskomstSatser';
+import { resolveOffentligStoreBededagPct } from '../loen/offentligeYdelserForSag';
 import { resolveStoreBededagstillaegPct } from '../loen/storeBededagstillaeg';
 import { dateRange_systemramme } from '../../config/dateRanges';
 import { resolveOverenskomstDisplay } from '../../data/overenskomstRates';
@@ -20,12 +21,26 @@ export const resolveAarsloenSatsdato = (dato: ISODateString | undefined): ISODat
 export const resolveAarsloenTillaegsMode = (grundlag: AarsloenValues['tillaegAngivesSom']): TillaegAngivesSom =>
   grundlag === 'beloeb' ? 'beloeb' : 'procent';
 
-type AarsloenSatsValg = Pick<AarsloenValues, 'tillaegAngivesSom' | 'overenskomstId' | 'loenPaaHelligdage' | 'reguleringsdato'>;
+type AarsloenLoenregelvalg = Partial<Pick<
+  AarsloenValues,
+  | 'arbejdsgiver' | 'offentligtOmraade' | 'ansaettelsesform'
+  | 'pensionSatsvalg' | 'fritvalgSatsvalg' | 'ferietillaegSatsvalg'
+>>;
+type AarsloenSatsValg = Pick<AarsloenValues, 'tillaegAngivesSom' | 'overenskomstId' | 'loenPaaHelligdage' | 'reguleringsdato'>
+  & AarsloenLoenregelvalg;
 
-export const resolveAarsloenOverenskomstValg = (values: Pick<AarsloenValues, 'tillaegAngivesSom' | 'overenskomstId' | 'loenPaaHelligdage'>) => ({
+export const resolveAarsloenOverenskomstValg = (
+  values: Pick<AarsloenValues, 'tillaegAngivesSom' | 'overenskomstId' | 'loenPaaHelligdage'> & AarsloenLoenregelvalg,
+) => ({
   harOverenskomst: values.tillaegAngivesSom === 'overenskomst',
   overenskomstId: values.overenskomstId,
   loenPaaHelligdage: values.loenPaaHelligdage,
+  arbejdsgiver: values.arbejdsgiver,
+  offentligtOmraade: values.offentligtOmraade,
+  ansaettelsesform: values.ansaettelsesform,
+  pensionSatsvalg: values.pensionSatsvalg,
+  fritvalgSatsvalg: values.fritvalgSatsvalg,
+  ferietillaegSatsvalg: values.ferietillaegSatsvalg,
 });
 
 const harValgtOverenskomst = (values: AarsloenSatsValg): boolean =>
@@ -111,6 +126,7 @@ export const applyAarsloenOverenskomstSatser = (values: AarsloenValues): Aarsloe
     pensionPct: resolveSatsForReguleringsdato(bindings.pensionPct, values.pensionPct),
     storeBededagPct: dato === undefined
       ? undefined
-      : resolveStoreBededagstillaegPct(dato, { loenPaaHelligdage: values.loenPaaHelligdage, beregnStoreBededagstillaeg: values.beregnStoreBededagstillaeg }),
+      : resolveOffentligStoreBededagPct(resolveAarsloenOverenskomstValg(values), dato)
+        ?? resolveStoreBededagstillaegPct(dato, { loenPaaHelligdage: values.loenPaaHelligdage, beregnStoreBededagstillaeg: values.beregnStoreBededagstillaeg }),
   };
 };

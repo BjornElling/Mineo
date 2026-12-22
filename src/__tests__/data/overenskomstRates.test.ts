@@ -9,8 +9,6 @@ import {
   getOffentligOverenskomstTypeById,
   isOffentligOverenskomstId,
   getGrundloenAngivetPerForOverenskomst,
-  getOffentligTillaegsSatserForDato,
-  getOffentligTillaegsSatserForPeriode,
   resolveOverenskomstRef,
   getReguleringsDatoIntervalForOverenskomst,
   getEffektiveSatserForDato,
@@ -1090,69 +1088,5 @@ describe('getGrundloenAngivetPerForOverenskomst', () => {
 
   it('offentlig overenskomst uden løntype → Måned (en tom «Ansættelse» læses som månedsløn)', () => {
     expect(getGrundloenAngivetPerForOverenskomst('kl-overenskomst', undefined)).toBe('Måned');
-  });
-});
-
-// ─── getOffentligTillaegsSatserForDato ────────────────────────────────────────
-
-describe('getOffentligTillaegsSatserForDato', () => {
-  it('standard overenskomst ID → undefined (ikke offentlig)', () => {
-    const result = getOffentligTillaegsSatserForDato('bygge-anlaeg', d('01-01-2024'));
-    expect(result).toBeUndefined();
-  });
-
-  it('tom streng → undefined', () => {
-    const result = getOffentligTillaegsSatserForDato('', d('01-01-2024'));
-    expect(result).toBeUndefined();
-  });
-
-  it('returnerer ingen faste tillægssatser for KL', () => {
-    expect(getOffentligTillaegsSatserForDato('kl-overenskomst', d('01-01-2024'))).toBeUndefined();
-    expect(getOffentligTillaegsSatserForDato('laerer-overenskomsten', d('01-01-2024'))).toMatchObject({
-      fraDato: '01-04-2022',
-    });
-  });
-
-  it('Læreroverenskomsten: fritvalgstillægget efter 50.01 § 12 stiger fra 1,38 % til 1,64 % den 1.4.2025', () => {
-    const id = 'laerer-overenskomsten';
-    expect(getOffentligTillaegsSatserForDato(id, d('31-03-2025'))).toMatchObject({ fritvalg: 0.0138, agPension: 0.173 });
-    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2025'))).toMatchObject({ fritvalg: 0.0164, agPension: 0.173 });
-  });
-
-  it('HK/KL administration og IT: hovedgruppens samlede pension fra 1.1.2005 og fritvalg efter O.26', () => {
-    const id = 'hk-kl-administration-it';
-    expect(getOffentligTillaegsSatserForDato(id, d('31-12-2004'))).toBeUndefined();
-    expect(getOffentligTillaegsSatserForDato(id, d('01-01-2005'))).toMatchObject({ fritvalg: 0, agPension: 0.143 });
-    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2009'))).toMatchObject({ fritvalg: 0, agPension: 0.155 });
-    expect(getOffentligTillaegsSatserForDato(id, d('31-03-2022'))).toMatchObject({ fritvalg: 0, agPension: 0.1595 });
-    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2022'))).toMatchObject({ fritvalg: 0, agPension: 0.1668, shSoSats: null });
-    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2025'))).toMatchObject({ fritvalg: 0, agPension: 0.17 });
-    expect(getOffentligTillaegsSatserForDato(id, d('01-04-2027'))).toMatchObject({ fritvalg: 0.0112, agPension: 0.18 });
-    expect(getOffentligTillaegsSatserForDato(id, d('01-01-2028'))).toMatchObject({ fritvalg: 0.0108, agPension: 0.18 });
-  });
-});
-
-// ─── getOffentligTillaegsSatserForPeriode ────────────────────────────────────
-
-describe('getOffentligTillaegsSatserForPeriode', () => {
-  it('standard overenskomst ID → tom liste', () => {
-    const result = getOffentligTillaegsSatserForPeriode('bygge-anlaeg', d('01-01-2024'), d('31-12-2024'));
-    expect(result).toHaveLength(0);
-  });
-
-  it('tom streng → tom liste', () => {
-    const result = getOffentligTillaegsSatserForPeriode('', d('01-01-2024'), d('31-12-2024'));
-    expect(result).toHaveLength(0);
-  });
-
-  it('returnerer ingen faste tillægssatser for et KL-interval', () => {
-    expect(getOffentligTillaegsSatserForPeriode('kl-overenskomst', d('01-01-2024'), d('31-12-2024'))).toEqual([]);
-    const laererSatser = getOffentligTillaegsSatserForPeriode('laerer-overenskomsten', d('01-01-2024'), d('31-12-2024'));
-    expect(laererSatser.map(({ fraDato }) => fraDato)).toEqual(['01-04-2022']);
-  });
-
-  it('fraDato > tilDato → tom liste', () => {
-    const result = getOffentligTillaegsSatserForPeriode('laerer-overenskomsten', d('31-12-2024'), d('01-01-2024'));
-    expect(result).toHaveLength(0);
   });
 });

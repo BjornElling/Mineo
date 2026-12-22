@@ -46,7 +46,12 @@ describe('Læreroverenskomstens TAF-forbruger', () => {
     // Statisk transformationsfacit: 01-04-2025 skifter Lærerens fritvalgssats, mens
     // KL-grundlønnen på trin 20 er uændret fra 01-10-2024. Forventningen er derfor
     // litteral og dækker både periodiseringen og tillægsgrenen i den faktiske TAF-forbruger.
-    // 1,56 % = 26.718,83 x 1,0164 / (26.375,92 x 1,0138) - 1; pensionen er uændret og går ud.
+    // Lønpakken pr. krone løn under sygemelding, med fritvalg F, pension P = 17,3 % og B = 1 + F + P/3:
+    //   april 2024:      1 + 0,0138 + 0,173 + 15 % x B + (2,15 - 1) % + 0,45 % x (1 + F + P) = 1,364361
+    //   fra 1. maj 2024: 1 + 0,0138 + 0,173 + 15 % x B + (2,68 - 1) %                         = 1,364320 -> 0,00 %
+    //   fra april 2025:  1 + 0,0164 + 0,173 + 15 % x B + (2,68 - 1) %                         = 1,367310
+    // Oktober 2024: 26.718,83 / 26.375,92 x 1,364320 / 1,364361 = 1,01297 -> 1,30 %.
+    // April 2025:   26.718,83 / 26.375,92 x 1,367310 / 1,364361 = 1,01519 -> 1,52 %.
     expect(model.beregnedeSegmenter.map((segment) => ({
       fra: segment.fra,
       til: segment.til,
@@ -55,6 +60,12 @@ describe('Læreroverenskomstens TAF-forbruger', () => {
     }))).toEqual([
       {
         fra: iso('2024-04-01'),
+        til: iso('2024-04-30'),
+        deltaPct: 0,
+        maanedsloenOre: 3_000_000,
+      },
+      {
+        fra: iso('2024-05-01'),
         til: iso('2024-09-30'),
         deltaPct: 0,
         maanedsloenOre: 3_000_000,
@@ -68,7 +79,7 @@ describe('Læreroverenskomstens TAF-forbruger', () => {
       {
         fra: iso('2025-04-01'),
         til: iso('2025-05-31'),
-        deltaPct: 1.56,
+        deltaPct: 1.52,
         maanedsloenOre: 3_000_000,
       },
     ]);

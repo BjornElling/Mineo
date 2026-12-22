@@ -9,6 +9,7 @@ import {
   resolveHoejFeriePctAdvarsel,
 } from '../../loen/feriePctYdelse';
 export { FERIE_PCT_ADVARSELSGRAENSE } from '../../loen/feriePctYdelse';
+import { harOverenskomstensFerieydelse, type OffentligLoenejer } from '../../loen/offentligeYdelserForSag';
 import { erFeriePctPaakraevet, feriePctManglerBesked } from '../../loen/feriePctKrav';
 import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 import { formatPercent } from '../../../utils/formatUtils';
@@ -63,15 +64,22 @@ export type SatsFinding = Readonly<{
   satsRaekkeId?: string;
 }>;
 
-type FeriePctRequirementInput = Pick<LoenindkomstAnsaettelsesforhold, 'tillaegAngivesSom' | 'indtaegtsoplysningerTableData'>;
+type FeriePctRequirementInput = Pick<
+  LoenindkomstAnsaettelsesforhold,
+  'tillaegAngivesSom' | 'indtaegtsoplysningerTableData' | 'fuldLoenUnderFerie'
+> & OffentligLoenejer;
 
 /**
  * «Skal feriegodtgørelsen være udfyldt?» for ét ansættelsesforhold – den fælles regel med Årsløn
  * (`domain/loen/feriePctKrav.ts`). Beløb-tilstand angiver tillæggene som beløb i tabellen, så det skjulte
  * procentfelt hverken markeres eller blokerer dér. EO omregner altid satsen, mens skadelidte er uarbejdsdygtig (regel 3).
+ * En offentligt ansats overenskomst kan selv give ferieydelsen; så er feltet ikke nødvendigt.
  */
-export const isFeriePctPaakraevet = (af: FeriePctRequirementInput): boolean =>
-  erFeriePctPaakraevet({
+export const isFeriePctPaakraevet = (
+  af: FeriePctRequirementInput,
+  beregnesUdFra: ErstatningsopgoerelseValues['beregnesUdFra'],
+): boolean =>
+  !harOverenskomstensFerieydelse(af, resolveFeriesatsSvar({ beregnesUdFra }, af)) && erFeriePctPaakraevet({
     satserErIBrug: af.tillaegAngivesSom !== TILLAEG_ANGIVES_SOM.BELOEB,
     loenraekker: af.indtaegtsoplysningerTableData ?? [],
     satsenOpgoeresSomFeriegodtgoerelse: true,
@@ -165,7 +173,7 @@ export const assessLoenindkomstSatser = (
   const vurder = (feriePct: number | undefined, satsRaekkeId: string | undefined): SatsFinding | undefined => {
     if (feriePct === undefined) {
       if (options.feriePctHarFeltfejl?.(satsRaekkeId) === true) return undefined;
-      return isFeriePctPaakraevet(af) ? finding(feriePctManglerBesked(label), 'missing', satsRaekkeId) : undefined;
+      return isFeriePctPaakraevet(af, options.beregnesUdFra) ? finding(feriePctManglerBesked(label), 'missing', satsRaekkeId) : undefined;
     }
     const fund = vurderEoFeriesats(feriePct, svar);
     return fund === undefined ? undefined : finding(fund.message, fund.kind, satsRaekkeId);

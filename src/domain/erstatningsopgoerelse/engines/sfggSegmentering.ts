@@ -26,6 +26,7 @@ import { buildLoenindkomstRateSegments, resolveOverenskomstSatsStarts } from '..
 import { konstantLoenpakke } from '../helpers/loenpakke';
 import { resolveOverenskomstSatsBindings } from '../../loen/overenskomstSatser';
 import { resolveAktivOverenskomst } from '../../loen/aktivOverenskomst';
+import { erOffentligtLoenreguleret } from '../../loen/offentligeYdelserForSag';
 import { erLoenindkomstSatsTabelAktiv, resolveSatsSkiftDatoer } from '../helpers/loenindkomstSatsTabel';
 import type { Beregningsmetode } from '../../../schemas/formSchemas/enumSchemas';
 import { isKlNulbasis } from './regulering/reguleringsbevis';
@@ -267,6 +268,8 @@ const findSfggAgPensionPctDecimalForDate = (
   iso: ISODateString,
   beregnesUdFra: Beregningsmetode | undefined,
 ): number | null => {
+  // En offentligt ansat får ingen arbejdsgiverpension af sygeferiegodtgørelsen; der er ingen hjemmel til den.
+  if (erOffentligtLoenreguleret(employment)) return 0;
   // Leverer overenskomsten pensionen på dagen, er brugerens satser uden betydning – også når der ingen satsrække er.
   // En privat overenskomsts sats læses som decimaltal direkte fra satsdataene (ingen omregning via procent), og før
   // dens første satsperiode er pensionen 0.

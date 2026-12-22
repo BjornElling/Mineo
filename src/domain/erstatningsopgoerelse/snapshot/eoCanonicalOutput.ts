@@ -19,7 +19,8 @@ import type { Calculable, LoenudviklingSegment } from '../shared/eoTypes';
 import type { MoneyOre } from '../../money/money';
 import type { OevrigeKravCanonicalInput } from './eoPresentationModel';
 import { isKlNulbasis, reguleringsbevisSchema } from '../engines/regulering/reguleringsbevis';
-import { computeFormulaValue, roundReguleringDeltaPct } from '../engines/reguleringFormulaUtils';
+import { roundReguleringDeltaPct } from '../engines/reguleringFormulaUtils';
+import { beregnPakkevaerdi } from '../../loen/loenpakkeregler';
 import { segmentAmountOre } from '../engines/loenudviklingBeregning';
 import { isWithinTolerance } from '../../../utils/numberComparison';
 import { roundByMethod } from '../../../utils/rounding';
@@ -63,8 +64,8 @@ const loenudviklingSegmentSchema = z.discriminatedUnion('kind', [
     const expectedDeltaPct = bevis.kind === 'klLoenaftaler'
       ? roundByMethod(bevis.rawDeltaPct, 8, 'halfAwayFromZero')
       : roundReguleringDeltaPct(bevis.rawDeltaPct);
-    const componentsMatch = (!bevis.referenceComponents || isWithinTolerance(computeFormulaValue(bevis.referenceComponents), bevis.referenceValue))
-      && (!bevis.periodComponents || isWithinTolerance(computeFormulaValue(bevis.periodComponents), bevis.periodValue));
+    const componentsMatch = (!bevis.referenceComponents || isWithinTolerance(beregnPakkevaerdi(bevis.referenceComponents), bevis.referenceValue))
+      && (!bevis.periodComponents || isWithinTolerance(beregnPakkevaerdi(bevis.periodComponents), bevis.periodValue));
     const wageDisplayMatches = (baseValue: number | undefined, supplement: number | undefined, components: typeof bevis.periodComponents): boolean =>
       baseValue === undefined || (components !== undefined
         && isWithinTolerance(baseValue + (supplement ?? 0), components.baseValue));

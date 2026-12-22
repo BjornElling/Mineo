@@ -39,7 +39,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | U4 | Dokumenter og dokumentation; KL-planen rettet, U-planen slettet | Gennemført |
 | K1 | KL-satser aflæst i kilderne og kontrolleret uafhængigt | Gennemført; `kl-satser.md`, `kl-satser-kontrol.md` og `offentlige-arbejdsgivere.md` i hovedsessionens scratchpad |
 | K2 | Datamodel, regelsæt og beregning uden tilslutning | Gennemført |
-| K3 | Tilslutning på alle flader (K §7.5) | Ikke begyndt |
+| K3 | Tilslutning på alle flader (K §7.5) | Gennemført |
 | K4 | Brugerflade og dokumenter (K §8) | Ikke begyndt |
 | K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Ikke begyndt |
 | K6 | Dokumentation; KL-planen slettes | Ikke begyndt |
@@ -120,20 +120,13 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   (`OFFENTLIGE_LOENREGLER`): områder og regelsæt, valideret ved indlæsning. `domain/loen/kl/klRegelsaetOpslag.ts`: hvilke ydelser
   der gælder på en dato. `domain/loen/kl/klLoenpakke.ts`: beløbene. `domain/loen/loenpakkeregler.ts`: hvilke regler der gælder, hvilke
   felter der har betydning, og indgangen `beregnLoenpakke`. Den private formel er flyttet uændret til `domain/loen/privatLoenpakke.ts`.
-- **K3 kobler på sådan:** `resolveGaeldendeLoenregler(valg)` → ved offentlig `resolveOffentligeYdelser(regelsaet, dato, forhold)` →
-  `beregnLoenpakke(loendele, regler)`. `forhold` får `ferieform` fra `resolveFerieform` og `loenpakke` fra
-  `resolveLoenpakkeFordeling`. Perioder deles ved `hentSkaeringsdatoer(regelsaet)`. `status: 'mangler'` skal vises som en mangel på
-  det felt, den nævner, og aldrig regnes som 0.
-- **K3 skal vælge dag for dag ved arbejdsdage:** `loenpakke: 'feriegodtgoerelse'` gælder både sygemelding og dage i arbejdsdage.
-- **To steder med satser indtil K3.** Lærernes og HK's satser i `overenskomstRates.ts` bruges stadig af beregningen. De er kumulative
-  og kan gå længere tilbage end regelsættene, hvor lærernes pension begynder 1.4.2015 og HK's 1.4.2024. Fjernes de, skal K3 samtidig
-  afgøre, hvad der gælder før regelsættets første dag; ellers mister ældre sager deres satser.
+- **Ét sted med satser.** Lærernes og HK's satser står kun i regelsættene, også for de perioder, K1 ikke kontrollerede. Dér er kilden
+  mærket som programmets hidtidige, ikke-genkontrollerede sats.
 - **Satsvalg.** Værdien er en gruppes id eller `ANDEN_SATS` («andenSats»); procenten står i det eksisterende procentfelt. En gemt
   procent uden et valg læses som brugerens egen sats. En gruppe fra en anden ansættelsesform giver overenskomstens forvalg eller
   en mangel.
 - **Relevans.** Satsvalgene på et ansættelsesforhold følger procentfelterne, så de er uden virkning ved satstabellen (angivet løn) og
-  ved «Beløb». Angivet løn har ikke «Fuld løn under ferie»; K3/K4 skal vælge ferieformen dér. `angivetLoenHelpers.ts` fører de seks valg
-  med i den kilde, reguleringen bruger, men lader `fritvalgPct` og `pensionPct` være tomme, til K3 kobler dem på.
+  ved «Beløb».
 - **Omlægning.** Filversionen er 3.20. `omlaegSag` (`persistence/eoOmlaegning.ts`) er eneste indgang for både fil og session og
   omlægger også Årsløn. Læg ikke noget, der bruger overenskomstlisten, i `persistedLoadAdapter.ts`; den følger med i minProcesrente.
 - **K4:** De nye felter har feltnavne og fejltekster i kataloget, men vises ingen steder. «Arbejdsgiver» er altid relevant, så den kan holdes
@@ -142,6 +135,34 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - **K5:** Et nyt regelsæt er én fil i `data/KL/regelsaet/` og én linje i registeret under overenskomstens id. Pension af
   arbejdstidstillæg bæres af `pensionAfArbejdstidstillaeg` og er prøvet med et opdigtet regelsæt. Fingerprintet i
   `calculationDataCatalog.test.ts` skal opdateres.
+
+**Fra K3 – tilslutningen**
+
+- **Én indgang.** `domain/loen/offentligeYdelserForSag.ts` oversætter sagens felter til ydelser. Reglerne for ens tal, delte perioder,
+  afrunding, manglende satser og angivet løn står i `eo-snapshot-contract.md` §1.2, formlerne i `tabt-arbejdsfortjeneste.md`
+  (§Offentligt ansattes lønpakke) og Årsløn i `aarsloen-contract.md` §2b.
+- **Mangler:** `helpers/offentligeSatsmangler.ts` for opgørelsen og `aarsloen/aarsloenLoenregler.ts` for Årsløn. En ny forbruger af satserne
+  skal med dér, ellers kaster beregningen uden besked.
+- **Tests:** `helpers/offentligEoSag.ts` bygger og regner en hel opgørelse med én offentligt ansat.
+  `offentligLoenIndependentOracle.test.ts` regner efter uden programmets kode og har alle facit i §11.1 undtagen nr. 10, som er en
+  delberegning og ligger i `klLoenpakke.test.ts`. `privatLoenKarakterisering.test.ts` låser private beløb fra før tilslutningen.
+- **K4 – visninger, der er neutrale nu:** Opgørelsen nævner ydelserne med navn og sats, og reguleringens formel viser lønpakkens beløb
+  uden at gange satser sammen. Linjerne pr. ydelse med grundlag mangler. Sygeferiegodtgørelsen viser «+ 0,00 %» pension.
+- **K4 – uden «Arbejdsgiver» og område** regnes en sag uden overenskomst på listen som privat. Når felterne vises, skal et tomt svar meldes som en mangel.
+- **K4 – forvalg:** Læreroverenskomsten, HK og staten må have et tomt feriefelt i opgørelsen; feltet skal vise forvalget. I Årsløn kræves satsen fortsat, når
+  der ikke er løn under ferie, eller svaret er skjult. Årsløns ferieform følger «Fuld løn under ferie».
+- **K4 – «Ret til 6. ferieuge»** for statsligt timelønnede: Kortet viser Ja som udgangspunkt, men beregningen kræver et udtrykkeligt Ja. Gør de to ens.
+- **K4 – angivet løn** har brug for felter til pension og ferietillæg, se punkt 5 nedenfor.
+- **R:** En sag med både «Uarbejdsdygtig» og «Delvist uarbejdsdygtig» spærres fra 2028, også når kun den delvise periode ligger dér.
+
+**6. ferieuge i private overenskomsters satser**
+
+- **Data:** Hver privat overenskomst i `overenskomstRates.ts` angiver i `sjetteFerieuge`, om fritvalgs- eller SH/SO-satsen allerede dækker
+  ugen. `domain/loen/sjetteFerieuge.ts` ejer opslaget. Reglerne står i `feriepenge-begreber-contract.md` §2e.
+- **To svar:** `resolveRetTilSjetteFerieuge` er feltets svar. Den private beregning læser kun `laeggesSjetteFerieugeTil`, som er Nej, når
+  satsen dækker ugen.
+- **Offentligt ansatte er ikke berørt.** Opslaget kender kun private overenskomster, og Ja er fortsat udgangspunktet for offentligt ansatte.
+- **K4:** Er ugen dækket af satsen, viser kortet forklaringen i stedet for spørgsmålet. Det skal det blive ved med.
 
 ## Til udvikleren
 
@@ -246,24 +267,21 @@ Ingen beløb er ændret. Er hele opgørelsen «Uarbejdsdygtig», har dokumentet 
 
 ### Fra K2 – regler for offentligt ansatte
 
-Intet er synligt endnu, og ingen beløb er ændret. Punkterne får betydning, når reglerne tages i brug. De er valg, hvor planen var tavs,
-eller steder, hvor kilderne ikke giver svar.
+Punkterne er valg, hvor planen var tavs, eller steder, hvor kilderne ikke giver svar.
 
 1. **Ældre sager uden overenskomst bliver stille til «Privat»,** når de åbnes. Det bevarer beløbet. Er skadelidte i virkeligheden
    kommunalt ansat, skal brugeren selv ændre svaret. Det følger planen.
-2. **Programmet siger, at en sats mangler, frem for at gætte.** Det sker for kommunalt og regionalt timelønnede i 2027, for ansatte,
-   der har valgt feriegodtgørelse, fra 2028, for sygemeldte med løn under ferie fra 2028 og for andre kommunale og regionale
-   overenskomster end de kendte fra 2028. Aftalerne giver ikke et sikkert svar endnu.
+2. **Programmet siger, at en sats mangler, frem for at gætte.** Det sker fra 2028 for ansatte, der har valgt
+   feriegodtgørelse, for sygemeldte med løn under ferie og for andre kommunale og regionale overenskomster end de kendte. Aftalerne giver ikke et sikkert svar endnu.
 3. **Satserne for regioner og staten begynder 1. januar 2020.** Planen nævner 2019, men de læste kilder er fra december 2019 og 2020.
    For tidligere perioder skriver brugeren selv satsen.
-4. **HK-ansatte på løntrin 14–42 har først en sats på listen fra 1. april 2024.** Planens regneeksempel for marts 2024 bruger 16,68 %, som
-   kontrollen kun fandt belagt fra april. Eksemplet rammer planens tal, når brugeren selv skriver 16,68 %. Vælges løntrinnet på listen,
-   siger programmet, at satsen for marts mangler.
+4. **Nogle ældre satser er ikke kontrolleret igen.** Lærernes og HK's satser fra før de kontrollerede perioder er dem, programmet hele tiden
+   har brugt, fx HK's pension på 16,68 % i marts 2024. De er flyttet med, så ældre sager ikke mister dem.
 5. **Fem sjældne ferietillæg i kommunerne er ikke på listen** (2,05, 2,12, 2,25, 2,35 og 2,45 %), fordi de ikke står i den kontrollerede
    tabel. Brugeren kan selv skrive satsen. Det samme gælder regionernes højere satser. Tjenestemandsansatte læreres supplement på
    1,80 % fra 2028 er heller ikke med; de får som andre lærere 1,76 %, hvis brugeren vælger læreroverenskomsten.
-6. **Skriver brugeren selv satsen for en timelønnet, dækker den det hele.** Programmet lægger hverken 6. ferieuge eller det årlige
-   bidrag fra 2027 oveni, for tallet på lønsedlen er normalt den samlede sats.
+6. **Skriver brugeren selv feriegodtgørelsen, og er den mindst 15 %, dækker den det hele.** Programmet lægger da hverken 6. ferieuge
+   eller det årlige bidrag fra 2027 oveni. Er den lavere, fx 12,5 %, lægges det årlige bidrag til fra 2027.
 7. **Statsligt timelønnede får kun 6. ferieuge regnet med, hvis brugeren svarer Ja.** Er der ikke svaret, regnes den ikke med.
 8. **Store Bededagstillægget i staten ophører 31. marts 2024 for alle.** Kilden kan læses sådan, at ansatte, der har valgt 12 %
    feriegodtgørelse, beholder 0,45 % til udgangen af 2027. Det er ikke afklaret. Er det rigtigt, er kravet for dem lidt for lavt.
@@ -271,3 +289,45 @@ eller steder, hvor kilderne ikke giver svar.
    ansatte har pension.
 10. **En sats, der allerede står i en ældre sag, bliver stående som brugerens egen,** også når den svarer til en sats på listen. Programmet
     vælger ikke listen for brugeren. Satsen følger derfor ikke med op, når overenskomstens sats stiger, før brugeren vælger på listen.
+
+### Fra K3 – de nye regler er taget i brug
+
+Private sager giver samme beløb som før. Det er kontrolleret på 576 opdigtede sager. Sager med en offentlig overenskomst får nye
+beløb, når de åbnes, og programmet siger det ikke. Det følger planen.
+
+1. **Så meget ændrer kravet sig typisk.** Et års sygemelding i 2025 uden løn, regnet af lønnen i 2024:
+
+   | Ansat | Tilstand | Før | Nu | Forskel |
+   |---|---|---:|---:|---:|
+   | HK, 35.000 kr. | Uarbejdsdygtig | 572.711,61 | 562.702,25 | −10.009,36 |
+   | HK, 35.000 kr. | Delvist uarbejdsdygtig | 503.828,76 | 500.234,83 | −3.593,93 |
+   | Lærer, 40.000 kr. | Uarbejdsdygtig | 665.546,94 | 653.725,39 | −11.821,55 |
+   | Lærer, 40.000 kr. | Delvist uarbejdsdygtig | 586.567,73 | 581.113,32 | −5.454,41 |
+
+   Kravet falder mest, fordi pensionen ikke længere beregnes af feriegodtgørelse og tillæg. I opdigtede sager med løn i perioden lå
+   ændringen for de fleste mellem −0,4 % og +1,5 %. Årsløn ændrer sig højst et par procent.
+2. **Skal afgøres: En sag med KL- eller RLTN-overenskomsten uden pension bliver spærret.** Før regnede programmet et tomt felt
+   som 0 %. Nu står der «Angiv arbejdsgivers pensionsbidrag – skriv 0 %, hvis der ikke er pension». Jeg anbefaler at beholde det, for
+   næsten alle offentligt ansatte har pension, og kravet blev for lavt uden. Alternativet er at skrive 0 % i ældre sager, når de åbnes.
+   Det er den eneste nye spærring, de opdigtede sager viste.
+3. **Timelønnede i kommuner og regioner får det årlige bidrag på 2,35 % fra 2027.** Aftalen nævner det ikke tydeligt for timelønnede. Satsen
+   er mærket som ikke entydigt belagt.
+4. **Et ferietillæg, brugeren selv har skrevet, følger ikke med op 1. maj 2024.** Samme dag ophører Store Bededagstillægget. I en ældre sag med
+   1,95 % falder lønnen derfor ca. 0,45 % den dag, til brugeren retter satsen eller vælger den på listen, som kommer i næste fase.
+5. **Ved angivet løn og ved tillæg i «Beløb»** kender programmet ikke pension og ferietillæg. Reguleringen bruger da områdets
+   almindelige ferietillæg og ingen pension. Den 1. maj 2024 giver det en stigning på ca. 0,07 %.
+6. **Skriver brugeren en sats for søgnehelligdage i en offentlig sag,** lægges den oven i og beregnes af al løn, men ikke af pensionen.
+7. **Statens og kommunernes regler vælges endnu ikke på skærmen.** Uden overenskomst på listen regnes sagen som privat, til feltet
+   «Arbejdsgiver» vises.
+8. **En sjælden fejl i private sager er rettet.** Med reguleringsformen «KL-lønaftaler» kunne en halv måned give et beløb, der endte på en
+   halv øre. Så stoppede programmet med «intern beregningsfejl», og ingen dokumenter kunne hentes. Alle andre beløb er uændrede.
+
+### 6. ferieuge i private overenskomster
+
+6. ferieuge tæller nu kun én gang, når overenskomstens fritvalgs- eller SH/SO-sats allerede dækker den. Satsen er uændret. De
+2,5 % lægges i stedet ikke til feriegodtgørelsen, og kortet og opgørelsen forklarer hvorfor.
+
+1. **Åbnede sager kan få et lavere beløb.** Det gælder sager med løn under ferie og en af de berørte overenskomster, også når der er gemt
+   Ja til 6. ferieuge. Programmet siger det ikke ved åbning.
+2. **Har brugeren selv skrevet 15 % i feriegodtgørelse,** retter programmet det ikke. Feltets tekst siger, at ugen ikke skal regnes med.
+3. **Postoverenskomsten er usikker.** Den er sat til, at satsen ikke dækker ugen, men kilden er ikke klar. Er det forkert, er kravet for højt.

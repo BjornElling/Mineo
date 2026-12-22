@@ -98,7 +98,8 @@ import { harAktivOverenskomst, harModstridendeOverenskomstValg } from '../domain
 import { hasIndtastetLoenoplysninger } from '../domain/standardLoen/loenoplysningerInput';
 import { DEFAULT_FRACTION_MAX_DIGITS, parseFractionString } from '../utils/fraction';
 import { DATE_ORDER_ERROR_MESSAGE, hasDateOrderError } from '../utils/dateOrderValidation';
-import { buildBeregningsperiodeRange, buildIncomeForBeregningsperiode, buildTafRanges } from '../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
+import { resolveIndkomstforekomst } from '../domain/erstatningsopgoerelse/helpers/indkomstforekomst';
+import { buildBeregningsperiodeRange, buildTafRanges } from '../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
 import { resolveNegativeIndkomstkilder } from '../domain/erstatningsopgoerelse/validation/negativeIndkomstkilder';
 import {
   opregulerMedAkkumuleretReguleringssats,
@@ -599,8 +600,7 @@ function validateOffentligeYdelserReguleringssatser(
 
   const beregningsperiode = buildBeregningsperiodeRange(values);
   if (!beregningsperiode) return [];
-  const income = buildIncomeForBeregningsperiode(values, beregningsperiode, { skadedato: options?.skadedatoISO });
-  if (income.benefits.length === 0) return [];
+  if (!resolveIndkomstforekomst(values, beregningsperiode, options?.skadedatoISO).harOffentligeYdelser) return [];
 
   const tafRanges = buildTafRanges(values, { skadedatoISO: options?.skadedatoISO });
   if (tafRanges.length === 0) return [];
@@ -817,8 +817,8 @@ function validateBeregningsperiodeIndkomst(
   const kanReguleres = values.loenindkomstAnsaettelsesforhold
     .some((af) => af.loenudviklingBeregningsgrundlag !== undefined && af.loenudviklingBeregningsgrundlag !== 'Ingen');
   if (!kanReguleres) return [];
-  const income = buildIncomeForBeregningsperiode(values, beregningsperiode, { skadedato: options?.skadedatoISO });
-  if (income.employers.length > 0 || income.benefits.length > 0) return [];
+  const forekomst = resolveIndkomstforekomst(values, beregningsperiode, options?.skadedatoISO);
+  if (forekomst.arbejdsgivere.size > 0 || forekomst.harOffentligeYdelser) return [];
   return [{ path: 'tafBeregningsperiodeFra', message: INGEN_INDKOMST_I_BEREGNINGSPERIODEN_MESSAGE, severity: 'error' }];
 }
 
@@ -921,7 +921,7 @@ function validateLoenindkomstSatsKrav(
             severity: 'error',
           });
         });
-    } else if (isFeriePctPaakraevet(af) && !Number.isFinite(af.feriePct)) {
+    } else if (isFeriePctPaakraevet(af, values.beregnesUdFra) && !Number.isFinite(af.feriePct)) {
       errors.push({ path: path('feriePct'), message: feriePctManglerBesked(ferieSatsFeltnavn(resolveFeriesatsSvar(values, af))), severity: 'error' });
     }
     if (

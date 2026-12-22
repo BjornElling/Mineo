@@ -7,7 +7,7 @@
  */
 
 import { toISODateString as iso } from '../../types/branded';
-import type { Kilde, Ophoer, Omraaderegler, OphoerendeSatsserie } from '../offentligeLoenregler';
+import type { Aftalekilde, Kilde, Ophoer, Omraaderegler, OphoerendeSatsserie } from '../offentligeLoenregler';
 
 const aftale0511 = (sted: string): Kilde => ({
   dokument: '05.11 Aftale om 6. ferieuge m.m., OK24',
@@ -27,7 +27,7 @@ const overenskomst7001 = (sted: string): Kilde => ({
   link: 'https://www.kl.dk/media/vmndgoey/ok24-7001-overenskomst-for-syge-og-sundhedsplejersker-ernaeringsassistenter-pbere-farmakonomer-tandplejere-mfl-maskinskrevne-underskrifter.pdf',
   status: 'faerdigTekst',
 });
-const forligOk26 = (sted: string): Kilde => ({
+const forligOk26 = (sted: string): Aftalekilde => ({
   dokument: 'Forlig mellem KL og Forhandlingsfællesskabet, OK26',
   sted,
   link: 'https://www.kl.dk/media/bidboycc/forlig-forhandlingsfaellesskabet-og-kl-ok26.pdf',
@@ -148,10 +148,8 @@ export const KL_FAELLESAFTALER: Omraaderegler = {
       loenUnderFerie: AARLIGT_BIDRAG_MAANEDSLOENNET,
       feriegodtgoerelseEfterValg: AARLIGT_BIDRAG_MAANEDSLOENNET,
       timeloennet: {
-        trin: [{
-          fraOgMed: iso('2027-01-01'),
-          uafklaret: 'Aftalerne siger ikke, hvad kommunalt timelønnede får i stedet for 6. ferieuge fra 1. januar 2027.',
-        }],
+        // Aftalerne siger ikke udtrykkeligt, at bidraget også afløser timelønnedes 6. ferieuge.
+        trin: [{ fraOgMed: iso('2027-01-01'), pct: 2.35, kilde: { ...forligOk26('Bilag 8, 05.17, protokollat 3'), status: 'ikkeEntydigt' } }],
       },
     },
     udenLoenUnderFerie: false,

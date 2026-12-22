@@ -118,9 +118,6 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
     manualBaseRowErrorsByAfId,
     loenudviklingIssues,
     loentrinFinder,
-    // Løntabellens per-ansættelsesforhold-input: satsrækken og den afledte rækkeberegner slås op på `af.id`
-    // og gives til `StandardLoenTable` nedenfor.
-    satserByAfId,
     derivedCalculatorByAfId,
     totalAnsaettelsesforhold,
     addAnsaettelsesforholdGate,
@@ -152,6 +149,9 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
   // ved lukning tilbage til det NEDERSTE korts knap (keyboard-navigation.md §Popup-fokus-restore).
   const loentrinFinderTriggerRef = loentrinFinder.registerTrigger(af.id);
   const gruppeInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const beregnRaekke = derivedCalculatorByAfId.get(af.id);
+  if (beregnRaekke === undefined) throw new Error('Ansættelsesforholdet mangler løntabellens rækkeberegning');
 
   const field = <T,>(descriptor: { bind: (...ids: readonly string[]) => T }): T => descriptor.bind(af.id);
   const inputRead = useInputReadPort();
@@ -688,9 +688,8 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
         fieldSet={standardLoenFieldSet}
         loenperiode={af.loenperiode}
         tillaegAngivesSom={af.tillaegAngivesSom}
-        satser={satserByAfId.get(af.id) ?? {}}
         satserUkendte={ukendteSatserByAfId.has(af.id)}
-        calculateDerivedRow={derivedCalculatorByAfId.get(af.id)}
+        calculateDerivedRow={beregnRaekke}
         cellWarnings={tableCellWarningsByAfId.get(af.id)}
         useSmallFont={true}
         saveOrderPath={`erstatningsopgoerelse.loenindkomstAnsaettelsesforhold.${af.id}.indtaegtsoplysningerTableData`}

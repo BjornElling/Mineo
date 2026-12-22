@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isoDateString } from '../../../../schemas/formSchemas/baseSchemas';
-import { formulaComponentsSchema, roundReguleringDeltaPct } from '../reguleringFormulaUtils';
+import { pakkekomponenterSchema } from '../../../loen/loenpakkeregler';
+import { roundReguleringDeltaPct } from '../reguleringFormulaUtils';
 
 /** Motorens evaluerede grundlag. Visninger formatterer dette uden nye satsvalg. */
 export const reguleringsbevisSchema = z.object({
@@ -13,8 +14,8 @@ export const reguleringsbevisSchema = z.object({
   appliedDeltaPct: z.number().finite(),
   referenceDate: isoDateString.optional(),
   periodRateDate: isoDateString.optional(),
-  referenceComponents: formulaComponentsSchema.optional(),
-  periodComponents: formulaComponentsSchema.optional(),
+  referenceComponents: pakkekomponenterSchema.optional(),
+  periodComponents: pakkekomponenterSchema.optional(),
   displayDecimals: z.number().int().nonnegative().optional(),
   /** Synlige kildekolonner; deres tilstedeværelse kan afhænge af kilderækker uden for TAF-segmentet. */
   sourceColumns: z.array(z.enum(['feriePct', 'shSoPct', 'fritvalgPct', 'storeBededagPct', 'pensionPct'])).optional(),

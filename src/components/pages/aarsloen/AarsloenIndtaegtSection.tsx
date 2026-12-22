@@ -18,7 +18,7 @@ import { useAarsloenVm } from './aarsloenContext';
  * download-blokeringens celle-flash bruger den.
  */
 const AarsloenIndtaegtSection = React.memo(() => {
-  const { fields, locations, tabelRef, tableLocationNav, tableSatser, values, tableCellWarnings, tabelSatserUkendte } = useAarsloenVm();
+  const { fields, locations, tabelRef, tableLocationNav, beregnRaekke, values, tableCellWarnings, tabelSatserUkendte } = useAarsloenVm();
 
   return (
     <ContentBox className="content-box">
@@ -44,7 +44,7 @@ const AarsloenIndtaegtSection = React.memo(() => {
         loenperiode={values.loenperiode}
         locationNav={tableLocationNav}
         tillaegAngivesSom={resolveAarsloenTillaegsMode(values.tillaegAngivesSom)}
-        satser={tableSatser}
+        calculateDerivedRow={beregnRaekke}
         satserUkendte={tabelSatserUkendte}
         useSmallFont={true}
         saveOrderPath="aarsloen.tableData"

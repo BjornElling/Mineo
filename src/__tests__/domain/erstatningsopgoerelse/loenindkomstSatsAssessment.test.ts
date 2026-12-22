@@ -36,24 +36,24 @@ describe('isFeriePctPaakraevet – kravet følger kortet, ikke reguleringsformen
   it.each(loenudviklingBeregningsgrundlagEnum.options)(
     'kræver satsen ved reguleringsformen %s',
     (grundlag) => {
-      expect(isFeriePctPaakraevet(employment({ loenudviklingBeregningsgrundlag: grundlag }))).toBe(true);
+      expect(isFeriePctPaakraevet(employment({ loenudviklingBeregningsgrundlag: grundlag }), 'Beregningsperiode')).toBe(true);
     }
   );
 
   it('kræver satsen, også mens reguleringsformen er tom', () => {
-    expect(isFeriePctPaakraevet(employment({ loenudviklingBeregningsgrundlag: undefined }))).toBe(true);
+    expect(isFeriePctPaakraevet(employment({ loenudviklingBeregningsgrundlag: undefined }), 'Beregningsperiode')).toBe(true);
   });
 
   it('kræver ikke satsen i Beløb-tilstand, hvor de skjulte satsfelter ikke er kilden', () => {
-    expect(isFeriePctPaakraevet(employment({ tillaegAngivesSom: TILLAEG_ANGIVES_SOM.BELOEB }))).toBe(false);
+    expect(isFeriePctPaakraevet(employment({ tillaegAngivesSom: TILLAEG_ANGIVES_SOM.BELOEB }), 'Beregningsperiode')).toBe(false);
   });
 
   it('kræver ikke satsen uden indtastede lønoplysninger', () => {
-    expect(isFeriePctPaakraevet(employment({ indtaegtsoplysningerTableData: [] }))).toBe(false);
+    expect(isFeriePctPaakraevet(employment({ indtaegtsoplysningerTableData: [] }), 'Beregningsperiode')).toBe(false);
   });
 
   it('kræver ikke satsen, når lønoplysningsrækkerne mangler ved runtime', () => {
-    expect(isFeriePctPaakraevet(employment({ indtaegtsoplysningerTableData: undefined }))).toBe(false);
+    expect(isFeriePctPaakraevet(employment({ indtaegtsoplysningerTableData: undefined }), 'Beregningsperiode')).toBe(false);
   });
 });
 

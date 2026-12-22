@@ -310,6 +310,9 @@ Hvis pensionssatsen ændrer sig i SFGG-perioden, skal hver dag beregnes med den 
 I bruttokravet lægges arbejdsgivers pensionsbidrag til.
 Pensionsprocenten følger ansættelsesforholdets almindelige pensionssats.
 
+**Offentligt ansatte får ikke pension af sygeferiegodtgørelsen.** Der er ikke fundet hjemmel til det i aftalerne. Pensionen indgår da hverken i
+kravet eller i fradraget for feriepenge af sygeløn (`sfggSegmentering.ts`).
+
 SFGG-perioden følger som udgangspunkt TAF-perioden, men kan afkortes af:
 - første sygedag-reglen efter 1. januar 2015
 - bortfald under arbejdsgiverbetalt sygeløn

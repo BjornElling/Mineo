@@ -19,12 +19,14 @@ import { isKRLSatstabelId } from '../../../data/krlRates';
 import { STORE_BEDEDAG_START } from '../../../data/indskudteLoentillaeg';
 import {
   buildFormulaText, formatPercentCellFromRaw,
-  type FormulaComponents, type FormulaVisibility, wrapIndexFormulaAfterSlashWhenLong,
+  type FormulaVisibility, wrapIndexFormulaAfterSlashWhenLong,
 } from './reguleringFormulaUtils';
 import type { KlLoenaftalerReguleringTrin } from './klLoenaftalerReguleretLoen';
 import type { ReguleringForloeb } from './reguleringForloeb';
 import { findLatestByDateInSortedList } from './reguleringSeriesLookup';
 import { resolveFaellesFerieYdelse } from '../../loen/feriePctYdelse';
+import type { FormulaComponents } from '../../loen/privatLoenpakke';
+import type { Pakkekomponenter } from '../../loen/loenpakkeregler';
 
 export type ReguleringIndexRow = Readonly<{
   fraDato: string;
@@ -389,7 +391,7 @@ const buildEvaluatedPackageTable = (params: Readonly<{
   anvendtReguleringsdato: ISODateString | undefined;
   segments?: readonly LoenudviklingSegment[];
 }>): ReguleringValuesTableData | null => {
-  type Entry = Readonly<{ components: FormulaComponents; wageBaseValue?: number; wageSupplement?: number }>;
+  type Entry = Readonly<{ components: Pakkekomponenter; wageBaseValue?: number; wageSupplement?: number }>;
   const grupper = grupperEfterTilstand(params.segments ?? []).map((segments) => {
     const entries = new Map<ISODateString, Entry>();
     for (const { regulering: bevis } of segments) {
@@ -598,7 +600,7 @@ export const buildReguleringIndexRows = (params: Readonly<{
   const components = segments.flatMap((segment) => {
     const bevis = segment.regulering;
     return [bevis?.referenceComponents, bevis?.periodComponents].filter(
-      (value): value is FormulaComponents => value !== undefined
+      (value): value is Pakkekomponenter => value !== undefined
     );
   });
   const visibility: FormulaVisibility = {

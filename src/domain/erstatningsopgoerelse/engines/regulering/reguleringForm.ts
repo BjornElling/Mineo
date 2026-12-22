@@ -8,6 +8,7 @@ import type { LoenudviklingBeregningsgrundlag } from '../../../../schemas/formSc
 import type { Beregningsmetode } from '../../../../schemas/formSchemas/enumSchemas';
 import type { Loenpakke } from '../../../loen/ferieydelse';
 import type { ReguleringForloeb } from '../reguleringForloeb';
+import type { OffentligReguleringskilde } from '../../helpers/offentligRegulering';
 
 // =============================================================================
 // Reguleringsform som selvindeholdt strategi-modul.
@@ -62,6 +63,8 @@ export type KonsolideretLoenudvikling =
     offentligLoenEkstraGrundloen: number;
     offentligLoenEkstraGrundloenAngivesPer: 'Time' | 'Måned';
     offentlig: OffentligLoenSelection | null;
+    /** Findes, når ansættelsen følger de offentlige lønregler; så bruges procentsatserne ovenfor ikke. */
+    offentligeRegler: OffentligReguleringskilde | undefined;
     tafRanges: readonly IsoRange[];
   }>
   | Readonly<{
@@ -71,6 +74,8 @@ export type KonsolideretLoenudvikling =
     loenPaaHelligdage: string;
     beregnStoreBededagstillaeg: boolean;
     feriePct: number;
+    /** Findes, når ansættelsen følger de offentlige lønregler; så læses kun rækkernes grundløn og dato. */
+    offentligeRegler: OffentligReguleringskilde | undefined;
     manualRows: readonly LoenudviklingManualRow[];
     tafRanges: readonly IsoRange[];
   }>

@@ -7,7 +7,7 @@ import { isISODateString, type ISODateString } from '../../../../types/branded';
 import { resolveOverenskomstDisplay } from '../../../../data/overenskomstRates';
 import { resolveAktivOverenskomst } from '../../../../domain/loen/aktivOverenskomst';
 import { ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn } from '../../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
-import { resolveSatserHeadingForAnsaettelsesforhold } from '../../../../domain/erstatningsopgoerelse/helpers/satserHeading';
+import { resolveAnvendtReguleringsdatoForAnsaettelsesforhold, resolveSatserHeadingForAnsaettelsesforhold } from '../../../../domain/erstatningsopgoerelse/helpers/satserHeading';
 import type { SelectedElements } from '../types';
 import { buildPeriodRangeGroups, normalizeEoBilagIndkomstYdelserMode, type IsoRange } from '../../../../domain/erstatningsopgoerelse/engines/periodRangeGroups';
 import { type ColumnSpec, type RowSpec } from '../../../layout/tableSpec';
@@ -19,7 +19,8 @@ import { resolveSjetteFerieugeIndeholdtTekst } from '../../../../domain/erstatni
 import { omregnesFeriesats, resolveAnvendtFeriesats, resolveLoenpakkeFordeling } from '../../../../domain/erstatningsopgoerelse/helpers/loenpakke';
 import { buildFeriesatsPerioder } from '../../../../domain/erstatningsopgoerelse/helpers/tafTilstandTekst';
 import type { TafRangeMedTilstand } from '../../../../domain/erstatningsopgoerelse/engines/tafRanges';
-import { resolveAnvendteSatsperioder } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatser';
+import type { Loenpakke } from '../../../../domain/loen/ferieydelse';
+import { resolveAnvendteSatsperioder, resolveOffentligeSatserPaaDato } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatser';
 import { formatISOToDanish as formatDateShort } from '../../../../utils/dateFormatting';
 import type { DocumentComposer } from '../../../model/documentModel';
 import {
@@ -303,18 +304,30 @@ export const renderLoenindkomstSection = (ctx: LoenSectionContext): void => {
         const satsperioder = omregnesFeriesats(ansaettelsesforhold, eoValues.beregnesUdFra)
           ? buildFeriesatsPerioder(loenpakker, tafRanges)
           : undefined;
+        const satsdato = resolveAnvendtReguleringsdatoForAnsaettelsesforhold({
+          values: eoValues,
+          ansaettelsesforhold,
+          skadedato: isISODateString(stamdataValues.skadedato) ? stamdataValues.skadedato : undefined,
+        }) ?? eoValues.tafBeregningsperiodeTil;
+        // En offentligt ansats satser følger lønreglerne på datoen og ikke satsfelterne.
+        const offentligeSatser = (loenpakke: Loenpakke) => satsdato === undefined
+          ? null
+          : resolveOffentligeSatserPaaDato(ansaettelsesforhold, eoValues.beregnesUdFra, loenpakke, satsdato);
+        const visteSatser = offentligeSatser(loenpakker.standard) ?? ansaettelsesforhold;
         const ferieLinjer = (satsperioder ? (['feriegodtgoerelse', 'ferietillaeg'] as const) : [loenpakker.standard])
           .map((loenpakke) => {
-            const sats = resolveAnvendtFeriesats(ansaettelsesforhold, eoValues.beregnesUdFra, loenpakke);
+            const satser = offentligeSatser(loenpakke);
+            const sats = satser?.feriePct
+              ?? resolveAnvendtFeriesats(ansaettelsesforhold, eoValues.beregnesUdFra, loenpakke);
             return [`${ferieYdelseNavn(sats)}${satsperioder ? ` ${satsperioder[loenpakke]}` : ''}:`, sats] as const;
           });
         const satsLinjer: ReadonlyArray<readonly [string, number | undefined]> = [
           // Satsen navngives med den ydelse, den er (`feriepenge-begreber-contract.md` §2d).
           ...ferieLinjer,
-          ['Fritvalg:', ansaettelsesforhold.fritvalgPct],
-          ['SH/SO-sats:', ansaettelsesforhold.shSoPct],
-          ['Store Bededagstillæg:', ansaettelsesforhold.storeBededagPct],
-          ['Arbejdsgivers pensionsbidrag:', ansaettelsesforhold.pensionPct],
+          ['Fritvalg:', visteSatser.fritvalgPct],
+          ['SH/SO-sats:', visteSatser.shSoPct],
+          ['Store Bededagstillæg:', visteSatser.storeBededagPct],
+          ['Arbejdsgivers pensionsbidrag:', visteSatser.pensionPct],
         ];
         const synligeSatsLinjer = satsLinjer.filter(([, value]) => !isZeroPct(value));
         if (synligeSatsLinjer.length > 0) {

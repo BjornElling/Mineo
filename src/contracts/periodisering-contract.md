@@ -233,6 +233,8 @@ En **lønpakke** er lønnen med én bestemt ferieydelse. Den ene regner et ferie
 - **I arbejdsdage ændrer tilstanden aldrig beløbet.** Dér stopper den registrerede ferie overkompensationen (§6).
 - **Beregningsperioden har ingen tilstand.** Lønpakken gives som et udtrykkeligt argument, aldrig ud fra datoen.
 - **Sygeferiegodtgørelsen** er den samme i begge tilstande.
+- **Offentligt ansattes lønpakke deles desuden ved regelsættets skæringsdatoer** (`eo-snapshot-contract.md` §1.2). Lønnen før skaden
+  regnes i satserne på reguleringsdatoen, som for private.
 - **Angivet månedsløn** bruger «Månedslønnen ved delvis uarbejdsdygtighed udgør» på de delvise dage, når feltet er udfyldt,
   ellers den almindelige månedsløn. Reguleringsprocenten er den samme.
 

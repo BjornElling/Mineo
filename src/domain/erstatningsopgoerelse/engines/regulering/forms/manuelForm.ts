@@ -8,6 +8,15 @@ import {
   resolveStoreBededagstillaegPct,
 } from '../../../../loen/storeBededagstillaeg';
 import { anvendtFeriesats, resolveAnvendtFeriesats } from '../../../helpers/loenpakke';
+import { erOffentligtLoenreguleret, resolveLoenregelfelter } from '../../../../loen/offentligeYdelserForSag';
+import { beregnPakkevaerdi } from '../../../../loen/loenpakkeregler';
+import {
+  resolveOffentligPakke,
+  resolveOffentligReguleringskilde,
+  resolvePakkeskift,
+  resolveSenestePakkeskift,
+  type OffentligReguleringskilde,
+} from '../../../helpers/offentligRegulering';
 import { hasIndtastetLoenoplysninger } from '../../../../standardLoen/loenoplysningerInput';
 import { computePackageValuePct, parsePercentInput, resolveFeriePctForFormula } from '../../reguleringFormulaUtils';
 import { findLatestByDateInSortedList } from '../../reguleringSeriesLookup';
@@ -61,9 +70,11 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
     }
   }
 
+  assertUniform(active, (af) => JSON.stringify(resolveLoenregelfelter(af)), 'offentlige lønregler');
+
   const label = active[0].loenudviklingManuelNavn?.trim() || 'Manuelt angivet';
 
-  if (kraeverFeriePctVedBeregningsperiode && active.some((af) =>
+  if (kraeverFeriePctVedBeregningsperiode && active.some((af) => !erOffentligtLoenreguleret(af) &&
     af.tillaegAngivesSom !== 'beloeb' && hasIndtastetLoenoplysninger(af.indtaegtsoplysningerTableData ?? []) && resolveAnvendtFeriesats(af, beregnesUdFra, loenpakke) === undefined
   )) {
     throw new Error('Loenudvikling kan ikke beregnes: feriepct mangler');
@@ -79,10 +90,51 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
       loenPaaHelligdage: active[0].loenPaaHelligdage ?? '',
       beregnStoreBededagstillaeg: active[0].beregnStoreBededagstillaeg,
       feriePct,
+      offentligeRegler: anvendtReguleringsdato === undefined
+        ? undefined
+        : resolveOffentligReguleringskilde(active[0], beregnesUdFra, loenpakke, anvendtReguleringsdato),
       manualRows: anvendteRaekker(active[0]),
       tafRanges,
     },
   };
+};
+
+/** Den manuelle lønudvikling for en offentligt ansat: rækkernes grundløn, og ydelserne side om side på hver dato. */
+const buildOffentligeManuelleSegmenter = (
+  konsolideret: Extract<KonsolideretLoenudvikling, { strategi: 'manual' }>,
+  regler: OffentligReguleringskilde,
+  basisloen: number,
+  segmentRanges: readonly IsoRange[],
+): readonly LoenreguleringsSegment[] => {
+  const { reguleringsdato } = konsolideret;
+  if (reguleringsdato === undefined) throw new Error('Loenudvikling kan ikke beregnes: reguleringsdato mangler');
+  const datedRows = konsolideret.manualRows.slice(1).flatMap((row) => row.dato === undefined || row.dato <= reguleringsdato
+    ? []
+    : [{ startIso: row.dato, grundloen: amountValueToNumber(row.grundloen) ?? 0 }])
+    .sort((a, b) => a.startIso.localeCompare(b.startIso));
+  const pakkePaa = (dato: ISODateString, grundloen: number) => {
+    const komponenter = resolveOffentligPakke(regler, dato, grundloen);
+    const vaerdi = beregnPakkevaerdi(komponenter);
+    if (!Number.isFinite(vaerdi) || vaerdi <= 0) throw new Error('Loenudvikling kan ikke beregnes: ugyldig manuel pakkevaerdi');
+    return { komponenter, vaerdi };
+  };
+  const basis = pakkePaa(reguleringsdato, basisloen);
+  const segments = segmentRanges.flatMap((range) => buildSegmentsFromStartDates(range, new Set([
+    ...datedRows.map(({ startIso }) => startIso).filter((dato) => dato > range.fra && dato <= range.til),
+    ...resolvePakkeskift(regler, range.fra, range.til),
+  ])).map((segment): LoenreguleringsSegment => {
+    const row = findLatestByDateInSortedList(datedRows, segment.fra, 'manual:segment');
+    const periode = pakkePaa(segment.fra, row?.grundloen ?? basisloen);
+    const regulering = buildReguleringsbevis(basis.vaerdi, periode.vaerdi, {
+      kind: 'pakke', referenceDate: reguleringsdato,
+      periodRateDate: [row?.startIso, resolveSenestePakkeskift(regler, segment.fra), reguleringsdato]
+        .filter((dato): dato is ISODateString => dato !== undefined).sort().at(-1),
+      referenceComponents: basis.komponenter, periodComponents: periode.komponenter,
+    });
+    return { ...segment, deltaPct: regulering.appliedDeltaPct, regulering };
+  }));
+  if (segments.length === 0) throw new Error('Loenudvikling kan ikke beregnes: ingen manuelle segmenter');
+  return segments;
 };
 
 const byggResultat = (
@@ -104,6 +156,10 @@ const byggResultat = (
     fritvalgPct: parsePercentInput(baseRow.fritvalg),
     pensionPct: parsePercentInput(baseRow.agPension),
   };
+  const { offentligeRegler } = konsolideret;
+  if (offentligeRegler !== undefined) {
+    return { segmenter: buildOffentligeManuelleSegmenter(konsolideret, offentligeRegler, baseComponents.grundloen, segmentRanges) };
+  }
   const resolveStoreBededagPctForManualDate = (iso: ISODateString | undefined): number =>
     resolveStoreBededagstillaegPct(iso, konsolideret);
 

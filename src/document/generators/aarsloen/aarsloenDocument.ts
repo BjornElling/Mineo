@@ -7,7 +7,7 @@
 import type { DocumentComposer } from '../../model/documentModel';
 import { buildStamdataBrevhovedData, defineDocument, writeLabelValueRows } from '../documentGeneratorSetup';
 import { buildFormattedTotalRowSpec, type ColumnSpec, type RowSpec } from '../../layout/tableSpec';
-import { calculateStandardLoenRowDerived, type StandardLoenSatserInput } from '../../../domain/aarsloen/standardLoenRowCalculations';
+import { calculateStandardLoenRowDerived, type StandardLoenRowDerived, type StandardLoenSatserInput } from '../../../domain/aarsloen/standardLoenRowCalculations';
 import type { DocumentCommonOptions } from '../../layout/documentOptions';
 import type { AmountValue } from '../../../schemas/amountExpressionSchema';
 import type { StandardLoenTableRow, LoenPaaHelligdage, Loenperiode, TillaegAngivesSom } from '../../../schemas/formSchemas';
@@ -104,7 +104,7 @@ const addSatserSection = (
   satsKilde: AarsloenDocumentSatsKilde | null,
 ): void => {
   // Definer alle mulige satser
-  const satsDefinitioner: Array<{ key: keyof StandardLoenSatserInput; label: string }> = [
+  const satsDefinitioner: Array<{ key: Exclude<keyof StandardLoenSatserInput, 'offentligeYdelser'>; label: string }> = [
     // Satsen navngives med den ydelse, den er (`feriepenge-begreber-contract.md` §2d).
     // Satsinputtets type tillader en tekst; den kan ikke klassificeres sikkert og får feltets generiske navn.
     { key: 'feriePct', label: ferieYdelseNavn(typeof satser.feriePct === 'number' ? satser.feriePct : undefined) },
@@ -149,7 +149,8 @@ const addIndtaegtsoplysningerTable = (
   loenperiode: Loenperiode,
   satser: StandardLoenSatserInput,
   beregnetAarsloen: number,
-  tillaegAngivesSom: TillaegAngivesSom
+  tillaegAngivesSom: TillaegAngivesSom,
+  raekkebeloeb: Readonly<Record<string, StandardLoenRowDerived>> | undefined,
 ): void => {
   writer.writeBoldSubheader('Indtægtsoplysninger');
 
@@ -192,13 +193,7 @@ const addIndtaegtsoplysningerTable = (
     // Periode-kolonner (fra/til) via den delte resolver – dag-perioden formateres
     // til dansk DD-MM-ÅÅÅÅ dér, så ISO-datoer aldrig lækker ud i tabellen.
     const [col0Val, col1Val] = resolveStandardLoenPeriodColumns(row, loenperiode);
-    const derived = calculateStandardLoenRowDerived(row, {
-      feriePct: satser?.feriePct,
-      fritvalgPct: satser?.fritvalgPct,
-      shSoPct: satser?.shSoPct,
-      storeBededagPct: satser?.storeBededagPct,
-      pensionPct: satser?.pensionPct,
-    }, { mode: tillaegAngivesSom });
+    const derived = raekkebeloeb?.[row.id] ?? calculateStandardLoenRowDerived(row, satser, { mode: tillaegAngivesSom });
 
     return {
       cells: [
@@ -513,6 +508,8 @@ type GenerateAarsloenDocumentParams = DocumentCommonOptions & Readonly<{
   satsKilde?: AarsloenDocumentSatsKilde | null;
   tillaegAngivesSom: TillaegAngivesSom;
   tableData: readonly StandardLoenTableRow[];
+  /** Rækkernes beregnede tillæg. Uden dem regnes de af de viste satser. */
+  raekkebeloeb?: Readonly<Record<string, StandardLoenRowDerived>>;
   beregnetAarsloen: number;
   omregningTilFuldtAar: boolean;
   periodeData: PeriodeResult | null;
@@ -541,6 +538,7 @@ export const generateAarsloenDocument = defineDocument<GenerateAarsloenDocumentP
     satsKilde = null,
     tillaegAngivesSom,
     tableData,
+    raekkebeloeb,
     beregnetAarsloen,
     omregningTilFuldtAar,
     periodeData,
@@ -565,7 +563,8 @@ export const generateAarsloenDocument = defineDocument<GenerateAarsloenDocumentP
     loenperiode,
     satser,
     beregnetAarsloen,
-    tillaegAngivesSom
+    tillaegAngivesSom,
+    raekkebeloeb
   );
 
   // Betinget: Beregningsprincipper og beregning (kun hvis omregning er aktiveret)

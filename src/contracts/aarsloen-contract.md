@@ -65,6 +65,12 @@ I Overenskomst vises samme organisationsfiltre og overenskomstvælger som på L�
 
 Feriesatsen indtastes altid manuelt. Fritvalg, SH/SO og arbejdsgiverpension fastsættes og låses af overenskomsten; ved offentlige tillæg uden sats forbliver feltet manuelt som på Lønindkomst. Indtil både overenskomst og en gyldig dato kendes, står de tre felter låste og tomme med en tooltip om det, der mangler; dækningsteksten bruges kun ved en dato før overenskomstens første satser. `resolveAarsloenSatsBindings` i `aarsloenTillaeg.ts` er det ene sted for låsningen, descriptor-relevansen og projektionen. Helligdagsvalget indgår i det fælles satsopslag, herunder tilpasning af både SH/SO og fritvalg.
 
+**Offentlige lønregler.** `resolveAarsloenLoenregler` (`aarsloenLoenregler.ts`) afgør ét sted, om årslønnen følger de offentlige regler, og giver
+løntabellen, beregningen og dokumentet samme rækkeberegning. Årsløn regner med den faktiske ydelse: ferietillæg ved løn under ferie, ellers
+feriegodtgørelse. I Overenskomst gælder satserne på reguleringsdatoen for alle rækker; uden overenskomst gælder satserne på rækkens egne dage, og rækken
+deles ved hver skæringsdato. Store Bededagstillægget følger området og ikke tilvalget. En sats, der ikke kan fastslås, er en blokerende linje med den
+manglende sats og perioden, og tabellen viser «—». «Beløb» beregnes som for private.
+
 Store Bededagstillæg har i Overenskomst samme til-/fravalg som på Lønindkomst. Valget vises kun ved Almindelig løn på helligdage, og satsen udledes af den valgte reguleringsdato og tilvalget gennem den eksisterende fælles regel: 0,45 % fra 1. januar 2024, ellers 0 %; uden gyldig dato er satsen ukendt og vises tom, ikke 0 %. Ved fravalg fra 2024 genbruges Lønindkomsts ikke-blokerende advarsel. Nye sager starter med tilvalget slået til. Procent- og Beløb-tilstandenes eksisterende adfærd ændres ikke.
 
 Årslønnens eksisterende ferie-/SH-advarsler vurderes også uden helårsomregning i Overenskomst. Advarsler om 6. ferieuge vises fortsat kun ved aktiv omregning, hvor valget er synligt. En SH/SO-sats, overenskomsten selv har fastsat og låst, vurderes ikke. En feriesats over 20 % får i Procent og Overenskomst samme gule ring og tekst som på Lønindkomst – også i tidligere gemte sager; over 25 % er den rød. Feriegodtgørelse (12 % og derover) sammen med vist «Fuld løn under ferie» = Ja er en rød, blokerende feltfejl, ikke en advarsel, og advarselsteksterne navngiver ydelsen efter satsen (`feriepenge-begreber-contract.md` §2c–2d). EO’s tvungne både-og gælder ikke årsløn.
