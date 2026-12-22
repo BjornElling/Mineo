@@ -118,9 +118,9 @@ grundlaget. Pension og udbetalt fritvalg gør ikke.
 Den almindelige sats er **1,95 %** til og med 30. april 2024 og **2,48 %** fra 1. maj 2024. Nogle grupper har en højere
 sats (§4.2).
 
-**Programmet fastsætter ikke satsen.** Den afhænger af overenskomst, kommune og stilling (§4.2), og satserne før 2015 er
-ikke verificeret. Brugeren indtaster den derfor selv (§10, nr. 11). Forbuddet mod automatisk «særligt ferietillæg» i
-`indskudte-loentillaeg-contract.md` §6 består.
+**Satsen vælges som en satsgruppe.** Brugeren vælger på en liste den sats, der gælder på beregningstidspunktet, og programmet
+følger selv gruppens senere og tidligere ændringer (§4.2). På specialoverenskomster med kun én sats er den udfyldt på
+forhånd (§10, nr. 11).
 
 ### 2.6 Feriegodtgørelse – ansatte uden løn under ferie
 
@@ -155,34 +155,33 @@ raskmelding, herunder fleksjob (`docs/domain/taf/feriegodtgoerelse-under-sygemel
 At månedslønnen allerede dækker ferien, er altså ikke en fejl under sygemelding. Årsløn er ikke omfattet af reglen.
 
 **Sats for KL-ansatte under sygemelding.** Den ene procent i ferietillægget er omregnet til de 12,5 % eller 15 %. Kun
-forhøjelsen (`t − 1 %`) lægges til. KL-ansatte har ret til 6. ferieuge. For grupper med standardsatsen skal brugeren
-derfor indtaste:
+forhøjelsen (`t − 1 %`) lægges til. KL-ansatte har ret til 6. ferieuge. For satsgruppen «standard»
+bliver den samlede sats:
 
 | Periode | Beregning | Sats |
 |---|---|---:|
 | Til og med 30. april 2024 | 15,00 + 0,95 | 15,95 % |
 | 1. maj 2024 – 31. december 2027 | 15,00 + 1,48 | 16,48 % |
 
-De to dele har hvert sit grundlag: `(Lp + Li + F + P/3) × 15 % + (Lp + Li) × (t − 1 %)`. Programmet deler selv den
-indtastede sats: De første 15 % er feriegodtgørelsen, og resten er forhøjelsen. For en timelønnet beregnes hele satsen af
-det brede grundlag (§2.6).
+De to dele har hvert sit grundlag: `(Lp + Li + F + P/3) × 15 % + (Lp + Li) × (t − 1 %)`. De angives i hvert sit felt:
+grundsatsen (15 %, 12,5 % eller 1 %) og satsgruppen. Programmet lægger selv forhøjelsen til, så brugeren ikke skal regne
+16,48 % ud og ikke kan tælle den første procent to gange. For en timelønnet beregnes begge dele af det brede grundlag
+(§2.6).
 
-**Skiftet 1. maj 2024.** Krydser beregningen datoen, skal satsen kunne angives før og efter. Ellers mangler kompensationen
-for Store Bededag, når det tillæg stopper 30. april 2024. Feltet «Feriegodtgørelse/-tillæg fra 1. maj 2024» vises kun i den
-situation. Er det tomt, bruges den første sats hele vejen, og en gul, ikke-blokerende linje siger det.
+**Skiftet 1. maj 2024** sker automatisk: Har brugeren valgt 1,95 % på et tidspunkt før datoen, regnes der med 2,48 % fra
+datoen, og omvendt. Dermed videreføres kompensationen for Store Bededag, når det tillæg stopper 30. april 2024.
 
 HK-ansat, 35.000 kr., december 2026: `36.983,33 × 15 % = 5.547,50` og `35.000 × 1,48 % = 518,00`. Med pension på 5.950 kr.
 bliver lønpakken 47.015,50 kr. Mineo giver med 16,95 % 47.891,03 kr.
 
 **Fra 1. januar 2028** er 6. ferieuge afløst af det årlige bidrag. Satsen bliver 12,5 % plus fritvalgsbidragene, og
-den indtastede forhøjelse falder bort. Ferietillægget
-på 1 % er udtrykkeligt indregnet i det månedlige bidrag på 2,42 %, så efter samme princip lægges 1,42 % til sammen med
+den valgte satsgruppe ophører. Ferietillægget på 1 % er udtrykkeligt indregnet i det månedlige bidrag på 2,42 %, så efter samme princip lægges 1,42 % til sammen med
 overenskomstens supplement og det årlige bidrag på 2,35 %. Om fritvalgsbidraget selv indgår i feriegodtgørelsens grundlag,
 skal afklares i den ajourførte ferieaftale, før 2028-reglerne tages i brug.
 
-**Programmet stopper ikke selv ved raskmelding.** Vedrører en opgørelse tiden efter raskmeldingen, skriver brugeren
-ferietillægget (fx 2,48 %) i feriesatsfeltet. Under 12 % regnes satsen som særlig feriegodtgørelse efter §2.5; fra 12 %
-som feriegodtgørelse. Det er den skillelinje, Mineo allerede bruger.
+**Programmet stopper ikke selv ved raskmelding.** Vedrører en opgørelse tiden efter raskmeldingen, skriver brugeren 1 % som
+grundsats. Med satsgruppen lagt til bliver det den samlede særlige feriegodtgørelse, fx `1,00 + 1,48 = 2,48 %`. Under 12 %
+beregnes satsen efter §2.5 og fra 12 % som feriegodtgørelse. Det er den skillelinje, Mineo allerede bruger.
 
 ### 2.8 Arbejdstidstillæg
 
@@ -345,7 +344,7 @@ Elever har egne satser, typisk 6,00 %. De holdes ude, indtil der er et konkret b
 
 ### 4.2 Særlig feriegodtgørelse
 
-Tabellen bruges til vejledning af brugeren og må ikke lægges ind som faste satser.
+Hver række er en satsgruppe med sin egen datostyrede serie. Tabellen er grundlag for listen i §8.1.
 
 | Overenskomst | Til 30.4.2024 | Fra 1.5.2024 |
 |---|---:|---:|
@@ -361,6 +360,27 @@ Tabellen bruges til vejledning af brugeren og må ikke lægges ind som faste sat
 Ferieaftalen fra 2015 har de samme satser som kolonnen «Til 30.4.2024» for de fleste grupper. Kandidater på 70.01 havde
 2,30 % til 31. marts 2016. Skiftetidspunkter før 2015 er **ikke** verificeret. For 33.01 angiver overenskomsten 1. april
 2025 og bilaget 1. maj 2024; det skal afklares.
+
+**Regler for satsgrupperne:**
+
+- **Gruppen gemmes, ikke tallet.** To grupper kan have samme sats på én dato og forskellig sats senere. Kandidater på 70.01
+  er derfor en selvstændig gruppe.
+- **Tidligst 1. april 2015.** Før den dato er satserne ikke verificeret, og kun «Anden sats» kan vælges.
+- **33.01, protokollat 1** kan først reguleres automatisk, når datoen er afklaret. Indtil da bruges «Anden sats».
+- **Timelønnede** har deres egne grupper: 0,45 % og, på 70.01/70.21, 0,80 %. De ændres ikke i 2024.
+- **§ 24-valg** har 0,45 → 0,98 % og 0,80 → 1,33 % (§2.6).
+- **Ophør 31. december 2027** gælder alle grupper.
+
+**Forhåndsudfyldning.** Den kræver, at overenskomsten kun har én sats for månedslønnede:
+
+| Overenskomst | Forhåndsudfyldt | Grundlag |
+|---|---|---|
+| 50.01 Lærere | 2,15 → 2,68 % | Satsen står i overenskomsten og i 05.11, bilag 1 |
+| 30.11 HK administration og it | 1,95 → 2,48 % | Standardsatsen. Frederiksberg har en højere sats, men er udtrykkeligt undtaget fra 30.11 og har sin egen overenskomst |
+| Den generelle «KL-overenskomst» | Nej | Dækker alle grupper; brugeren skal vælge |
+
+Nye overenskomster får kun en forhåndsudfyldt sats, hvis samme krav er opfyldt. 40.41 og 70.01 opfylder det ikke, fordi
+satsen afhænger af stillingen.
 
 ### 4.3 Resultatløn
 
@@ -465,7 +485,7 @@ type KlYdelse = Readonly<{
   art: YdelseArt;
   grundlag: readonly [Loendel, ...Loendel[]];
   ferieformer: readonly [Ferieform, ...Ferieform[]];
-  satser: readonly [KlSats, ...KlSats[]] | 'brugerindtastet'; // ferieydelserne er brugerindtastede
+  satser: readonly [KlSats, ...KlSats[]];
 }>;
 
 type KlRegelsaet = Readonly<{
@@ -478,7 +498,10 @@ type KlRegelsaet = Readonly<{
 ```
 
 - **Fælles regler skrives ét sted.** Ferieaftalen, 6. ferieuge, Store Bededag og 05.17 er standardydelser. En
-  overenskomst angiver kun sine afvigelser. Feriesatsen er ikke data i regelsættet, men brugerens indtastning.
+  overenskomst angiver kun sine afvigelser.
+- **Satsgrupperne for ferietillæg er fælles data** (`KlFerietillaegsgruppe`: id, betegnelse, ansættelsesform og daterede
+  satser). Et regelsæt har højst én `forhaandsvalgtFerietillaegsgruppe`. En test kræver, at den kun findes, hvor
+  overenskomsten har én sats.
 - **Type A er ikke en ydelse.** Den kan derfor ikke ved en fejl blive lagt oven i pensionen.
 - **Grundlagsskiftet i 2028** er en ny ydelse med eget grundlag, ikke en betingelse i beregningen.
 - **Grundlaget er en type**, så en ukendt løndel ikke kan kompilere.
@@ -544,8 +567,20 @@ reguleringsdatoen følger dog stadig KL-reglerne, når ansættelsesforholdet har
 | **Stilling** | Kun når satsen afhænger af den. Er der én gruppe, vises feltet ikke |
 | **Månedslønnet / timelønnet** | Kun ved KL-overenskomst. Forvalgt: Månedslønnet |
 | **Fuld løn under ferie** | Som i dag. Ved timelønnet er svaret Nej og vises ikke |
-| **Feriegodtgørelse/-tillæg** | Altid. Brugeren indtaster satsen, også ferietillægget efter raskmelding. Hjælpeteksten forklarer, at kun forhøjelsen ud over 1 % lægges til de 15 %, og nævner 15,95 % og 16,48 % som de almindelige satser |
-| **Feriegodtgørelse/-tillæg fra 1. maj 2024** | Kun når beregningen krydser datoen (§2.7) |
+| **Feriegodtgørelse/-tillæg** | Altid. Grundsatsen: 15 %, 12,5 % eller, efter raskmelding, 1 % |
+| **Forhøjet ferietillæg** | Kun ved KL-overenskomst. Liste over de samlede satser på beregningstidspunktet |
+
+**Listen «Forhøjet ferietillæg»** viser samlet sats og eksempler, fx «2,48 % – de fleste, bl.a. HK, pædagoger og SOSU» og
+«2,68 % – lærere». Satserne er dem, der gælder på beregningstidspunktet; ændres datoen, vises gruppens sats på den nye dato.
+
+- Lærere og HK er udfyldt på forhånd. Valget er ikke låst.
+- Ved den generelle «KL-overenskomst» er feltet tomt. Det er en manglende indtastning: ingen rød ring, men en blokerende
+  linje i «Fejl og advarsler».
+- **«Anden sats»** åbner et procentfelt. Satsen er uændret i hele perioden til og med 31. december 2027, og det står ved
+  feltet.
+- Skiftes overenskomst, udfyldes feltet på ny, hvis den nye har en forhåndsudfyldt sats. Ellers ryddes det.
+
+Under feltet vises resultatet: «15,00 % + 1,48 % = 16,48 %. Den første procent er allerede indeholdt i de 15 %.»
 
 Brugeren bliver **ikke** spurgt om fritvalg som løn eller pension, egetbidrag, Store Bededag, SH-sats eller
 2028-ordningen. Felter for disse vises låst med værdi og forklaring.
@@ -596,8 +631,9 @@ under tabellen. Den særskilte HK-note om fritvalg via pension afløses af de f�
 |---|---|
 | Lønrække krydser en skæringsdato | Rækken deles ved datoen, som i dag |
 | Raskmelding, delvis raskmelding eller fleksjob midt i perioden | Ingen automatik (§10, nr. 2). Tiden efter opgøres særskilt med ferietillægget som sats |
-| Gemt KL-sag | Beregningsmåden ændres tavst. Den indtastede feriesats bevares altid, også 16,95 % |
-| Feriesatsen er 16,95 % på en KL-overenskomst | Gul, ikke-blokerende forklaring: Det almindelige ferietillæg på 1 % er allerede omregnet |
+| Gemt KL-sag | Beregningsmåden ændres tavst. Den indtastede feriesats bevares, og filen har intet valg af satsgruppe. Det læses som «Indgår i satsen ovenfor», så intet lægges til to gange, og sagen ikke blokeres |
+| Grundsatsen er over 15 %, og en satsgruppe er valgt | Gul, ikke-blokerende forklaring: Forhøjelsen lægges til automatisk, så grundsatsen skal være 15 % |
+| Grundsatsen er 16,95 % uden valgt satsgruppe | Gul, ikke-blokerende forklaring: Det almindelige ferietillæg på 1 % er allerede omregnet |
 | Beregningsperioden ligger før satserne begynder | Brugeren indtaster; perioden nævnes. Aldrig 0 % |
 | Sagens periode rækker ud over de kendte satser | Seneste sats føres frem. Ydelser med ophørsdato føres aldrig frem |
 | 1.1.2028 er nået, men supplementet mangler | Beregning med 2028-regler spærres for den overenskomst; den gamle ordning må ikke fortsætte |
@@ -627,17 +663,20 @@ under tabellen. Den særskilte HK-note om fritvalg via pension afløses af de f�
 | 8 | Årligt fritvalgsbidrag på 2,35 % | Lægges til. Det er en særskilt opsparing, der bruges på fridage (05.17 § 4, stk. 3, og § 8, stk. 6) |
 | 9 | Seniorbidrag | Indgår ikke |
 | 10 | Rækkefølge for overenskomster | 50.01 og 30.11, derefter 60.01, 61.01, 73.01, 70.01 og 31.01. Den generelle «KL-overenskomst» bevares |
-| 11 | Kommunal forhøjelse som fast sats | Nej. Betingelsen for en fast sats er ikke opfyldt (se nedenfor) |
+| 11 | Kommunal forhøjelse | Vælges på en liste over satserne på beregningstidspunktet. Programmet følger selv ændringerne. Udfyldt på forhånd for lærere og HK, tom for den generelle «KL-overenskomst» |
 
-### Hvorfor feriesatsen ikke er fast
+### Hvorfor satsen vælges og ikke er låst
 
-Udvikleren tillod en fast sats, hvis det endegyldigt kunne garanteres, at der ikke findes andre. **Det kan ikke
-garanteres:**
+En låst sats krævede, at der ikke findes andre. Det kan ikke garanteres:
 
 - Aftalen har otte niveauer for den samlede sats, fra 1,95 % til 2,45 % før 1. maj 2024 og fra 2,48 % til 2,98 % derefter.
-- Satsen kan afvige inden for samme fagområde. HK-ansatte har 2,48 %, men i Frederiksberg (6.30.11) 2,78 %.
+- I nogle overenskomster afhænger satsen af stillingen (40.41 og 70.01).
 - Kandidater på 70.01 skiftede sats i 2016, og for 33.01 er kilderne uenige om datoen for stigningen.
 - Satser før 2015 er ikke verificeret, og kommende overenskomster kan ændre dem.
+
+Listen løser det, fordi brugeren vælger gruppen, mens programmet kun fører den valgte gruppes kendte satser frem og tilbage.
+Forbuddet mod særligt ferietillæg i `indskudte-loentillaeg-contract.md` §6 lempes tilsvarende: Det gælder fortsat private
+overenskomster, og for KL må tillægget kun beregnes ud fra det viste valg.
 
 ---
 
@@ -676,7 +715,8 @@ Hver fase afsluttes med grønne kvalitetstjek og et samlet commit efter udvikler
 
 ### Fase 6 – Dokumentation
 - Ny kontrakt `src/contracts/kl-loenberegning-contract.md` med §2, §7 og de forkastede alternativer.
-- Ret `indskudte-loentillaeg-contract.md` §2a. §6 og værnet i `indskudteLoentillaeg.test.ts` består.
+- Ret `indskudte-loentillaeg-contract.md` §2a, og lemp §6 for KL. Værnet i `indskudteLoentillaeg.test.ts` skal fortsat
+  fange særligt ferietillæg uden for KL.
   Ret desuden `feriepenge-begreber-contract.md` §2 og §2b, `aarsloen-contract.md` §2b, `kommunalt-egetbidrag.md`,
   `tabt-arbejdsfortjeneste.md` (0,96 → 0,95 %) og SFGG-dokumentet.
 - Udvid `docs/vejledninger/tilfoej-overenskomst.md` med KL. Slet denne plan.
@@ -684,7 +724,7 @@ Hver fase afsluttes med grønne kvalitetstjek og et samlet commit efter udvikler
 ### 11.1 Facit til test
 
 Tallene er regnet uden for programmet. Løn under ferie og ikke sygemeldt, medmindre andet er angivet. Facit 5
-og 9 er med det årlige bidrag. Feriesatsen er testens indtastning, ikke en sats fra programmet.
+og 9 er med det årlige bidrag. Satsgruppen er valgt i testen.
 
 | # | Situation | Facit |
 |---|---|---:|
@@ -702,6 +742,7 @@ og 9 er med det årlige bidrag. Feriesatsen er testens indtastning, ikke en sats
 | 12 | HK, 35.000, december 2026, sygemeldt | 47.015,50 |
 | 13 | HK, 35.000, marts 2024, sygemeldt, uden Store Bededagstillæg | 46.830,00 |
 | 14 | Lærer, 40.000, december 2026, sygemeldt | 54.692,40 |
+| 15 | HK, 35.000, sygemeldt, valgt 1,95 % i marts 2024 og fremført til december 2026 | 47.015,50 |
 
 Desuden kontrolleres:
 
