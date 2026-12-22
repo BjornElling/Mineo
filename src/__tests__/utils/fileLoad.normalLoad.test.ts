@@ -12,6 +12,8 @@ import { FileSelectionError } from '../../utils/fileLoadSource';
 import { logError } from '../../utils/logger';
 import { getProductionInputCatalog } from '../../inputCore/catalog/productionCatalog';
 import { createAarsloenInitialValues } from '../../domain/aarsloen/aarsloenInitialValues';
+import { ANDEN_SATS } from '../../domain/loen/kl/klRegelsaetOpslag';
+import { lavOffentligEo, maanedsraekke, regnOffentligEo } from '../domain/erstatningsopgoerelse/helpers/offentligEoSag';
 import { createEmptyPersistedInputSections } from '../../inputCore/settledInput';
 import { projectEoSave } from '../../persistence/eoSaveProjection';
 import {
@@ -210,6 +212,40 @@ describe('fileLoad – normalLoadFlow', () => {
       expect(kort).toEqual(version === '3.18'
         ? [[1, 'Nej'], [2.95, 'Ja'], [1, undefined]]
         : [[12.5, undefined], [16.95, undefined], [1, undefined]]);
+    }
+  });
+
+  it.each([
+    ['laerer-overenskomsten', {}, {}],
+    ['hk-kl-administration-it', {}, {}],
+    ['kl-overenskomst', { pensionPct: 17, fritvalgPct: 1 }, { pensionSatsvalg: ANDEN_SATS }],
+    ['rltn-overenskomst', { pensionPct: 12.5 }, { pensionSatsvalg: ANDEN_SATS }],
+  ] as const)('åbner en ældre sag med %s uden besked og regner den som en ny sag med de samme satser', async (overenskomstId, satser, valg) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-06-15T12:00:00Z'));
+    try {
+      const sag = (af: Parameters<typeof lavOffentligEo>[0]['af']) => lavOffentligEo({
+        af: { overenskomstId, ...satser, feriePct: 1.95, indtaegtsoplysningerTableData: [maanedsraekke('2024-04', 40_000)], ...af },
+        beregningsperiode: ['2024-04', '2024-04'],
+        taf: [{ fra: '2024-05-01', til: '2024-12-31', tilstand: 'uarbejdsdygtig' }],
+        eo: { opgørelseLavetDen: toISODateString('2026-12-01') },
+      });
+      const content = await encryptLoadContainer({ erstatningsopgoerelse: sag({}) }, '3.18');
+      selectFileMock.mockResolvedValueOnce(new File([content], 'offentlig.eo'));
+      readFileMock.mockResolvedValueOnce(content);
+      const result = await loadFromFile();
+      expect(result.status).toBe('loaded');
+      if (result.status !== 'loaded') return;
+      const indlaest = result.snapshot.erstatningsopgoerelse as ReturnType<typeof sag>;
+      // Satserne i sagen er dem, brugeren skrev.
+      expect(indlaest.loenindkomstAnsaettelsesforhold[0]).toMatchObject({ overenskomstId, ...satser, feriePct: 1.95 });
+      const aeldre = regnOffentligEo(indlaest);
+      const ny = regnOffentligEo(sag({ ferietillaegSatsvalg: ANDEN_SATS, ...valg }));
+      expect(aeldre.fejl).toEqual([]);
+      expect(aeldre.netto?.tabtArbejdsfortjenesteOre).toBeGreaterThan(8 * 4_600_000);
+      expect(aeldre.netto).toEqual(ny.netto);
+    } finally {
+      vi.useRealTimers();
     }
   });
 

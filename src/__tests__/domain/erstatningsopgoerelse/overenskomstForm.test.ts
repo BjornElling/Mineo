@@ -77,6 +77,7 @@ const createPrivateKonsolideret = (
   offentligLoenEkstraGrundloen: 0,
   offentligLoenEkstraGrundloenAngivesPer: 'Måned',
   offentlig: null,
+  offentligeRegler: undefined,
   tafRanges,
   ...overrides,
 });

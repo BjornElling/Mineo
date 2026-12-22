@@ -123,12 +123,6 @@ type OffentligOverenskomstMeta = OverenskomstMeta & Readonly<{
   offentligType: OffentligOverenskomstType;
 }>;
 
-type OffentligOverenskomstSatser = Readonly<{
-  id: OverenskomstId;
-  satser: ReadonlyArray<OverenskomstPeriodeSats>; // Nyeste foerst
-  shDageAlmindeligLoenRegel?: ShDageAlmindeligLoenRegel;
-}>;
-
 type ShDageAlmindeligLoenRegel = Readonly<{
   readonly fritvalgDelta?: number;              // Decimal-procentpoint (0.01 = +1,00 %-point)
   readonly shSoDelta?: number;                  // Decimal-procentpoint (0.01 = +1,00 %-point)
@@ -294,75 +288,6 @@ const offentligeOverenskomster: ReadonlyArray<OffentligOverenskomstMeta> = [
       bortfalderUnderArbejdsgiverbetaltSygeloen: false,
       referenceperiodeLabel: '4 uger',
     },
-  },
-];
-
-const offentligeOverenskomstSatser: ReadonlyArray<OffentligOverenskomstSatser> = [
-  // KL og RLTN har ikke særskilte tillægssatser i denne tabel.
-  // For de to overenskomster betyder manglende entry, at felterne er brugerredigerbare.
-  // Læreroverenskomsten og HK/KL's overenskomst for administration og IT er undtagelserne, fordi de har
-  // autoritative fritvalg-/pensionssatser.
-  // AG-pens. er HELE pensionsbidraget. Overenskomsterne kalder 1/3 af det «egetbidrag», men arbejdsgiveren betaler
-  // det hele oven i lønnen, så satsen må ikke nedsættes til 2/3 (docs/domain/taf/kommunalt-egetbidrag.md).
-  {
-    id: toOverenskomstId('laerer-overenskomsten'),
-    satser: satserFromTable(
-      {
-        shSoSats: null,
-        sfgg: null,
-        sfggFaglKbh: null,
-        sfggFaglProv: null,
-        sfggUfaglKbh: null,
-        sfggUfaglProv: null,
-      },
-      [
-        // fraDato          │ Grundløn   │ Fritvalg │ AG-pens.
-        ['01-04-2025',       null,         0.0164,    0.1730 ],
-        ['01-04-2022',       null,         0.0138,    0.1730 ],
-        ['01-04-2019',       null,         0.0083,    0.1730 ],
-        ['01-01-2012',       null,         0.0064,    0.1730 ],
-      ]
-    ),
-  },
-  {
-    // KL/HK 30.11 – O.24: § 13 (pension) og § 15 (frit valg); O.26: § 8 (fritvalgslønkonto),
-    // § 14 (pension) og § 16 (frit valg).
-    // Pensionen afhænger af grundlønstrinnet; tabellen bærer hovedgruppen (trin 14–42) og dens samlede
-    // pensionsbidrag (udviklerens historiske oversigt), afgrænset til 1.1.2005 (satsen fra 1.4.2003).
-    // Trin 43–49 ligger højere (O.26: 18,71 % → 19,71 %), og 1.4.2019–31.3.2022 havde grundløn 32 til
-    // 42 + 3.900 kr. 16,31 % (O.18 § 11, stk. 1); begge dele angives ikke her (bevidst valg).
-    // Fritvalg: fritvalgsopsparing sker ved et tilsvarende fradrag i pensionsbidraget (den del, der overstiger
-    // 15,10 % / fra 1.1.2022 15,00 %) – allerede indeholdt i pensionssatsen, derfor 0. Tærskelskiftet 1.1.2022
-    // ændrer ikke det samlede bidrag og har ingen egen række. 1.4.–31.12.2027 midlertidigt løntillæg 1,12 %
-    // (særlig feriegodtgørelse og forhøjet ferietillæg er indeholdt – motoren lægger fritvalg additivt til og
-    // beregner ikke ferie af det); fra 1.1.2028 supplerende fritvalgsbidrag 1,08 %.
-    // De generelle fritvalgsbidrag efter Aftale om fritvalgsordning (05.17, § 4) medregnes ikke her: det
-    // månedlige bidrag på 2,42 % afløser særlig feriegodtgørelse (forhøjet ferietillæg), og det årlige bidrag
-    // på 2,35 % afløser 6. ferieuge. Begge er eksisterende ferieydelser, der hører til den særskilte
-    // ferieberegning – ikke til overenskomsttabellen.
-    // EO'ens forklarende tekster: `HK_KL_FRITVALG_VIA_PENSION_TEKST` og `HK_KL_FRITVALGSTILLAEG_OK26_TEKST`.
-    id: toOverenskomstId('hk-kl-administration-it'),
-    satser: satserFromTable(
-      {
-        shSoSats: null,
-        sfgg: null,
-        sfggFaglKbh: null,
-        sfggFaglProv: null,
-        sfggUfaglKbh: null,
-        sfggUfaglProv: null,
-      },
-      [
-        // fraDato          │ Grundløn   │ Fritvalg │ AG-pens.
-        ['01-01-2028',       null,         0.0108,    0.1800 ],
-        ['01-04-2027',       null,         0.0112,    0.1800 ],
-        ['01-04-2025',       null,         0,         0.1700 ],
-        ['01-04-2022',       null,         0,         0.1668 ],
-        ['01-04-2016',       null,         0,         0.1595 ],
-        ['01-04-2009',       null,         0,         0.1550 ],
-        ['01-04-2006',       null,         0,         0.1510 ],
-        ['01-01-2005',       null,         0,         0.1430 ],
-      ]
-    ),
   },
 ];
 
@@ -1457,15 +1382,10 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
 
 ];
 
-/**
- * Katalogpayloaden omfatter både private og offentlige overenskomster. De offentlige
- * tillægssatser må ikke golden-låses indirekte gennem løntabellerne, fordi de er en
- * selvstændig beregningskilde og ellers kan ændres uden at katalogets fingerprint reagerer.
- */
+/** Katalogpayloaden omfatter både private og offentlige overenskomster. De offentliges satser står i lønreglerne. */
 export const overenskomstBeregningsdata = Object.freeze({
   privateOverenskomster: overenskomster,
   offentligeOverenskomster,
-  offentligeOverenskomstSatser,
 });
 
 const overenskomstById = new Map<OverenskomstId, Overenskomst>();
@@ -1482,18 +1402,6 @@ for (const offentligMeta of offentligeOverenskomster) {
     throw new Error(`Duplicate offentlig overenskomst-ID: "${offentligMeta.id}"`);
   }
   offentligOverenskomstTypeById.set(offentligMeta.id, offentligMeta.offentligType);
-}
-
-const offentligOverenskomstSatserById = new Map<OverenskomstId, OffentligOverenskomstSatser>();
-const offentligOverenskomstIds = new Set(offentligeOverenskomster.map((meta) => meta.id));
-for (const entry of offentligeOverenskomstSatser) {
-  if (!offentligOverenskomstIds.has(entry.id)) {
-    throw new Error(`Offentlig overenskomst-satser refererer ukendt ID: "${entry.id}"`);
-  }
-  if (offentligOverenskomstSatserById.has(entry.id)) {
-    throw new Error(`Duplicate offentlig overenskomst-satser-ID: "${entry.id}"`);
-  }
-  offentligOverenskomstSatserById.set(entry.id, entry);
 }
 
 const overenskomstMetaById = new Map<OverenskomstId, OverenskomstMeta>();
@@ -1579,9 +1487,7 @@ export const assertValidSfggPolicy = (
 };
 
 overenskomster.forEach((overenskomst) => assertValidSfggPolicy(overenskomst.meta, overenskomst.satser));
-offentligeOverenskomster.forEach((meta) =>
-  assertValidSfggPolicy(meta, offentligOverenskomstSatserById.get(meta.id)?.satser)
-);
+offentligeOverenskomster.forEach((meta) => assertValidSfggPolicy(meta));
 
 /**
  * Integritets-guard for en overenskomsts satsserie (fail-closed ved ægte datafejl).
@@ -1636,9 +1542,6 @@ export const assertPrivatOverenskomstFastsaetterTillaeg = (overenskomst: Overens
   }
 };
 overenskomster.forEach(assertPrivatOverenskomstFastsaetterTillaeg);
-offentligeOverenskomstSatser.forEach((entry) =>
-  assertOverenskomstSatserNyesteFoerst(entry.satser, entry.id)
-);
 
 // ===== OPSLAGS-FUNKTIONER =====
 
@@ -1832,47 +1735,6 @@ export const getOverenskomstSfggPolicy = (rawId: string): OverenskomstSfggPolicy
 
 export const isOffentligOverenskomstId = (rawId: string): boolean =>
   Boolean(getOffentligOverenskomstTypeById(rawId));
-
-const getOffentligTillaegsSatserForAlmindeligLoenPaaShDage = (
-  entry: OffentligOverenskomstSatser,
-  applyRule: boolean
-): ReadonlyArray<OverenskomstPeriodeSats> => {
-  if (!applyRule) return entry.satser;
-  const regel = entry.shDageAlmindeligLoenRegel;
-  if (!regel) return entry.satser;
-  return entry.satser.map((sats) => applyShDageAlmindeligLoenRegel(sats, regel));
-};
-
-export const getOffentligTillaegsSatserForDato = (
-  rawId: string,
-  dato: DanishDateString,
-  applyAlmindeligLoenPaaShDageRegel = false
-): OverenskomstPeriodeSats | undefined => {
-  const ref = resolveOverenskomstRefFromString(rawId);
-  if (!ref) return undefined;
-
-  const entry = offentligOverenskomstSatserById.get(ref.baseId);
-  if (!entry) return undefined;
-
-  const satser = getOffentligTillaegsSatserForAlmindeligLoenPaaShDage(entry, applyAlmindeligLoenPaaShDageRegel);
-  return getSatserForDatoFromList(satser, dato);
-};
-
-export const getOffentligTillaegsSatserForPeriode = (
-  rawId: string,
-  fraDato: DanishDateString,
-  tilDato: DanishDateString,
-  applyAlmindeligLoenPaaShDageRegel = false
-): ReadonlyArray<OverenskomstPeriodeSats> => {
-  const ref = resolveOverenskomstRefFromString(rawId);
-  if (!ref) return [];
-
-  const entry = offentligOverenskomstSatserById.get(ref.baseId);
-  if (!entry) return [];
-
-  const satser = getOffentligTillaegsSatserForAlmindeligLoenPaaShDage(entry, applyAlmindeligLoenPaaShDageRegel);
-  return getSatserForPeriodeFromList(satser, fraDato, tilDato);
-};
 
 /**
  * Find gaeldende satser for en given dato

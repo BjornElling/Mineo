@@ -1,5 +1,6 @@
 import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 import { formatAsAmount } from '../../../utils/formatUtils';
+import { erOffentligtLoenreguleret, type OffentligLoenejer } from '../../loen/offentligeYdelserForSag';
 import { opdelFeriegodtgoerelse } from '../../loen/ferieydelse';
 import { vurderEoFeriesats } from '../validation/loenindkomstSatsAssessment';
 import { formatPercentFixed2 } from './eoSharedUtils';
@@ -21,9 +22,10 @@ export const resolveFerieydelseOmregningTekst = (
     ErstatningsopgoerelseValues,
     'beregnesUdFra' | 'tafBeregningsperiodeFra' | 'tafBeregningsperiodeTil' | 'loenindkomstAnsaettelsesforhold'
   >,
-  af: FerieydelseAnsaettelsesforhold & Pick<LoenindkomstAnsaettelsesforhold, 'feriePct'>,
+  af: FerieydelseAnsaettelsesforhold & Pick<LoenindkomstAnsaettelsesforhold, 'feriePct'> & OffentligLoenejer,
 ): string | undefined => {
-  if (!omregnesFeriesats(af, values.beregnesUdFra)) return undefined;
+  // De offentlige satser følger lønreglerne på hver dato og kan ikke siges i én linje.
+  if (!omregnesFeriesats(af, values.beregnesUdFra) || erOffentligtLoenreguleret(af)) return undefined;
   const ferietillaeg = resolveAnvendtFeriesats(af, values.beregnesUdFra, 'ferietillaeg');
   if (ferietillaeg === undefined || vurderEoFeriesats(ferietillaeg, 'Ja')?.kind === 'deviation') return undefined;
 

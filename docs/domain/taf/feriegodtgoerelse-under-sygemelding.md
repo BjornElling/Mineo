@@ -26,7 +26,7 @@ forvejen ferien, så skadelidte bliver i en vis forstand overkompenseret. Det er
 
 Fra 1. januar 2027 optjener kommunalt ansatte ikke længere 6. ferieuge, men et årligt fritvalgsbidrag på 2,35 %. Det
 erstatter de 2,5 procentpoint for 6. ferieuge og må ikke lægges oven i dem. Satsen bliver 12,5 % + 2,35 % + 1,48 % i 2027.
-Udvikleren har afgjort det; det er endnu ikke bygget ind (`docs/implementation/kl-loenberegning.md` §2.7).
+Udvikleren har afgjort det. Fra 2028 er beregningen ikke afklaret, og programmet spærrer for sygemeldte med løn under ferie.
 
 Kilder: Aftale om ferie (05.12) § 25 giver 1 %, og Aftale om 6. ferieuge m.m. (05.11) § 32 giver forhøjelsen. KL's
 ferievejledning fra 2020 beskriver ydelsen som «et ferietillæg på 1 %» samt «et forhøjet ferietillæg på 0,95 %».

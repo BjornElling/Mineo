@@ -25,7 +25,8 @@ import type { InputReader } from '../../inputCore/inputReader';
 import type { EvaluationSourceToken } from '../../inputCore/evaluationSource';
 import { computeAarsloenBeregning, computeAarsloenPeriodeOgShDage, type AarsloenBeregningState } from './aarsloenBeregning';
 import { getStandardLoenPeriodKeys } from '../standardLoen/standardLoenTableValidation';
-import { calculateStandardLoenRowDerived } from './standardLoenRowCalculations';
+import { resolveAarsloenLoenregler, type AarsloenLoenregler } from './aarsloenLoenregler';
+import { beskrivSatsmangler } from '../loen/offentligeYdelserForSag';
 import {
   resolveAarsloenFeriedageOverskriderPeriodenIssue,
   resolveAarsloenOmregningGate,
@@ -163,16 +164,39 @@ export const resolveAarsloenFeriePctManglerIssue = (
     tillaegAngivesSom: values.tillaegAngivesSom,
     omregningAktiveret: options.omregningAktiveret,
   }) ? values.fuldLoenUnderFerie : aarsloenFuldLoenUnderFerieField.emptyValue;
+  const loenregler = resolveAarsloenLoenregler(values, options);
   if (!erFeriePctPaakraevet({
     satserErIBrug: erAarsloenSatsFelterRelevante(values.tillaegAngivesSom),
     loenraekker: values.tableData,
-    satsenOpgoeresSomFeriegodtgoerelse: !fuldLoenUnderFerie,
+    // For en offentligt ansat er en tom sats aldrig 0 %, heller ikke ved løn under ferie.
+    satsenOpgoeresSomFeriegodtgoerelse: loenregler.erOffentlig ? loenregler.kraeverFeriesats : !fuldLoenUnderFerie,
   })) return null;
   const result = reader.read(scalarRefs.feriePct);
   if (result.status !== 'usable' || result.value !== undefined) return null;
   const label = reader.labelOf(scalarRefs.feriePct);
   return { kind: 'consumer', consumerId: 'aarsloen', severity: 'error', reason: 'missing', code: `${scalarRefs.feriePct.descriptor.id}.missing`, field: toAnyFieldRefWithLabel(scalarRefs.feriePct, label), message: feriePctManglerBesked(label) };
 };
+
+/** De offentlige satser, rækkerne har brug for, men som ingen kender. De spærrer; en ukendt sats regnes aldrig som 0 %. */
+const resolveSatsmangelIssues = (
+  reader: InputReader,
+  values: AarsloenValues,
+  loenregler: AarsloenLoenregler,
+): readonly ConsumerIssue[] => beskrivSatsmangler(loenregler.mangler)
+  // Den tomme feriesats har allerede sin egen linje.
+  .filter(({ felt, aarsag }) => !(felt === 'feriePct' && aarsag === 'ikkeValgt' && loenregler.kraeverFeriesats))
+  .map(({ felt, aarsag, kode, besked }) => {
+    const ref = felt !== 'regler'
+      ? toAnyFieldRefWithLabel(scalarRefs[felt], reader.labelOf(scalarRefs[felt]))
+      : values.tillaegAngivesSom === 'overenskomst'
+        ? toAnyFieldRef(scalarRefs.overenskomstId)
+        : toAnyFieldRef(scalarRefs.arbejdsgiver);
+    return {
+      kind: 'consumer', consumerId: 'aarsloen', severity: 'error',
+      reason: aarsag === 'ikkeValgt' ? 'missing' : 'rule',
+      code: `aarsloen.${kode}`, field: ref, message: besked,
+    };
+  });
 
 /**
  * Feriegodtgørelse OG fuld løn under ferie (`feriepenge-begreber-contract.md` §2c).
@@ -245,6 +269,7 @@ export const resolveAarsloenFieldErrorGate = (
 
   const feriePctMangler = resolveAarsloenFeriePctManglerIssue(reader, values, options);
   if (feriePctMangler !== null) issues.push(feriePctMangler);
+  issues.push(...resolveSatsmangelIssues(reader, values, resolveAarsloenLoenregler(values, options)));
   const feriegodtgoerelseVedFuldLoen = resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue(reader, values, options);
   if (feriegodtgoerelseVedFuldLoen !== null) issues.push(feriegodtgoerelseVedFuldLoen);
 
@@ -284,6 +309,8 @@ export const resolveStandardLoenTableValidation = (
  */
 export type AarsloenReaderProjection = Readonly<{
   values: AarsloenValues;
+  /** Rækkernes tillæg og de viste satser – fælles for tabel, beregning, advarsler og dokument. */
+  loenregler: AarsloenLoenregler;
   tableValidation: StandardLoenTableValidationResult;
   omregningGate: AarsloenOmregningGate;
   /**
@@ -351,7 +378,9 @@ export const buildAarsloenReaderProjection = (reader: InputReader): AarsloenRead
   const feriePctRuleIssue = resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue(reader, values, {
     omregningAktiveret: omregningGate.effectiveEnabled,
   }) ?? undefined;
+  const loenregler = resolveAarsloenLoenregler(values, { omregningAktiveret: omregningGate.effectiveEnabled });
   const tabelSatserUkendte = erAarsloenOverenskomstSatserUkendte(values)
+    || loenregler.satserUkendte
     || resolveAarsloenFeriePctManglerIssue(reader, values, { omregningAktiveret: omregningGate.effectiveEnabled }) !== null
     || feriePctRuleIssue !== undefined;
   // Aggregatet afhænger af ALLE medregnede rækker, også de celler §1.10 isolerer.
@@ -369,7 +398,7 @@ export const buildAarsloenReaderProjection = (reader: InputReader): AarsloenRead
   const hasInvalidCell = tableValidation.errors.some(
     (error) => error.kind === 'cell' && error.issue === 'invalid'
   );
-  const calculation = fieldIssues.length > 0 || hasInvalidCell
+  const calculation = fieldIssues.length > 0 || hasInvalidCell || loenregler.satserUkendte
     ? null
     : computeAarsloenBeregning({ values, omregningAktiveret: omregningGate.effectiveEnabled });
 
@@ -391,13 +420,7 @@ export const buildAarsloenReaderProjection = (reader: InputReader): AarsloenRead
 
   // Rækkeadvarslerne nuller ikke beregningen og spærrer ikke dokumentet: en gentagen række eller en fremtidig
   // periode har kendte værdier og kan være rigtig. En række med en rød fejl får ingen gul advarsel oveni.
-  const aarsloenRowTotal = (row: (typeof values.tableData)[number]): number => calculateStandardLoenRowDerived(row, {
-    feriePct: values.feriePct,
-    fritvalgPct: values.fritvalgPct,
-    shSoPct: values.shSoPct,
-    storeBededagPct: values.storeBededagPct,
-    pensionPct: values.pensionPct,
-  }, { mode: tableMode }).samlet;
+  const aarsloenRowTotal = (row: (typeof values.tableData)[number]): number => loenregler.beregnRaekke(row).samlet;
   const tableRowWarnings = resolveStandardLoenRowWarnings({
     fieldSet: aarsloenStandardLoenFieldSet,
     rows: values.tableData,
@@ -441,6 +464,7 @@ export const buildAarsloenReaderProjection = (reader: InputReader): AarsloenRead
 
   return Object.freeze({
     values,
+    loenregler,
     tableValidation,
     omregningGate,
     calculation,

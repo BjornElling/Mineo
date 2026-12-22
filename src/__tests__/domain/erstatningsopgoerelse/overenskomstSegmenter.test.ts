@@ -2,6 +2,7 @@ import { buildOverenskomstSegmentContext } from '../../../domain/erstatningsopgo
 import { buildOffentligOverenskomstSegmenter } from '../../../domain/erstatningsopgoerelse/engines/regulering/forms/overenskomstOffentligSegmenter';
 import { buildPrivatOverenskomstSegmenter } from '../../../domain/erstatningsopgoerelse/engines/regulering/forms/overenskomstPrivatSegmenter';
 import type { KonsolideretLoenudvikling } from '../../../domain/erstatningsopgoerelse/engines/regulering/reguleringForm';
+import type { OffentligReguleringskilde } from '../../../domain/erstatningsopgoerelse/helpers/offentligRegulering';
 import { toLoentrin } from '../../../data/offentligLoenTypes';
 import { STORE_BEDEDAG_START } from '../../../data/indskudteLoentillaeg';
 import { LOEN_PAA_HELLIGDAGE } from '../../../types/loen';
@@ -17,6 +18,13 @@ const offentligSelection: OffentligSelection = {
   loenType: 'maanedsLoen',
   loentrin: toLoentrin(1),
   loengruppe: 0,
+};
+
+const offentligKilde: OffentligReguleringskilde = {
+  ejer: { harOverenskomst: true, overenskomstId: 'kl-overenskomst', pensionPct: 0, feriePct: 1 },
+  loenpakke: 'feriegodtgoerelse',
+  svar: 'Ja',
+  raekker: [],
 };
 
 const createOverenskomst = (overrides: Partial<Overenskomst> = {}): Overenskomst => ({
@@ -37,6 +45,7 @@ const createOverenskomst = (overrides: Partial<Overenskomst> = {}): Overenskomst
   offentligLoenEkstraGrundloen: 0,
   offentligLoenEkstraGrundloenAngivesPer: 'Måned',
   offentlig: null,
+  offentligeRegler: undefined,
   tafRanges: [{ fra: iso('2024-04-01'), til: iso('2025-03-31') }],
   ...overrides,
 });
@@ -113,6 +122,7 @@ describe('overenskomst-segmentbyggere', () => {
       anciennitetstillaegSatsValue: 25,
       offentligLoenEkstraGrundloen: 100,
       offentlig: { ...offentligSelection, loenType: 'timeLoen' },
+      offentligeRegler: offentligKilde,
       tafRanges: [{ fra: iso('2023-01-01'), til: iso('2025-03-31') }],
     });
 
@@ -131,7 +141,7 @@ describe('overenskomst-segmentbyggere', () => {
   it('afviser offentlig reguleringsdato før dækning uanset Store Bededag', () => {
     const konsolideret = createOverenskomst({
       reguleringsdato: iso('2000-01-01'), overenskomstId: 'kl-overenskomst',
-      beregnStoreBededagstillaeg: true, offentlig: offentligSelection,
+      beregnStoreBededagstillaeg: true, offentlig: offentligSelection, offentligeRegler: offentligKilde,
       tafRanges: [{ fra: iso('2000-01-01'), til: iso('2024-12-31') }],
     });
     expect(() => buildOffentligOverenskomstSegmenter(konsolideret, offentligSelection,
@@ -142,12 +152,12 @@ describe('overenskomst-segmentbyggere', () => {
     const konsolideret = createOverenskomst({
       reguleringsdato: iso('2000-01-01'),
       overenskomstId: 'ukendt-overenskomst',
-      offentlig: offentligSelection,
+      offentlig: offentligSelection, offentligeRegler: offentligKilde,
     });
     const gyldigContext = buildOverenskomstSegmentContext(createOverenskomst({
       reguleringsdato: iso('2000-01-01'),
       overenskomstId: 'kl-overenskomst',
-      offentlig: offentligSelection,
+      offentlig: offentligSelection, offentligeRegler: offentligKilde,
     }));
 
     expect(() => buildOffentligOverenskomstSegmenter(
@@ -160,7 +170,7 @@ describe('overenskomst-segmentbyggere', () => {
   it('afviser offentlig serie med ugyldigt TAF-interval', () => {
     const konsolideret = createOverenskomst({
       overenskomstId: 'kl-overenskomst',
-      offentlig: offentligSelection,
+      offentlig: offentligSelection, offentligeRegler: offentligKilde,
       tafRanges: [{ fra: invalidIso('ikke-en-dato'), til: iso('2024-12-31') }],
     });
 
@@ -173,7 +183,7 @@ describe('overenskomst-segmentbyggere', () => {
 
   it('afviser TAF før offentlig dækning med en dækket reguleringsdato', () => {
     const konsolideret = createOverenskomst({
-      overenskomstId: 'kl-overenskomst', offentlig: offentligSelection,
+      overenskomstId: 'kl-overenskomst', offentlig: offentligSelection, offentligeRegler: offentligKilde,
       tafRanges: [{ fra: iso('2000-01-01'), til: iso('2011-12-31') }],
     });
     expect(() => buildOffentligOverenskomstSegmenter(konsolideret, offentligSelection,
@@ -183,7 +193,7 @@ describe('overenskomst-segmentbyggere', () => {
   it('afviser offentlig serie uden TAF-intervaller', () => {
     const konsolideret = createOverenskomst({
       overenskomstId: 'kl-overenskomst',
-      offentlig: offentligSelection,
+      offentlig: offentligSelection, offentligeRegler: offentligKilde,
       tafRanges: [],
     });
 

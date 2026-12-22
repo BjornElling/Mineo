@@ -92,10 +92,9 @@ describe('calculationDataCatalog', () => {
       'lovbestemte-satser': '35c6e46e47d972620826e525e87b1e5549b40d01e2473e98764d0db8ca223b37',
       'offentlig-loen-kl': 'eefc41377cd9106a097d1e76178a34583ea355cd854df4199c345db68bf5d64b',
       'offentlig-loen-rltn': 'e2974f3cf18a769be9525d095c8fee668dfdd681102c108c988aa9cef800aa84',
-      'offentlige-loenregler': 'b913b4cbbe149ea2cbcb0df76bba1876aad1027efef175bd36cdb74aead9dc75',
+      'offentlige-loenregler': '82b22f192f86a9af30b19febfa38c354ec62d942a33e9a11d7f1f9106f187277',
       // Faglærte-overenskomstens fritvalg er 0, ikke null. Emballageoverenskomsten (fra 01-03-2017) er med.
-      // HK/KL administration og IT (offentlig, samlet pension fra 01-01-2005, fritvalg fra 01-04-2027) er med.
-      overenskomster: 'e19d15d3d8731746e48c05cd3cdaa9b6262f6429fdfa19daa2da1ab86f611cc1',
+      overenskomster: 'b59437c701ecceb5c0da2013fcde788a71b1064c86fc96d3c659c77cc1729ca6',
       procesrenter: 'cc7eab66d41839b6996a2cca1eb7866434ad1ca07f3b4e102c71f3c687602150',
       'statistiske-loenindeks': 'df2ee1847d5944a7b601e4ad702f0d108adbf4a355cf9cd424666fe2931fd4af',
       sygedagpenge: '451da9513aa79a496d801bf369480e5dd3efc316129ab75db401c87faa34e2f3',
@@ -108,7 +107,6 @@ describe('calculationDataCatalog', () => {
     expect(entry?.payload).toBe(overenskomstBeregningsdata);
     expect(overenskomstBeregningsdata.privateOverenskomster.length).toBeGreaterThan(0);
     expect(overenskomstBeregningsdata.offentligeOverenskomster.length).toBeGreaterThan(0);
-    expect(overenskomstBeregningsdata.offentligeOverenskomstSatser.length).toBeGreaterThan(0);
   });
 
   it('bevarer kapitaliseringsfaktorer og tabelvalg identisk med payloaden før katalogiseringen', () => {

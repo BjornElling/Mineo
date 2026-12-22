@@ -10,7 +10,6 @@ import { resolveSatserHeadingForAnsaettelsesforhold } from '../helpers/satserHea
 import type { ISODateString } from '../../../types/branded';
 import { parseISODate } from '../../../types/branded';
 import { formatDanishDate } from '../../../utils/dateUtils';
-import type { StandardLoenTableSatser } from '../../../types/table';
 import {
   getOverenskomstMetaById,
   getOverenskomstSfggPolicy,
@@ -35,7 +34,6 @@ import {
   validateLoenudviklingManualBaseRowSatser,
   type ManualBaseRowCellErrors,
 } from '../validation/loenudviklingManuelBaseRowValidation';
-import { resolveAnvendtFeriesats, resolveLoenpakkeFordeling } from '../helpers/loenpakke';
 import { calculateLoenindkomstRowDerived } from '../helpers/loenindkomstRowDerived';
 import { resolveSkadeEllerAnmeldelsesdatoReference } from '../helpers/eoDateReferenceText';
 
@@ -84,7 +82,6 @@ export type LoenindkomstDerivationInput = Readonly<{
  * udlede deres visning (jf. A1 – ingen rå committed state gennem konteksten).
  */
 export type LoenindkomstFlatModel = Readonly<{
-  satserByAfId: ReadonlyMap<string, StandardLoenTableSatser>;
   derivedCalculatorByAfId: ReadonlyMap<string, LoenindkomstRowDerivedCalculator>;
   manualBaseRowErrorsByAfId: Readonly<Record<string, ManualBaseRowCellErrors>>;
 
@@ -166,19 +163,6 @@ export function deriveLoenindkomstVm(input: LoenindkomstDerivationInput): Loenin
     skadedato,
     skadestype,
   } = input;
-
-  // Stabile sats-props pr. af til React.memo'd StandardLoenTable.
-  const loenpakker = resolveLoenpakkeFordeling(eoValues);
-  const satserByAfId = new Map<string, StandardLoenTableSatser>();
-  for (const af of loenindkomstAnsaettelsesforhold) {
-    satserByAfId.set(af.id, {
-      ferie: resolveAnvendtFeriesats(af, beregnesUdFra, loenpakker.standard),
-      fritvalg: af.fritvalgPct,
-      shSo: af.shSoPct,
-      bededag: af.storeBededagPct,
-      pension: af.pensionPct,
-    } satisfies StandardLoenTableSatser);
-  }
 
   const derivedCalculatorByAfId = new Map<string, LoenindkomstRowDerivedCalculator>();
   for (const af of loenindkomstAnsaettelsesforhold) {
@@ -312,7 +296,6 @@ export function deriveLoenindkomstVm(input: LoenindkomstDerivationInput): Loenin
   };
 
   return {
-    satserByAfId,
     derivedCalculatorByAfId,
     manualBaseRowErrorsByAfId,
     getSatsTabelLaasning: (af) => {

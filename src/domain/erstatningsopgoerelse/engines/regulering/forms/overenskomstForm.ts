@@ -17,6 +17,8 @@ import { buildOffentligOverenskomstSegmenter } from './overenskomstOffentligSegm
 import { buildPrivatOverenskomstSegmenter } from './overenskomstPrivatSegmenter';
 import { resolveAnvendtFeriesats } from '../../../helpers/loenpakke';
 import { harValgtStoreBededagstillaeg } from '../../../../loen/storeBededagstillaeg';
+import { erOffentligtLoenreguleret, resolveLoenregelfelter } from '../../../../loen/offentligeYdelserForSag';
+import { resolveOffentligReguleringskilde } from '../../../helpers/offentligRegulering';
 import type {
   FormKonsoliderContext,
   KildeReguleringsInterval,
@@ -88,12 +90,14 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
     );
   }
 
+  assertUniform(active, (af) => JSON.stringify(resolveLoenregelfelter(af)), 'offentlige lønregler');
+
   const label = 'Overenskomst';
 
   if (!active[0].overenskomstId) {
     throw new Error('Loenudvikling kan ikke beregnes: overenskomst mangler');
   }
-  if (kraeverFeriePctVedBeregningsperiode && active.some((af) =>
+  if (kraeverFeriePctVedBeregningsperiode && active.some((af) => !erOffentligtLoenreguleret(af) &&
     af.tillaegAngivesSom !== 'beloeb' && hasIndtastetLoenoplysninger(af.indtaegtsoplysningerTableData ?? []) && resolveAnvendtFeriesats(af, beregnesUdFra, loenpakke) === undefined
   )) {
     throw new Error('Loenudvikling kan ikke beregnes: feriepct mangler');
@@ -135,6 +139,9 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
       offentligLoenEkstraGrundloen: resolveEffektivEkstraGrundloen(active[0]),
       offentligLoenEkstraGrundloenAngivesPer: active[0].offentligLoenEkstraGrundloenAngivesPer,
       offentlig,
+      offentligeRegler: anvendtReguleringsdato === undefined
+        ? undefined
+        : resolveOffentligReguleringskilde(active[0], beregnesUdFra, loenpakke, anvendtReguleringsdato),
       tafRanges,
     },
   };

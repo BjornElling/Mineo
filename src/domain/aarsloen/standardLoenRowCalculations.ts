@@ -6,6 +6,8 @@ import { parseAarsloenRowInterval } from './aarsloenRowInterval';
 import { dateToISO, parseISODate } from '../../types/branded';
 import { countInclusiveUtcDays } from '../../utils/utcDayMath';
 import { isAmountValueStrict } from '../../utils/tableValidationCommon';
+import { beregnOffentligeTillaeg } from '../loen/kl/klLoenpakke';
+import type { GaeldendeYdelse } from '../loen/kl/klRegelsaetOpslag';
 
 export type StandardLoenSatserInput = {
   feriePct?: string | number;
@@ -13,6 +15,11 @@ export type StandardLoenSatserInput = {
   shSoPct?: string | number;
   storeBededagPct?: string | number;
   pensionPct?: string | number;
+  /**
+   * Ydelserne for en offentligt ansat. Er de sat, regnes tillæggene af dem side om side, og procenterne ovenfor er kun til
+   * visning. Hvert sted, der videregiver satser, skal derfor videregive hele objektet.
+   */
+  offentligeYdelser?: readonly GaeldendeYdelse[];
 };
 
 export type StandardLoenRateSegment = Readonly<{
@@ -102,6 +109,20 @@ export const calculateStandardLoenDerivedFromAmounts = (
     const pension = amounts.pensionBeloeb;
     const samlet = loenPlusLoen2PlusIkkePensLoen + fpFvShSo + pension + amounts.atp;
     return { loenPlusLoen2, loenPlusLoen2PlusIkkePensLoen, fpFvShSo, pension, samlet };
+  }
+
+  if (satser.offentligeYdelser !== undefined) {
+    const { pension, oevrige } = beregnOffentligeTillaeg(
+      { pensionsgivende: loenPlusLoen2, ikkePensionsgivende: amounts.ikkePensionsgivende },
+      satser.offentligeYdelser,
+    );
+    return {
+      loenPlusLoen2,
+      loenPlusLoen2PlusIkkePensLoen,
+      fpFvShSo: oevrige,
+      pension,
+      samlet: loenPlusLoen2PlusIkkePensLoen + oevrige + pension + amounts.atp,
+    };
   }
 
   const ferie = parsePercentToDecimal(satser.feriePct);

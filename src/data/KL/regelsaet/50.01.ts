@@ -1,7 +1,7 @@
 /** 50.01 Lærere m.fl. i folkeskolen og ved specialundervisning for voksne. */
 
 import { toISODateString as iso } from '../../../types/branded';
-import type { Kilde, Regelsaet, Satsserie } from '../../offentligeLoenregler';
+import { ikkeGenkontrolleret, type Kilde, type Regelsaet, type Satsserie } from '../../offentligeLoenregler';
 
 const ok26 = (sted: string): Kilde => ({
   dokument: '50.01 Overenskomst for lærere m.fl., OK26',
@@ -42,6 +42,8 @@ const pension = (indtil2027: number, fra2027: number, sted: string): Satsserie =
   ],
 });
 
+const LAERERPENSION = pension(17.3, 17.45, '§ 10, stk. 2-2a');
+
 export const REGELSAET_50_01: Regelsaet = {
   id: '50.01',
   navn: 'Lærere (50.01)',
@@ -50,7 +52,11 @@ export const REGELSAET_50_01: Regelsaet = {
     slags: 'satsgrupper',
     forvalgt: '50.01-laerere',
     grupper: [
-      { id: '50.01-laerere', betegnelse: 'Lærere m.fl.', serie: pension(17.3, 17.45, '§ 10, stk. 2-2a') },
+      {
+        id: '50.01-laerere',
+        betegnelse: 'Lærere m.fl.',
+        serie: { trin: [{ fraOgMed: iso('2012-01-01'), pct: 17.3, kilde: ikkeGenkontrolleret('Pension for lærere') }, ...LAERERPENSION.trin] },
+      },
       { id: '50.01-93-gruppen', betegnelse: '93-gruppen', serie: pension(19.8, 19.95, '§ 10, stk. 3-3a') },
       {
         id: '50.01-erhvervsvejledere',
@@ -64,6 +70,7 @@ export const REGELSAET_50_01: Regelsaet = {
     forvalg: 'udbetalesSomLoen',
     serie: {
       trin: [
+        { fraOgMed: iso('2012-01-01'), pct: 0.64, kilde: ikkeGenkontrolleret('Fritvalgstillæg for lærere') },
         { fraOgMed: iso('2014-01-01'), pct: 0.6, kilde: kopi2015('§ 13') },
         { fraOgMed: iso('2016-04-01'), pct: 0.64, kilde: kopi2015('§ 13') },
         { fraOgMed: iso('2019-04-01'), pct: 0.83, kilde: kopi2018('§ 13') },

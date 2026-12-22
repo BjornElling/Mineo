@@ -18,7 +18,9 @@ Autoritativ datafil: `src/data/indskudteLoentillaeg.ts`.
 
 Kontrakten gælder de private lønregler. Satserne i de offentlige regelsæt (kommuner, regioner og staten) ejes af
 `src/data/KL`, `src/data/RLTN` og `src/data/Stat` og samles i `offentligeLoenreglerRegister.ts`. De beregnes af
-`src/domain/loen/kl` og er endnu ikke koblet på nogen flade; alle ansættelser beregnes efter de private regler.
+`src/domain/loen/kl`, og lønfladerne når dem kun gennem `src/domain/loen/offentligeYdelserForSag.ts`. Reglerne gælder, når
+overenskomsten på listen er offentlig, eller når arbejdsgiveren er offentlig, området er valgt, og der ikke er valgt overenskomst
+(`loenpakkeregler.ts`).
 
 ## 2. Normative Regler
 
@@ -33,7 +35,9 @@ Kontrakten gælder de private lønregler. Satserne i de offentlige regelsæt (ko
 
 ## 2a. Store Bededagstillægget er et eksplicit tilvalg
 
-Reglerne herunder er bindende for alle beregnings-, kontrol- og dokumentflader:
+Reglerne herunder er bindende for alle beregnings-, kontrol- og dokumentflader ved private lønregler. Følger ansættelsen de
+offentlige, har valget ingen virkning: Tillægget indgår fra 1. januar 2024 og ophører efter områdets aftale – 30. april 2024 for
+kommuner og regioner, 31. marts 2024 for staten – hvor det afløses af et højere ferietillæg.
 
 1. **Tre flader, samme regel.** Togglen «Beregn Store Bededagstillæg fra 1. januar 2024» er persisteret sagsdata
    og findes pr. ansættelsesforhold (`loenindkomstAnsaettelsesforhold[].beregnStoreBededagstillaeg`, brugt ved

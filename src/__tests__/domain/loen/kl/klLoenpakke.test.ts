@@ -156,6 +156,8 @@ describe('skæringsdatoer: dagen før og dagen efter', () => {
     ['HK-pensionen stiger i 2025', HK, RASK, 'pension', '2025-03-31', '2025-04-01', 16.68, 17],
     ['6. ferieuge falder ud af sygemeldtes grundsats', HK, SYG, 'feriegodtgoerelse', '2026-12-31', '2027-01-01', 15, 12.5],
     ['det årlige bidrag begynder', HK, SYG, 'aarligtFritvalgsbidrag', '2026-12-31', '2027-01-01', undefined, 2.35],
+    ['timelønnedes 6. ferieuge falder ud', HK, TIMELOENNET, 'feriegodtgoerelse', '2026-12-31', '2027-01-01', 15.45, 12.95],
+    ['det årlige bidrag begynder for timelønnede', HK, TIMELOENNET, 'aarligtFritvalgsbidrag', '2026-12-31', '2027-01-01', undefined, 2.35],
     ['det årlige bidrag begynder i staten', Stat, stat, 'aarligtFritvalgsbidrag', '2026-12-31', '2027-01-01', undefined, 2.6],
     ['lærernes pension stiger i 2027', LAERER, RASK, 'pension', '2027-03-31', '2027-04-01', 17.3, 17.45],
     ['HK-pensionen stiger i 2027', HK, RASK, 'pension', '2027-03-31', '2027-04-01', 17, 18],
@@ -285,7 +287,7 @@ describe('invarianter', () => {
 
 describe('manglende satser er en tilstand, aldrig 0', () => {
   it.each<[string, Regelsaet, string, Ydelsesforhold, string, string]>([
-    ['pension før overenskomstens satser', HK, '2024-03-31', RASK, 'pension', 'foerSatserne'],
+    ['pension før overenskomstens satser', HK, '2004-12-31', RASK, 'pension', 'foerSatserne'],
     ['en gruppe, der begynder senere', HK, '2025-03-31', { ...RASK, pension: { valgt: '30.11-uu-vejledere' } }, 'pension', 'foerSatserne'],
     ['en gruppe, programmet ikke kender', HK, '2026-12-01', { ...RASK, pension: { valgt: '30.11-ukendt' } }, 'pension', 'ukendtGruppe'],
     ['et ferietillæg, området ikke har', LAERER, '2026-12-01', { ...RASK, ferieydelse: { valgt: 'rltn-ferietillaeg-standard' } }, 'ferieydelse', 'ukendtGruppe'],
@@ -294,7 +296,6 @@ describe('manglende satser er en tilstand, aldrig 0', () => {
     ['«Anden sats» uden et tal', HK, '2026-12-01', { ...RASK, pension: { valgt: ANDEN_SATS } }, 'pension', 'ikkeValgt'],
     ['ferietillæg uden forvalg i kommunen', KL, '2026-12-01', { ...RASK, pension: { egenSats: 17 } }, 'ferieydelse', 'ikkeValgt'],
     ['ferietillæg uden forvalg i regionen', RLTN, '2026-12-01', { ...RASK, pension: { egenSats: 17 } }, 'ferieydelse', 'ikkeValgt'],
-    ['timelønnede i kommunerne i 2027', HK, '2027-01-01', TIMELOENNET, 'regler', 'uafklaret'],
     ['supplementet ved § 24-valg fra 2028', LAERER, '2028-01-01', PARAGRAF_24, 'regler', 'uafklaret'],
     ['supplementet uden en bestemt overenskomst', Kommune, '2028-01-01', { ...RASK, pension: { egenSats: 17 } }, 'regler', 'uafklaret'],
     ['sygemeldte fra 2028', HK, '2028-01-01', SYG, 'regler', 'uafklaret'],
@@ -303,7 +304,8 @@ describe('manglende satser er en tilstand, aldrig 0', () => {
   });
 
   it('siger, hvornår satsen begynder', () => {
-    expect(mangler(HK, '2024-03-31', RASK)).toEqual([expect.objectContaining({ foersteDag: '2024-04-01' })]);
+    const forhold = { ...RASK, pension: { valgt: '30.11-trin-43-49' } };
+    expect(mangler(HK, '2024-03-31', forhold)).toEqual([expect.objectContaining({ foersteDag: '2024-04-01' })]);
   });
 });
 

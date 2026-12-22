@@ -28,7 +28,8 @@ const OMREGNENDE_KALD: ReadonlySet<string> = new Set([
 /** Modtagere, hvor feltet er den anvendte sats – eller en satsrække ved angivet løn, som aldrig omregnes. */
 const ANVENDTE_MODTAGERE: Readonly<Record<FeriesatsFelt, ReadonlySet<string>>> = {
   feriePct: new Set(['satser', 'components', 'konsolideret', 'args', 'left', 'right', 'row']),
-  feriepenge: new Set(['currentBaseRow', 'nextBaseRow']),
+  // En offentligt ansats række tydes af lønreglerne (`resolveYdelserForManuelRaekke`), som selv skelner ferietillæg.
+  feriepenge: new Set(['currentBaseRow', 'nextBaseRow', 'offentligManuelRaekke']),
 };
 
 const ROD = 'src/domain/erstatningsopgoerelse/';

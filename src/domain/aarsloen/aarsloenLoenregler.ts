@@ -1,0 +1,156 @@
+/**
+ * Årslønnens lønregler: rækkernes tillæg, de satser siden og dokumentet viser, og de satser, der mangler.
+ *
+ * Side, beregning, advarsler og dokument læser alle rækkens beløb her, så de ikke kan regne hver sit tal.
+ */
+
+import type { AarsloenValues, StandardLoenTableRow } from '../../schemas/formSchemas';
+import { dateToISO, type ISODateString } from '../../types/branded';
+import { getDayBeforeIso } from '../../utils/isoDateHelpers';
+import { resolveFerieYdelse } from '../loen/feriePctYdelse';
+import { ANDEN_SATS, type Ydelsesopslag } from '../loen/kl/klRegelsaetOpslag';
+import {
+  harOverenskomstensFerieydelse,
+  offentligeSatserFraOpslag,
+  resolveOffentligeSkaeringsdatoer,
+  resolveOffentligtRegelsaet,
+  resolveYdelserForSag,
+  samlSatsmangler,
+  type OffentligeSatser,
+  type OffentligLoenejer,
+  type SatsmangelIPeriode,
+} from '../loen/offentligeYdelserForSag';
+import { hasIndtastetLoenoplysninger } from '../standardLoen/loenoplysningerInput';
+import { parseAarsloenRowInterval } from './aarsloenRowInterval';
+import { erAarsloenLoenforholdValgRelevante } from '../policies/aarsloenPolicy';
+import { resolveAarsloenOverenskomstValg, resolveAarsloenSatsdato, resolveAarsloenTillaegsMode } from './aarsloenTillaeg';
+import {
+  calculateStandardLoenRowDerived,
+  type StandardLoenRateSegment,
+  type StandardLoenRowDerived,
+} from './standardLoenRowCalculations';
+
+/** Tabellens fem satser og for en offentligt ansat de ydelser, beløbene regnes af. */
+export type AarsloenSatser = Partial<OffentligeSatser>;
+
+export type AarsloenLoenregler = Readonly<{
+  beregnRaekke: (row: StandardLoenTableRow) => StandardLoenRowDerived;
+  /** Satserne til visning. Tom, når rækkerne ikke er regnet med de samme satser. */
+  satser: AarsloenSatser;
+  erOffentlig: boolean;
+  /**
+   * Skal feriesatsen skrives, fordi hverken et valg eller overenskomsten giver den? Uden løn under ferie skal den altid:
+   * Spørgsmålet kan være skjult, og så er feriegodtgørelsen programmets antagelse og ikke noget, brugeren har svaret.
+   */
+  kraeverFeriesats: boolean;
+  mangler: readonly SatsmangelIPeriode[];
+  /** Kan rækkernes tillæg ikke regnes ud, fordi en sats mangler, eller ingen dato siger, hvilke satser der gælder? */
+  satserUkendte: boolean;
+}>;
+
+type Omregning = Readonly<{ omregningAktiveret: boolean }>;
+type DateretSegment = Readonly<{ fra: ISODateString; til: ISODateString; opslag: Ydelsesopslag }>;
+
+/**
+ * Ejeren og svaret på, om satsen er et ferietillæg. Årsløn regner med den faktiske ydelse og omregner aldrig: en skrevet
+ * sats på mindst 12 % er feriegodtgørelsen, en lavere er ferietillægget.
+ */
+const resolveEjer = (values: AarsloenValues, { omregningAktiveret }: Omregning): Readonly<{ ejer: OffentligLoenejer; svar: 'Ja' | 'Nej' }> => {
+  const harLoenUnderFerie = erAarsloenLoenforholdValgRelevante({ tillaegAngivesSom: values.tillaegAngivesSom, omregningAktiveret })
+    && values.fuldLoenUnderFerie;
+  const ejer: OffentligLoenejer = {
+    ...resolveAarsloenOverenskomstValg(values),
+    feriePct: values.feriePct,
+    fritvalgPct: values.fritvalgPct,
+    shSoPct: values.shSoPct,
+    pensionPct: values.pensionPct,
+    // Alle offentligt ansatte har som udgangspunkt ret til 6. ferieuge.
+    retTilSjetteFerieuge: 'Ja',
+  };
+  const erSkrevet = values.feriePct !== undefined
+    && (values.ferietillaegSatsvalg === undefined || values.ferietillaegSatsvalg === ANDEN_SATS);
+  if (!erSkrevet) return { ejer, svar: harLoenUnderFerie ? 'Ja' : 'Nej' };
+  return { ejer, svar: resolveFerieYdelse(values.feriePct ?? 0) === 'feriegodtgoerelse' ? 'Nej' : 'Ja' };
+};
+
+const sammeSatser = (a: AarsloenSatser, b: AarsloenSatser): boolean =>
+  JSON.stringify(a.offentligeYdelser) === JSON.stringify(b.offentligeYdelser);
+
+export const resolveAarsloenLoenregler = (values: AarsloenValues, omregning: Omregning): AarsloenLoenregler => {
+  const mode = resolveAarsloenTillaegsMode(values.tillaegAngivesSom);
+  const { ejer, svar } = resolveEjer(values, omregning);
+  if (mode === 'beloeb' || resolveOffentligtRegelsaet(ejer) === undefined) {
+    const satser: AarsloenSatser = {
+      feriePct: values.feriePct,
+      fritvalgPct: values.fritvalgPct,
+      shSoPct: values.shSoPct,
+      storeBededagPct: values.storeBededagPct,
+      pensionPct: values.pensionPct,
+    };
+    return {
+      beregnRaekke: (row) => calculateStandardLoenRowDerived(row, satser, { mode }),
+      satser,
+      erOffentlig: false,
+      kraeverFeriesats: false,
+      mangler: [],
+      satserUkendte: false,
+    };
+  }
+
+  const opslagPaa = (dato: ISODateString): Ydelsesopslag => {
+    const opslag = resolveYdelserForSag(ejer, dato, 'ferietillaeg', svar);
+    if (opslag === null) throw new Error('Årslønnen følger ikke de offentlige lønregler');
+    return opslag;
+  };
+  const segmenterFor = (fra: ISODateString, til: ISODateString): readonly DateretSegment[] => {
+    const starts = [fra, ...resolveOffentligeSkaeringsdatoer(ejer, fra, til)];
+    return starts.map((start, index) => {
+      const naeste = starts[index + 1];
+      return { fra: start, til: naeste === undefined ? til : getDayBeforeIso(naeste), opslag: opslagPaa(start) };
+    });
+  };
+  const intervalFor = (row: StandardLoenTableRow): Readonly<{ fra: ISODateString; til: ISODateString }> | undefined => {
+    const interval = parseAarsloenRowInterval(row, values.loenperiode);
+    const fra = interval ? dateToISO(interval.start) : undefined;
+    const til = interval ? dateToISO(interval.end) : undefined;
+    return fra && til ? { fra, til } : undefined;
+  };
+
+  // Med en overenskomst gælder satserne på reguleringsdatoen for alle rækker. Ellers gælder satserne på rækkens egne dage,
+  // og en række uden en brugbar periode følger tabellens seneste dag.
+  const satsdato = values.tillaegAngivesSom === 'overenskomst' ? resolveAarsloenSatsdato(values.reguleringsdato) : undefined;
+  const intervaller = values.tableData.flatMap((row) => intervalFor(row) ?? []);
+  const faelles = satsdato ?? (values.tillaegAngivesSom === 'overenskomst'
+    ? undefined
+    : intervaller.map(({ til }) => til).sort().at(-1));
+  const segmenter = satsdato !== undefined
+    ? [{ fra: satsdato, til: satsdato, opslag: opslagPaa(satsdato) }]
+    : values.tillaegAngivesSom === 'overenskomst' ? [] : intervaller.flatMap(({ fra, til }) => segmenterFor(fra, til));
+  const faellesSatser = faelles === undefined ? null : offentligeSatserFraOpslag(opslagPaa(faelles));
+
+  const rateSegmenter = (row: StandardLoenTableRow): readonly StandardLoenRateSegment[] => {
+    const interval = satsdato === undefined && values.tillaegAngivesSom !== 'overenskomst' ? intervalFor(row) : undefined;
+    return interval === undefined ? [] : segmenterFor(interval.fra, interval.til).flatMap(({ fra, til, opslag }) => {
+      const satser = offentligeSatserFraOpslag(opslag);
+      return satser === null ? [] : [{ fra, til, satser }];
+    });
+  };
+  const anvendte = segmenter.flatMap(({ opslag }) => offentligeSatserFraOpslag(opslag) ?? []);
+  const [foerste] = anvendte;
+  const harLoen = hasIndtastetLoenoplysninger(values.tableData);
+  return {
+    // Mangler en sats, spærrer `mangler` beregningen, og løntabellen viser «—».
+    beregnRaekke: (row) => calculateStandardLoenRowDerived(row, faellesSatser ?? {}, {
+      mode, loenperiode: values.loenperiode, rateSegments: rateSegmenter(row),
+    }),
+    satser: foerste !== undefined && anvendte.length === segmenter.length && anvendte.every((satser) => sammeSatser(satser, foerste))
+      ? foerste
+      : {},
+    erOffentlig: true,
+    kraeverFeriesats: values.feriePct === undefined && (
+      (svar === 'Nej' && values.ferietillaegSatsvalg === undefined) || !harOverenskomstensFerieydelse(ejer, svar)
+    ),
+    mangler: harLoen ? samlSatsmangler(segmenter) : [],
+    satserUkendte: harLoen && (faellesSatser === null || anvendte.length < segmenter.length),
+  };
+};

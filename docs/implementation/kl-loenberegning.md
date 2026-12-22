@@ -597,8 +597,8 @@ en gevinst for brugeren.
 | Beregning | `src/domain/loen/kl/klLoenpakke.ts` |
 | Fælles indgang | `src/domain/loen/loenpakkeregler.ts`. Navnet `loenpakke.ts` er optaget af erstatningsopgørelsens to lønpakker |
 
-De nuværende satser for lærere og HK fjernes fra `overenskomstRates.ts`, når regelsættene kobles på (§7.5), så der kun er ét
-sted at rette.
+Lærernes og HK's satser står kun i regelsættene, også for perioder, kontrollen ikke dækker. `src/domain/loen/offentligeYdelserForSag.ts`
+er bindeleddet mellem sagens felter og reglerne.
 
 ### 7.5 Tilslutning til det eksisterende
 

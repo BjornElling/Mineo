@@ -2,7 +2,6 @@ import type { ISODateString } from '../../types/branded';
 import { danishToISO, isoToDanish } from '../../types/branded';
 import {
   getEffektiveSatserForDato,
-  getOffentligTillaegsSatserForDato,
   getFoersteSatsDatoForPrivatOverenskomst,
   isOffentligOverenskomstId,
   resolveOverenskomstDisplay,
@@ -10,11 +9,22 @@ import {
 } from '../../data/overenskomstRates';
 import { round2 } from '../../utils/roundingShortcuts';
 import { resolveAktivOverenskomst, type OverenskomstValg } from './aktivOverenskomst';
+import {
+  ANDEN_SATS,
+  resolveFerieform,
+  resolveOffentligeYdelser,
+} from './kl/klRegelsaetOpslag';
+import {
+  fritvalgPctFraYdelser,
+  pensionPctFraYdelser,
+  resolveOffentligtRegelsaet,
+  type OffentligLoenejer,
+} from './offentligeYdelserForSag';
 
 /** Satsopslagets styrende brugerinput, fælles for årsløn og lønindkomst. */
 export type OverenskomstSatsValg = OverenskomstValg & Readonly<{
   loenPaaHelligdage?: string | undefined;
-}>;
+}> & Pick<OffentligLoenejer, 'ansaettelsesform' | 'pensionSatsvalg' | 'fritvalgSatsvalg'>;
 
 export type OverenskomstSatsField = 'fritvalgPct' | 'shSoPct' | 'pensionPct';
 
@@ -68,8 +78,37 @@ export const resolveSatsForReguleringsdato = (
   }
 };
 
-const offentligBindingFromDecimal = (value: number | null): OverenskomstSatsBinding =>
-  value === null ? { kind: 'bruger' } : { kind: 'overenskomst', value: round2(value * 100) };
+/**
+ * En offentlig overenskomst fastsætter pension og fritvalg, hvis den har satser. Alt andet er brugerens: overenskomster, som
+ * dækker mange grupper, «Anden sats» og en dato før overenskomstens første kendte sats.
+ */
+const resolveOffentligeBindings = (af: OverenskomstSatsValg, dato: ISODateString | undefined): OverenskomstSatsBindings => {
+  const regelsaet = resolveOffentligtRegelsaet(af);
+  if (regelsaet === undefined || dato === undefined) return BRUGER_SATS_BINDINGS;
+  const opslag = resolveOffentligeYdelser(regelsaet, dato, {
+    ferieform: resolveFerieform({ ansaettelsesform: af.ansaettelsesform, fuldLoenUnderFerie: 'Ja' }),
+    loenpakke: 'ferietillaeg',
+    ferieydelse: { valgt: ANDEN_SATS, egenSats: 0 },
+    pension: { valgt: af.pensionSatsvalg },
+    fritvalgsvalg: af.fritvalgSatsvalg,
+  });
+  const ydelser = opslag.status === 'ok' ? opslag.ydelser : opslag.kendteYdelser;
+  const binding = (felt: 'pension' | 'fritvalg', valg: string | undefined, value: number): OverenskomstSatsBinding => {
+    const mangel = opslag.status === 'mangler' ? opslag.mangler.find((post) => post.felt === felt) : undefined;
+    if (mangel === undefined) return { kind: 'overenskomst', value };
+    return mangel.aarsag === 'foerSatserne' && valg === undefined ? { kind: 'bruger' } : { kind: 'utilgaengelig' };
+  };
+  const pensionErBrugerens = regelsaet.pension.slags === 'egenSats' || af.pensionSatsvalg === ANDEN_SATS;
+  const fritvalgErBrugerens = regelsaet.fritvalg === undefined || regelsaet.fritvalg.slags === 'egenSats';
+  return {
+    fritvalgPct: fritvalgErBrugerens
+      ? { kind: 'bruger' }
+      : binding('fritvalg', af.fritvalgSatsvalg, fritvalgPctFraYdelser(ydelser)),
+    // Ingen af overenskomsterne har en sats for søgnehelligdage.
+    shSoPct: { kind: 'bruger' },
+    pensionPct: pensionErBrugerens ? { kind: 'bruger' } : binding('pension', af.pensionSatsvalg, pensionPctFraYdelser(ydelser)),
+  };
+};
 
 // `assertPrivatOverenskomstFastsaetterTillaeg` garanterer et tal for en privat overenskomst; null er her
 // derfor en brudt datainvariant og må ikke falde stille tilbage til et frit felt.
@@ -91,17 +130,7 @@ export const resolveOverenskomstSatsBindings = (
   const applyShRegel = af.loenPaaHelligdage === 'Almindelig løn';
   const dato = anvendtReguleringsdato ? isoToDanish(anvendtReguleringsdato) : undefined;
 
-  if (isOffentligOverenskomstId(overenskomstId)) {
-    // Offentlige overenskomster er undtagelsen: et tillæg uden sats (KL/RLTN helt, Læreroverenskomstens SH/SO)
-    // angiver brugeren selv.
-    const satser = dato ? getOffentligTillaegsSatserForDato(overenskomstId, dato, applyShRegel) : undefined;
-    if (!satser) return BRUGER_SATS_BINDINGS;
-    return {
-      fritvalgPct: offentligBindingFromDecimal(satser.fritvalg),
-      shSoPct: offentligBindingFromDecimal(satser.shSoSats),
-      pensionPct: offentligBindingFromDecimal(satser.agPension),
-    };
-  }
+  if (isOffentligOverenskomstId(overenskomstId)) return resolveOffentligeBindings(af, anvendtReguleringsdato);
 
   // En privat overenskomst låser altid sine tillæg. Uden dato kan intet slås op endnu: felterne står låste og
   // tomme, og den manglende dato meldes der, hvor den indtastes.

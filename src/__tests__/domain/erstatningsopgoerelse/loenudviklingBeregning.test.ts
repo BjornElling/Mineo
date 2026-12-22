@@ -1709,9 +1709,8 @@ describe('buildLoenudviklingModel – Form: Ingen', () => {
  *
  * Den offentlige gren i `buildLoenudviklingFromOverenskomst` slår grundlønnen op i
  * KL/RLTN-løntabellerne via `getOffentligLoenForDato` (carry-forward: nyeste
- * regulering med effectiveDate ≤ dato). Da `kl-overenskomst`/`rltn-overenskomst`
- * ikke har autoritative tillægssatser, og vi sætter feriePct = 0 og
- * loenPaaHelligdage = 'Ingen', reduceres lønpakken til den rene månedsløn, så
+ * regulering med effectiveDate ≤ dato). Lønpakken er den samme fra 01-05-2024 til og med 31-12-2026: pensionen er ikke
+ * oplyst, og de øvrige ydelser er en fast procent af lønnen. Med en reguleringsdato i den periode er
  * `deltaPct = (segment-månedsløn / basis-månedsløn − 1) × 100`.
  */
 describe('buildLoenudviklingModel – Overenskomst offentlig (KL)', () => {
@@ -1742,11 +1741,11 @@ describe('buildLoenudviklingModel – Overenskomst offentlig (KL)', () => {
   };
 
   it('normalsti: regulerer månedslønnen efter KL-løntabellen hen over en satsændring', () => {
-    // Basisdato 01-04-2024: trin 1, gruppe 0 = 19.351,75 kr/md.
+    // Basisdato 01-05-2024, hvor satserne fra 01-04-2024 gælder: trin 1, gruppe 0 = 19.351,75 kr/md.
     // 01-10-2024: 19.603,25 kr/md → deltaPct = (19603.25/19351.75 − 1)×100 = 1,30 %.
-    const model = byggOffentligModel('2024-04-01', '2024-04-01', '2026-03-31');
+    const model = byggOffentligModel('2024-05-01', '2024-05-01', '2026-03-31');
 
-    const baseSegment = model.beregnedeSegmenter.find((s) => s.fra === iso('2024-04-01'));
+    const baseSegment = model.beregnedeSegmenter.find((s) => s.fra === iso('2024-05-01'));
     expect(baseSegment?.deltaPct).toBe(0);
     // Enhedslønnen (angivet 30.000 kr) bæres uændret; reguleringen ligger i deltaPct.
     expect(baseSegment?.kind === 'maaneder' && baseSegment.maanedsloenOre).toBe(3_000_000);
@@ -1805,6 +1804,9 @@ describe('buildLoenudviklingModel – Overenskomst offentlig (KL)', () => {
     expect(getOffentligLoenForDato('RLTN', toDanishDateString('01-10-2024'), toLoentrin(10), 2)?.maanedsLoen)
       .toBe(22707.92);
 
+    // Uden pension er lønpakken 1 + 15 % + (1,95 − 1) % + 0,45 % = 1,1640 til og med april 2024 og
+    // 1 + 15 % + (2,49 − 1) % = 1,1649 fra 1. maj: 1,1649 / 1,1640 = 1,000773 → 0,08 %.
+    // Fra 1. oktober: 1,000773 × 22.707,92 / 22.396,67 = 1,014681 → 1,47 %.
     expect(model.beregnedeSegmenter.map((segment) => ({
       fra: segment.fra,
       til: segment.til,
@@ -1813,22 +1815,28 @@ describe('buildLoenudviklingModel – Overenskomst offentlig (KL)', () => {
     }))).toEqual([
       {
         fra: iso('2024-04-01'),
-        til: iso('2024-09-30'),
+        til: iso('2024-04-30'),
         deltaPct: 0,
+        maanedsloenOre: 3_000_000,
+      },
+      {
+        fra: iso('2024-05-01'),
+        til: iso('2024-09-30'),
+        deltaPct: 0.08,
         maanedsloenOre: 3_000_000,
       },
       {
         fra: iso('2024-10-01'),
         til: iso('2024-10-01'),
-        deltaPct: 1.39,
+        deltaPct: 1.47,
         maanedsloenOre: 3_000_000,
       },
     ]);
   });
 
   it('invariant: hvert segments deltaPct = (opslået segment-månedsløn / basis-månedsløn − 1) × 100', () => {
-    const model = byggOffentligModel('2024-04-01', '2024-04-01', '2026-03-31');
-    const baseLoen = getOffentligLoenForDato('KL', toDanishDateString('01-04-2024'), toLoentrin(1), 0)?.maanedsLoen;
+    const model = byggOffentligModel('2024-05-01', '2024-05-01', '2026-03-31');
+    const baseLoen = getOffentligLoenForDato('KL', toDanishDateString('01-05-2024'), toLoentrin(1), 0)?.maanedsLoen;
     expect(typeof baseLoen).toBe('number');
 
     for (const segment of model.beregnedeSegmenter) {

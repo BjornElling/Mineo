@@ -51,10 +51,14 @@ const grundlagstekst = (ydelse: GaeldendeYdelse, beloeb: Readonly<Record<Loendel
   ]);
 };
 
-export const beregnKlLoenpakke = (
+const beregnGrundlag = (
   loendele: OffentligeLoendele,
   ydelser: readonly GaeldendeYdelse[],
-): OffentligLoenpakke => {
+): Readonly<{
+  pension: number;
+  beloebPrDel: Readonly<Record<Loendel, number>>;
+  grundlagsbeloeb: (ydelse: GaeldendeYdelse) => number;
+}> => {
   const grundlagFor = (dele: readonly Loendel[], beloeb: Readonly<Record<Loendel, number>>): number =>
     dele.reduce((sum, del) => sum + beloeb[del], 0);
 
@@ -88,17 +92,48 @@ export const beregnKlLoenpakke = (
     arbejdsgiverbidrag: (pension * 2) / 3,
   };
 
+  return {
+    pension,
+    beloebPrDel,
+    grundlagsbeloeb: (ydelse) => {
+      const fradrag = !erGrundydelse(ydelse) && ydelse.udenLoenUnderFerie ? loendele.loenUnderFerie ?? 0 : 0;
+      return grundlagFor(ydelse.grundlag, beloebPrDel) - fradrag;
+    },
+  };
+};
+
+export type OffentligeTillaeg = Readonly<{ pension: number; oevrige: number }>;
+
+/**
+ * Tillæggene uden afrunding, delt som lønrækkernes to kolonner. Fritvalg, der er udbetalt som løn, hører til de øvrige.
+ * En lønrække lægges sammen af mange dage og en regulering er et forhold, så dér afrundes først til sidst.
+ */
+export const beregnOffentligeTillaeg = (
+  loendele: OffentligeLoendele,
+  ydelser: readonly GaeldendeYdelse[],
+): OffentligeTillaeg => {
+  const { pension, beloebPrDel, grundlagsbeloeb } = beregnGrundlag(loendele, ydelser);
+  const oevrige = ydelser
+    .filter((ydelse) => !erGrundydelse(ydelse))
+    .reduce((total, ydelse) => total + andel(grundlagsbeloeb(ydelse), ydelse.pct), beloebPrDel.udbetaltFritvalg);
+  return { pension, oevrige };
+};
+
+export const beregnKlLoenpakke = (
+  loendele: OffentligeLoendele,
+  ydelser: readonly GaeldendeYdelse[],
+): OffentligLoenpakke => {
+  const { beloebPrDel, grundlagsbeloeb } = beregnGrundlag(loendele, ydelser);
   const linjer = [...ydelser.filter(erGrundydelse), ...ydelser.filter((ydelse) => !erGrundydelse(ydelse))]
     .map((ydelse): Loenpakkelinje => {
-      const fradrag = !erGrundydelse(ydelse) && ydelse.udenLoenUnderFerie ? loendele.loenUnderFerie ?? 0 : 0;
-      const grundlagsbeloeb = grundlagFor(ydelse.grundlag, beloebPrDel) - fradrag;
+      const grundlag = grundlagsbeloeb(ydelse);
       return {
         art: ydelse.art,
         betegnelse: ydelse.betegnelse,
-        grundlagsbeloeb,
+        grundlagsbeloeb: grundlag,
         grundlagstekst: grundlagstekst(ydelse, beloebPrDel),
         pct: ydelse.pct,
-        beloeb: round2(andel(grundlagsbeloeb, ydelse.pct)),
+        beloeb: round2(andel(grundlag, ydelse.pct)),
         dele: ydelse.dele,
       };
     });

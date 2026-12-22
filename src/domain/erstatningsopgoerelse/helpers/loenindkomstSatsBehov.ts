@@ -15,6 +15,7 @@ import {
 } from './loenindkomstSatsTabel';
 import { resolveOverenskomstSatsStarts } from './loenindkomstSatser';
 import { resolveOverenskomstSatsBindings } from '../../loen/overenskomstSatser';
+import { erOffentligtLoenreguleret } from '../../loen/offentligeYdelserForSag';
 
 /**
  * DEN ENE behovsfunktion: «Hvilke dage skal have satser for dette ansættelsesforhold?»
@@ -60,14 +61,15 @@ export const resolveLoenindkomstSatsbehov = (
 };
 
 /**
- * Sygedagene, hvor pensionen er brugerens: en sygedag, hvor overenskomsten leverer pensionen, kræver ingen
+ * Sygedagene, hvor pensionen er brugerens. En offentligt ansat har ingen, for der er ingen pension af
+ * sygeferiegodtgørelsen. For en privat ansat gælder: en sygedag, hvor overenskomsten leverer pensionen, kræver ingen
  * satsrække (`resolveSfggAgPensionPctDecimalForDate`). Kilden kan kun skifte ved overenskomstens satsdatoer, så hvert
  * interval deles dér og prøves på delens første dag.
  */
 const brugerbestemtePensionsdage = (
-  af: Pick<LoenindkomstAnsaettelsesforhold, 'harOverenskomst' | 'overenskomstId' | 'loenPaaHelligdage'>,
+  af: LoenindkomstAnsaettelsesforhold,
   intervaller: readonly SatsbehovInterval[],
-): readonly SatsbehovInterval[] => intervaller.flatMap((interval) => {
+): readonly SatsbehovInterval[] => erOffentligtLoenreguleret(af) ? [] : intervaller.flatMap((interval) => {
   const starts = [interval.fra, ...resolveOverenskomstSatsStarts(af, interval.fra, interval.til).filter((dato) => dato > interval.fra)];
   const unikke = Array.from(new Set(starts)).sort();
   return unikke.flatMap((fra, index): SatsbehovInterval[] => {

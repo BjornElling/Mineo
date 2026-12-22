@@ -286,19 +286,12 @@ export const beregningsdataCatalog = defineCalculationDataCatalog([
     },
     coverage: { kind: 'source_defined', description: 'Hver overenskomst har sin egen satsperiode.' },
     payload: overenskomstBeregningsdata,
-    validate: ({ privateOverenskomster, offentligeOverenskomster, offentligeOverenskomstSatser }) => {
+    validate: ({ privateOverenskomster, offentligeOverenskomster }) => {
       privateOverenskomster.forEach(({ meta, satser }) => {
         assertValidSfggPolicy(meta, satser);
         assertOverenskomstSatserNyesteFoerst(satser, meta.id);
       });
-      const offentligeSatserById = new Map(
-        offentligeOverenskomstSatser.map((entry) => [entry.id, entry.satser] as const)
-      );
-      offentligeOverenskomster.forEach((meta) => {
-        const satser = offentligeSatserById.get(meta.id);
-        assertValidSfggPolicy(meta, satser);
-        if (satser) assertOverenskomstSatserNyesteFoerst(satser, meta.id);
-      });
+      offentligeOverenskomster.forEach((meta) => assertValidSfggPolicy(meta));
     },
   }),
   defineCalculationData({

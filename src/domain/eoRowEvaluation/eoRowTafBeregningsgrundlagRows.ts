@@ -15,7 +15,8 @@ import { calculateFerieHverdageMinusSHDage } from '../erstatningsopgoerelse/engi
 import { computeTafOverlapWithBeregningsperiode } from '../erstatningsopgoerelse/engines/beregningsperiodeTafOverlap';
 import { getAngivetLoenBaseretPaa, getAngivetLoenOpreguleresFraDato } from '../erstatningsopgoerelse/helpers/angivetLoenHelpers';
 import { resolveAnvendtReguleringsdato } from '../erstatningsopgoerelse/helpers/eoSharedUtils';
-import { buildBeregningsperiodeRange, buildIncomeForBeregningsperiode } from '../erstatningsopgoerelse/helpers/indtaegtPerioder';
+import { resolveIndkomstforekomst } from '../erstatningsopgoerelse/helpers/indkomstforekomst';
+import { buildBeregningsperiodeRange } from '../erstatningsopgoerelse/helpers/indtaegtPerioder';
 import type { ErstatningsopgoerelseValues, ErstatningsopgoerelseFieldIssues } from './eoRowShared';
 import { formatRowCount, formatRowMonths, calculateElapsedWholeMonths } from './eoRowShared';
 import {
@@ -213,15 +214,15 @@ export const buildEoTafBeregningsgrundlagRows = (
 
   const beregningsperiodeRangeForIncome = isBeregningsperiode ? buildBeregningsperiodeRange(values) : null;
   const beregningsperiodeIncome = beregningsperiodeRangeForIncome
-    ? buildIncomeForBeregningsperiode(values, beregningsperiodeRangeForIncome)
+    ? resolveIndkomstforekomst(values, beregningsperiodeRangeForIncome)
     : null;
 
   const indkomstIBeregningsperiodenDisplay = (() => {
     if (!beregningsperiodeRangeForIncome || !beregningsperiodeIncome) return null;
-    const hasIncome = beregningsperiodeIncome.employers.length > 0 || beregningsperiodeIncome.benefits.length > 0;
+    const hasIncome = beregningsperiodeIncome.arbejdsgivere.size > 0 || beregningsperiodeIncome.harOffentligeYdelser;
     // Samlet negativ indkomst har sin egen navngivne fejl. Vis ikke også «Ingen indkomst», som ellers får den
     // synlige, men negative kilde til at ligne en manglende række.
-    if (hasIncome || beregningsperiodeIncome.negativeSources.length > 0) return null;
+    if (hasIncome || beregningsperiodeIncome.harNegativKilde) return null;
     // En rød løn- eller ydelsesrække har sin egen linje med link til cellen. Indtil den er rettet, kan programmet
     // ikke vide, om perioden reelt mangler indkomst.
     if (harFejlIIndkomstraekker(values, errors)) return null;
@@ -244,11 +245,9 @@ export const buildEoTafBeregningsgrundlagRows = (
     };
   })();
 
-  const employersWithIncomeInBeregningsperiode = beregningsperiodeIncome?.employers ?? [];
-  const hasEmployerIncomeWithoutFuldLoenUnderFerie = employersWithIncomeInBeregningsperiode.some((employer) => {
-    const ansaettelsesforhold = (values.loenindkomstAnsaettelsesforhold ?? []).find((af) => af.id === employer.id);
-    return ansaettelsesforhold?.fuldLoenUnderFerie === 'Nej';
-  });
+  const employersWithIncomeInBeregningsperiode = beregningsperiodeIncome?.arbejdsgivere ?? new Set<string>();
+  const hasEmployerIncomeWithoutFuldLoenUnderFerie = (values.loenindkomstAnsaettelsesforhold ?? [])
+    .some((af) => employersWithIncomeInBeregningsperiode.has(af.id) && af.fuldLoenUnderFerie === 'Nej');
   const hasSixPlusMaanederBeregningsperiode = (() => {
     if (!isBeregningsperiode) return false;
     if (!isISODateString(periodeFra) || !isISODateString(periodeTil) || periodeFra > periodeTil) return false;

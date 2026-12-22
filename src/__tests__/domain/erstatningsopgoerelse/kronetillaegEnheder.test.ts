@@ -20,7 +20,8 @@ import { toISODateString, type ISODateString } from '../../../types/branded';
 // motorens egen omregning – så motor og kontrol ikke kan blive enige om samme enhedsfejl:
 //   KL månedsløn: 01-04-2024 = 19.351,75   01-10-2024 = 19.603,25
 //   KL timeløn:   01-04-2024 = 120,70      01-10-2024 = 122,27
-// Reguleringsprocenten afrundes til to decimaler.
+// Reguleringsprocenten afrundes til to decimaler. Reguleringsdatoen er 01-05-2024, hvor aprilsatserne stadig gælder, fordi
+// de offentlige lønpakker ikke ændrer sig mellem den dag og de to tillæg. Så måler testene kun grundlønnen.
 
 const iso = (value: string): ISODateString => toISODateString(value);
 const amount = (value: number): AmountValue => ({ kind: 'number', value });
@@ -28,8 +29,8 @@ const amount = (value: number): AmountValue => ({ kind: 'number', value });
 type Enhed = 'Time' | 'Måned';
 type Ansaettelse = 'Månedsløn' | 'Timeløn';
 
-const REGULERINGSDATO = iso('2024-04-01');
-const TAF = { fra: iso('2024-04-01'), til: iso('2024-12-31') };
+const REGULERINGSDATO = iso('2024-05-01');
+const TAF = { fra: iso('2024-05-01'), til: iso('2024-12-31') };
 
 /** Angivet løn: «Angivet dagsløn» giver TAF i arbejdsdage, «Angivet månedsløn» TAF i måneder. */
 const buildAngivetLoenValues = (params: Readonly<{
@@ -87,7 +88,7 @@ const TAF_ENHEDER = [TAF_BEREGNES_SOM.MAANEDER, TAF_BEREGNES_SOM.ARBEJDSDAGE] as
 
 describe('kronetillæg i pakkens enhed', () => {
   describe('forhøjet grundløn', () => {
-    // A1-facit: KL, trin 1, gruppe 0, Månedsløn, TAF i arbejdsdage, basis 01-04-2024, satsændring 01-10-2024,
+    // A1-facit: KL, trin 1, gruppe 0, Månedsløn, TAF i arbejdsdage, basis 01-05-2024, satsændring 01-10-2024,
     // 1.000 kr./måned: (19.603,25 + 1.000) / (19.351,75 + 1.000) − 1 = 1,2358 % → 1,24 % (tidligere 0,14 %).
     it('A1: 1.000 kr./måned ved Månedsløn og TAF i arbejdsdage giver 1,24 %', () => {
       const values = buildAngivetLoenValues({
@@ -135,9 +136,9 @@ describe('kronetillæg i pakkens enhed', () => {
   });
 
   describe('anciennitetstillæg', () => {
-    const ANCIENNITETSDATO = iso('2024-05-01');
+    const ANCIENNITETSDATO = iso('2024-06-01');
 
-    // A2-facit: Månedsløn, TAF i arbejdsdage, basisløn 19.351,75, 500 kr./måned fra 01-05-2024:
+    // A2-facit: Månedsløn, TAF i arbejdsdage, basisløn 19.351,75, 500 kr./måned fra 01-06-2024:
     // 19.851,75 / 19.351,75 − 1 = 2,5837 % → 2,58 % (tidligere 0,02 %).
     it('A2: 500 kr./måned ved Månedsløn og TAF i arbejdsdage giver 2,58 %', () => {
       const values = buildAngivetLoenValues({
@@ -145,7 +146,7 @@ describe('kronetillæg i pakkens enhed', () => {
         ansaettelse: 'Månedsløn',
         anciennitet: { dato: ANCIENNITETSDATO, sats: 500, enhed: 'Måned' },
       });
-      expect(deltaPctPaa(values, TAF_BEREGNES_SOM.ARBEJDSDAGE, iso('2024-05-15'))).toBe(2.58);
+      expect(deltaPctPaa(values, TAF_BEREGNES_SOM.ARBEJDSDAGE, iso('2024-06-15'))).toBe(2.58);
     });
 
     // A2-facit, høj variant: angivet månedsløn (TAF i måneder) og offentlig Timeløn, basis 120,70 kr./time,
@@ -156,7 +157,7 @@ describe('kronetillæg i pakkens enhed', () => {
         ansaettelse: 'Timeløn',
         anciennitet: { dato: ANCIENNITETSDATO, sats: 500, enhed: 'Måned' },
       });
-      expect(deltaPctPaa(values, TAF_BEREGNES_SOM.MAANEDER, iso('2024-05-15'))).toBe(2.58);
+      expect(deltaPctPaa(values, TAF_BEREGNES_SOM.MAANEDER, iso('2024-06-15'))).toBe(2.58);
     });
 
     // Matrix: samme tillæg giver samme regulering uanset TAF-enhed.
@@ -173,7 +174,7 @@ describe('kronetillæg i pakkens enhed', () => {
         ansaettelse: params.ansaettelse,
         anciennitet: { dato: ANCIENNITETSDATO, sats: params.sats, enhed: params.enhed },
       });
-      expect(deltaPctPaa(values, params.tafBeregningsenhed, iso('2024-05-15'))).toBe(2.58);
+      expect(deltaPctPaa(values, params.tafBeregningsenhed, iso('2024-06-15'))).toBe(2.58);
     });
 
     // RLTN: Månedsløn 19.313,50 / 18.813,50 = 1,0265767 → 2,66 %; Timeløn 500 / 160,33 = 3,12;
@@ -188,7 +189,7 @@ describe('kronetillæg i pakkens enhed', () => {
         anciennitet: { dato: ANCIENNITETSDATO, sats: 500, enhed: 'Måned' },
         overenskomstId: 'rltn-overenskomst',
       });
-      expect(deltaPctPaa(values, tafBeregningsenhed, iso('2024-05-15'))).toBe(2.66);
+      expect(deltaPctPaa(values, tafBeregningsenhed, iso('2024-06-15'))).toBe(2.66);
     });
   });
 
@@ -218,6 +219,7 @@ describe('kronetillæg i pakkens enhed', () => {
       offentligLoenTrin: 1,
       offentligLoenGruppe: 0,
       feriePct: 0,
+      pensionPct: 0,
       loenPaaHelligdage: 'Ingen' as const,
       beregnStoreBededagstillaeg: false,
       storeBededagPct: undefined,
@@ -240,17 +242,17 @@ describe('kronetillæg i pakkens enhed', () => {
       const segmenter = konsoliderOgByg({
         offentligLoenType: 'Timeløn',
         harAnciennitetstillaegEfterSkadedatoen: true,
-        anciennitetstillaegDato: iso('2024-05-01'),
+        anciennitetstillaegDato: iso('2024-06-01'),
         anciennitetstillaegSats: amount(500),
         anciennitetstillaegSatsAngivesPer: 'Måned',
       });
-      expect(segmenter.find((segment) => segment.fra === iso('2024-05-01'))?.deltaPct).toBe(2.58);
+      expect(segmenter.find((segment) => segment.fra === iso('2024-06-01'))?.deltaPct).toBe(2.58);
     });
   });
   describe('RLTN via beregningsperiodens samlede motorforløb', () => {
     // RLTN, trin 1/gruppe 0: 18.813,50 -> 19.075,00 kr./måned og 117,34 -> 118,97 kr./time.
     // 1.000 kr./måned = 6,24 kr./time; 500 kr./måned = 3,12 kr./time.
-    // Facit: forhøjet grundløn 1,32 % ved oktobertrinnet; anciennitet 2,66 % fra maj.
+    // Facit: forhøjet grundløn 1,32 % ved oktobertrinnet; anciennitet 2,66 % fra juni.
     it.each(TAF_ENHEDER.flatMap((tafEnhed) => (['Månedsløn', 'Timeløn'] as const).flatMap((ansaettelse) =>
       (['Måned', 'Time'] as const).flatMap((enhed) => (['forhoejelse', 'anciennitet'] as const).map((felt) => ({
         tafEnhed, ansaettelse, enhed, felt,
@@ -263,12 +265,12 @@ describe('kronetillæg i pakkens enhed', () => {
         ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'rltn',
         loenudviklingBeregningsgrundlag: 'Overenskomst', overenskomstId: 'rltn-overenskomst',
         offentligLoenType: ansaettelse, offentligLoenTrin: 1, offentligLoenGruppe: 0,
-        saerligFraDatoRegulering: REGULERINGSDATO, feriePct: 0, loenPaaHelligdage: 'Ingen',
+        saerligFraDatoRegulering: REGULERINGSDATO, feriePct: 0, pensionPct: 0, loenPaaHelligdage: 'Ingen',
         fuldLoenUnderFerie: tafEnhed === 'Måneder' ? 'Ja' : 'Nej',
         offentligLoenEkstraGrundloen: felt === 'forhoejelse' ? amount(enhed === 'Måned' ? 1000 : 6.24) : undefined,
         offentligLoenEkstraGrundloenAngivesPer: enhed,
         harAnciennitetstillaegEfterSkadedatoen: felt === 'anciennitet',
-        anciennitetstillaegDato: iso('2024-05-01'),
+        anciennitetstillaegDato: iso('2024-06-01'),
         anciennitetstillaegSats: felt === 'anciennitet' ? amount(enhed === 'Måned' ? 500 : 3.12) : undefined,
         anciennitetstillaegSatsAngivesPer: enhed,
         indtaegtsoplysningerTableData: [{ id: 'loen', col0_maaned: '1', col1_maaned: '2024',
@@ -279,7 +281,7 @@ describe('kronetillæg i pakkens enhed', () => {
       const income = buildIncomeForRanges(values, [{ fra: values.tafBeregningsperiodeFra, til: values.tafBeregningsperiodeTil }]);
       const basis = buildIndkomstSkadestidspunkt(values, stamdata, tafEnhed, { incomeForBeregningsperiode: income });
       const model = buildLoenudviklingModel(values, stamdata, tafEnhed, basis, { tafRanges: [TAF] });
-      const dato = iso(felt === 'forhoejelse' ? '2024-10-15' : '2024-05-15');
+      const dato = iso(felt === 'forhoejelse' ? '2024-10-15' : '2024-06-15');
       const segment = model.perAnsaettelse[0]?.beregnedeSegmenter.find((entry) => entry.fra <= dato && entry.til >= dato);
       expect(segment?.deltaPct).toBe(felt === 'forhoejelse' ? 1.32 : 2.66);
     });

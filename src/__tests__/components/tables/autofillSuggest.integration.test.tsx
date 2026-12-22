@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { calculateStandardLoenRowDerived } from '../../../domain/aarsloen/standardLoenRowCalculations';
 import { hydrateSlimInputStoreForTest } from '../../../test/actSafeInputStore';
 import type React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -395,7 +396,7 @@ const renderLoentabel = (): void => {
     <StandardLoenTable
       fieldSet={aarsloenStandardLoenFieldSet}
       loenperiode="maaned"
-      satser={{}}
+      calculateDerivedRow={(row) => calculateStandardLoenRowDerived(row, {})}
       locationNav={{ route: APP_ROUTES.aarsloen, tabKey: null }}
     />
   );
@@ -443,7 +444,7 @@ describe('Autofill-suggest i løntabellen', () => {
       <StandardLoenTable
         fieldSet={aarsloenStandardLoenFieldSet}
         loenperiode="maaned"
-        satser={{}}
+        calculateDerivedRow={(row) => calculateStandardLoenRowDerived(row, {})}
         locationNav={{ route: APP_ROUTES.aarsloen, tabKey: null }}
       />
     );

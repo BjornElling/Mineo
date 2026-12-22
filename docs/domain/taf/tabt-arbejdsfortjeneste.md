@@ -219,8 +219,8 @@ som TAF-kolonnen) og kun mod TAF-afsnittets egne ferieperioder – det er dem, b
 efter (`resolveTafLoseFeriedageMaksimum`). Er rækken afgrænset, navngiver beskeden den talte del: «… overstiger
 mulige arbejdsdage i den del af perioden, der indgår i opgørelsen (dd-mm-åååå - dd-mm-åååå, maksimalt N)».
 
-Særligt ferietillæg er 0,96 % og fra 1. maj 2024 1,48 %. Det indgår ikke i programmet
-(`indskudte-loentillaeg-contract.md` §6).
+Offentligt ansattes særlige ferietillæg er typisk 0,95 % og fra 1. maj 2024 1,48 % ud over det almindelige på 1 %. Det indgår kun
+efter de offentlige lønregler (`indskudte-loentillaeg-contract.md` §6).
 
 ### Beregningsgrundlaget
 
@@ -376,10 +376,11 @@ efter TAF-årene nedreguleres med den årlige satsregulering spejlet fra basiså
   overenskomst er valgt; et tillæg, overenskomsten ikke giver, er 0 % og stadig låst. Brugeren kan ikke tilføje
   tillæg ud over overenskomstens. Satsdata håndhæver det ved modul-load
   (`assertPrivatOverenskomstFastsaetterTillaeg` i `src/data/overenskomstRates.ts`).
-- **De offentlige overenskomster er undtagelsen:** et tillæg uden sats (KL/RLTN helt, Læreroverenskomstens og HK/KL
-  administration og IT's SH/SO) angiver brugeren selv. HK/KL's låste pension er hovedgruppens samlede
-  pensionsbidrag (grundlønstrin 14–42, fra 1.1.2005); fritvalgsopsparing sker ved fradrag i pensionsbidraget, så
-  fritvalg er 0 indtil OK26's fritvalgstillæg (1.4.2027). EO'en forklarer fradraget, når HK/KL er reguleringsgrundlag.
+- **De offentlige overenskomster har deres egne regler.** Ydelserne lægges side om side i stedet for at ganges sammen (§Offentligt
+  ansattes lønpakke). Læreroverenskomsten og HK/KL giver selv pension, fritvalg og ferietillæg, når brugeren ikke har skrevet andet.
+  KL- og RLTN-overenskomsten dækker mange grupper, så brugeren skriver satserne. En tom pension spærrer; et tomt fritvalg er
+  intet fritvalg. HK/KL's pension er hovedgruppens samlede bidrag (løntrin 14–42), og fritvalgsopsparing trækkes fra det.
+  Opgørelsen forklarer fradraget, når HK/KL er reguleringsgrundlag.
 - **Kommunalt «egetbidrag» er rent teknisk.** Arbejdsgiveren betaler hele pensionsbidraget, også den 1/3, der kaldes
   egetbidrag; AG-pension er derfor det samlede bidrag (`kommunalt-egetbidrag.md`).
 - **Programmet har ingen satser før overenskomstens første satsperiode.** Det skelnes fra 0 %
@@ -395,6 +396,26 @@ efter TAF-årene nedreguleres med den årlige satsregulering spejlet fra basiså
   hver måneds tillæg med de satser, der gjaldt i måneden. Beregningsgrundlaget for TAF tager lønnen uden tillæg og
   lægger tillæg og pension til med satserne på reguleringsdatoen. Bilagets satslinjer står derfor under
   satsoverskriften med datoen. Opgørelsen forklarer ikke, at tabellens tillæg er regnet med månedens satser.
+
+### Offentligt ansattes lønpakke
+
+`Lp` er den pensionsgivende løn, `Li` den øvrige løn, `P` hele pensionsbidraget og `F` fritvalg udbetalt som løn. Det brede grundlag
+er `B = Lp + Li + F + P/3`. Lønpakken er lønnen plus:
+
+| Ydelse | Beregnes af | Periode |
+|---|---|---|
+| Pension og fritvalg | `Lp` | Altid |
+| Ferietillæg, når skadelidte har løn under ferie | `Lp + Li` | Til og med 2027 |
+| Feriegodtgørelse 15 %, fra 2027 12,5 % | `B` | Til og med 2027; fra 2028 kun uden løn under ferie |
+| Forhøjelsen af ferietillægget (satsen minus 1 %) | `Lp + Li` | Sammen med feriegodtgørelsen under sygemelding |
+| Store Bededagstillæg 0,45 % | `Lp + Li + P + F` | 1.1.2024 til 30.4.2024; staten til 31.3.2024 |
+| Årligt bidrag 2,35 %, staten 2,6 % | `B` | Fra 1.1.2027 |
+| Månedligt fritvalgsbidrag | `Lp + Li + P/3` | Fra 1.1.2028 |
+
+Eksempel: En lærer med 40.000 kr. har i december 2026 48.648,00 kr. ved delvis uarbejdsdygtighed og 54.692,40 kr. som sygemeldt.
+Satserne og deres kilder står i `src/data/KL`, `src/data/RLTN` og `src/data/Stat`. «Beløb» beregnes som for private, og en offentlig
+arbejdsgiver med en privat overenskomst følger den private formel. `offentligLoenIndependentOracle.test.ts` regner reglerne efter uden
+programmets kode.
 
 ### Kronetillæg i lønpakken
 

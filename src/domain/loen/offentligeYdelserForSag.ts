@@ -1,0 +1,327 @@
+/**
+ * Bindeleddet mellem sagens felter og de offentlige lønregler: Hvilke ydelser gælder for netop denne ansættelse på en dag?
+ *
+ * Lønrækker, årsløn, beregningsgrundlag, regulering og sygeferiegodtgørelse spørger alle her. Så kan forventet og faktisk løn
+ * ikke komme til at følge hver sin regel.
+ */
+
+import type { Regelsaet } from '../../data/offentligeLoenregler';
+import { OFFENTLIGE_LOENREGLER } from '../../data/offentligeLoenreglerRegister';
+import type { Ansaettelsesform, JaNej } from '../../schemas/formSchemas';
+import { isoToDanish, type ISODateString } from '../../types/branded';
+import { getDayAfterIso, getDayBeforeIso } from '../../utils/isoDateHelpers';
+import { roundByMethod } from '../../utils/rounding';
+import type { Loenpakke } from './ferieydelse';
+import { resolveFerieYdelse } from './feriePctYdelse';
+import {
+  ANDEN_SATS,
+  hentSkaeringsdatoer,
+  resolveFerieform,
+  resolveOffentligeYdelser,
+  type GaeldendeYdelse,
+  type Satsmangel,
+  type Ydelsesforhold,
+  type Ydelsesopslag,
+} from './kl/klRegelsaetOpslag';
+import { resolveGaeldendeLoenregler, type Arbejdsgivervalg } from './loenpakkeregler';
+import type { FormulaComponents } from './privatLoenpakke';
+
+/** De af sagens felter, som de offentlige regler læser. */
+export type OffentligLoenejer = Arbejdsgivervalg & Readonly<{
+  ansaettelsesform?: Ansaettelsesform | undefined;
+  fuldLoenUnderFerie?: JaNej | undefined;
+  retTilSjetteFerieuge?: JaNej | undefined;
+  pensionSatsvalg?: string | undefined;
+  fritvalgSatsvalg?: Ydelsesforhold['fritvalgsvalg'];
+  ferietillaegSatsvalg?: string | undefined;
+  feriePct?: number | undefined;
+  fritvalgPct?: number | undefined;
+  pensionPct?: number | undefined;
+  shSoPct?: number | undefined;
+  /** Se {@link medReguleringssatser}. Er aldrig et felt i sagen. */
+  maalerKunStigningen?: true;
+}>;
+
+/** Valgene, der afgør reglerne. `null`, når de private gælder; så er de uden betydning. */
+export const resolveLoenregelfelter = (ejer: OffentligLoenejer): readonly unknown[] | null =>
+  resolveOffentligtRegelsaet(ejer) === undefined ? null : [
+    ejer.arbejdsgiver, ejer.offentligtOmraade, ejer.ansaettelsesform,
+    ejer.pensionSatsvalg, ejer.fritvalgSatsvalg, ejer.ferietillaegSatsvalg,
+  ];
+
+/** Regelsættet for en offentligt ansat. `undefined`, når de private regler gælder, eller valget ikke er truffet. */
+export const resolveOffentligtRegelsaet = (valg: Arbejdsgivervalg): Regelsaet | undefined => {
+  const regler = resolveGaeldendeLoenregler(valg);
+  return regler.slags === 'offentlig' ? regler.regelsaet : undefined;
+};
+
+export const erOffentligtLoenreguleret = (valg: Arbejdsgivervalg): boolean => resolveOffentligtRegelsaet(valg) !== undefined;
+
+/**
+ * Hvad feriesatsen er:
+ * - `Ja`: et ferietillæg, som omregnes efter lønpakken.
+ * - `Nej`: en feriegodtgørelse, fordi der ikke er løn under ferie.
+ * - `undefined`: brugerens egen sats i en tabel. Den omregnes ikke, og en tom celle er 0 %, som tabellen siger.
+ */
+export type Feriesatssvar = JaNej | undefined;
+
+const EGEN_SATS = { slags: 'egenSats' } as const;
+
+const skrevetFerieydelse = (
+  ejer: OffentligLoenejer,
+): Pick<Ydelsesforhold, 'ferieform' | 'loenpakke' | 'ferieydelse'> => {
+  const sats = ejer.feriePct ?? 0;
+  const ferieydelse = { valgt: ANDEN_SATS, egenSats: sats };
+  if (ejer.ansaettelsesform === 'Timelønnet') return { ferieform: 'timeloennet', loenpakke: 'feriegodtgoerelse', ferieydelse };
+  return resolveFerieYdelse(sats) === 'feriegodtgoerelse'
+    ? { ferieform: 'feriegodtgoerelseEfterValg', loenpakke: 'feriegodtgoerelse', ferieydelse }
+    : { ferieform: 'loenUnderFerie', loenpakke: 'ferietillaeg', ferieydelse };
+};
+
+const ydelserFor = (
+  regelsaet: Regelsaet,
+  ejer: OffentligLoenejer,
+  dato: ISODateString,
+  loenpakke: Loenpakke,
+  svar: Feriesatssvar,
+): Ydelsesopslag => {
+  const feriedel = svar === undefined
+    ? skrevetFerieydelse(ejer)
+    : {
+      ferieform: resolveFerieform({ ansaettelsesform: ejer.ansaettelsesform, fuldLoenUnderFerie: svar }),
+      loenpakke,
+      ferieydelse: { valgt: ejer.ferietillaegSatsvalg, egenSats: ejer.feriePct },
+    };
+  return resolveOffentligeYdelser(regelsaet, dato, {
+    ...feriedel,
+    retTilSjetteFerieuge: ejer.retTilSjetteFerieuge,
+    pension: {
+      valgt: ejer.pensionSatsvalg,
+      egenSats: ejer.pensionPct ?? (svar === undefined ? 0 : undefined),
+    },
+    fritvalgsvalg: ejer.fritvalgSatsvalg,
+    fritvalgPct: ejer.fritvalgPct ?? (svar === undefined ? 0 : undefined),
+    shSoPct: ejer.shSoPct,
+    maalerKunStigningen: ejer.maalerKunStigningen,
+  });
+};
+
+/** `null`, når de private regler gælder. */
+export const resolveYdelserForSag = (
+  ejer: OffentligLoenejer,
+  dato: ISODateString,
+  loenpakke: Loenpakke,
+  svar: Feriesatssvar,
+): Ydelsesopslag | null => {
+  const regelsaet = resolveOffentligtRegelsaet(ejer);
+  return regelsaet === undefined ? null : ydelserFor(regelsaet, ejer, dato, loenpakke, svar);
+};
+
+/** Satserne i en række af den manuelle lønudvikling. En tom celle følger ansættelsesforholdets regel. */
+export type ManuelleSatser = Readonly<{
+  feriePct?: number | undefined;
+  fritvalgPct?: number | undefined;
+  shSoPct?: number | undefined;
+  pensionPct?: number | undefined;
+}>;
+
+/** Som {@link resolveYdelserForSag}, men de udfyldte satser i rækken er brugerens egne og går forud for overenskomstens. */
+export const resolveYdelserForManuelRaekke = (
+  ejer: OffentligLoenejer,
+  raekke: ManuelleSatser,
+  dato: ISODateString,
+  loenpakke: Loenpakke,
+  svar: Feriesatssvar,
+): Ydelsesopslag | null => {
+  const regelsaet = resolveOffentligtRegelsaet(ejer);
+  if (regelsaet === undefined) return null;
+  return ydelserFor(
+    {
+      ...regelsaet,
+      ...(raekke.pensionPct === undefined ? {} : { pension: EGEN_SATS }),
+      // Rækkens fritvalg er alt, hvad lønsedlen viser, så overenskomstens midlertidige tillæg lægges ikke oveni.
+      ...(raekke.fritvalgPct === undefined ? {} : { fritvalg: EGEN_SATS, midlertidigtLoentillaeg: undefined }),
+    },
+    {
+      ...ejer,
+      ...(raekke.pensionPct === undefined ? {} : { pensionPct: raekke.pensionPct, pensionSatsvalg: undefined }),
+      ...(raekke.fritvalgPct === undefined ? {} : { fritvalgPct: raekke.fritvalgPct, fritvalgSatsvalg: undefined }),
+      ...(raekke.shSoPct === undefined ? {} : { shSoPct: raekke.shSoPct }),
+      ...(raekke.feriePct === undefined ? {} : { feriePct: raekke.feriePct, ferietillaegSatsvalg: ANDEN_SATS }),
+    },
+    dato,
+    loenpakke,
+    svar,
+  );
+};
+
+/** Datoerne efter `fra` til og med `til`, hvor en sats i regelsættet kan ændre sig. Tom ved private regler. */
+export const resolveOffentligeSkaeringsdatoer = (
+  valg: Arbejdsgivervalg,
+  fra: ISODateString,
+  til: ISODateString,
+): readonly ISODateString[] => {
+  const regelsaet = resolveOffentligtRegelsaet(valg);
+  return regelsaet === undefined ? [] : hentSkaeringsdatoer(regelsaet).filter((dato) => dato > fra && dato <= til);
+};
+
+/** Kender overenskomsten ferieydelsen, uden at brugeren skriver en sats? */
+export const harOverenskomstensFerieydelse = (ejer: OffentligLoenejer, svar: Feriesatssvar): boolean => {
+  const regelsaet = resolveOffentligtRegelsaet(ejer);
+  if (regelsaet === undefined || svar === undefined || ejer.ferietillaegSatsvalg === ANDEN_SATS) return false;
+  const ferieform = resolveFerieform({ ansaettelsesform: ejer.ansaettelsesform, fuldLoenUnderFerie: svar });
+  return ejer.ferietillaegSatsvalg !== undefined || regelsaet.forhaandsvalgtFerieydelsesgruppe?.[ferieform] !== undefined;
+};
+
+/** Det, beløbet afhænger af. Kilder og betegnelser kan skifte, uden at lønpakken gør det. */
+const aftryk = (opslag: Ydelsesopslag): string => JSON.stringify([
+  opslag.status === 'mangler' ? opslag.mangler.map(({ felt, forklaring }) => [felt, forklaring]) : [],
+  (opslag.status === 'mangler' ? opslag.kendteYdelser : opslag.ydelser).map((ydelse) => ({ ...ydelse, dele: [], betegnelse: '' })),
+]);
+
+/** Ændrer lønpakken sig på datoen? Et skift i en sats, ansættelsen ikke bruger, må ikke dele et beløb op. */
+export const erYdelsesskift = (opslagPaa: (dato: ISODateString) => Ydelsesopslag, dato: ISODateString): boolean =>
+  aftryk(opslagPaa(dato)) !== aftryk(opslagPaa(getDayBeforeIso(dato)));
+
+/**
+ * Lønreguleringens ejer, hvor brugeren ikke har felter til satserne: angivet løn og tillæg i beløb. Her måler satserne kun,
+ * hvor meget lønnen stiger. En pension, der ikke er oplyst, holdes ude på begge datoer. Giver overenskomsten ikke
+ * ferietillægget, bruges områdets første sats: alle områdets satser stiger lige meget den dag, Store Bededagstillægget
+ * ophører, så valget flytter ikke stigningen, mens en fast sats ville ligne en lønnedgang.
+ */
+export const medReguleringssatser = (ejer: OffentligLoenejer, svar: JaNej): OffentligLoenejer => {
+  const regelsaet = resolveOffentligtRegelsaet(ejer);
+  if (regelsaet === undefined) return ejer;
+  const ferieform = resolveFerieform({ ansaettelsesform: ejer.ansaettelsesform, fuldLoenUnderFerie: svar });
+  const { ferieydelsesgrupper } = OFFENTLIGE_LOENREGLER.omraader[regelsaet.omraade];
+  const erValgt = ejer.ferietillaegSatsvalg !== undefined || ejer.feriePct !== undefined
+    || regelsaet.forhaandsvalgtFerieydelsesgruppe?.[ferieform] !== undefined;
+  return {
+    ...ejer,
+    maalerKunStigningen: true,
+    ...(regelsaet.pension.slags === 'egenSats' ? { pensionPct: ejer.pensionPct ?? 0 } : {}),
+    ...(erValgt ? {} : { ferietillaegSatsvalg: ferieydelsesgrupper[ferieform][0].id }),
+  };
+};
+
+const FRITVALG: readonly GaeldendeYdelse['art'][] = ['fritvalgstillaeg', 'midlertidigtLoentillaeg', 'fritvalgsbidrag'];
+const AARLIGT: readonly GaeldendeYdelse['art'][] = ['aarligtFritvalgsbidrag'];
+const FERIE: readonly GaeldendeYdelse['art'][] = ['feriegodtgoerelse', 'saerligFeriegodtgoerelse'];
+
+const samletPct = (ydelser: readonly GaeldendeYdelse[], arter: readonly GaeldendeYdelse['art'][]): number =>
+  roundByMethod(ydelser.filter(({ art }) => arter.includes(art)).reduce((sum, { pct }) => sum + pct, 0), 6, 'halfAwayFromZero');
+
+const udbetaltPensionPct = (ydelser: readonly GaeldendeYdelse[]): number =>
+  ydelser.reduce((sum, ydelse) => sum + (ydelse.art === 'pension' ? ydelse.udbetalesSomLoenPct : 0), 0);
+
+export const pensionPctFraYdelser = (ydelser: readonly GaeldendeYdelse[]): number =>
+  roundByMethod(samletPct(ydelser, ['pension']) - udbetaltPensionPct(ydelser), 6, 'halfAwayFromZero');
+
+/** Fritvalget uden det årlige bidrag, som ikke er et valg på ansættelsesforholdet. */
+export const fritvalgPctFraYdelser = (ydelser: readonly GaeldendeYdelse[]): number =>
+  roundByMethod(samletPct(ydelser, FRITVALG) + udbetaltPensionPct(ydelser), 6, 'halfAwayFromZero');
+
+export type Satskolonner = Omit<FormulaComponents, 'baseValue'>;
+
+/**
+ * Ydelsernes satser lagt i de fem kolonner, tabellerne har. De er kun til visning: Ydelserne har hver sit grundlag, så
+ * beløbene kan ikke regnes ud fra kolonnerne.
+ */
+export const satskolonnerFraYdelser = (ydelser: readonly GaeldendeYdelse[]): Satskolonner => ({
+  feriePct: samletPct(ydelser, FERIE),
+  fritvalgPct: roundByMethod(fritvalgPctFraYdelser(ydelser) + samletPct(ydelser, AARLIGT), 6, 'halfAwayFromZero'),
+  shSoPct: samletPct(ydelser, ['shSo']),
+  storeBededagPct: samletPct(ydelser, ['storeBededag']),
+  pensionPct: pensionPctFraYdelser(ydelser),
+});
+
+/** Pension og fritvalg på datoen. En sats, der ikke kan fastslås, er `undefined`; hele svaret er det ved private regler. */
+export const resolvePensionOgFritvalg = (
+  ejer: OffentligLoenejer,
+  dato: ISODateString,
+): Readonly<{ pensionPct: number | undefined; fritvalgPct: number | undefined }> | undefined => {
+  const opslag = resolveYdelserForSag(ejer, dato, 'ferietillaeg', 'Ja');
+  if (opslag === null) return undefined;
+  const ydelser = opslag.status === 'ok' ? opslag.ydelser : opslag.kendteYdelser;
+  const kender = (felt: Satsmangel['felt']): boolean =>
+    opslag.status === 'ok' || !opslag.mangler.some((mangel) => mangel.felt === felt);
+  return {
+    pensionPct: kender('pension') ? pensionPctFraYdelser(ydelser) : undefined,
+    fritvalgPct: kender('fritvalg') ? fritvalgPctFraYdelser(ydelser) : undefined,
+  };
+};
+
+/** Områdets Store Bededagstillæg på datoen; brugerens valg gælder kun privatansatte. `undefined`, når de private regler gælder. */
+export const resolveOffentligStoreBededagPct = (ejer: OffentligLoenejer, dato: ISODateString): number | undefined => {
+  const opslag = resolveYdelserForSag(ejer, dato, 'ferietillaeg', undefined);
+  return opslag === null
+    ? undefined
+    : samletPct(opslag.status === 'ok' ? opslag.ydelser : opslag.kendteYdelser, ['storeBededag']);
+};
+
+export type OffentligeSatser = Satskolonner & Readonly<{ offentligeYdelser: readonly GaeldendeYdelse[] }>;
+
+/** Satserne, som beregningen får dem. `null` ved en mangel: Der regnes aldrig med 0 % i stedet for en ukendt sats. */
+export const offentligeSatserFraOpslag = (opslag: Ydelsesopslag): OffentligeSatser | null =>
+  opslag.status === 'mangler' ? null : { ...satskolonnerFraYdelser(opslag.ydelser), offentligeYdelser: opslag.ydelser };
+
+export type SatsmangelIPeriode = Satsmangel & Readonly<{ fra: ISODateString; til: ISODateString }>;
+
+/** Manglerne i segmenterne med én periode for hver sammenhængende mangel. */
+export const samlSatsmangler = (
+  segmenter: readonly Readonly<{ fra: ISODateString; til: ISODateString; opslag: Ydelsesopslag | undefined }>[],
+): readonly SatsmangelIPeriode[] => {
+  const fundne: SatsmangelIPeriode[] = [];
+  for (const { fra, til, opslag } of segmenter) {
+    if (opslag?.status !== 'mangler') continue;
+    for (const mangel of opslag.mangler) {
+      const index = fundne.findIndex((post) => post.felt === mangel.felt && post.forklaring === mangel.forklaring
+        && getDayAfterIso(post.til) === fra);
+      if (index === -1) fundne.push({ ...mangel, fra, til });
+      else fundne[index] = { ...fundne[index], til };
+    }
+  }
+  return fundne;
+};
+
+/** En mangel som besked ved det felt, der skal rettes. `regler` er valget af overenskomst eller arbejdsgiver. */
+export type Satsmangelbesked = Readonly<{
+  felt: 'pensionPct' | 'feriePct' | 'regler';
+  aarsag: Satsmangel['aarsag'];
+  kode: string;
+  besked: string;
+}>;
+
+const formatPerioder = (perioder: readonly Readonly<{ fra: ISODateString; til: ISODateString }>[]): string => {
+  const samlede: { fra: ISODateString; til: ISODateString }[] = [];
+  for (const { fra, til } of [...perioder].sort((a, b) => a.fra.localeCompare(b.fra))) {
+    const forrige = samlede.at(-1);
+    if (forrige !== undefined && fra <= getDayAfterIso(forrige.til)) forrige.til = til > forrige.til ? til : forrige.til;
+    else samlede.push({ fra, til });
+  }
+  return samlede.map(({ fra, til }) => {
+    const [fraDa, tilDa] = [fra, til].map((dato) => isoToDanish(dato) ?? dato);
+    return fra === til ? fraDa : `${fraDa} til ${tilDa}`;
+  }).join(' og ');
+};
+
+/** Én besked for hver mangel med alle de perioder, den gælder. */
+export const beskrivSatsmangler = (mangler: readonly SatsmangelIPeriode[]): readonly Satsmangelbesked[] => {
+  const grupper = new Map<string, SatsmangelIPeriode[]>();
+  for (const mangel of mangler) {
+    const noegle = `${mangel.felt}|${mangel.aarsag}|${mangel.forklaring}`;
+    grupper.set(noegle, [...(grupper.get(noegle) ?? []), mangel]);
+  }
+  return [...grupper.values()].map((gruppe, index) => {
+    const [{ felt, aarsag, forklaring }] = gruppe;
+    const tekst = felt === 'pension' && aarsag === 'ikkeValgt'
+      ? 'Angiv arbejdsgivers pensionsbidrag – skriv 0 %, hvis der ikke er pension.'
+      : forklaring;
+    return {
+      felt: felt === 'pension' && aarsag === 'ikkeValgt' ? 'pensionPct' : felt === 'ferieydelse' ? 'feriePct' : 'regler',
+      aarsag,
+      kode: `satsmangel.${felt}.${aarsag}.${String(index)}`,
+      besked: `${tekst} Det gælder ${formatPerioder(gruppe)}`,
+    };
+  });
+};

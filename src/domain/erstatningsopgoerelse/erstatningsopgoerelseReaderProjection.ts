@@ -167,6 +167,7 @@ import type { SvieSmerteCalculationValues } from './engines/svieSmerteEngine';
 import type { TafCalculationValues } from './engines/tafCalculationInput';
 import { collectManualRegulationIssues } from './manualRegulationIssues';
 import { collectLoenindkomstSatsTabelIssues } from './helpers/loenindkomstSatsTabelIssues';
+import { collectOffentligeSatsmangelIssues } from './helpers/offentligeSatsmangler';
 import { collectAnciennitetstillaegDatoIssues } from './anciennitetstillaegRules';
 import { collectSfggReferenceperiodeIssues } from './sfggReferenceperiodeRules';
 import { collectMissingLoenudviklingReguleringsdatoIssues, collectLoenudviklingCoverageIssues } from './loenudviklingReguleringsdatoIssues';
@@ -844,6 +845,8 @@ export const buildErstatningsopgoerelseReaderProjection = (
     // Satstabellen ved angivet løn: manglende satser, dubletdatoer og tomme celler i en udfyldt kolonne. De spærrer
     // TAF-grenen som en rød celle, så beregningen aldrig når en dag uden satser.
     const satsTabelIssueList = collectLoenindkomstSatsTabelIssues(eoValues, stamdataValues);
+    // Offentlige lønregler: satser, som ingen kender på de dage, beregningen bruger dem.
+    const offentligSatsmangelIssueList = collectOffentligeSatsmangelIssues(eoValues, stamdataValues, reader.labelOf);
     const anciennitetstillaegDatoIssueList = collectAnciennitetstillaegDatoIssues(eoValues, stamdataValues);
     // Sygeferiegodtgørelsens referenceperiode: før første TAF-dag, fraværsdagenes loft og en periode uden løn.
     // Projekteret samme vej, så feltet får rød ring, og TAF-grenen spærres.
@@ -867,7 +870,7 @@ export const buildErstatningsopgoerelseReaderProjection = (
     const svieSmerteProjectedIssues = mergeIssues(svieSmerteCutoffDateIssueList, svieSmerteOverlapIssueList);
     const tafProjectedIssues = mergeIssues(
       manualRegulationDateIssueList, regulationCoverageIssueList, anciennitetstillaegDatoIssueList, tafCellIssueList,
-      sfggReferenceperiodeIssueList, satsTabelIssueList,
+      sfggReferenceperiodeIssueList, satsTabelIssueList, offentligSatsmangelIssueList,
     );
     const projectedRowIssues = mergeIssues(tafProjectedIssues, svieSmerteProjectedIssues);
     const eoFieldIssues = mergeIssues(
@@ -904,7 +907,7 @@ export const buildErstatningsopgoerelseReaderProjection = (
       stamdataErrors,
       loenudviklingIssues: buildFieldIssueSet(mergeIssues(
         manualRegulationDateIssueList, regulationCoverageIssueList, anciennitetstillaegDatoIssueList,
-        sfggReferenceperiodeIssueList, satsTabelIssueList,
+        sfggReferenceperiodeIssueList, satsTabelIssueList, offentligSatsmangelIssueList,
       )),
       tafCellIssues: buildFieldIssueSet(tafCellIssueList),
       svieSmerteCellIssues: buildFieldIssueSet(svieSmerteProjectedIssues),

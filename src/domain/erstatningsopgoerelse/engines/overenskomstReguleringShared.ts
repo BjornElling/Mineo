@@ -69,32 +69,6 @@ export const resolveAnciennitetForIndex = (
   };
 };
 
-/**
- * Bygger den offentlige overenskomsts formelkomponenter til producentens reference- og periodepakke.
- * `grundloen` er allerede summeret af kaldstedet: løn, ekstra grundløn og eventuelt anciennitetstillæg.
- * Satsvalg og dækningskontrol ligger i `overenskomstOffentligSegmenter`; alle visninger formatterer
- * de evaluerede komponenter fra reguleringsbeviset uden selvstændig pakke- eller indeksberegning.
- */
-export const buildOffentligOverenskomstFormulaComponents = (args: Readonly<{
-  grundloen: number;
-  feriePct: number;
-  tillaegsSatser: OverenskomstPeriodeSats | undefined;
-  shSoPctInput: number | undefined;
-  fritvalgPctInput: number | undefined;
-  pensionPctInput: number | undefined;
-  applyStoreBededagstillaeg: boolean;
-  dateIso: ISODateString;
-}>): FormulaComponents => ({
-  baseValue: args.grundloen,
-  feriePct: args.feriePct,
-  fritvalgPct: resolvePctPointFromSatsOrInput(args.tillaegsSatser?.fritvalg, args.fritvalgPctInput),
-  shSoPct: resolvePctPointFromSatsOrInput(args.tillaegsSatser?.shSoSats, args.shSoPctInput),
-  pensionPct: resolvePctPointFromSatsOrInput(args.tillaegsSatser?.agPension, args.pensionPctInput),
-  storeBededagPct: args.applyStoreBededagstillaeg
-    ? resolveIndskudtLoentillaegPct(STORE_BEDEDAG_SATSTRAPPE, args.dateIso)
-    : 0,
-});
-
 export const buildPrivateOverenskomstFormulaComponents = (args: Readonly<{
   sats: OverenskomstPeriodeSats;
   feriePct: number;

@@ -27,6 +27,7 @@ import { createDefaultLoenindkomstAnsaettelsesforhold } from '../../../../domain
 import { assessLoenindkomstSatser } from '../../../../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
 import { resolveTillaegSomBeloebVedDelvis } from '../../../../domain/erstatningsopgoerelse/validation/tillaegSomBeloebAdvarsel';
 import { resolveFerieydelseOmregningTekst } from '../../../../domain/erstatningsopgoerelse/helpers/ferieydelseOmregning';
+import { manglerLoenraekkerneSatser } from '../../../../domain/erstatningsopgoerelse/helpers/offentligeSatsmangler';
 import { selectLoenindkomstSatsTabelFieldIssues } from '../../../../domain/erstatningsopgoerelse/eoInputIssues';
 import { buildFieldIssueSet, type FieldIssue, type FieldIssueSet } from '../../../../inputCore/inputIssue';
 import { toAnyFieldRefWithLabel } from '../../../../inputCore/fieldDescriptor';
@@ -94,6 +95,7 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
     const advarsler = new Map<string, string>();
     const celleAdvarsler = new Map<SerializedFieldAddress, FieldWarning>();
     for (const employment of employments) {
+      if (manglerLoenraekkerneSatser(eoValues, employment)) mangler.add(employment.id);
       const fund = assessLoenindkomstSatser(employment, { beregnesUdFra: eoValues.beregnesUdFra });
       for (const finding of fund) {
         if (finding.kind === 'missing') {
@@ -131,7 +133,7 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
       feriePctAdvarselByAfId: Object.fromEntries(advarsler),
       satsTabelWarnings: celleAdvarsler,
     };
-  }, [employments, eoValues.beregnesUdFra, eoErrors]);
+  }, [employments, eoValues, eoErrors]);
 
   /**
    * Indtægtstabellens gule ring pr. ansættelsesforhold: identisk række, periode efter dags dato og negativ

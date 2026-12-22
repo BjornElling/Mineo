@@ -1,5 +1,4 @@
 import {
-  buildOffentligOverenskomstFormulaComponents,
   buildPrivateOverenskomstFormulaComponents,
   resolveAnciennitetForIndex,
 } from '../../../domain/erstatningsopgoerelse/engines/overenskomstReguleringShared';
@@ -137,44 +136,6 @@ describe('resolveAnciennitetForIndex', () => {
 });
 
 describe('overenskomstens fælles formelkomponenter', () => {
-  it('bygger offentlige komponenter med satser, inputfallback og Store Bededag', () => {
-    expect(buildOffentligOverenskomstFormulaComponents({
-      grundloen: 125,
-      feriePct: 12,
-      tillaegsSatser: createSats({ shSoSats: 0.0234, fritvalg: 0.0456, agPension: 0.1 }),
-      shSoPctInput: 9,
-      fritvalgPctInput: 8,
-      pensionPctInput: 7,
-      applyStoreBededagstillaeg: true,
-      dateIso: iso('2024-01-01'),
-    })).toEqual({
-      baseValue: 125,
-      feriePct: 12,
-      fritvalgPct: 4.56,
-      shSoPct: 2.34,
-      pensionPct: 10,
-      storeBededagPct: 0.45,
-    });
-
-    expect(buildOffentligOverenskomstFormulaComponents({
-      grundloen: 125,
-      feriePct: 12,
-      tillaegsSatser: undefined,
-      shSoPctInput: undefined,
-      fritvalgPctInput: undefined,
-      pensionPctInput: undefined,
-      applyStoreBededagstillaeg: false,
-      dateIso: iso('2023-12-31'),
-    })).toEqual({
-      baseValue: 125,
-      feriePct: 12,
-      fritvalgPct: 0,
-      shSoPct: 0,
-      pensionPct: 0,
-      storeBededagPct: 0,
-    });
-  });
-
   it('bruger satsens egne procenter og input ved manglende sats', () => {
     const sats = createSats({ grundloen: 110, shSoSats: 0.02, fritvalg: 0.03, agPension: 0.04 });
 

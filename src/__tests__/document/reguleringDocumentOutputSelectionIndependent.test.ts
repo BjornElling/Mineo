@@ -176,6 +176,7 @@ describe('Reguleringsdokumentets outputvalg', () => {
       offentligLoenType: 'Månedsløn',
       offentligLoenTrin: undefined,
       offentligLoenGruppe: undefined,
+      offentligeSatsvalg: { pensionSatsvalg: undefined, fritvalgSatsvalg: undefined },
       offentligLoenEkstraGrundloen: undefined,
       offentligLoenEkstraGrundloenAngivesPer: undefined,
     };

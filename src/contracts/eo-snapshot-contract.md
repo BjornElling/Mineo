@@ -48,6 +48,9 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
 - Alle reguleringsformer emitterer et schema-valideret reguleringsbevis sammen med hvert anvendt segment:
   referencegrundlag, periodegrundlag, præcis faktor, anvendt procent efter formens afrunding og relevante
   formelkomponenter. KL-lønaftaler bevarer trinvis afrunding på lønnen og periodens egen procent.
+- Hos offentligt ansatte bærer lønpakkens komponenter de anvendte ydelser (`offentligeYdelser`) med hver sit grundlag. Pakkens værdi
+  regnes altid af `beregnPakkevaerdi`, både i motoren, i det kanoniske outputs kontrol og i visningerne. De fem satskolonner
+  er da kun til visning, og beløb må ikke regnes ud fra dem.
 - Reguleringsværdier, beregnet regulering, CSV, PDF og Word formatterer motorens grundlag og
   resultat. De må ikke vælge alternative referencesatser, genopbygge lønpakker eller beregne et nyt indeks.
   En sammensat lønpakke dateres tidligst ved den seneste ikrafttræden af dens komponenter, fx 1. januar
@@ -95,6 +98,24 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
   visning. Uden canonical segmenter må kontrollen ikke fremstille et syntetisk beregnet reguleringsforløb.
 - Save og load ændres ikke af dette runtime-resultat. Afledte basisprocenter genskabes gennem den fælles
   satsprojektion uden at ændre tidligere gyldige filers brugerinput eller indføre ny preflight.
+
+### 1.2. Offentligt ansattes lønpakke
+
+- **Ét opslag.** Lønrækker, indkomsten før skaden, regulering, bevis og sygeferiegodtgørelse henter ydelserne gennem
+  `domain/loen/offentligeYdelserForSag.ts`. Ingen flade må læse et regelsæt eller lægge satser sammen selv.
+- **Hver dag har sine egne satser.** Rækker og segmenter deles ved de datoer, regelsættet selv angiver (`hentSkaeringsdatoer`). En ny
+  sats kommer dermed med uden kode. Et skift i en sats, ansættelsen ikke bruger, deler ikke reguleringen.
+- **Afrunding.** I opgørelsen afrundes hver ydelse til hele øre, så linjerne kan lægges sammen. Lønrækker og regulering afrunder
+  den samlede lønpakke.
+- **En ukendt sats er aldrig 0 %.** Opslaget giver da ingen satser, og beregningen kaster. `offentligeSatsmangler.ts` finder de samme
+  dage og lønpakker først og giver en rød, blokerende linje med satsen og perioden. En ny forbruger af satserne skal derfor også med i
+  den kontrol. Kontroller uden for den spærrede gren springer ansættelsen over (`indkomstforekomst.ts`) i stedet for at kaste.
+- **En sats kræves kun, hvor den bruges.** Er hele opgørelsen delvist uarbejdsdygtig, spærrer en ukendt feriegodtgørelse ikke.
+- **Angivet løn og tillæg i «Beløb»** har ingen felter til satserne. Dér måler satserne kun, hvor meget lønnen stiger
+  (`medReguleringssatser`): En ukendt pension holdes ude på begge datoer, og ferietillægget er områdets første, når
+  overenskomsten ikke giver det. Før satsens første kendte dag bruges dens første sats.
+- **Satstabellen** er brugerens egne satser. De omregnes ikke efter tilstand; fra 12 % er feriesatsen en feriegodtgørelse, og en tom celle
+  er 0 %.
 
 ---
 
@@ -920,7 +941,7 @@ EO bruger `resolveAnvendtReguleringsdato` som autoritativ dato for løn-/reguler
   ansættelsesforholdets satser.
 - Angivet løn har intet feriesatsfelt. Den persisterede `eoAngivetLoenLoenudvikling.feriePct` læses ikke af nogen
   beregning (`angivetLoenHelpers.ts`), så en værdi i filen aldrig kan indgå usynligt: under «Manuelt angivet» er en
-  tom feriesatscelle 0 %, og under «Overenskomst» indgår ingen feriesats i pakken.
+  tom feriesatscelle 0 %, og under «Overenskomst» indgår ingen feriesats i pakken. Offentlige overenskomster er undtaget (§1.2).
 - Har den manuelle lønudvikling ingen ændring i mere end 12 måneder efter sidste række plus Indstillingernes
   tolerance inden TAF-periodens slut, giver det en gul, ikke-blokerende advarsel: ring på sidste rækkes dato
   («Ingen ændringer efter denne række – lønnen er regnet uændret frem til DD-MM-ÅÅÅÅ») og linjen «Den manuelle

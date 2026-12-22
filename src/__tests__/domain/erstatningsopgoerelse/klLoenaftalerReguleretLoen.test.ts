@@ -1,4 +1,8 @@
 import { buildKlLoenaftalerReguleretLoenResolver } from '../../../domain/erstatningsopgoerelse/engines/klLoenaftalerReguleretLoen';
+import { buildLoenudviklingModel, segmentAmountOre } from '../../../domain/erstatningsopgoerelse/engines/loenudviklingBeregning';
+import { createErstatningsopgoerelseInitialValues } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
+import { TAF_BEREGNES_SOM } from '../../../domain/erstatningsopgoerelse/helpers/tafBeregningsenhed';
+import { STAMDATA_INITIAL_VALUES } from '../../../domain/stamdata/stamdataInitialValues';
 import { klLoenaftalerRaekker } from '../../../data/klLoenaftaler';
 import { parseDanishToIso } from '../../../domain/erstatningsopgoerelse/helpers/eoSharedUtils';
 import { roundByMethod } from '../../../utils/rounding';
@@ -110,5 +114,38 @@ describe('KL-lønaftaler baglæns', () => {
     expect(() => buildKlLoenaftalerReguleretLoenResolver(30_000, iso('2005-01-01'))).toThrow(/basisniveau/);
     const resolver = buildKlLoenaftalerReguleretLoenResolver(30_000, iso('2024-04-01'));
     expect(() => resolver.loenAt(iso('2005-01-01'))).toThrow(/historisk sats/);
+  });
+});
+
+describe('beløbet for en periode', () => {
+  it('regnes af den regulerede løn i hele øre, også når en halv måned ender på en halv øre', () => {
+    const range = { fra: iso('2024-11-01'), til: iso('2024-11-15') };
+    const procentenAfviger: number[] = [];
+    for (let trin = 0; trin < 400; trin += 1) {
+      const loen = Math.round((30_000 + trin * 0.37) * 100) / 100;
+      const values = createErstatningsopgoerelseInitialValues();
+      const model = buildLoenudviklingModel(
+        {
+          ...values,
+          beregnesUdFra: 'Angivet månedsløn',
+          maanedsloenenUdgoer: { kind: 'number', value: loen },
+          angivetMaanedsloenOpreguleresFraDato: iso('2024-04-01'),
+          tafPerioder: [{ id: 't', ...range, tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
+          eoAngivetLoenLoenudvikling: { ...values.eoAngivetLoenLoenudvikling, loenudviklingBeregningsgrundlag: 'KL-lønaftaler' },
+        },
+        { ...STAMDATA_INITIAL_VALUES, skadedato: iso('2024-04-01') },
+        TAF_BEREGNES_SOM.MAANEDER,
+        null,
+        { tafRanges: [range] },
+      );
+      const segment = model?.beregnedeSegmenter[0];
+      if (segment?.kind !== 'maaneder' || segment.reguleretLoenOre === undefined) throw new Error('KL-segmentet mangler');
+      expect(segment.maaneder).toBe(0.5);
+      // Halv løn i hele øre med en halv øre rundet op, regnet i heltal.
+      expect(segment.amountOre).toBe(Math.floor((segment.reguleretLoenOre + 1) / 2));
+      if (segmentAmountOre(loen, segment.maaneder, segment.deltaPct) !== segment.amountOre) procentenAfviger.push(loen);
+    }
+    // Testens lønninger skal ramme den halve øre, hvor procenten ville give et andet beløb.
+    expect(procentenAfviger.length).toBeGreaterThan(0);
   });
 });

@@ -1,8 +1,9 @@
 import { resolveHoejFeriePctAdvarsel } from '../loen/feriePctYdelse';
 import { resolveFravalgtStoreBededagstillaegAdvarsel } from '../loen/storeBededagstillaeg';
-import { resolveAarsloenSatsBindings, resolveAarsloenTillaegsMode } from './aarsloenTillaeg';
+import { resolveAarsloenSatsBindings } from './aarsloenTillaeg';
+import { resolveAarsloenLoenregler } from './aarsloenLoenregler';
 import { beregnOmregnetAarsloen } from './aarsloenCalculations';
-import { calculateStandardLoenRowDerived, roundStandardLoenAmountToTwoDecimals } from './standardLoenRowCalculations';
+import { roundStandardLoenAmountToTwoDecimals } from './standardLoenRowCalculations';
 import {
   AARSLOEN_INGEN_OMREGNINGSDAGE_BESKED,
   beregnFejlmeddelelser,
@@ -114,10 +115,7 @@ export const computeAarsloenBeregning = ({
     loenperiode,
     tillaegAngivesSom,
     feriePct,
-    fritvalgPct,
     shSoPct,
-    storeBededagPct,
-    pensionPct,
     fuldLoenUnderFerie,
     retTilSjetteFerieuge,
     antalFeriedage,
@@ -131,18 +129,12 @@ export const computeAarsloenBeregning = ({
   const periodeData = valueOrNull(periodeDataResult);
   const shDageAntal = valueOrNull(shDageAntalResult);
 
+  const loenregler = resolveAarsloenLoenregler(values, { omregningAktiveret });
   const beregnetAarsloenResult = tableData.length === 0
     ? null
     : safeCompute(
         () => tableData.reduce((sum, row) => {
-          const derived = calculateStandardLoenRowDerived(row, {
-            feriePct,
-            fritvalgPct,
-            shSoPct,
-            storeBededagPct,
-            pensionPct,
-          }, { mode: resolveAarsloenTillaegsMode(tillaegAngivesSom) });
-          return sum + roundStandardLoenAmountToTwoDecimals(derived.samlet);
+          return sum + roundStandardLoenAmountToTwoDecimals(loenregler.beregnRaekke(row).samlet);
         }, 0),
         'aarsloenBeregning.aarsloenBeregning'
       );
@@ -187,7 +179,8 @@ export const computeAarsloenBeregning = ({
     const hoejFerie = resolveHoejFeriePctAdvarsel(feriePct);
     if (hoejFerie !== undefined) fejlmeddelelser.push(hoejFerie);
   }
-  if (tillaegAngivesSom === 'overenskomst' && periodeData !== null) {
+  // En offentligt ansat får tillægget efter områdets aftale, uanset brugerens valg.
+  if (tillaegAngivesSom === 'overenskomst' && periodeData !== null && !loenregler.erOffentlig) {
     const fravalgtBededag = resolveFravalgtStoreBededagstillaegAdvarsel(values.reguleringsdato, {
       loenPaaHelligdage, beregnStoreBededagstillaeg: values.beregnStoreBededagstillaeg,
     });

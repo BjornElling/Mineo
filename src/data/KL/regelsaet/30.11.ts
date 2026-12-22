@@ -1,7 +1,7 @@
 /** 30.11 Administration og it m.v. (HK Kommunal). */
 
 import { toISODateString as iso } from '../../../types/branded';
-import type { Kilde, Ophoer, Regelsaet, Satsserie } from '../../offentligeLoenregler';
+import { ikkeGenkontrolleret, type Kilde, type Ophoer, type Regelsaet, type Satsserie, type Satstrin } from '../../offentligeLoenregler';
 
 const ok26 = (sted: string): Kilde => ({
   dokument: '30.11 Overenskomst for administration og it m.v., OK26',
@@ -29,6 +29,12 @@ const pension = (
     { fraOgMed: iso('2027-04-01'), pct: fra2027, kilde: ok26(stedOk26) },
   ],
 });
+/** Pensionen for grundløn trin 14–42 før den første kontrollerede overenskomst. */
+const PENSION_FOER_OK24: readonly Satstrin[] = ([
+  ['2005-01-01', 14.3], ['2006-04-01', 15.1], ['2009-04-01', 15.5], ['2016-04-01', 15.95], ['2022-04-01', 16.68],
+] as const).map(([dato, pct]) => ({ fraOgMed: iso(dato), pct, kilde: ikkeGenkontrolleret('Pension, grundløn trin 14–42') }));
+const PENSION_TRIN_14_42 = pension(16.68, 17, 18);
+
 const PERSONLIG_ORDNING = ['§ 13, stk. 2-2a', '§ 14, stk. 2'] as const;
 
 const midlertidigtOphoer = (sted: string): Ophoer => ({ sidsteDag: iso('2027-12-31'), kilde: ok26(sted) });
@@ -41,7 +47,7 @@ export const REGELSAET_30_11: Regelsaet = {
     slags: 'satsgrupper',
     forvalgt: '30.11-trin-14-42',
     grupper: [
-      { id: '30.11-trin-14-42', betegnelse: 'Grundløn trin 14–42', serie: pension(16.68, 17, 18) },
+      { id: '30.11-trin-14-42', betegnelse: 'Grundløn trin 14–42', serie: { trin: [PENSION_FOER_OK24[0], ...PENSION_FOER_OK24.slice(1), ...PENSION_TRIN_14_42.trin] } },
       { id: '30.11-trin-43-49', betegnelse: 'Grundløn trin 43–49', serie: pension(18.51, 18.71, 19.71) },
       {
         id: '30.11-uu-vejledere',

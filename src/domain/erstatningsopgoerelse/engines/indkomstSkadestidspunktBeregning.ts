@@ -10,7 +10,7 @@ import {
   type StandardLoenSatserInput,
 } from '../../aarsloen/standardLoenRowCalculations';
 import { buildIncomeForBeregningsperiode, ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn, type IncomeEmployerAmount, type IncomePeriodResult } from '../helpers/indtaegtPerioder';
-import { buildLoenindkomstRateSegments, resolveAutoStoreBededagPct } from '../helpers/loenindkomstSatser';
+import { resolveOffentligeSatserPaaDato, buildLoenindkomstRateSegments, resolveAutoStoreBededagPct } from '../helpers/loenindkomstSatser';
 import {
   konstantLoenpakke,
   resolveAnvendtFeriesats,
@@ -40,6 +40,8 @@ import { asCalculable } from '../shared/eoTypes';
 import { formatPercentFixed2, resolveAnvendtReguleringsdato } from '../helpers/eoSharedUtils';
 import { formatISOToDanish as formatDateShort } from '../../../utils/dateFormatting';
 import { ferieYdelseNavn } from '../../loen/feriePctYdelse';
+import { beregnKlLoenpakke, type Loenpakkelinje } from '../../loen/kl/klLoenpakke';
+import { erOffentligtLoenreguleret } from '../../loen/offentligeYdelserForSag';
 
 const notCalculable = <T>(reason: string): Calculable<T> => ({ status: 'not_calculable', reason });
 const notCalculableMoney = (reason: string): Calculable<MoneyOre> => notCalculable<MoneyOre>(reason);
@@ -57,6 +59,18 @@ const parsePctPoint = (value: string | number | undefined): number | undefined =
 //
 // `loenpakke` er et udtrykkeligt argument: beregningsperioden ligger før skaden og har ingen tilstand. Grundlønnen
 // beregnes derfor én gang for hver lønpakke, opgørelsen bruger, af samme løn.
+const resolveReguleringsdatoFor = (
+  values: TafCalculationValues,
+  af: LoenindkomstAnsaettelsesforhold,
+  skadedato: ISODateString | null,
+): ISODateString | undefined => resolveAnvendtReguleringsdato({
+  beregnesUdFra: values.beregnesUdFra,
+  angivetLoenMetodeOpreguleresFraDato: undefined,
+  saerligFraDatoRegulering: isISODateString(af.saerligFraDatoRegulering) ? af.saerligFraDatoRegulering : undefined,
+  beregningsperiodeTil: values.tafBeregningsperiodeTil,
+  skadedato: skadedato ?? undefined,
+});
+
 export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
   values: TafCalculationValues,
   af: LoenindkomstAnsaettelsesforhold,
@@ -64,13 +78,7 @@ export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
   skadedato: ISODateString | null,
   loenpakke: Loenpakke
 ) => {
-  const anvendtReguleringsdato = resolveAnvendtReguleringsdato({
-    beregnesUdFra: values.beregnesUdFra,
-    angivetLoenMetodeOpreguleresFraDato: undefined,
-    saerligFraDatoRegulering: isISODateString(af.saerligFraDatoRegulering) ? af.saerligFraDatoRegulering : undefined,
-    beregningsperiodeTil: values.tafBeregningsperiodeTil,
-    skadedato: skadedato ?? undefined,
-  });
+  const anvendtReguleringsdato = resolveReguleringsdatoFor(values, af, skadedato);
   const mode = af.tillaegAngivesSom;
   const satser = (() => {
     const baseSatser = {
@@ -83,6 +91,13 @@ export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
     // Beløb-tilstand: satser bruges aldrig (kernen ignorerer dem), og 'Manuelt angivet'
     // procent-grenen skal ikke kunne køre. Returnér base uændret.
     if (mode === 'beloeb') return baseSatser;
+    if (erOffentligtLoenreguleret(af)) {
+      const dato = anvendtReguleringsdato ?? values.tafBeregningsperiodeTil;
+      const satser = dato && resolveOffentligeSatserPaaDato(af, values.beregnesUdFra, loenpakke, dato);
+      // Satskontrollen spærrer beregningen, når en sats mangler på datoen (`offentligeSatsmangler.ts`).
+      if (!satser) throw new Error('Indkomsten før skaden kan ikke beregnes: en sats mangler');
+      return satser;
+    }
     if (!anvendtReguleringsdato) return baseSatser;
     if (af.loenudviklingBeregningsgrundlag === 'Manuelt angivet') {
       const manualRows = af.loenudviklingManuelTableData ?? [];
@@ -137,9 +152,42 @@ const recalculateBeregningsperiodeBreakdown = (
       shSoPct: satser.shSoPct,
       storeBededagPct: satser.storeBededagPct,
       pensionPct: satser.pensionPct,
+      offentligeYdelser: satser.offentligeYdelser,
     },
     mode
 );
+
+type OffentligeBeloeb = Readonly<{
+  oevrige: readonly Readonly<{ betegnelse: string; pct: number; beloebOre: MoneyOre }>[];
+  pensionOre: MoneyOre;
+}>;
+
+/**
+ * De offentlige ydelser i opgørelsen. Hver ydelse afrundes for sig, så linjerne kan lægges sammen til arbejdsstedets sum.
+ * Den del af pensionen, der er udbetalt som løn, står sammen med de øvrige ydelser, som i lønrækkerne.
+ */
+const beregnOffentligeBeloeb = (
+  breakdown: IncomeEmployerAmount['breakdown'],
+  satser: StandardLoenSatserInput,
+): OffentligeBeloeb | null => {
+  if (satser.offentligeYdelser === undefined) return null;
+  const { linjer } = beregnKlLoenpakke({
+    pensionsgivende: breakdown.loenPlusLoen2,
+    ikkePensionsgivende: breakdown.loenPlusLoen2PlusIkkePensLoen - breakdown.loenPlusLoen2,
+  }, satser.offentligeYdelser);
+  const erPension = ({ art }: Loenpakkelinje): boolean => art === 'pension' || art === 'pensionAfArbejdstidstillaeg';
+  const udbetaltPct = satser.offentligeYdelser.reduce(
+    (sum, ydelse) => sum + (ydelse.art === 'pension' ? ydelse.udbetalesSomLoenPct : 0), 0);
+  const udbetaltOre = fromKroner(roundKroner((breakdown.loenPlusLoen2 * udbetaltPct) / 100));
+  return {
+    oevrige: [
+      ...(udbetaltPct === 0 ? [] : [{ betegnelse: 'Fritvalg udbetalt som løn', pct: udbetaltPct, beloebOre: udbetaltOre }]),
+      ...linjer.filter((linje) => !erPension(linje) && linje.pct !== 0)
+        .map(({ betegnelse, pct, beloeb }) => ({ betegnelse, pct, beloebOre: fromKroner(beloeb) })),
+    ],
+    pensionOre: subtractMoneyOre(sumMoneyOre(linjer.filter(erPension).map(({ beloeb }) => fromKroner(beloeb))), udbetaltOre),
+  };
+};
 
 const scaleProjectedAmounts = (amounts: StandardLoenProjectedAmounts, faktor: number): StandardLoenProjectedAmounts => ({
   grundloen: amounts.grundloen * faktor,
@@ -158,6 +206,13 @@ type IndkomstSkadestidspunktOptions = Readonly<{
   projectIncomeDays?: (id: string, project: (amounts: StandardLoenProjectedAmounts) => StandardLoenProjectedAmounts) => void;
 }>;
 
+const harUkendtFeriegodtgoerelse = (values: TafCalculationValues, { skadedato }: StamdataValues): boolean =>
+  values.beregnesUdFra === 'Beregningsperiode' && (values.loenindkomstAnsaettelsesforhold ?? []).some((af) => {
+    if (af.tillaegAngivesSom === 'beloeb' || !erOffentligtLoenreguleret(af)) return false;
+    const dato = resolveReguleringsdatoFor(values, af, isISODateString(skadedato) ? skadedato : null) ?? values.tafBeregningsperiodeTil;
+    return dato !== undefined && resolveOffentligeSatserPaaDato(af, values.beregnesUdFra, 'feriegodtgoerelse', dato) === null;
+  });
+
 /**
  * Indkomsten før skaden med den lønpakke, opgørelsen bruger. Har opgørelsen både fuld og delvis uarbejdsdygtighed, og er
  * lønnen forskellig i de to, bærer modellen begge (`vedDelvisUarbejdsdygtighed`). Er hele opgørelsen delvist
@@ -173,6 +228,9 @@ export const buildIndkomstSkadestidspunkt = (
   const model = buildIndkomstForLoenpakke(values, stamdataValues, tafBeregningsenhed, loenpakker.standard, options);
   const harBegge = loenpakker.ferietillaegPerioder.length > 0;
   if (!harBegge && loenpakker.standard === 'feriegodtgoerelse') return model;
+  // Er hele opgørelsen delvist uarbejdsdygtig, bruges feriegodtgørelsen kun til at sige, at lønnen ville være en anden.
+  // Kan den ikke beregnes endnu, er lønpakkerne forskellige, og beregningen behøver den ikke.
+  if (!harBegge && harUkendtFeriegodtgoerelse(values, stamdataValues)) return { ...model, kunMedFerietillaeg: true };
   const anden = buildIndkomstForLoenpakke(
     values, stamdataValues, tafBeregningsenhed, harBegge ? 'ferietillaeg' : 'feriegodtgoerelse',
     { incomeForBeregningsperiode: options?.incomeForBeregningsperiode }
@@ -254,7 +312,10 @@ const buildIndkomstForLoenpakke = (
         const pensionPct = parsePctPoint(satser.pensionPct);
         // Beløb-tilstand: labels må ikke påstå procentsatser, da tillæggene er indtastede beløb.
         const pctParts: string[] = [];
-        if (mode !== 'beloeb') {
+        const offentligeBeloeb = mode === 'beloeb' ? null : beregnOffentligeBeloeb(entry.breakdown, satser);
+        if (offentligeBeloeb !== null) {
+          pctParts.push(...offentligeBeloeb.oevrige.map(({ betegnelse, pct }) => `${betegnelse} (${formatPercentFixed2(pct)})`));
+        } else if (mode !== 'beloeb') {
           // En PROCENTSATS navngives med den konkrete ydelse, den er – ferietillæg under 12 %, ellers
           // feriegodtgørelse – ikke med fællesbetegnelsen «Feriepenge» (`feriepenge-begreber-contract.md` §2d).
           if (feriePct && feriePct !== 0) pctParts.push(`${ferieYdelseNavn(feriePct)} (${formatPercentFixed2(feriePct)})`);
@@ -280,7 +341,7 @@ const buildIndkomstForLoenpakke = (
         const beloebSuffiks = mode === 'beloeb' ? indtastetSuffiks : '';
         const fpLabel = `${pctParts.length > 0 ? pctParts.join(' + ') : 'Feriepenge m.v.'}${beloebSuffiks}`;
         const pensionLabel = mode !== 'beloeb' && pensionPct && pensionPct !== 0
-          ? `Arbejdsgivers pensionsbidrag (${formatPercentFixed2(pensionPct)} af løn + tillæg)`
+          ? `Arbejdsgivers pensionsbidrag (${formatPercentFixed2(pensionPct)} af ${offentligeBeloeb === null ? 'løn + tillæg' : 'pensionsgivende løn'})`
           : `Arbejdsgivers pensionsbidrag${beloebSuffiks}`;
         // Kolonnens eget navn, så linjen kan genkendes i bilagets tabel og på skærmen.
         const atpLabel = `${resolveStandardLoenColumnLabel('col5')}${indtastetSuffiks}`;
@@ -299,8 +360,10 @@ const buildIndkomstForLoenpakke = (
         // Med løn under ferie vises både lønnen og fradraget, og den nedsatte løn er forskellen mellem de to.
         const loenPlusLoen2PlusIkkePensLoenOre =
           subtractMoneyOre(loenFoerFradragOre, loenUnderFerie?.fradragOre ?? zeroMoneyOre());
-        const fpFvShSoOre = fromKroner(roundKroner(recalculatedBreakdown.fpFvShSo));
-        const pensionOre = fromKroner(roundKroner(recalculatedBreakdown.pension));
+        const fpFvShSoOre = offentligeBeloeb === null
+          ? fromKroner(roundKroner(recalculatedBreakdown.fpFvShSo))
+          : sumMoneyOre(offentligeBeloeb.oevrige.map(({ beloebOre }) => beloebOre));
+        const pensionOre = offentligeBeloeb?.pensionOre ?? fromKroner(roundKroner(recalculatedBreakdown.pension));
         const atpOre = fromKroner(roundKroner(entry.breakdown.atp));
         arbejdssteder.push({
           navn,

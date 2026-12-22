@@ -18,15 +18,22 @@ export type OffentligtOmraade = 'Kommune' | 'Region' | 'Stat';
 /**
  * `forlig`: Satsen er kun læst i et forlig, og den færdige overenskomst kan afvige.
  * `kopi`: Den færdige tekst er læst i en gengivelse, ikke hos parterne.
+ * `ikkeEntydigt`: Satsen er læst i kilden, men kilden siger ikke klart, at den gælder i det tilfælde, den bruges til.
  */
-export type Kildestatus = 'faerdigTekst' | 'kopi' | 'forlig';
+export type Kildestatus = 'faerdigTekst' | 'kopi' | 'forlig' | 'ikkeEntydigt';
 
-export type Kilde = Readonly<{
-  dokument: string;
-  sted: string;
-  link: string;
-  status: Kildestatus;
-}>;
+/** `ikkeGenkontrolleret`: Programmets egen ældre sats for en periode, kildekontrollen ikke dækker. Den har intet link. */
+export type Aftalekilde = Readonly<{ dokument: string; sted: string; link: string; status: Kildestatus }>;
+export type Kilde =
+  | Aftalekilde
+  | Readonly<{ dokument: string; sted: string; status: 'ikkeGenkontrolleret' }>;
+
+/** Kilden til en sats, programmet har haft hidtil, og som ikke er kontrolleret mod en aftale. */
+export const ikkeGenkontrolleret = (sted: string): Kilde => ({
+  dokument: 'Programmets egen sats, ikke genkontrolleret',
+  sted,
+  status: 'ikkeGenkontrolleret',
+});
 
 export type NonEmpty<T> = readonly [T, ...T[]];
 
@@ -163,7 +170,7 @@ const krav = (betingelse: boolean, sted: string, fejl: string): void => {
 
 const validerKilde = (kilde: Kilde, sted: string): void => {
   krav(kilde.dokument.trim() !== '' && kilde.sted.trim() !== '', sted, 'kilden skal have dokument og sted');
-  krav(/^https:\/\/\S+$/.test(kilde.link), sted, 'kilden skal have et link');
+  krav(kilde.status === 'ikkeGenkontrolleret' || /^https:\/\/\S+$/.test(kilde.link), sted, 'kilden skal have et link');
 };
 
 export const validerSatsserie = (serie: Satsserie, sted: string): void => {

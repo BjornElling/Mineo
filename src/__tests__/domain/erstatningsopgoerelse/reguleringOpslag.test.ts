@@ -77,7 +77,7 @@ describe('reguleringOpslag', () => {
   it('slår manuel reference op på dens egen dato, også når TAF ikke krydser Store Bededags-grænsen', () => {
     const konsolideret: KonsolideretLoenudvikling = {
       strategi: 'manual', label: 'Manuelt angivet', reguleringsdato: iso('2023-01-01'),
-      loenPaaHelligdage: 'Almindelig løn', beregnStoreBededagstillaeg: true, feriePct: 0,
+      loenPaaHelligdage: 'Almindelig løn', beregnStoreBededagstillaeg: true, feriePct: 0, offentligeRegler: undefined,
       manualRows: [{ id: 'basis', dato: undefined, grundloen: { kind: 'number', value: 100 },
         feriepenge: 0, shSoSats: 0, fritvalg: 0, agPension: 0 }],
       tafRanges: [{ fra: iso('2023-01-01'), til: iso('2023-01-31') }],
