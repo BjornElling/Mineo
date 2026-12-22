@@ -76,7 +76,7 @@ test.describe('Erstatningsopgørelse – indtægtsoplysninger', () => {
     await fillSag(page);
     await page.getByRole('tab', { name: 'Lønindkomst', exact: true }).click();
     await page.getByRole('button', { name: 'Tilføj nyt ansættelsesforhold', exact: true }).last().click();
-    await setFieldValueAndSettle(page.locator('input[name$=":feriePct"]'), '12,5');
+    await setFieldValueAndSettle(page.locator('input[name$=":feriePct"]'), '1');
 
     await setFieldValueAndSettle(loenRaekke(page, 0).locator('input[data-mineo-field-address]').nth(0), '6');
     await setFieldValueAndSettle(loenRaekke(page, 0).locator('input[data-mineo-field-address]').nth(1), '2017');
@@ -118,7 +118,7 @@ test.describe('Erstatningsopgørelse – indtægtsoplysninger', () => {
     await setDate(page.locator("input[name='tafBeregningsperiodeTil']"), '31-07-2017');
     await page.getByRole('tab', { name: 'Lønindkomst', exact: true }).click();
     await page.getByRole('button', { name: 'Tilføj nyt ansættelsesforhold', exact: true }).last().click();
-    await setFieldValueAndSettle(page.locator('input[name$=":feriePct"]'), '12,5');
+    await setFieldValueAndSettle(page.locator('input[name$=":feriePct"]'), '1');
     await tastRaekke(page, 0, '7', '2017', '-2000');
 
     await page.getByRole('tab', { name: 'Beregning', exact: true }).click();
@@ -140,7 +140,7 @@ test.describe('Erstatningsopgørelse – indtægtsoplysninger', () => {
     await fillSag(page);
     await page.getByRole('tab', { name: 'Lønindkomst', exact: true }).click();
     await page.getByRole('button', { name: 'Tilføj nyt ansættelsesforhold', exact: true }).last().click();
-    await setFieldValueAndSettle(page.locator('input[name$=":feriePct"]'), '12,5');
+    await setFieldValueAndSettle(page.locator('input[name$=":feriePct"]'), '1');
 
     await tastRaekke(page, 0, '6', '2017', '30000');
     await tastRaekke(page, 1, '7', '2017', '30000');
@@ -184,7 +184,7 @@ test.describe('Erstatningsopgørelse – indtægtsoplysninger', () => {
     await fillSag(page);
     await page.getByRole('tab', { name: 'Lønindkomst', exact: true }).click();
     await page.getByRole('button', { name: 'Tilføj nyt ansættelsesforhold', exact: true }).last().click();
-    await setFieldValueAndSettle(page.locator('input[name$=":feriePct"]'), '12,5');
+    await setFieldValueAndSettle(page.locator('input[name$=":feriePct"]'), '1');
 
     for (const index of [0, 1]) {
       await setFieldValueAndSettle(loenRaekke(page, index).locator('input[data-mineo-field-address]').nth(0), '6');

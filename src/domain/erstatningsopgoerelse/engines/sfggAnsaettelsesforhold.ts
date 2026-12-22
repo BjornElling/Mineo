@@ -1,6 +1,7 @@
 import type { LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 import type { TafCalculationValues } from './tafCalculationInput';
 import { erLoenindkomstSatsTabelAktiv } from '../helpers/loenindkomstSatsTabel';
+import { resolveAnvendtFeriesats } from '../helpers/loenpakke';
 import type { StamdataValues } from '../../policies/stamdataCalculations';
 import { amountValueToNumber } from '../../../utils/expressionAmount';
 import { parseISODate, type ISODateString } from '../../../types/branded';
@@ -195,11 +196,14 @@ export const planSfggForAnsaettelsesforhold = (
   // feriepengesats for lønindkomsten, der afviger fra de lovbestemte 12,5 %, oplyses
   // det udtrykkeligt, at SFGG uanset den indtastede sats beregnes med 12,5 %.
   const sfggBeregnesSomProcentAfLoen = sfggKildeUsesReferenceperiode(sfggSource.kind);
+  // Et indtastet ferietillæg sammenlignes med den feriegodtgørelse, det omregnes til. Ellers ville noten dukke op,
+  // blot fordi feltet indeholder et ferietillæg.
   // Ved angivet løn står feriesatsen i satstabellen (én pr. række); en afvigelse i én af dem udløser noten.
-  const indtastedeFeriesatser = erLoenindkomstSatsTabelAktiv(values.beregnesUdFra)
+  const fastFeriesats = resolveAnvendtFeriesats(employment, values.beregnesUdFra, 'feriegodtgoerelse');
+  const feriesatser = erLoenindkomstSatsTabelAktiv(values.beregnesUdFra)
     ? (employment.loenindkomstSatsTableData ?? []).flatMap((row) => row.feriePct === undefined ? [] : [row.feriePct])
-    : employment.feriePct === undefined ? [] : [employment.feriePct];
-  const harAfvigendeFeriepengesats = indtastedeFeriesatser
+    : fastFeriesats === undefined ? [] : [fastFeriesats];
+  const harAfvigendeFeriepengesats = feriesatser
     .some((feriePct) => Math.abs(feriePct - SFGG_LOVBESTEMT_FERIEPENGE_PCT) > 1e-9);
   const sfggLovbestemtFeriepengeNote =
     sfggBeregnesSomProcentAfLoen && harAfvigendeFeriepengesats

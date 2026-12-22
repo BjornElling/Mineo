@@ -1,4 +1,4 @@
-import { toAnyFieldRef, type AnyFieldRef } from '../../inputCore/fieldDescriptor';
+import { toAnyFieldRef, toAnyFieldRefWithLabel, type AnyFieldRef } from '../../inputCore/fieldDescriptor';
 import type { FieldIssue } from '../../inputCore/inputIssue';
 import type {
   ErstatningsopgoerelseValues,
@@ -17,13 +17,14 @@ import { formatKr } from '../../utils/formatUtils';
 import { formatPercentDisplay } from '../../utils/percentDraftCore';
 import { EO_ANGIVET_LOEN_ID, getAngivetLoenOpreguleresFraDato } from './helpers/angivetLoenHelpers';
 import { resolveAnvendtReguleringsdato } from './helpers/eoSharedUtils';
-import { erAngivetLoenLoenudviklingRelevant } from './helpers/eoInputRelevance';
+import { erAngivetLoenLoenudviklingRelevant, resolveFeriesatsSvar } from './helpers/eoInputRelevance';
 import {
   hasFinitePct,
   isManualRegulationDateOnOrBeforeBasis,
   isManuelProcentsatsRowAktiv,
 } from './helpers/manuelReguleringRowPredicates';
 import { getRangeForManualRegulering, calculateElapsedWholeMonths } from '../eoRowEvaluation/eoRowShared';
+import { ferieSatsFeltnavn } from '../loen/feriePctYdelse';
 import { TILLAEG_ANGIVES_SOM } from '../../types/loen';
 import { vurderEoFeriesats, type EoFeriesatsFund } from './validation/loenindkomstSatsAssessment';
 
@@ -32,10 +33,10 @@ import { vurderEoFeriesats, type EoFeriesatsFund } from './validation/loenindkom
 // gælder begge former og begge ejere (ansættelsesforholdet ved «Beregningsperiode» og den angivne løn), så de
 // ikke kan afvige fra hinanden.
 //
-//  - Røde fejl (spærrer): en dato på eller før basisdatoen, to rækker med samme dato, og et ferietillæg
-//    trods «Fuld løn under ferie» = Nej.
+//  - Røde fejl (spærrer): en dato på eller før basisdatoen, to rækker med samme dato, og en feriesats, der modsiger
+//    svaret på «Fuld løn under ferie».
 //  - Gule advarsler (spærrer ikke): ingen ændringer i lang tid, en procentsats over 10 %, en
-//    grundløn over ti gange rækken før, og et ferietillæg ved løn under ferie eller en feriesats over 20 %.
+//    grundløn over ti gange rækken før, og en usædvanlig feriesats.
 //  Feriesatsen vurderes som ansættelsesforholdets satsfelt (`vurderEoFeriesats`).
 
 export type ManualRegulationBasis = 'Manuelt angivet' | 'Manuel procentsats';
@@ -51,8 +52,8 @@ export type ActiveManualRegulationTable = Readonly<{
   anvendtReguleringsdato: ISODateString | undefined;
   bindings: ManualBindings;
   bindIds: (rowId: string) => readonly string[];
-  /** Svaret på «Fuld løn under ferie», når det stilles (ansættelsesforhold ved beregningsperiode). */
-  fuldLoenUnderFerie: 'Ja' | 'Nej' | undefined;
+  /** Hvad tabellens feriesatser er (`resolveFeriesatsSvar`); `undefined` ved den angivne løn. */
+  feriesatsSvar: 'Ja' | 'Nej' | undefined;
   /**
    * Basisrækkens satser er låste kopier af ansættelsesforholdets satsfelter, som vurderes dér. Kun ved den angivne
    * løn og i Beløb-tilstand skriver brugeren dem selv i basisrækken.
@@ -108,7 +109,7 @@ export const resolveActiveManualRegulationTables = (
         }),
         bindings: eoEmploymentManual,
         bindIds: (rowId) => [employment.id, rowId],
-        fuldLoenUnderFerie: employment.fuldLoenUnderFerie,
+        feriesatsSvar: resolveFeriesatsSvar(values, employment),
         basisSatserLaast: employment.tillaegAngivesSom !== TILLAEG_ANGIVES_SOM.BELOEB,
       });
     }
@@ -132,7 +133,7 @@ export const resolveActiveManualRegulationTables = (
       }),
       bindings: eoAngivetLoenManual,
       bindIds: (rowId) => [rowId],
-      fuldLoenUnderFerie: undefined,
+      feriesatsSvar: undefined,
       basisSatserLaast: false,
     });
   }
@@ -163,13 +164,16 @@ const resolveFeriesatsFund = (
   return (table.rows as readonly LoenudviklingManuelRow[]).flatMap((row, index) => {
     if (index === 0 && table.basisSatserLaast) return [];
     if (!hasFinitePct(row.feriepenge)) return [];
-    const fund = vurderEoFeriesats(row.feriepenge, table.fuldLoenUnderFerie);
+    const fund = vurderEoFeriesats(row.feriepenge, table.feriesatsSvar);
     return fund === undefined ? [] : [{ row, index, fund }];
   });
 };
 
 const feriesatsCell = (table: ActiveManualRegulationTable, row: LoenudviklingManuelRow): AnyFieldRef =>
-  toAnyFieldRef(table.bindings.manualFields.feriepenge.bind(...table.bindIds(row.id)));
+  toAnyFieldRefWithLabel(
+    table.bindings.manualFields.feriepenge.bind(...table.bindIds(row.id)),
+    ferieSatsFeltnavn(table.feriesatsSvar),
+  );
 
 /**
  * Datofejlene i den aktive manuelle tabel, adresseret til de berørte datoceller. En inaktiv tabels bevarede
@@ -209,7 +213,7 @@ export const collectManualRegulationIssues = (
     for (const { row, fund } of resolveFeriesatsFund(table)) {
       if (fund.kind !== 'deviation') continue;
       const field = feriesatsCell(table, row);
-      issues.push(ruleIssue(field, `${field.descriptor.id}.ferietillaegUdenLoenUnderFerie`, fund.message));
+      issues.push(ruleIssue(field, `${field.descriptor.id}.modsigerLoenUnderFerie`, fund.message));
     }
   }
   return Object.freeze(issues);

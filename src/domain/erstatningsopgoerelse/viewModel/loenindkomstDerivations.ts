@@ -35,6 +35,7 @@ import {
   validateLoenudviklingManualBaseRowSatser,
   type ManualBaseRowCellErrors,
 } from '../validation/loenudviklingManuelBaseRowValidation';
+import { resolveAnvendtFeriesats, resolveLoenpakkeFordeling } from '../helpers/loenpakke';
 import { calculateLoenindkomstRowDerived } from '../helpers/loenindkomstRowDerived';
 import { resolveSkadeEllerAnmeldelsesdatoReference } from '../helpers/eoDateReferenceText';
 
@@ -167,10 +168,11 @@ export function deriveLoenindkomstVm(input: LoenindkomstDerivationInput): Loenin
   } = input;
 
   // Stabile sats-props pr. af til React.memo'd StandardLoenTable.
+  const loenpakker = resolveLoenpakkeFordeling(eoValues);
   const satserByAfId = new Map<string, StandardLoenTableSatser>();
   for (const af of loenindkomstAnsaettelsesforhold) {
     satserByAfId.set(af.id, {
-      ferie: af.feriePct,
+      ferie: resolveAnvendtFeriesats(af, beregnesUdFra, loenpakker.standard),
       fritvalg: af.fritvalgPct,
       shSo: af.shSoPct,
       bededag: af.storeBededagPct,
@@ -185,13 +187,13 @@ export function deriveLoenindkomstVm(input: LoenindkomstDerivationInput): Loenin
         row,
         ansaettelsesforhold: af,
         context: {
+          ...eoValues,
           beregnesUdFra,
           tafBeregningsperiodeFra,
           tafBeregningsperiodeTil,
           loenindkomstAnsaettelsesforhold,
           ferieperioder,
           fravaerPerioder,
-          tafPerioder: input.eoValues.tafPerioder,
         },
         skadedato,
       })

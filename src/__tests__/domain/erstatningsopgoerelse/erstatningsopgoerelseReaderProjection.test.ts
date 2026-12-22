@@ -338,7 +338,7 @@ describe('buildErstatningsopgoerelseReaderProjection', () => {
       loenindkomstAnsaettelsesforhold: [{
         ...initial.loenindkomstAnsaettelsesforhold[0],
         harOverenskomst: false,
-        feriePct: 15,
+        feriePct: 1, retTilSjetteFerieuge: 'Ja',
         fritvalgPct: 7.43,
         pensionPct: 12,
         fuldLoenUnderFerie: 'Ja',
@@ -352,7 +352,7 @@ describe('buildErstatningsopgoerelseReaderProjection', () => {
         loenudviklingManuelTableData: [
           { id: 'manual-base', grundloen: asAmount(33436.04) },
           { id: 'manual-rise', dato: toISODateString('2026-03-01'), grundloen: asAmount(34197.61),
-            feriepenge: 15, fritvalg: 7.43, agPension: 12, shSoSats: 0 },
+            feriepenge: 1, fritvalg: 7.43, agPension: 12, shSoSats: 0 },
         ],
       }],
     };
@@ -374,7 +374,7 @@ describe('buildErstatningsopgoerelseReaderProjection', () => {
     expect(engine?.beregnedeSegmenter.every((segment) => segment.deltaPct === 2.28)).toBe(true);
     expect(after.snapshot.data?.engines.tafNetto).toEqual(before.snapshot.data?.engines.tafNetto);
     expect(after.eoValues.loenindkomstAnsaettelsesforhold[0].loenudviklingManuelTableData[0])
-      .toMatchObject({ feriepenge: 15, fritvalg: 7.43, agPension: 12, grundloen: asAmount(33436.04) });
+      .toMatchObject({ feriepenge: 1, fritvalg: 7.43, agPension: 12, grundloen: asAmount(33436.04) });
     const direct = computeEoSnapshot({
       revision: 'direct', eoValues: after.eoValues, stamdataValues: after.stamdataValues,
     });

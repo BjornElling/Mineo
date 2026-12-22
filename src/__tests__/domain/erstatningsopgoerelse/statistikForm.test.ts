@@ -18,6 +18,8 @@ const statistikAf = (model: string): LoenudviklingAf => ({
 const createContext = (model = 'ILON12 (Danmarks Statistik)'): FormKonsoliderContext => ({
   active: [statistikAf(model)],
   angivetLoen: true,
+  beregnesUdFra: 'Angivet månedsløn',
+  loenpakke: 'feriegodtgoerelse',
   anvendtReguleringsdato: iso('2020-06-01'),
   tafRanges,
   kraeverFeriePctVedBeregningsperiode: false,

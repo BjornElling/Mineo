@@ -153,7 +153,8 @@ describe('fileLoad – normalLoadFlow', () => {
         snapshot: {
           erstatningsopgoerelse: {
             loenindkomstAnsaettelsesforhold: [{
-              feriePct: 12.5,
+              // Satstabellen fik satsen, som den var gemt; det faste felt er derefter omregnet til ferietillæg.
+              feriePct: historisk ? 1 : 12.5,
               fritvalgPct: 9,
               loenindkomstSatsTableData: historisk ? [{ dato: '2024-01-01', feriePct: 12.5, fritvalgPct: 9 }] : [],
             }],
@@ -182,6 +183,32 @@ describe('fileLoad – normalLoadFlow', () => {
         'tafPerioder',
         version === '3.18' ? tafPerioder.map((row) => ({ ...row, tilstand: 'uarbejdsdygtig' })) : tafPerioder,
       );
+    }
+  });
+
+  it('omregner en ældre fils feriesats ved løn under ferie uden besked til brugeren', async () => {
+    const af = { ...createDefaultLoenindkomstAnsaettelsesforhold(), fuldLoenUnderFerie: 'Ja', harOverenskomst: true };
+    for (const version of ['3.18', PERSISTED_DATA_VERSION]) {
+      const content = await encryptLoadContainer({
+        erstatningsopgoerelse: {
+          ...createErstatningsopgoerelseInitialValues(),
+          kravPaaTabtArbejdsfortjeneste: 'Ja',
+          beregnesUdFra: 'Beregningsperiode',
+          loenindkomstAnsaettelsesforhold: [
+            { ...af, id: 'lav', feriePct: 12.5 }, { ...af, id: 'hoej', feriePct: 16.95 }, { ...af, id: 'tillaeg', feriePct: 1 },
+          ],
+        },
+      }, version);
+      selectFileMock.mockResolvedValueOnce(new File([content], 'feriesats.eo'));
+      readFileMock.mockResolvedValueOnce(content);
+      const result = await loadFromFile();
+      expect(result.status).toBe('loaded');
+      if (result.status !== 'loaded') return;
+      const kort = (result.snapshot.erstatningsopgoerelse as ReturnType<typeof createErstatningsopgoerelseInitialValues>)
+        .loenindkomstAnsaettelsesforhold.map(({ feriePct, retTilSjetteFerieuge }) => [feriePct, retTilSjetteFerieuge]);
+      expect(kort).toEqual(version === '3.18'
+        ? [[1, 'Nej'], [2.95, 'Ja'], [1, undefined]]
+        : [[12.5, undefined], [16.95, undefined], [1, undefined]]);
     }
   });
 

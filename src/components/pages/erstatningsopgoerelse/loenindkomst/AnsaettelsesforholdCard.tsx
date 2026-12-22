@@ -66,10 +66,13 @@ import { activeFieldIssue } from '../../../../inputCore/inputIssue';
 import { erLoenudviklingFeltRelevant } from '../../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
 import { formatAnsaettelsesforholdKortOverskrift } from '../../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
 import { useInputReadPort } from '../../../../inputCore/react/inputRuntimeContext';
+import { useFieldLabel } from '../../../../inputCore/react/useFieldLabel';
+import { resolveRetTilSjetteFerieuge } from '../../../../domain/erstatningsopgoerelse/helpers/retTilSjetteFerieuge';
 import {
   erAnsaettelsesforholdOphoertRelevant,
   erSidsteArbejdsdagRelevant,
   erFuldLoenUnderFerieRelevant,
+  erRetTilSjetteFerieugeRelevant,
 } from '../../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
 
 type Ansaettelsesforhold = ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number];
@@ -356,6 +359,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
    * fraværsdagenes enhed i sygeferiegodtgørelsen – også på de andre kort. Et sådant skift bekræftes først.
    */
   const fuldLoenUnderFerieField = field(eoEmploymentFields.fuldLoenUnderFerie);
+  const feriePctLabel = useFieldLabel(field(eoEmploymentFields.feriePct));
   const loenPaaHelligdageField = field(eoEmploymentFields.loenPaaHelligdage);
   const fuldLoenUnderFerieCommit = sfggEnhedsskift.toggleOverride({
     field: fuldLoenUnderFerieField,
@@ -477,6 +481,23 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
           )}
         </LabeledControlRow>
       )}
+      {erRetTilSjetteFerieugeRelevant({ beregnesUdFra }, af) && (
+        <LabeledControlRow label="Ret til 6. ferieuge:">
+          {({ labelledBy, controlId }) => (
+            <MappedToggleField
+              field={field(eoEmploymentFields.retTilSjetteFerieuge)}
+              location={location('retTilSjetteFerieuge')}
+              checkedValue="Ja"
+              uncheckedValue="Nej"
+              // Uden et valg følger svaret «Overenskomst»; kun brugerens eget klik gemmes.
+              shownValue={resolveRetTilSjetteFerieuge(af)}
+              name={`${af.id}:retTilSjetteFerieuge`}
+              id={controlId}
+              labelledBy={labelledBy}
+            />
+          )}
+        </LabeledControlRow>
+      )}
 
       <Box className="row--label-right-hover">
         <Typography className="row--text">Løn på helligdage:</Typography>
@@ -573,7 +594,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Typography className="row--text" sx={{ minWidth: '160px' }}>
-                  Feriegodtgørelse/-tillæg:
+                  {`${feriePctLabel}:`}
                 </Typography>
                 <PercentField
                   field={field(eoEmploymentFields.feriePct)}

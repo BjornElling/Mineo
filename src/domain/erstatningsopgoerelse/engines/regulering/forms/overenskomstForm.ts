@@ -15,6 +15,7 @@ import {
 import { buildOverenskomstSegmentContext } from './overenskomstSegmentContext';
 import { buildOffentligOverenskomstSegmenter } from './overenskomstOffentligSegmenter';
 import { buildPrivatOverenskomstSegmenter } from './overenskomstPrivatSegmenter';
+import { resolveAnvendtFeriesats } from '../../../helpers/loenpakke';
 import { harValgtStoreBededagstillaeg } from '../../../../loen/storeBededagstillaeg';
 import type {
   FormKonsoliderContext,
@@ -35,6 +36,8 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
   const {
     active,
     angivetLoen,
+    beregnesUdFra,
+    loenpakke,
     anvendtReguleringsdato,
     tafRanges,
     kraeverFeriePctVedBeregningsperiode,
@@ -62,7 +65,7 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
     if (activeMedSynligeSatserOgLoenoplysninger.length > 1) {
       assertUniform(
         activeMedSynligeSatserOgLoenoplysninger,
-        (af) => (typeof af.feriePct === 'number' ? af.feriePct : null),
+        (af) => resolveAnvendtFeriesats(af, beregnesUdFra, loenpakke) ?? null,
         'feriepct'
       );
     }
@@ -91,7 +94,7 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
     throw new Error('Loenudvikling kan ikke beregnes: overenskomst mangler');
   }
   if (kraeverFeriePctVedBeregningsperiode && active.some((af) =>
-    af.tillaegAngivesSom !== 'beloeb' && hasIndtastetLoenoplysninger(af.indtaegtsoplysningerTableData ?? []) && typeof af.feriePct !== 'number'
+    af.tillaegAngivesSom !== 'beloeb' && hasIndtastetLoenoplysninger(af.indtaegtsoplysningerTableData ?? []) && resolveAnvendtFeriesats(af, beregnesUdFra, loenpakke) === undefined
   )) {
     throw new Error('Loenudvikling kan ikke beregnes: feriepct mangler');
   }
@@ -107,7 +110,7 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
   const offentlig = offentligType
     ? resolveOffentligLoenSelection(active[0], offentligType)
     : null;
-  const feriePct = typeof active[0].feriePct === 'number' ? active[0].feriePct : 0;
+  const feriePct = resolveAnvendtFeriesats(active[0], beregnesUdFra, loenpakke) ?? 0;
   const fritvalgPct = typeof active[0].fritvalgPct === 'number' ? active[0].fritvalgPct : 0;
   const shSoPct = typeof active[0].shSoPct === 'number' ? active[0].shSoPct : 0;
   const pensionPct = typeof active[0].pensionPct === 'number' ? active[0].pensionPct : 0;

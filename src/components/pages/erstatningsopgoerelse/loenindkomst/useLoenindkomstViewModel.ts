@@ -27,7 +27,7 @@ import { createDefaultLoenindkomstAnsaettelsesforhold } from '../../../../domain
 import { assessLoenindkomstSatser } from '../../../../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
 import { selectLoenindkomstSatsTabelFieldIssues } from '../../../../domain/erstatningsopgoerelse/eoInputIssues';
 import { buildFieldIssueSet, type FieldIssue, type FieldIssueSet } from '../../../../inputCore/inputIssue';
-import { toAnyFieldRef } from '../../../../inputCore/fieldDescriptor';
+import { toAnyFieldRefWithLabel } from '../../../../inputCore/fieldDescriptor';
 import { deriveLoenindkomstVm } from '../../../../domain/erstatningsopgoerelse/viewModel/loenindkomstDerivations';
 import { scrollTargetIntoView } from '../../../../utils/scrollTargetIntoView';
 import { useLoentrinFinder } from '../shared/useLoentrinFinder';
@@ -109,12 +109,12 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
           }
           continue;
         }
-        // Kun ved «Beregningsperiode» kan svaret på «Fuld løn under ferie» gøre ferietillægget rødt.
+        // Kun ved «Beregningsperiode» kan svaret på «Fuld løn under ferie» gøre satsen rød.
         issues.push(Object.freeze({
           kind: 'field' as const,
           code: `erstatningsopgoerelse.loenindkomstSatser.${finding.field}.${finding.kind}`,
           severity: 'error' as const,
-          field: toAnyFieldRef(eoEmploymentFields[finding.field].bind(employment.id)),
+          field: toAnyFieldRefWithLabel(eoEmploymentFields[finding.field].bind(employment.id), finding.label),
           reason: 'rule' as const,
           message: finding.message,
         }));

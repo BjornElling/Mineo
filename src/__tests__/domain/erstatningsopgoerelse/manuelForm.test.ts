@@ -36,6 +36,8 @@ const manualAf = (overrides: Readonly<Record<string, unknown>> = {}): Loenudvikl
 const createContext = (active: readonly LoenudviklingAf[] = [manualAf()]): FormKonsoliderContext => ({
   active,
   angivetLoen: true,
+  beregnesUdFra: 'Angivet månedsløn',
+  loenpakke: 'feriegodtgoerelse',
   anvendtReguleringsdato: iso('2023-01-01'),
   tafRanges: [{ fra: iso('2023-01-01'), til: iso('2024-09-30') }],
   kraeverFeriePctVedBeregningsperiode: false,
@@ -57,6 +59,34 @@ const createKonsolideret = (
 });
 
 describe('manuelForm', () => {
+  it('sammenligner kortene på den omregnede sats, både i det faste felt og i rækkerne', () => {
+    const medLoenUnderFerie = manualAf({
+      feriePct: 1,
+      fuldLoenUnderFerie: 'Ja',
+      retTilSjetteFerieuge: 'Nej',
+      loenudviklingManuelTableData: [row('base', '2023-01-01', 1000, 1), row('naeste', '2024-01-01', 1050, 1)],
+    });
+    const udenLoenUnderFerie = manualAf({
+      feriePct: 12.5,
+      fuldLoenUnderFerie: 'Nej',
+      loenudviklingManuelTableData: [row('base', '2023-01-01', 1000, 12.5), row('naeste', '2024-01-01', 1050, 12.5)],
+    });
+    const kontekst = (loenpakke: FormKonsoliderContext['loenpakke']): FormKonsoliderContext => ({
+      ...createContext([medLoenUnderFerie, udenLoenUnderFerie]),
+      angivetLoen: false,
+      beregnesUdFra: 'Beregningsperiode',
+      loenpakke,
+      activeMedSynligeSatserOgLoenoplysninger: [medLoenUnderFerie, udenLoenUnderFerie],
+    });
+
+    expect(manuelForm.konsolider(kontekst('feriegodtgoerelse')).konsolideret).toMatchObject({
+      feriePct: 12.5,
+      manualRows: [{ feriepenge: 12.5 }, { feriepenge: 12.5 }],
+    });
+    // Ved delvis uarbejdsdygtighed er det ene kort et ferietillæg på 1 % og det andet en feriegodtgørelse på 12,5 %.
+    expect(() => manuelForm.konsolider(kontekst('ferietillaeg'))).toThrow('Inkonsistente loenudviklingsindstillinger');
+  });
+
   it('konsoliderer navn, rækker, Store Bededag og feriepct-gates', () => {
     expect(manuelForm.konsolider(createContext())).toEqual({
       strategi: 'manual',
@@ -83,6 +113,8 @@ describe('manuelForm', () => {
     expect(() => manuelForm.konsolider({
       ...createContext(),
       angivetLoen: false,
+      beregnesUdFra: 'Beregningsperiode',
+      loenpakke: 'feriegodtgoerelse',
       activeMedSynligeSatserOgLoenoplysninger: [manualAf({ feriePct: 10 }), manualAf({ feriePct: 11 })],
     })).toThrow('Inkonsistente loenudviklingsindstillinger: feriepct');
     expect(manuelForm.konsolider({

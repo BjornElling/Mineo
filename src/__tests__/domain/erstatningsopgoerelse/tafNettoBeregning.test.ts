@@ -143,6 +143,8 @@ describe('computeTafNettoBeregning', () => {
     values.tafBeregningsperiodeFra = iso('2022-01-01');
     values.tafBeregningsperiodeTil = iso('2022-12-31');
     values.regulerOffentligeYdelser = 'Ja';
+    // Ved delvis uarbejdsdygtighed omregnes ferietillægget ikke, så lønnen holdes uden ferieydelse.
+    values.tafPerioder = [{ id: 'taf', fra: iso('2025-01-01'), til: iso('2025-12-31'), tilstand: 'delvist-uarbejdsdygtig', loseFeriedage: undefined }];
     values.loenindkomstAnsaettelsesforhold = ['2022-12-31', '2024-06-01'].map((dato, index) => createEmployment({
       id: `af-${index}`, feriePct: 0, pensionPct: 0, fuldLoenUnderFerie: 'Ja',
       loenudviklingBeregningsgrundlag: 'Statistik', loenudviklingStatistikModel: 'ILON12 (Danmarks Statistik)',
@@ -546,7 +548,7 @@ describe('computeTafNettoBeregning', () => {
     values.loenindkomstAnsaettelsesforhold = [createEmployment({
       harOverenskomst: true,
       overenskomstId: 'industriens-overenskomst',
-      feriePct: 16.95,
+      feriePct: 2.95, retTilSjetteFerieuge: 'Ja',
       beregnStoreBededagstillaeg: true,
       loenudviklingBeregningsgrundlag: 'Overenskomst',
       indtaegtsoplysningerTableData: [{
@@ -795,7 +797,7 @@ describe('computeTafNettoBeregning', () => {
     values.loenindkomstAnsaettelsesforhold = [
       createEmployment({
         id: 'af-1',
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         loenudviklingBeregningsgrundlag: 'Ingen',
         indtaegtsoplysningerTableData: [{
           id: 'loen-jan-2024-af-1',
@@ -814,7 +816,7 @@ describe('computeTafNettoBeregning', () => {
       createEmployment({
         id: 'af-2',
         navnPaaArbejdssted: 'Arbejdssted 2',
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         loenudviklingBeregningsgrundlag: 'Ingen',
         indtaegtsoplysningerTableData: [{
           id: 'loen-jan-2024-af-2',
@@ -875,7 +877,8 @@ describe('computeTafNettoBeregning', () => {
     values.kravPaaTabtArbejdsfortjeneste = 'Ja';
     values.tafBeregningsperiodeFra = iso('2023-01-01');
     values.tafBeregningsperiodeTil = iso('2023-12-31');
-    values.tafPerioder = [{ id: 'taf', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
+    // Ved delvis uarbejdsdygtighed omregnes ferietillægget ikke, så lønnen holdes uden ferieydelse.
+    values.tafPerioder = [{ id: 'taf', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'delvist-uarbejdsdygtig', loseFeriedage: 0 }];
     values.loenindkomstAnsaettelsesforhold = [applyAutoSatsFields({
       ...createDefaultLoenindkomstAnsaettelsesforhold(),
       harOverenskomst: true,

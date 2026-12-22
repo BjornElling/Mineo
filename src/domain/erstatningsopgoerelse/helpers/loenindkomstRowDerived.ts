@@ -11,6 +11,7 @@ import {
 import { buildLoenArbejdsdageSet, resolveIncomeAllocationDays } from '../engines/periodiseringsMotor';
 import { parseAarsloenRowInterval } from '../../aarsloen/aarsloenRowInterval';
 import { buildLoenindkomstRateSegments } from './loenindkomstSatser';
+import { resolveAnvendtFeriesats, resolveLoenpakkeFordeling } from './loenpakke';
 import { kraeverLoenraekkenSatser } from './loenindkomstSatsTabel';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from './tafBeregningsenhed';
 import { iterateDatesInclusive } from '../../../utils/isoDateHelpers';
@@ -19,6 +20,7 @@ type LoenindkomstAnsaettelsesforhold = ErstatningsopgoerelseValues['loenindkomst
 type LoenindkomstDerivedContext = Pick<
   ErstatningsopgoerelseValues,
   'beregnesUdFra' | 'tafBeregningsperiodeFra' | 'tafBeregningsperiodeTil' | 'loenindkomstAnsaettelsesforhold' | 'ferieperioder' | 'fravaerPerioder' | 'tafPerioder'
+  | 'vedroererPeriodeFra' | 'vedroererPeriodeTil'
 >;
 
 const buildKalenderdage = (row: StandardLoenTableRow, ansaettelsesforhold: LoenindkomstAnsaettelsesforhold): readonly ISODateString[] => {
@@ -83,8 +85,10 @@ export const calculateLoenindkomstRowDerived = (args: Readonly<{
 }>): StandardLoenRowDerived => {
   const { row, ansaettelsesforhold, context, skadedato } = args;
   const mode = ansaettelsesforhold.tillaegAngivesSom;
+  // Rækken viser den ferieydelse, beregningen bruger: ligger den hen over et skift i tilstand, deles den ved datoen.
+  const loenpakker = resolveLoenpakkeFordeling(context);
   const satser = {
-    feriePct: ansaettelsesforhold.feriePct,
+    feriePct: resolveAnvendtFeriesats(ansaettelsesforhold, context.beregnesUdFra, loenpakker.standard),
     fritvalgPct: ansaettelsesforhold.fritvalgPct,
     shSoPct: ansaettelsesforhold.shSoPct,
     storeBededagPct: ansaettelsesforhold.storeBededagPct,
@@ -97,6 +101,7 @@ export const calculateLoenindkomstRowDerived = (args: Readonly<{
     ? buildLoenindkomstRateSegments({
       ansaettelsesforhold,
       beregnesUdFra: context.beregnesUdFra,
+      loenpakker,
       skadedato,
       fra,
       til,

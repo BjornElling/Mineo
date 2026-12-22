@@ -75,6 +75,7 @@ import {
   transientCannotWriteCaseData,
 } from './rules/inputBoundaryRules';
 import { DATE_RULES } from './rules/dateRules';
+import { LOEN_RULES } from './rules/loenRules';
 import { NUMERIC_RULES } from './rules/numericRules';
 import { RESPONSIVE_STYLING_RULES } from './rules/responsiveStylingRules';
 import { FOCUS_NAVIGATION_RULES } from './rules/focusNavigationRules';
@@ -118,6 +119,7 @@ export const ARCHITECTURE_RULES: readonly ArchitectureRule[] = [
   crossDomainDescriptorPort,
   calculationDataCatalogLazyBoundary,
   seriesCoverageEndpointsViaPrimitive,
+  ...LOEN_RULES,
   // Dokument og standalone
   pdfDownloadCommittedState,
   documentActivationShowsOutcome,

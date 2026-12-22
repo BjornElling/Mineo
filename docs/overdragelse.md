@@ -31,7 +31,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 |---|---|---|
 | U0 | Ét beregningsgrundlag i dagsløn (U §4.4a) | Gennemført |
 | U1 | Felterne i data: «Tilstand», «Ret til 6. ferieuge», månedsløn ved delvis uarbejdsdygtighed, tilstandsbevidst sammenlægning | Gennemført |
-| U2 | Omregning af ferietillæg, to lønpakker i måneder og omlægning af gemte satser | Ikke begyndt |
+| U2 | Omregning af ferietillæg, to lønpakker i måneder og omlægning af gemte satser | Gennemført |
 | U3 | Brugerflade og advarsler (U §4.1–4.3, §4.6–4.7, §5) | Ikke begyndt |
 | U4 | Dokumenter (U §6) og dokumentation (U §12, fase 5) | Ikke begyndt |
 | K1 | KL-satser aflæst i kilderne og kontrolleret uafhængigt | Ikke begyndt |
@@ -57,8 +57,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   indfører tilstandsbevidst sammenlægning, skal både dagtællingen og `buildTafFeriedageSet` have de samme perioder ind; ellers udgår
   lønnen for andre dage end dem, der tælles fra.
 - Dokumentlinjen kommer fra `arbejdssteder[].loenUnderFerie` i `IndkomstSkadestidspunktModel`. De viste linjer summerer til «I alt» i øre.
-- Feriesatsen er fortsat den, brugeren har skrevet. U2 skal omregne ferietillægget i arbejdsdage, før den bruges på den nedsatte løn.
-- Facit fra planens §4.4a er låst i `fradragAfFerieVedLoenUnderFerie.test.ts` med 12,5 % indtastet.
+- Facit fra planens §4.4a er låst i `fradragAfFerieVedLoenUnderFerie.test.ts` med ferietillæg på 1 % uden ret til 6. ferieuge.
 
 **Fra U1 – felterne i data og perioder med tilstand**
 
@@ -67,19 +66,31 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   `periodiseringer.tafPerioder[].tilstand` i det kanoniske output. `kraevTafTilstand` kaster, hvis en række uden tilstand når
   motoren; validatoren har da allerede spærret.
 - Løse feriedage placeres pr. række af `placeLoseFeriedageForRows` (`tafDaySets.ts`), så de bliver i deres egen tilstand.
-- Beløbene regnes fortsat på perioder lagt sammen efter dato: `computeTafNettoBeregning` og `buildTafPerYearBuildOutcome` samler
-  dem i begyndelsen. U2 skal dele månederne efter tilstand, **før** de samles, og kun i måneder. I arbejdsdage må et skift i
-  tilstand aldrig ændre beløbet.
-- `maanedsloenenVedDelvisUarbejdsdygtighedUdgoer` er i skema, felt, relevans og EO-værdier, men med vilje ikke i
-  `TafCalculationValues`; U2 tilføjer det dér sammen med kravet om, at det er udfyldt.
 - `resolveRetTilSjetteFerieuge` (`helpers/retTilSjetteFerieuge.ts`) er eneste vej til valget. Kun et udtrykkeligt valg gemmes.
-- Filversionen er 3.19. `omlaegErstatningsopgoerelse` (`persistence/eoOmlaegning.ts`) kører satstabellen og derefter
-  `omlaegUarbejdsdygtighed`. U2 lægger omregningen af feriesatser i samme kæde **efter** satstabellen og for versioner før 3.19. En fil gemt
-  med 3.19 mellem U1 og U2 får den ikke; branchen er ikke udgivet.
-- U3 mangler kun visningen af «Ret til 6. ferieuge» og månedslønnen ved delvis uarbejdsdygtighed samt §5's advarsler. Felter
+- Filversionen er 3.19. `omlaegErstatningsopgoerelse` (`persistence/eoOmlaegning.ts`) kører satstabellen, feriesatserne og derefter
+  `omlaegUarbejdsdygtighed`. En fil gemt med 3.19 mellem U1 og U2 får ikke feriesatserne omregnet; branchen er ikke udgivet.
+- U3 mangler visningen af månedslønnen ved delvis uarbejdsdygtighed, linjen med omregningen og §5's advarsler. Felter
   og relevans ligger i `erstatningsopgoerelseDescriptors.ts` og `eoInputRelevance.ts`, og teksterne til tilstandene i
   `TAF_TILSTAND_LABELS`. Så længe månedslønnen ikke vises, siger programmet intet om, at den mangler.
 - E2e: `vaelgTafTilstand(page, raekke, tilstand)` i `e2e/support/mineoTest.ts`. En sag med TAF-perioder skal have tilstand.
+
+**Fra U2 – omregning og lønpakker**
+
+- `domain/loen/ferieydelse.ts` ejer formlen, og `helpers/loenpakke.ts` er eneste vej fra en indtastet sats til den anvendte
+  (`anvendtFeriesats`, `resolveAnvendtFeriesats`). To arkitekturregler i `rules/loenRules.ts` spærrer for andre læsere. Linjen med
+  omregningen (U §4.3) bør kalde `resolveAnvendtFeriesats` for begge lønpakker, ikke regne selv.
+- `resolveLoenpakkeFordeling` afgør, hvilken lønpakke hver dag har, både for forventet og faktisk løn. Reglerne står i
+  `periodisering-contract.md` §6A.
+- `resolveFeriesatsSvar` (`eoInputRelevance.ts`) afgør, hvad satsen er: «Ja» = ferietillæg, «Nej» = feriegodtgørelse, uden svar =
+  brugerens egen sats. Feltets navn, grænserne og omregningen læser alle dette ene svar.
+- Et feltnavn må afhænge af rækken: `ContextualLabelRule` får feltets adresse med. `MappedToggleField` har `shownValue` til et
+  svar, der vises, men ikke er gemt.
+- **U3:** «Ret til 6. ferieuge» vises allerede. «Månedslønnen ved delvis uarbejdsdygtighed udgør» regnes med, når den er udfyldt,
+  men vises endnu ikke; er den tom, bruges den almindelige månedsløn. Er den 0 kr., spærrer den.
+- **U4:** Modellen har `indkomstSkadestidspunkt.vedDelvisUarbejdsdygtighed` og `tilstand` på hvert segment, men kun når lønnen er
+  forskellig i de to tilstande. Dokumentet skriver begge lønninger og begge satser med rigtige tal. Ordene er foreløbige
+  («ved uarbejdsdygtighed», «ved delvis uarbejdsdygtighed»), og segmenterne under «Forventet indkomst» nævner ikke tilstanden.
+- Planens §4.8 er opfyldt: sygeferiegodtgørelsen er ens i begge tilstande, og noten om 12,5 % sammenligner med den omregnede sats.
 
 ## Til udvikleren
 
@@ -118,3 +129,24 @@ Ingen beløb er ændret i åbnede sager. Punkterne er valg, hvor planen var tavs
 2. **Mangler tilstanden, spærrer det altid,** også når perioden ligger helt uden for den periode, opgørelsen vedrører. Linjen lyder fx
    «TAF-perioden 01-01-2024 - 31-03-2024: Tilstand er ikke angivet».
 3. **Tabellen er blevet bredere** for at give plads til hele teksten «Delvist uarbejdsdygtig».
+
+### Fra U2 – ferietillægget omregnes af programmet
+
+Sager med en feriesats på 12 % eller mere giver samme beløb som før. Det er kontrolleret ved at sammenligne den gamle og den nye
+beregning på 1.300 opdigtede sager. Punkterne nedenfor er undtagelserne og følger af planen.
+
+1. **Kravet stiger i ældre sager med et ferietillæg under 12 %.** Eksempel: 35.000 kr. om måneden og 1 % i 12 måneder går fra
+   424.200 kr. til 472.500 kr., eller 483.000 kr. når jobbet har en overenskomst. Programmet siger det ikke ved åbning. Vælges «Delvist
+   uarbejdsdygtig», er beløbet igen 424.200 kr.
+2. **Et ferietillæg under 0,5 % ved løn under ferie bliver rødt og spærrer,** også 0 %. Før var det kun gult. Værdien er bevaret i
+   filen, men skal rettes, før dokumenter kan hentes.
+3. **Et kort med meget forskellige satser kan blive spærret.** Har den manuelle lønudviklingstabel både en sats under 15 % og en på
+   23,5 % eller mere, bliver den høje til et ferietillæg på 12 % eller mere, som er rødt. Alle satser kan ikke bevares med ét svar om
+   6. ferieuge. Beløbet er uændret, men dokumenterne spærres. Så høje satser er næppe brugt i praksis.
+4. **12,00 % til 12,49 % bliver til 0,50 % til 0,99 % og får en gul ring.** Beløbet er uændret, og intet spærres.
+5. **Ferietillæg over 6 % får en gul ring.** Det svarer til den gamle grænse på 20 %, men kun ved 6. ferieuge. Uden 6. ferieuge kommer
+   ringen nu allerede ved det, der før hed 17,5 %.
+6. **Skifter en ældre sag senere fra tillæg i beløb til procent,** kan satser i den manuelle tabel, fx 12,5 %, blive røde. Med beløb er
+   de brugerens egne satser og omregnes ikke; med procent er de et ferietillæg.
+7. **Skriver brugeren 12,5 % ved løn under ferie,** er feltet rødt, og ingen dokumenter kan hentes. Beløbene på skærmen regnes
+   imens med 24 %, fordi programmet lægger satsen oven i grundsatsen.

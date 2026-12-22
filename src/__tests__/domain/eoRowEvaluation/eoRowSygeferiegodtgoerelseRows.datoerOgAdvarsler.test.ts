@@ -232,6 +232,8 @@ describe('buildEoSygeferiegodtgoerelseRows – datofejl og advarsler', () => {
     values.tafBeregningsperiodeTil = iso('2023-02-28');
     values.loenindkomstAnsaettelsesforhold[0] = {
       ...values.loenindkomstAnsaettelsesforhold[0]!,
+      feriePct: 1,
+      retTilSjetteFerieuge: 'Nej',
       loenudviklingBeregningsgrundlag: 'Manuel procentsats',
       indtaegtsoplysningerTableData: [loenRaekke('1', '2022', 30000)],
     };

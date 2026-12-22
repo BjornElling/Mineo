@@ -176,7 +176,7 @@ const createEmployment = (overrides: Record<string, unknown> = {}) => ({
   ...createDefaultLoenindkomstAnsaettelsesforhold(),
   id: 'af-base',
   // Procent-tilstand med lønrækker kræver feriegodtgørelsen.
-  feriePct: 12.5,
+  feriePct: 1, retTilSjetteFerieuge: 'Nej' as const,
   ...overrides,
 });
 
@@ -356,9 +356,33 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     expect(texts.some((text) => text.startsWith('I perioden blev der afholdt ferie'))).toBe(false);
   });
 
+  it('viser begge lønninger og begge anvendte satser, når tilstanden skifter', () => {
+    const { stamdata, eo } = buildBaseInput();
+    eo.tafBeregningsperiodeFra = iso('2023-12-01');
+    eo.tafBeregningsperiodeTil = iso('2023-12-31');
+    eo.vedroererPeriodeTil = iso('2024-02-29');
+    eo.tafPerioder = [
+      { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
+      { id: 'taf-2', fra: iso('2024-02-01'), til: iso('2024-02-29'), tilstand: 'delvist-uarbejdsdygtig', loseFeriedage: undefined },
+    ];
+    medReferenceloenDecember2023(eo);
+
+    renderPdfWithSelected(stamdata, eo, { ...selected, loenindkomst: true, okSatser: true });
+
+    const texts = collectTextStrings(MockJsPDF.lastInstance);
+    // 10.000 kr. med 12,5 % feriegodtgørelse og med 1 % ferietillæg.
+    expect(texts.filter((text) => text.startsWith('Månedsindkomst'))).toEqual([
+      'Månedsindkomst ved uarbejdsdygtighed: 11.250,00\u00A0kr. / 1 måned =',
+      'Månedsindkomst ved delvis uarbejdsdygtighed: 10.100,00\u00A0kr. / 1 måned =',
+    ]);
+    expect(texts.filter((text) => /^Ferie(godtgørelse|tillæg):$/.test(text))).toEqual(['Feriegodtgørelse:', 'Ferietillæg:']);
+    expect(texts).toContain('12,5 %');
+    expect(texts).toContain('1 %');
+  });
+
   it('skjuler pensionslinje når beregnet værdi er 0 kr.', () => {
     const { stamdata, eo } = buildBaseInput();
-    eo.loenindkomstAnsaettelsesforhold[0].feriePct = 15;
+    eo.loenindkomstAnsaettelsesforhold[0].feriePct = 1;
     eo.loenindkomstAnsaettelsesforhold[0].pensionPct = 0;
     eo.loenindkomstAnsaettelsesforhold[0].indtaegtsoplysningerTableData[0].col5 = asAmountValue(1500);
 
@@ -528,6 +552,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
   it('skjuler "I alt:" når kun én del-linje vises', () => {
     const { stamdata, eo } = buildBaseInput();
     eo.loenindkomstAnsaettelsesforhold[0].loenPaaHelligdage = 'SH-udbetaling';
+    eo.loenindkomstAnsaettelsesforhold[0].fuldLoenUnderFerie = 'Nej';
     eo.loenindkomstAnsaettelsesforhold[0].feriePct = 0;
     eo.loenindkomstAnsaettelsesforhold[0].fritvalgPct = 0;
     eo.loenindkomstAnsaettelsesforhold[0].shSoPct = 0;
@@ -551,7 +576,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     const { stamdata, eo } = buildBaseInput();
     Object.assign(eo.loenindkomstAnsaettelsesforhold[0]!, {
       loenPaaHelligdage: 'SH-udbetaling', fuldLoenUnderFerie: 'Ja',
-      feriePct: 12.5, fritvalgPct: 0, shSoPct: 0, storeBededagPct: 0, pensionPct: 0,
+      feriePct: 1, retTilSjetteFerieuge: 'Nej', fritvalgPct: 0, shSoPct: 0, storeBededagPct: 0, pensionPct: 0,
     });
     Object.assign(eo.loenindkomstAnsaettelsesforhold[0]!.indtaegtsoplysningerTableData[0]!, {
       col2: asAmountValue(22_000), col3: undefined, col4: undefined, col5: undefined,
@@ -653,7 +678,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
         navnPaaArbejdssted: 'Tandlægerne Toft og Vedsted',
         loenudviklingBeregningsgrundlag: 'Overenskomst',
         overenskomstId: 'bygge-anlaeg',
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         loenPaaHelligdage: 'Almindelig løn',
         indtaegtsoplysningerTableData: [
           {
@@ -726,7 +751,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
         navnPaaArbejdssted: 'Tandlægerne Toft og Vedsted',
         loenudviklingBeregningsgrundlag: 'Overenskomst',
         overenskomstId: 'bygge-anlaeg',
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         loenPaaHelligdage: 'Almindelig løn',
         // Eksplicit reguleringsdato, der adskiller sig fra det andet ansættelsesforhold.
         saerligFraDatoRegulering: iso('2023-05-02'),
@@ -866,7 +891,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
         navnPaaArbejdssted: 'Tandlægerne Toft og Vedsted',
         loenudviklingBeregningsgrundlag: 'Overenskomst',
         overenskomstId: 'bygge-anlaeg',
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         loenPaaHelligdage: 'Almindelig løn',
         indtaegtsoplysningerTableData: [
           {
@@ -924,7 +949,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
         navnPaaArbejdssted: 'Tandlægerne Toft og Vedsted',
         loenudviklingBeregningsgrundlag: 'Overenskomst',
         overenskomstId: 'bygge-anlaeg',
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         loenPaaHelligdage: 'Almindelig løn',
         indtaegtsoplysningerTableData: [
           {
@@ -1709,7 +1734,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
       overenskomstId: 'bygge-anlaeg',
       loenudviklingBeregningsgrundlag: 'Overenskomst',
       loenPaaHelligdage: 'SH-udbetaling',
-      feriePct: 16.95,
+      feriePct: 5.45, retTilSjetteFerieuge: 'Nej',
       indtaegtsoplysningerTableData: [
         {
           id: 'row-1',
@@ -1878,7 +1903,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
         navnPaaArbejdssted: 'Byggearbejde',
         harOverenskomst: true,
         overenskomstId: 'bygge-anlaeg',
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         loenudviklingBeregningsgrundlag: 'Overenskomst',
         loenPaaHelligdage: 'Almindelig løn',
         indtaegtsoplysningerTableData: [
@@ -1945,7 +1970,7 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
         navnPaaArbejdssted: 'Byggearbejde',
         harOverenskomst: true,
         overenskomstId: 'bygge-anlaeg',
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         loenudviklingBeregningsgrundlag: 'Overenskomst',
         loenPaaHelligdage: 'Almindelig løn',
         indtaegtsoplysningerTableData: [

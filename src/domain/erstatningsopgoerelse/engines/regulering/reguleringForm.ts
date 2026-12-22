@@ -5,6 +5,8 @@ import type { KRLSatstabelId } from '../../../../data/krlRates';
 import type { OffentligLoenSelection } from '../../helpers/offentligLoenSelection';
 import type { LoenudviklingSource } from '../../helpers/angivetLoenHelpers';
 import type { LoenudviklingBeregningsgrundlag } from '../../../../schemas/formSchemas';
+import type { Beregningsmetode } from '../../../../schemas/formSchemas/enumSchemas';
+import type { Loenpakke } from '../../../loen/ferieydelse';
 import type { ReguleringForloeb } from '../reguleringForloeb';
 
 // =============================================================================
@@ -108,6 +110,9 @@ export type ResolvedStrategi = Readonly<{
 export type FormKonsoliderContext = Readonly<{
   active: readonly LoenudviklingAf[];
   angivetLoen: boolean;
+  beregnesUdFra: Beregningsmetode;
+  /** Pakkens ferieydelse – den samme på reguleringsdatoen og i perioden, så et skift aldrig ligner en lønudvikling. */
+  loenpakke: Loenpakke;
   anvendtReguleringsdato: ISODateString | undefined;
   tafRanges: readonly IsoRange[];
   kraeverFeriePctVedBeregningsperiode: boolean;

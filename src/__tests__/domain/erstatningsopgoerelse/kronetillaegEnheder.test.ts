@@ -200,6 +200,8 @@ describe('kronetillæg i pakkens enhed', () => {
       const resolved = overenskomstForm.konsolider({
         active: [source],
         angivetLoen: false,
+        beregnesUdFra: 'Beregningsperiode',
+        loenpakke: 'feriegodtgoerelse',
         anvendtReguleringsdato: REGULERINGSDATO,
         tafRanges: [TAF],
         kraeverFeriePctVedBeregningsperiode: false,

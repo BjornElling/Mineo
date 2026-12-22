@@ -1,6 +1,8 @@
 import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
 import type { TafCalculationValues } from '../engines/tafCalculationInput';
 import type { ISODateString } from '../../../types/branded';
+import { amountValueToNumber } from '../../../utils/expressionAmount';
+import type { Loenpakke } from '../../loen/ferieydelse';
 import { LOENPERIODE, TILLAEG_ANGIVES_SOM } from '../../../types/loen';
 
 export const EO_ANGIVET_LOEN_ID = 'eo-angivet-loen';
@@ -33,6 +35,19 @@ export const getAngivetLoenOpreguleresFraDato = (
   if (values.beregnesUdFra === 'Angivet månedsløn') return values.angivetMaanedsloenOpreguleresFraDato;
   if (values.beregnesUdFra === 'Angivet dagsløn') return values.angivetDagsloenOpreguleresFraDato;
   return undefined;
+};
+
+/**
+ * Den angivne månedsløn, der regnes med. Ved delvis uarbejdsdygtighed bruges beløbet uden feriegodtgørelse, når det er
+ * udfyldt, ellers den almindelige månedsløn.
+ */
+export const resolveAngivetMaanedsloen = (
+  values: Pick<TafCalculationValues, 'maanedsloenenUdgoer' | 'maanedsloenenVedDelvisUarbejdsdygtighedUdgoer'>,
+  loenpakke: Loenpakke
+): number | undefined => {
+  const almindelig = amountValueToNumber(values.maanedsloenenUdgoer);
+  if (loenpakke === 'feriegodtgoerelse') return almindelig;
+  return amountValueToNumber(values.maanedsloenenVedDelvisUarbejdsdygtighedUdgoer) ?? almindelig;
 };
 
 export const resolveLoenudviklingKilde = (

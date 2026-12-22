@@ -17,6 +17,8 @@ const krlAf = (id?: string): LoenudviklingAf => ({
 const createContext = (id = 'KTO (kommuner)'): FormKonsoliderContext => ({
   active: [krlAf(id)],
   angivetLoen: true,
+  beregnesUdFra: 'Angivet månedsløn',
+  loenpakke: 'feriegodtgoerelse',
   anvendtReguleringsdato: iso('2020-06-01'),
   tafRanges,
   kraeverFeriePctVedBeregningsperiode: false,

@@ -294,7 +294,7 @@ const createInputReader = (options: Readonly<{
       if (!options.catalog.isKnownField(field)) {
         throw new Error('InputReader.labelOf: ukendt feltreference');
       }
-      return resolveFieldLabel(field.descriptor, labelView);
+      return resolveFieldLabel(field, labelView);
     },
     listEntities: validation.listEntities,
     hasEntityInput: (collection: CollectionRef, entityId: string): boolean =>

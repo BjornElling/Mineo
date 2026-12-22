@@ -2,7 +2,6 @@ import { toISODateString } from '../../../types/branded';
 import {
   assessLoenindkomstSatser,
   FERIE_PCT_ADVARSELSGRAENSE,
-  FERIE_PCT_MANGLER_BESKED,
   isFeriePctPaakraevet,
 } from '../../../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
 import { createDefaultLoenindkomstAnsaettelsesforhold } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
@@ -68,12 +67,11 @@ describe('assessLoenindkomstSatser', () => {
       const findings = assessLoenindkomstSatser(employment({ loenudviklingBeregningsgrundlag: grundlag }), BP);
       expect(findings).toEqual([{
         field: 'feriePct',
-        label: 'Feriegodtgørelse/-tillæg',
+        label: 'Feriegodtgørelse',
         kind: 'missing',
         severity: 'error',
-        message: 'Feriegodtgørelse/-tillæg er ikke udfyldt',
+        message: 'Feriegodtgørelse er ikke udfyldt',
       }]);
-      expect(FERIE_PCT_MANGLER_BESKED).toBe('Feriegodtgørelse/-tillæg er ikke udfyldt');
     }
   );
 
@@ -85,20 +83,29 @@ describe('assessLoenindkomstSatser', () => {
     expect(assessLoenindkomstSatser(employment(), { ...BP, feriePctHarFeltfejl: () => true })).toEqual([]);
   });
 
-  // Under 12 % er satsen et FERIETILLÆG. Erstatningsopgørelsen kræver beregningsteknisk
-  // feriegodtgørelse også ved løn under ferie, men et ferietillæg kan i sjældne tilfælde være rigtigt – derfor gult.
-  it.each([0, 1, 2.95, 11.99])('giver en gul advarsel om et ferietillæg på %s %% ved løn under ferie', (feriePct) => {
-    const findings = assessLoenindkomstSatser(employment({ feriePct, fuldLoenUnderFerie: 'Ja' }), BP);
-    expect(findings).toEqual([expect.objectContaining({ kind: 'unusual', severity: 'warning' })]);
-    expect(findings[0]?.message).toMatch(/^Ferietillæg på /);
+  // Med løn under ferie er satsen et ferietillæg, som programmet omregner. Lovens mindste ferietillæg er 1 %.
+  it.each([1, 1.95, 2.95, 6])('accepterer et ferietillæg på %s procent ved løn under ferie uden fund', (feriePct) => {
+    expect(assessLoenindkomstSatser(employment({ feriePct, fuldLoenUnderFerie: 'Ja' }), BP)).toEqual([]);
   });
 
-  it('navngiver ferietillægget og vejleder om den beregningstekniske feriegodtgørelse', () => {
-    const findings = assessLoenindkomstSatser(employment({ feriePct: 1, fuldLoenUnderFerie: 'Ja' }), BP);
-    expect(findings[0]?.message).toBe(
-      'Ferietillæg på 1 %: i erstatningsopgørelsen angives løn under ferie normalt beregningsteknisk som '
-        + 'feriegodtgørelse – 12,5 %, eller 15 % ved ret til 6. ferieuge, plus et eventuelt forhøjet ferietillæg'
-    );
+  it.each([
+    [0, 'error', 'Ferietillæg på 0 % er for lavt. Ferietillægget er mindst 1 %'],
+    [0.49, 'error', 'Ferietillæg på 0,49 % er for lavt. Ferietillægget er mindst 1 %'],
+    [0.5, 'warning', 'Ferietillæg på 0,5 % er usædvanligt. Ferietillægget er normalt mindst 1 % – kontrollér satsen'],
+    [0.99, 'warning', 'Ferietillæg på 0,99 % er usædvanligt. Ferietillægget er normalt mindst 1 % – kontrollér satsen'],
+    [6.01, 'warning', 'Ferietillæg over 6 % er usædvanligt – kontrollér satsen'],
+    [11.99, 'warning', 'Ferietillæg over 6 % er usædvanligt – kontrollér satsen'],
+  ])('vurderer et ferietillæg på %s procent ved løn under ferie som %s', (feriePct, severity, message) => {
+    const findings = assessLoenindkomstSatser(employment({ feriePct, fuldLoenUnderFerie: 'Ja' }), BP);
+    expect(findings).toEqual([expect.objectContaining({ field: 'feriePct', label: 'Ferietillæg', severity, message })]);
+  });
+
+  it.each([12, 12.5, 15, 20.5])('gør en feriegodtgørelse på %s procent rød, når brugeren har løn under ferie', (feriePct) => {
+    const findings = assessLoenindkomstSatser(employment({ feriePct, fuldLoenUnderFerie: 'Ja' }), BP);
+    expect(findings).toEqual([expect.objectContaining({
+      severity: 'error',
+      message: expect.stringMatching(/er en feriegodtgørelse\. Ved løn under ferie angives ferietillægget – typisk 1 %\./),
+    })]);
   });
 
   it('gør et ferietillæg rødt og blokerende, når brugeren har svaret Nej til fuld løn under ferie', () => {
@@ -122,9 +129,8 @@ describe('assessLoenindkomstSatser', () => {
     expect(findings).toEqual([expect.objectContaining({ kind: 'unusual', severity: 'warning', satsRaekkeId: 'sats-1' })]);
   });
 
-  it.each([12, 12.5, 15, 16.95, FERIE_PCT_ADVARSELSGRAENSE])('accepterer feriegodtgørelse på %s %% uden fund', (feriePct) => {
+  it.each([12, 12.5, 15, 16.95, FERIE_PCT_ADVARSELSGRAENSE])('accepterer feriegodtgørelse på %s procent uden fund', (feriePct) => {
     expect(assessLoenindkomstSatser(employment({ feriePct }), BP)).toEqual([]);
-    expect(assessLoenindkomstSatser(employment({ feriePct, fuldLoenUnderFerie: 'Ja' }), BP)).toEqual([]);
   });
 
   it('giver en gul, ikke-blokerende advarsel over 20 %', () => {
@@ -132,7 +138,7 @@ describe('assessLoenindkomstSatser', () => {
     const findings = assessLoenindkomstSatser(employment({ feriePct: 20.5 }), BP);
     expect(findings).toEqual([{
       field: 'feriePct',
-      label: 'Feriegodtgørelse/-tillæg',
+      label: 'Feriegodtgørelse',
       kind: 'unusual',
       severity: 'warning',
       message: 'Feriegodtgørelse over 20 % er usædvanligt – kontrollér satsen',

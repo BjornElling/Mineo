@@ -64,7 +64,8 @@ const ansaettelse = (patch: Partial<Ansaettelse> = {}): Ansaettelse => ({
   ...createDefaultLoenindkomstAnsaettelsesforhold(),
   id: 'af-1',
   navnPaaArbejdssted: 'Firma A',
-  feriePct: 12.5,
+  feriePct: 1,
+  retTilSjetteFerieuge: 'Nej',
   loenperiode: 'maaned' as const,
   loenPaaHelligdage: 'Almindelig løn' as const,
   fuldLoenUnderFerie: 'Ja',
@@ -349,6 +350,7 @@ describe('en række, beregningen medregner, står med sit beløb i tabel og bila
     const af = ansaettelse({
       loenperiode: 'dag',
       fuldLoenUnderFerie: 'Nej',
+      feriePct: 12.5,
       indtaegtsoplysningerTableData: [
         { ...loenRaekker()[0]!, id: 'd1', col0_maaned: '', col1_maaned: '', col0_dag: iso('2017-06-01'), col1_dag: iso('2018-05-04'), col2: amount(340000) },
         { ...loenRaekker()[0]!, id: 'd2', col0_maaned: '', col1_maaned: '', col0_dag: iso('2018-05-05'), col1_dag: iso('2018-05-06'), col2: amount(2000) },
@@ -552,6 +554,7 @@ describe('bilaget forklarer under tabellen, når en periode skærer igennem en r
       tafBeregningsperiodeTil: iso('2018-06-14'),
       loenindkomstAnsaettelsesforhold: [ansaettelse({
         fuldLoenUnderFerie: 'Nej',
+        feriePct: 12.5,
         indtaegtsoplysningerTableData: loenRaekker({ maaned: 6, aar: 2017 }, 13),
       })],
     }));

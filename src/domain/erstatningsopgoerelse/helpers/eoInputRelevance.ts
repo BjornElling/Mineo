@@ -1,4 +1,5 @@
 import type { ErstatningsopgoerelseValues, TafPeriodeRow } from '../../../schemas/formSchemas';
+import type { Beregningsmetode } from '../../../schemas/formSchemas/enumSchemas';
 import { erDetteFoersteErstatningsopgoerelse } from '../validation/eoNummerValidering';
 import { isFerieRowEmpty, isOevrigeKravRowEmpty, isSvieSmerteRowEmpty, isTafRowEmpty } from './rowEmpty';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM, type TafBeregningsenhedInput } from './tafBeregningsenhed';
@@ -289,7 +290,7 @@ export const erSidsteArbejdsdagRelevant = (
  * værdien bevares og gælder igen, når beregningsperioden vælges.
  */
 export const erFuldLoenUnderFerieRelevant = (
-  values: Pick<ErstatningsopgoerelseValues, 'beregnesUdFra'>,
+  values: Readonly<{ beregnesUdFra: Beregningsmetode | undefined }>,
 ): boolean => values.beregnesUdFra === 'Beregningsperiode';
 
 /**
@@ -300,6 +301,23 @@ export const erRetTilSjetteFerieugeRelevant = (
   values: Pick<ErstatningsopgoerelseValues, 'beregnesUdFra'>,
   employment: Pick<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number], 'fuldLoenUnderFerie'>,
 ): boolean => erFuldLoenUnderFerieRelevant(values) && employment.fuldLoenUnderFerie === 'Ja';
+
+/**
+ * Hvad ansættelsesforholdets feriesats er – i det faste felt og i den manuelle lønudviklings kolonne: `'Ja'` = et
+ * ferietillæg, som programmet omregner, `'Nej'` = en feriegodtgørelse, `undefined` = brugerens egen sats, som ikke
+ * omregnes. Feltets navn, dets grænser og beregningen (`omregnesFeriesats`) læser alle svaret her.
+ *
+ * Uden omregning er der to tilfælde: ved angivet løn stilles spørgsmålet ikke, og med tillæg i beløb og løn under ferie
+ * er de eneste satser brugerens egne i den manuelle lønudvikling.
+ */
+export const resolveFeriesatsSvar = (
+  values: Readonly<{ beregnesUdFra: Beregningsmetode | undefined }>,
+  employment: Pick<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number], 'fuldLoenUnderFerie' | 'tillaegAngivesSom'>,
+): 'Ja' | 'Nej' | undefined => {
+  if (!erFuldLoenUnderFerieRelevant(values)) return undefined;
+  if (employment.fuldLoenUnderFerie === 'Ja' && employment.tillaegAngivesSom === 'beloeb') return undefined;
+  return employment.fuldLoenUnderFerie;
+};
 
 /* ----------------------------------------------------------------------------------------
  * Rene synligheds-prædikater (afgørelsesdatoer, klage, bilagsnumre).

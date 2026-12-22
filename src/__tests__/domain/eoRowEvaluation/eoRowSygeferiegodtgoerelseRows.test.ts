@@ -205,7 +205,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
       ...values.loenindkomstAnsaettelsesforhold[0],
       harOverenskomst: true,
       overenskomstId: 'bygningsoverenskomsten',
-      feriePct: 12.5,
+      feriePct: 1, retTilSjetteFerieuge: 'Nej',
       loenudviklingBeregningsgrundlag: 'Overenskomst',
     };
     values.sfggAnsaettelsesforhold = [
@@ -851,7 +851,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
       ...values.loenindkomstAnsaettelsesforhold[0],
       harOverenskomst: true,
       overenskomstId: 'bygge-anlaeg',
-      feriePct: 12.5,
+      feriePct: 1, retTilSjetteFerieuge: 'Nej',
       loenudviklingBeregningsgrundlag: 'Overenskomst',
       indtaegtsoplysningerTableData: [{
         id: 'loen-jan-2024',
@@ -1422,7 +1422,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
       ...values.loenindkomstAnsaettelsesforhold[0],
       harOverenskomst: true,
       overenskomstId: 'industriens-overenskomst',
-      feriePct: 16.95,
+      feriePct: 2.95, retTilSjetteFerieuge: 'Ja',
       // Reguleringsindekset i facitet er regnet MED Store Bededagstillægget, som nu kræver et
       // eksplicit tilvalg (indskudte-loentillaeg-contract.md §2a).
       beregnStoreBededagstillaeg: true,
@@ -1470,7 +1470,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
 
     const tableRow = rows.find((row) => row.id === `sfgg.tabel.${values.loenindkomstAnsaettelsesforhold[0].id}`);
     expect(tableRow?.displayValue).toContain('Fra-dato | Til-dato | Indeks | Feriepenge-sats | AG-pension | Antal kalenderdage | Samlet');
-    // SFGG-satsen beregnes med de lovbestemte 12,5 %, ikke den indtastede feriePct (16,95 %).
+    // SFGG-satsen beregnes med de lovbestemte 12,5 %, ikke kortets 16,95 % (ferietillæg 2,95 % og ret til 6. ferieuge).
     expect(tableRow?.displayValue).toContain('26-02-2024 | 29-02-2024 | 100,36 | 10,79 | + 10 % | 4 | 47,48');
     expect(tableRow?.displayValue).toContain('01-03-2024 | 05-03-2024 | 105,46 | 11,34 | + 10 % | 5 | 62,37');
   });
@@ -1485,7 +1485,7 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
       ...values.loenindkomstAnsaettelsesforhold[0],
       harOverenskomst: true,
       overenskomstId: 'bygge-anlaeg',
-      feriePct: 12.5,
+      feriePct: 1, retTilSjetteFerieuge: 'Nej',
       loenudviklingBeregningsgrundlag: 'Overenskomst',
       indtaegtsoplysningerTableData: [{
         id: 'loen-dec-2024',

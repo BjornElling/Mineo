@@ -11,6 +11,8 @@ const tafRanges = [{ fra: iso('2024-04-01'), til: iso('2026-12-31') }];
 const createContext = (): FormKonsoliderContext => ({
   active: [],
   angivetLoen: true,
+  beregnesUdFra: 'Angivet månedsløn',
+  loenpakke: 'feriegodtgoerelse',
   anvendtReguleringsdato: iso('2024-04-01'),
   tafRanges,
   kraeverFeriePctVedBeregningsperiode: false,

@@ -22,6 +22,11 @@ export type MappedToggleFieldProps<TValue> = Readonly<{
   location: EditorLocation;
   checkedValue: NoInfer<TValue>;
   uncheckedValue: NoInfer<TValue>;
+  /**
+   * Den værdi, kontakten viser, når feltet selv er tomt og læses som et udgangspunkt fra et andet valg. Kun visning:
+   * et klik gemmer altid den valgte værdi i feltet. Udeladt = feltets egen værdi.
+   */
+  shownValue?: NoInfer<TValue>;
   labelPlacement?: 'start' | 'end' | 'top' | 'bottom';
   disabled?: boolean;
   /**
@@ -58,6 +63,7 @@ const MappedToggleField = <TValue,>(
     location,
     checkedValue,
     uncheckedValue,
+    shownValue,
     labelPlacement,
     disabled,
     unavailableReason,
@@ -69,7 +75,7 @@ const MappedToggleField = <TValue,>(
   const unavailable = unavailableReason !== undefined && unavailableReason !== null;
   const controller = useFieldEditor(field, location);
   const restoreTargetAttributes = useRestoreTargetAttributes(field.address, location);
-  const checked = Object.is(controller.value, checkedValue);
+  const checked = Object.is(shownValue ?? controller.value, checkedValue);
 
   const handleCommit = React.useCallback(
     (event: CommitEvent<boolean>): boolean => {

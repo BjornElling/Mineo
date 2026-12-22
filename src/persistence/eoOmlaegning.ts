@@ -1,4 +1,5 @@
 import type { EoOmlaegning } from './eoOmlaegningTyper';
+import { omlaegFeriesatser } from './feriesatsMigrering';
 import { omlaegLoenindkomstSatsTabel } from './loenindkomstSatsTabelMigrering';
 import { omlaegUarbejdsdygtighed } from './uarbejdsdygtighedMigrering';
 
@@ -7,9 +8,9 @@ import { omlaegUarbejdsdygtighed } from './uarbejdsdygtighedMigrering';
  * session bruger denne ene kæde, så samme sag ikke kan få to forskellige resultater.
  *
  * Rækkefølgen er bindende: satstabellen læser ansættelsesforholdets faste satser, som de blev gemt, og skal derfor
- * omlægges, før noget senere trin ændrer dem.
+ * omlægges, før feriesatserne omregnes.
  */
-const TRIN: readonly EoOmlaegning[] = [omlaegLoenindkomstSatsTabel, omlaegUarbejdsdygtighed];
+const TRIN: readonly EoOmlaegning[] = [omlaegLoenindkomstSatsTabel, omlaegFeriesatser, omlaegUarbejdsdygtighed];
 
 export const omlaegErstatningsopgoerelse: EoOmlaegning = (input) =>
   TRIN.reduce((resultat, trin) => trin({ ...input, ...resultat }), {

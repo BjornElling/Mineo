@@ -867,7 +867,7 @@ describe('TAF lønudviklingskrav for aktiv kilde', () => {
     expect(hasError(values, 'helligdage')).toBe(false);
   });
 
-  it('kræver feriegodtgørelse ved beregningsperiode når der er indtastede lønoplysninger', () => {
+  it('kræver ferietillæg ved beregningsperiode når der er indtastede lønoplysninger', () => {
     const values = makeValues({
       beregnesUdFra: 'Beregningsperiode',
       tafBeregningsperiodeFra: iso('2024-01-01'),
@@ -898,10 +898,10 @@ describe('TAF lønudviklingskrav for aktiv kilde', () => {
       ],
     });
 
-    expect(hasError(values, 'Feriegodtgørelse/-tillæg er ikke udfyldt')).toBe(true);
+    expect(hasError(values, 'Ferietillæg er ikke udfyldt')).toBe(true);
   });
 
-  it('kræver ikke feriegodtgørelse ved beregningsperiode uden indtastede lønoplysninger', () => {
+  it('kræver ikke ferietillæg ved beregningsperiode uden indtastede lønoplysninger', () => {
     const values = makeValues({
       beregnesUdFra: 'Beregningsperiode',
       tafBeregningsperiodeFra: iso('2024-01-01'),
@@ -918,7 +918,7 @@ describe('TAF lønudviklingskrav for aktiv kilde', () => {
       ],
     });
 
-    expect(hasError(values, 'Feriegodtgørelse/-tillæg er ikke udfyldt')).toBe(false);
+    expect(hasError(values, 'Ferietillæg er ikke udfyldt')).toBe(false);
   });
 });
 
@@ -1427,7 +1427,7 @@ describe('validateLoenudviklingsKravForAktivKilde – Statistik og KRL', () => {
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'bygge-anlaeg',
           loenPaaHelligdage: 'Almindelig løn',
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           harAnciennitetstillaegEfterSkadedatoen: true,
           anciennitetstillaegDato: iso('2024-01-31'),
           anciennitetstillaegSats: asAmount(1000),

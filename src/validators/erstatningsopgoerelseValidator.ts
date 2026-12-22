@@ -52,7 +52,6 @@ import { resolveAnvendtReguleringsdato } from '../domain/erstatningsopgoerelse/h
 import { resolveAnvendtReguleringsdatoReferenceText } from '../domain/erstatningsopgoerelse/helpers/eoDateReferenceText';
 import {
   assessLoenindkomstSatser,
-  FERIE_PCT_MANGLER_BESKED,
   isFeriePctPaakraevet,
 } from '../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
 import { erLoenindkomstSatsTabelAktiv } from '../domain/erstatningsopgoerelse/helpers/loenindkomstSatsTabel';
@@ -63,7 +62,9 @@ import {
   resolvePrivatOverenskomstDaekning,
 } from '../domain/loen/overenskomstSatser';
 import { shouldRequireSygeferiegodtgoerelseInput } from '../domain/erstatningsopgoerelse/helpers/sygeferiegodtgoerelseEligibility';
-import { erOevrigeKravSektionAktiv } from '../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
+import { erOevrigeKravSektionAktiv, resolveFeriesatsSvar } from '../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
+import { feriePctManglerBesked } from '../domain/loen/feriePctKrav';
+import { ferieSatsFeltnavn } from '../domain/loen/feriePctYdelse';
 import {
   OEVRIGE_KRAV_BELOEB_MANGLER_MESSAGE,
   OEVRIGE_KRAV_UDGIFT_TIL_MANGLER_MESSAGE,
@@ -916,12 +917,12 @@ function validateLoenindkomstSatsKrav(
           const rowIndex = af.loenindkomstSatsTableData.findIndex((row) => row.id === finding.satsRaekkeId);
           errors.push({
             path: path(`loenindkomstSatsTableData[${rowIndex}].feriePct`),
-            message: FERIE_PCT_MANGLER_BESKED,
+            message: finding.message,
             severity: 'error',
           });
         });
     } else if (isFeriePctPaakraevet(af) && !Number.isFinite(af.feriePct)) {
-      errors.push({ path: path('feriePct'), message: FERIE_PCT_MANGLER_BESKED, severity: 'error' });
+      errors.push({ path: path('feriePct'), message: feriePctManglerBesked(ferieSatsFeltnavn(resolveFeriesatsSvar(values, af))), severity: 'error' });
     }
     if (
       values.beregnesUdFra !== 'Beregningsperiode'

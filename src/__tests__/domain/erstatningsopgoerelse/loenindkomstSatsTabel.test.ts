@@ -1,3 +1,4 @@
+import { konstantLoenpakke } from '../../../domain/erstatningsopgoerelse/helpers/loenpakke';
 import { calculateLoenindkomstRowDerived } from '../../../domain/erstatningsopgoerelse/helpers/loenindkomstRowDerived';
 import {
   createDefaultLoenindkomstAnsaettelsesforhold,
@@ -118,6 +119,7 @@ describe('satstabellen ved angivet løn – den afgørende prøve', () => {
     expect(buildLoenindkomstRateSegments({
       ansaettelsesforhold: values.loenindkomstAnsaettelsesforhold[0]!,
       beregnesUdFra: values.beregnesUdFra,
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
       skadedato: undefined,
       fra: iso('2023-01-01'),
       til: iso('2023-01-31'),
@@ -288,12 +290,13 @@ describe('Store Bededagstillæg følger satsperioderne (R2)', () => {
       loenperiode: 'dag',
       loenPaaHelligdage: 'Almindelig løn',
       beregnStoreBededagstillaeg: true,
-      feriePct: 12.5,
+      feriePct: 1, retTilSjetteFerieuge: 'Nej',
       indtaegtsoplysningerTableData: [dagsRaekke('een', '2023-12-27', '2024-01-05', 10000)],
     }), { beregnesUdFra: 'Beregningsperiode' });
     const segments = buildLoenindkomstRateSegments({
       ansaettelsesforhold: values.loenindkomstAnsaettelsesforhold[0]!,
       beregnesUdFra: 'Beregningsperiode',
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
       skadedato: undefined,
       fra: iso('2023-12-27'),
       til: iso('2024-01-05'),
@@ -329,6 +332,7 @@ describe('bilagets satsperioder', () => {
         ],
       }),
       beregnesUdFra: 'Angivet månedsløn',
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
       loenIntervaller: [
         { fra: iso('2023-03-01'), til: iso('2023-04-30') },
         { fra: iso('2023-01-01'), til: iso('2023-03-31') },

@@ -11,6 +11,7 @@ import {
   GridDateCell,
   GridPercentCell,
 } from '../../inputCore/react/fields/gridCells';
+import { useFieldLabel } from '../../inputCore/react/useFieldLabel';
 import type { CollectionRef } from '../../inputCore/fieldAddress';
 import type { ManualBindings } from '../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
 import type { LoenudviklingManuelRow } from '../../schemas/formSchemas';
@@ -39,9 +40,9 @@ export type LoenudviklingManuelTableProps = Readonly<{
   bindings: ManualBindings;
   collection: CollectionRef;
   committedRows: readonly LoenudviklingManuelRow[];
-  /** Projekterede celleregler (dato før basisdatoen, dublet-dato) – rød ring på cellen. */
+  /** Projekterede celleregler (dato før basisdatoen, dublet-dato, feriesatsen) – rød ring på cellen. */
   ruleIssues: FieldIssueSet;
-  /** Gule celler: ingen ændringer i lang tid, en grundløn over ti gange rækken før. */
+  /** Gule celler: ingen ændringer i lang tid, en grundløn over ti gange rækken før, en usædvanlig feriesats. */
   cellWarnings?: ReadonlyMap<SerializedFieldAddress, FieldWarning>;
   baseDateDisplay: string;
   baseDateISO?: string;
@@ -112,14 +113,16 @@ export default function LoenudviklingManuelTable({
   // Fail-closed for ældre/ufuldstændig state: selv uden en canonical basisrække er den første synlige række
   // programstyret. Datoen må aldrig falde tilbage til en redigerbar placeholder.
   const visibleBaseRowId = resolveManualRegulationBasisRowId(committedRows, orderedRows);
-  // Kolonnen er et INDTASTNINGSFELT for satsen og bærer derfor feltets generiske navn, der ikke skifter med
-  // indtastningen (`feriepenge-begreber-contract.md` §2a) – ikke fællesbetegnelsen «Feriepenge».
-  // Navnet er descriptorens, så tabelhoved og feltfejl ikke kan kalde samme celle to ting; linjeskiftet
-  // er ren layout for den 140 px brede kolonne, præcis som i løntabellens overskrifter.
+  // Kolonnen er et INDTASTNINGSFELT for satsen og bærer derfor feltets eget navn, der følger «Fuld løn under ferie»
+  // og ikke indtastningen (`feriepenge-begreber-contract.md` §2a) – ikke fællesbetegnelsen «Feriepenge».
+  // Navnet er feltets, så tabelhoved og feltfejl ikke kan kalde samme celle to ting; linjeskiftet i det
+  // generiske navn er ren layout for den 140 px brede kolonne, præcis som i løntabellens overskrifter.
+  // Alle rækker har samme navn; den første er der altid, om ikke andet som tom indtastningsrække.
+  const ferieLabel = useFieldLabel(table.buildCellSpec(orderedRows[0]!, bindings.manualFields.feriepenge, 2).field);
   const headers = [
     'Dato',
     'Grundløn',
-    'Feriegodtgørelse/\n-tillæg',
+    ferieLabel.replace('/-', '/\n-'),
     'SH/SO-sats',
     'Fritvalg',
     'AG-pension',
@@ -162,7 +165,10 @@ export default function LoenudviklingManuelTable({
             ? <GridReadOnlyLockedCell gridCell={gc(0)} displayValue={baseDateDisplay} align="center" errorMessage={baseDateErrorMessage} infoTooltipText={baseDateInfoTooltipText} />
             : <GridDateCell gridCell={gc(0)} cell={dateCell} {...cellProps(dateCell.field.address)} />}</td>
           <td style={getStandardGridCellStyle({ align: 'right' })}><GridAmountCell gridCell={gc(1)} cell={grundloenCell} {...cellProps(grundloenCell.field.address)} /></td>
-          {(['feriepenge', 'shSoSats', 'fritvalg'] as const).map((key, index) => <td key={key} style={getStandardGridCellStyle({ align: 'right' })}>{isBase && readOnlyBaseRowPercentFields ? lockedPercent(key, index + 2) : <GridPercentCell gridCell={gc(index + 2)} cell={table.buildCellSpec(renderRow, bindings.manualFields[key], index + 2)} />}</td>)}
+          {(['feriepenge', 'shSoSats', 'fritvalg'] as const).map((key, index) => {
+            const cell = table.buildCellSpec(renderRow, bindings.manualFields[key], index + 2);
+            return <td key={key} style={getStandardGridCellStyle({ align: 'right' })}>{isBase && readOnlyBaseRowPercentFields ? lockedPercent(key, index + 2) : <GridPercentCell gridCell={gc(index + 2)} cell={cell} {...cellProps(cell.field.address)} />}</td>;
+          })}
           <td style={rowDeleteLaneStyle(getStandardGridCellStyle({ align: 'right' }))}>{isBase && readOnlyBaseRowPercentFields ? lockedPercent('agPension', 5) : <GridPercentCell gridCell={gc(5)} cell={table.buildCellSpec(renderRow, bindings.manualFields.agPension, 5)} />}{renderRow.kind === 'existing' && !isBase && row !== undefined && !table.isRowEmpty(row.id) ? <RowDeleteButton onDelete={() => table.removeRow(row.id)} /> : null}</td>
         </tr>;
       })}</tbody>

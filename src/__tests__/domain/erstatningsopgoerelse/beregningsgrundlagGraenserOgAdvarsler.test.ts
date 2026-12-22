@@ -17,6 +17,7 @@ import {
   eoFravaerPeriodeFraField,
   eoFravaerPeriodeTilField,
   eoMaanedsloenenUdgoerField,
+  eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField,
   eoOevrigeFravaersdageField,
   eoTafBeregningsperiodeFraField,
   eoTafBeregningsperiodeTilField,
@@ -80,7 +81,9 @@ const ansaettelse = (fuldLoenUnderFerie: 'Ja' | 'Nej', patch: Partial<Erstatning
   ...createDefaultLoenindkomstAnsaettelsesforhold(),
   id: 'af-1',
   navnPaaArbejdssted: 'Arbejdsplads',
-  feriePct: 12.5,
+  // Begge svar regnes med 12,5 % feriegodtgørelse.
+  feriePct: fuldLoenUnderFerie === 'Ja' ? 1 : 12.5,
+  retTilSjetteFerieuge: 'Nej' as const,
   loenperiode: 'maaned' as const,
   loenPaaHelligdage: 'Almindelig løn' as const,
   fuldLoenUnderFerie,
@@ -202,6 +205,10 @@ describe('en lovlig indtastning må aldrig nå en intern undtagelse', () => {
 
   it.each([
     ['Månedslønnen udgør', 'Angivet månedsløn' as const, eoMaanedsloenenUdgoerField, { maanedsloenenUdgoer: amount(0) }, 'Månedslønnen skal være større end 0 kr.'],
+    ['Månedslønnen ved delvis uarbejdsdygtighed udgør', 'Angivet månedsløn' as const, eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField, {
+      maanedsloenenUdgoer: amount(30000), maanedsloenenVedDelvisUarbejdsdygtighedUdgoer: amount(0),
+      tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'delvist-uarbejdsdygtig' as const, loseFeriedage: undefined }],
+    }, 'Månedslønnen skal være større end 0 kr.'],
     ['Dagslønnen udgør', 'Angivet dagsløn' as const, eoDagsloenenUdgoerField, { dagsloenenUdgoer: amount(0) }, 'Dagslønnen skal være større end 0 kr.'],
   ])('%s 0 kr. får rød ring', (_label, beregnesUdFra, field, patch, message) => {
     const result = project(sag({ beregnesUdFra, ...patch }));

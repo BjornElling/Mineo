@@ -33,9 +33,12 @@ const amount = (value: number): AmountValue => ({ kind: 'number', value });
 const TAF_AAR = { fra: iso('2025-01-01'), til: iso('2025-12-31') };
 const BEREGNINGSPERIODE = { fra: iso('2024-01-01'), til: iso('2024-12-31') };
 
-const loenUnderFerie = { fuldLoenUnderFerie: 'Ja', loenPaaHelligdage: 'SH-udbetaling' } as const;
-const loenUnderFerieIMaaneder = { fuldLoenUnderFerie: 'Ja', loenPaaHelligdage: 'Almindelig løn' } as const;
-const udenLoenUnderFerie = { fuldLoenUnderFerie: 'Nej', loenPaaHelligdage: 'Almindelig løn' } as const;
+// Ferietillæg 1 % uden ret til 6. ferieuge regnes som feriegodtgørelse på 12,5 %.
+const loenUnderFerie = {
+  fuldLoenUnderFerie: 'Ja', feriePct: 1, retTilSjetteFerieuge: 'Nej', loenPaaHelligdage: 'SH-udbetaling',
+} as const;
+const loenUnderFerieIMaaneder = { ...loenUnderFerie, loenPaaHelligdage: 'Almindelig løn' } as const;
+const udenLoenUnderFerie = { fuldLoenUnderFerie: 'Nej', feriePct: 12.5, loenPaaHelligdage: 'Almindelig løn' } as const;
 
 /** Én månedslønseddel pr. måned fra og med `fra` til og med `til`. */
 const maaneder = (aar: number, fra: number, til: number, loen: number, patch: Partial<StandardLoenTableRow> = {}) =>
@@ -52,7 +55,6 @@ const buildEmployment = (id: string, rows: readonly StandardLoenTableRow[], patc
   id,
   navnPaaArbejdssted: id,
   harOverenskomst: false,
-  feriePct: 12.5,
   pensionPct: 0,
   loenudviklingBeregningsgrundlag: 'Ingen',
   beregnStoreBededagstillaeg: false,
@@ -190,7 +192,8 @@ describe('løn under ferie i arbejdsdage: tabet', () => {
   });
 
   it('er uændret ved angivet dagsløn, hvor spørgsmålet om løn under ferie ikke stilles', () => {
-    const job = jobA({}, maaneder(2025, 7, 7, 10_000));
+    // Ved angivet løn er satstabellens sats brugerens egen og omregnes ikke.
+    const job = jobA({ feriePct: 12.5 }, maaneder(2025, 7, 7, 10_000));
     const values = medSatstabelFraFasteSatser(buildValues([job], {
       ...ferieITaf,
       beregnesUdFra: 'Angivet dagsløn',

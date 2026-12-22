@@ -185,7 +185,7 @@ describe('feriePct-validator uden schema-fixture', () => {
       isValid: false,
       errors: [{
         path: 'loenindkomstAnsaettelsesforhold[0].feriePct',
-        message: 'Feriegodtgørelse/-tillæg er ikke udfyldt',
+        message: 'Feriegodtgørelse er ikke udfyldt',
         severity: 'error',
       }],
     });

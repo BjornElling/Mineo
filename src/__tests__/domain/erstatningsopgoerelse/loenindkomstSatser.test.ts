@@ -1,3 +1,4 @@
+import { konstantLoenpakke } from '../../../domain/erstatningsopgoerelse/helpers/loenpakke';
 import {
   applyAutoSatsFields,
   buildLoenindkomstRateSegments,
@@ -13,9 +14,13 @@ import type { LoenudviklingManuelRow } from '../../../schemas/formSchemas';
 
 
 /** Beregningsperiode-satserne (faste felter); dage uden satser forekommer ikke her. */
-const beregnSegmenter = (args: Omit<Parameters<typeof buildLoenindkomstRateSegments>[0], 'beregnesUdFra'>
-  & Partial<Pick<Parameters<typeof buildLoenindkomstRateSegments>[0], 'beregnesUdFra'>>) => {
-  const segments = buildLoenindkomstRateSegments({ beregnesUdFra: 'Beregningsperiode', ...args });
+const beregnSegmenter = (args: Omit<Parameters<typeof buildLoenindkomstRateSegments>[0], 'beregnesUdFra' | 'loenpakker'>
+  & Partial<Pick<Parameters<typeof buildLoenindkomstRateSegments>[0], 'beregnesUdFra' | 'loenpakker'>>) => {
+  const segments = buildLoenindkomstRateSegments({
+    beregnesUdFra: 'Beregningsperiode',
+    loenpakker: konstantLoenpakke('feriegodtgoerelse'),
+    ...args,
+  });
   if (segments === null) throw new Error('Uventet dag uden satser');
   return segments;
 };
@@ -360,7 +365,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
         beregnStoreBededagstillaeg: true,
         storeBededagPct: undefined,
         loenudviklingManuelTableData: [
-          { id: 'manuel-1', dato: toISODateString('2024-01-01'), feriepenge: 12.5, shSoSats: 6.9, fritvalg: 0, agPension: 10 },
+          { id: 'manuel-1', dato: toISODateString('2024-01-01'), feriepenge: 1, shSoSats: 6.9, fritvalg: 0, agPension: 10 },
         ],
       },
       skadedato: undefined,
@@ -388,13 +393,13 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
         loenudviklingBeregningsgrundlag: 'Manuelt angivet',
         loenPaaHelligdage: 'Almindelig løn' as const,
         beregnStoreBededagstillaeg: false,
-        feriePct: 15,
+        feriePct: 1, retTilSjetteFerieuge: 'Ja',
         pensionPct: 10,
         loenudviklingManuelTableData: [
-          { id: 'manuel-1', dato: toISODateString('2025-02-28'), feriepenge: 15.00, shSoSats: undefined, fritvalg: undefined, agPension: 10.00 },
-          { id: 'manuel-2', dato: toISODateString('2025-03-01'), feriepenge: 15.00, shSoSats: undefined, fritvalg: undefined, agPension: 10.00 },
-          { id: 'manuel-3', dato: toISODateString('2025-05-01'), feriepenge: 15.00, shSoSats: undefined, fritvalg: undefined, agPension: 12.00 },
-          { id: 'manuel-4', dato: toISODateString('2026-03-01'), feriepenge: 15.00, shSoSats: undefined, fritvalg: undefined, agPension: 12.00 },
+          { id: 'manuel-1', dato: toISODateString('2025-02-28'), feriepenge: 1, shSoSats: undefined, fritvalg: undefined, agPension: 10.00 },
+          { id: 'manuel-2', dato: toISODateString('2025-03-01'), feriepenge: 1, shSoSats: undefined, fritvalg: undefined, agPension: 10.00 },
+          { id: 'manuel-3', dato: toISODateString('2025-05-01'), feriepenge: 1, shSoSats: undefined, fritvalg: undefined, agPension: 12.00 },
+          { id: 'manuel-4', dato: toISODateString('2026-03-01'), feriepenge: 1, shSoSats: undefined, fritvalg: undefined, agPension: 12.00 },
         ],
       },
       skadedato: undefined,
@@ -498,7 +503,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
         overenskomstId: 'kl-overenskomst',
         loenPaaHelligdage: 'Almindelig løn' as const,
         beregnStoreBededagstillaeg: true,
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         fritvalgPct: 3,
         shSoPct: 2,
         pensionPct: 10,
@@ -522,7 +527,7 @@ describe('buildLoenindkomstRateSegments – Store Bededag', () => {
         overenskomstId: 'kl-overenskomst',
         loenPaaHelligdage: 'Almindelig løn' as const,
         beregnStoreBededagstillaeg: true,
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
       },
       skadedato: undefined,
       fra: ugyldigDato,
@@ -555,6 +560,8 @@ describe('buildLoenindkomstRateSegments – manuel carry-forward', () => {
     loenudviklingBeregningsgrundlag: 'Manuelt angivet' as const,
     loenPaaHelligdage: 'SH-udbetaling' as const,
     beregnStoreBededagstillaeg: false,
+    // Uden løn under ferie bruges rækkernes sats uændret, så kun datoopslaget måles.
+    fuldLoenUnderFerie: 'Nej' as const,
     feriePct: 1,
     fritvalgPct: 1,
     shSoPct: 1,

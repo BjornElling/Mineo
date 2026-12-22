@@ -10,6 +10,8 @@ const contextFor = (
 ): FormKonsoliderContext => ({
   active,
   angivetLoen: false,
+  beregnesUdFra: 'Beregningsperiode',
+  loenpakke: 'feriegodtgoerelse',
   anvendtReguleringsdato: undefined,
   tafRanges: [],
   kraeverFeriePctVedBeregningsperiode: false,

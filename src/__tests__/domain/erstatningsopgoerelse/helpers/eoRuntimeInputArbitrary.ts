@@ -530,7 +530,8 @@ const makeCoherent = (ctx: Context, generated: GeneratedEoCase): GeneratedEoCase
     ...coherentLoenudvikling(employment),
     ansatPaaSkadestidspunktet: rng.chance(0.85),
     sidsteArbejdsdag: employment.ansaettelsesforholdOphoert ? isoAt(ctx, rng.int(-200, 200)) : undefined,
-    feriePct: rng.pick([undefined, 12, 12.5]),
+    // Samme træk uanset svaret, så seeds bevares: med løn under ferie er satsen et ferietillæg.
+    feriePct: rng.pick(employment.fuldLoenUnderFerie === 'Ja' ? [undefined, 1, 1.95] : [undefined, 12, 12.5]),
     fritvalgPct: rng.pick([undefined, 0, 4, 7.43]),
     shSoPct: rng.pick([undefined, 0, 2.25]),
     pensionPct: rng.pick([undefined, 0, 8, 12]),

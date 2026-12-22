@@ -28,6 +28,7 @@ const isoDateSchema = isoDateString;
 
 // reguleretLoenOre er valgfrit og sættes kun for KL-lønaftaler (trinvis kæde-opregulering).
 // Se docs/domain/taf/kl-loenaftaler-regulering.md.
+// tilstand sættes kun, når lønnen er forskellig ved fuld og delvis uarbejdsdygtighed (se `LoenudviklingSegment`).
 const loenudviklingSegmentSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('maaneder'),
@@ -39,6 +40,7 @@ const loenudviklingSegmentSchema = z.discriminatedUnion('kind', [
     amountOre: moneyOreSchema,
     reguleretLoenOre: moneyOreSchema.optional(),
     regulering: reguleringsbevisSchema,
+    tilstand: tafTilstandEnum.optional(),
   }).strict(),
   z.object({
     kind: z.literal('arbejdsdage'),
@@ -50,6 +52,7 @@ const loenudviklingSegmentSchema = z.discriminatedUnion('kind', [
     amountOre: moneyOreSchema,
     reguleretLoenOre: moneyOreSchema.optional(),
     regulering: reguleringsbevisSchema,
+    tilstand: tafTilstandEnum.optional(),
   }).strict(),
 ]).superRefine((segment, ctx) => {
   const quantity = segment.kind === 'maaneder' ? segment.maaneder : segment.arbejdsdage;

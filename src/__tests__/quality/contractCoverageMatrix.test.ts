@@ -158,6 +158,9 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
     requiredTestPaths: [
       'src/__tests__/domain/erstatningsopgoerelse/periodiseringsMotor.test.ts',
       'src/__tests__/domain/erstatningsopgoerelse/isoRangeAlgebra.test.ts',
+      // §6A: hver dags lønpakke og facit i begge tilstande.
+      'src/__tests__/domain/erstatningsopgoerelse/loenpakke.test.ts',
+      'src/__tests__/domain/erstatningsopgoerelse/uarbejdsdygtighedFacit.test.ts',
       'src/__tests__/utils/periodeBeregning.test.ts',
     ],
   },
@@ -196,6 +199,7 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/domain/aarsloen/aarsloenProjection.test.ts',
       'src/__tests__/domain/aarsloen/aarsloenValidationPolicies.test.ts',
       'src/__tests__/domain/loen/feriePctKrav.test.ts',
+      'src/__tests__/domain/loen/ferieydelse.test.ts',
       'src/__tests__/domain/erstatningsopgoerelse/loenindkomstSatsAssessment.test.ts',
       'src/__tests__/domain/erstatningsopgoerelse/manualRegulationIssues.test.ts',
       'src/__tests__/domain/erstatningsopgoerelse/reguleringsPresentation.test.ts',

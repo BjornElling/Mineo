@@ -1,14 +1,18 @@
 import {
-  FERIE_SATS_FELTNAVN,
+  FERIETILLAEG_ADVARSEL_OVER_PCT,
+  FERIETILLAEG_ADVARSEL_UNDER_PCT,
+  FERIETILLAEG_MIN_PCT,
+  ferieSatsFeltnavn,
   ferieYdelseNavn,
+  formatFeriegodtgoerelseSomFerietillaegBesked,
   resolveFerieYdelse,
   resolveHoejFeriePctAdvarsel,
 } from '../../loen/feriePctYdelse';
 export { FERIE_PCT_ADVARSELSGRAENSE } from '../../loen/feriePctYdelse';
-import { erFeriePctPaakraevet, FERIE_PCT_MANGLER_BESKED } from '../../loen/feriePctKrav';
+import { erFeriePctPaakraevet, feriePctManglerBesked } from '../../loen/feriePctKrav';
 import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 import { formatPercent } from '../../../utils/formatUtils';
-import { erFuldLoenUnderFerieRelevant } from '../helpers/eoInputRelevance';
+import { resolveFeriesatsSvar } from '../helpers/eoInputRelevance';
 import { TILLAEG_ANGIVES_SOM } from '../../../types/loen';
 import { erLoenindkomstSatsTabelAktiv } from '../helpers/loenindkomstSatsTabel';
 import { isLoenindkomstSatsRowEmpty } from '../helpers/rowEmpty';
@@ -38,19 +42,16 @@ import { isLoenindkomstSatsRowEmpty } from '../helpers/rowEmpty';
 /** Det ene satsfelt, vurderingen kan udpege. Feltnavnet er nøglen under ansættelsesforholdet. */
 export type SatsField = 'feriePct';
 
-/** Feltets label, som den vises i brugerfladen. */
-export const SATS_FIELD_LABELS: Readonly<Record<SatsField, string>> = Object.freeze({
-  feriePct: FERIE_SATS_FELTNAVN,
-});
-
 /**
  * Ét satsfund.
  * - `missing`: tomt, men påkrævet. Ingen ring; blokerende linje i boksen.
- * - `deviation`: et ferietillæg (under 12 %), selv om brugeren har svaret Nej til fuld løn under ferie. Rød ring; blokerer.
- * - `unusual`: et ferietillæg ved løn under ferie, eller en sats over 20 %. Gul ring; blokerer ikke.
+ * - `deviation`: satsen modsiger svaret på «Fuld løn under ferie» – 12 % eller mere (eller under 0,5 %) ved Ja, under
+ *   12 % ved Nej. Rød ring; blokerer.
+ * - `unusual`: en usædvanlig sats, der kan være rigtig. Gul ring; blokerer ikke.
  */
 export type SatsFinding = Readonly<{
   field: SatsField;
+  /** Feltets navn, som brugeren ser det. */
   label: string;
   message: string;
   kind: 'missing' | 'deviation' | 'unusual';
@@ -67,7 +68,7 @@ type FeriePctRequirementInput = Pick<LoenindkomstAnsaettelsesforhold, 'tillaegAn
 /**
  * «Skal feriegodtgørelsen være udfyldt?» for ét ansættelsesforhold – den fælles regel med Årsløn
  * (`domain/loen/feriePctKrav.ts`). Beløb-tilstand angiver tillæggene som beløb i tabellen, så det skjulte
- * procentfelt hverken markeres eller blokerer dér. EO opgør altid satsen som feriegodtgørelse (regel 3).
+ * procentfelt hverken markeres eller blokerer dér. EO omregner altid satsen, mens skadelidte er uarbejdsdygtig (regel 3).
  */
 export const isFeriePctPaakraevet = (af: FeriePctRequirementInput): boolean =>
   erFeriePctPaakraevet({
@@ -76,58 +77,64 @@ export const isFeriePctPaakraevet = (af: FeriePctRequirementInput): boolean =>
     satsenOpgoeresSomFeriegodtgoerelse: true,
   });
 
-export { FERIE_PCT_MANGLER_BESKED };
-
 /** Den indtastede satsfejl eller -advarsel – uden felt; ansættelsesforholdet og den manuelle tabel adresserer den selv. */
 export type EoFeriesatsFund = Readonly<{ kind: 'deviation' | 'unusual'; message: string }>;
 
 /**
- * Vurderer en INDTASTET feriesats i erstatningsopgørelsen (`feriepenge-begreber-contract.md` §2b). Deles af ansættelsesforholdets satsfelt og den manuelle lønudviklingstabels kolonne, som er samme sats
- * fra en senere dato.
+ * Vurderer en INDTASTET feriesats i erstatningsopgørelsen (`feriepenge-begreber-contract.md` §2b). Deles af
+ * ansættelsesforholdets satsfelt og den manuelle lønudviklingstabels kolonne, som er samme sats fra en senere dato.
  *
- * Erstatningsopgørelsen opgør TAF med en tvungen både-og: også ved løn under ferie skal satsen beregningsteknisk
- * angives som feriegodtgørelse (regel 3). En sats under 12 % er et FERIETILLÆG og er derfor næsten altid en fejl –
- * men ikke altid, så den advarer kun (gul). Har brugeren derimod svaret Nej til fuld løn under ferie, siger satsen og
- * svaret hinanden imod: uden løn under ferie og med kun et ferietillæg mangler ydelsen reelt, og det er rødt.
+ * Med løn under ferie er satsen et ferietillæg, som programmet selv omregner. En sats på 12 % eller mere er derfor en
+ * feriegodtgørelse skrevet i det forkerte felt, og omregningen ville tælle den med to gange. Uden løn under ferie er
+ * satsen feriegodtgørelsen, og en sats under 12 % modsiger svaret. Begge dele er rødt.
+ * Uden et svar omregnes satsen ikke, og programmet ved ikke, hvad der er rigtigt; så advares der kun.
  * Satser over 25 % er feltets egen røde grænse (descriptoren), så de når ikke hertil.
  *
- * @param fuldLoenUnderFerie Svaret, NÅR spørgsmålet stilles (beregningsperiode) – ellers `undefined`.
+ * @param svar Hvad satsen er (`resolveFeriesatsSvar`).
  */
 export const vurderEoFeriesats = (
   feriePct: number,
-  fuldLoenUnderFerie: 'Ja' | 'Nej' | undefined,
+  svar: 'Ja' | 'Nej' | undefined,
 ): EoFeriesatsFund | undefined => {
-  if (resolveFerieYdelse(feriePct) === 'ferietillaeg') {
-    const sats = formatPercent(feriePct);
-    return fuldLoenUnderFerie === 'Nej'
+  const erFerietillaeg = resolveFerieYdelse(feriePct) === 'ferietillaeg';
+  const navngivetSats = `${ferieYdelseNavn(feriePct)} på ${formatPercent(feriePct)}`;
+  if (svar === 'Ja') {
+    if (!erFerietillaeg) return { kind: 'deviation', message: formatFeriegodtgoerelseSomFerietillaegBesked(feriePct) };
+    if (feriePct < FERIETILLAEG_MIN_PCT) {
+      return { kind: 'deviation', message: `${navngivetSats} er for lavt. Ferietillægget er mindst 1 %` };
+    }
+    if (feriePct < FERIETILLAEG_ADVARSEL_UNDER_PCT) {
+      return { kind: 'unusual', message: `${navngivetSats} er usædvanligt. Ferietillægget er normalt mindst 1 % – kontrollér satsen` };
+    }
+    return feriePct > FERIETILLAEG_ADVARSEL_OVER_PCT
+      ? {
+        kind: 'unusual',
+        message: `Ferietillæg over ${String(FERIETILLAEG_ADVARSEL_OVER_PCT)} % er usædvanligt – kontrollér satsen`,
+      }
+      : undefined;
+  }
+  if (erFerietillaeg) {
+    return svar === 'Nej'
       ? {
         kind: 'deviation',
-        message: `${ferieYdelseNavn(feriePct)} på ${sats} forudsætter løn under ferie, men 'Fuld løn under ferie' er Nej. `
+        message: `${navngivetSats} forudsætter løn under ferie, men 'Fuld løn under ferie' er Nej. `
           + 'Uden løn under ferie angives feriegodtgørelsen: typisk 12,5 %, eller 15 % ved ret til 6. ferieuge',
       }
       : {
         kind: 'unusual',
-        message: `${ferieYdelseNavn(feriePct)} på ${sats}: i erstatningsopgørelsen angives løn under ferie normalt `
-          + 'beregningsteknisk som feriegodtgørelse – 12,5 %, eller 15 % ved ret til 6. ferieuge, plus et eventuelt '
-          + 'forhøjet ferietillæg',
+        message: `${navngivetSats}: satsen omregnes ikke her. Mens skadelidte er uarbejdsdygtig, angives `
+          + 'feriegodtgørelsen – 12,5 %, eller 15 % ved ret til 6. ferieuge, plus et eventuelt forhøjet ferietillæg',
       };
   }
   const hoejSatsAdvarsel = resolveHoejFeriePctAdvarsel(feriePct);
   return hoejSatsAdvarsel === undefined ? undefined : { kind: 'unusual', message: hoejSatsAdvarsel };
 };
 
-/** Svaret på «Fuld løn under ferie», når spørgsmålet stilles – ellers `undefined` (et skjult valg vurderes ikke). */
-export const resolveEoFuldLoenUnderFerieSvar = (
-  af: Pick<LoenindkomstAnsaettelsesforhold, 'fuldLoenUnderFerie'>,
-  beregnesUdFra: ErstatningsopgoerelseValues['beregnesUdFra'],
-): 'Ja' | 'Nej' | undefined =>
-  erFuldLoenUnderFerieRelevant({ beregnesUdFra }) ? af.fuldLoenUnderFerie : undefined;
-
 /**
  * Vurderer satserne for ét ansættelsesforhold. Højst ét fund pr. felt (§1.8).
  *
  * `beregnesUdFra`: «Fuld løn under ferie» stilles kun ved beregningsperiode; et skjult valg læses som ubesvaret
- * og må ikke gøre et ferietillæg rødt.
+ * (`resolveFeriesatsSvar`).
  * `feriePctHarFeltfejl`: feltet har allerede sin egen røde fejl (fx over 25 %). Readeren giver da feltet som tomt
  * til alle læsere, og vurderingen må ikke kalde en ugyldig indtastning for «ikke udfyldt».
  */
@@ -144,10 +151,12 @@ export const assessLoenindkomstSatser = (
 ): readonly SatsFinding[] => {
   if (af.tillaegAngivesSom === TILLAEG_ANGIVES_SOM.BELOEB) return [];
 
+  const svar = resolveFeriesatsSvar(options, af);
+  const label = ferieSatsFeltnavn(svar);
   const finding = (message: string, kind: SatsFinding['kind'], satsRaekkeId: string | undefined): SatsFinding =>
     Object.freeze({
       field: 'feriePct' as const,
-      label: SATS_FIELD_LABELS.feriePct,
+      label,
       message,
       kind,
       severity: kind === 'unusual' ? 'warning' as const : 'error' as const,
@@ -156,9 +165,9 @@ export const assessLoenindkomstSatser = (
   const vurder = (feriePct: number | undefined, satsRaekkeId: string | undefined): SatsFinding | undefined => {
     if (feriePct === undefined) {
       if (options.feriePctHarFeltfejl?.(satsRaekkeId) === true) return undefined;
-      return isFeriePctPaakraevet(af) ? finding(FERIE_PCT_MANGLER_BESKED, 'missing', satsRaekkeId) : undefined;
+      return isFeriePctPaakraevet(af) ? finding(feriePctManglerBesked(label), 'missing', satsRaekkeId) : undefined;
     }
-    const fund = vurderEoFeriesats(feriePct, resolveEoFuldLoenUnderFerieSvar(af, options.beregnesUdFra));
+    const fund = vurderEoFeriesats(feriePct, svar);
     return fund === undefined ? undefined : finding(fund.message, fund.kind, satsRaekkeId);
   };
 

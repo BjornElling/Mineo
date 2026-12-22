@@ -198,7 +198,7 @@ const ISSUE_ROWS: readonly Readonly<{ name: string; row: Partial<EoRowModel> }>[
     row: {
       id: 'loenindkomst.af-1.satserSkadestidspunkt',
       label: 'Satser på skadedatoen',
-      displayValue: 'Fejl (Feriegodtgørelse/-tillæg er ikke udfyldt)',
+      displayValue: 'Fejl (Ferietillæg er ikke udfyldt)',
       status: 'error',
     },
   },

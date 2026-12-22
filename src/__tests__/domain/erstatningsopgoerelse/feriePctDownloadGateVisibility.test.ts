@@ -28,6 +28,7 @@ const buildScenario = (overrides: Readonly<{
   beregnesUdFra?: ErstatningsopgoerelseValues['beregnesUdFra'];
   tillaegAngivesSom?: (typeof TILLAEG_ANGIVES_SOM)[keyof typeof TILLAEG_ANGIVES_SOM];
   feriePct?: number;
+  fuldLoenUnderFerie?: 'Ja' | 'Nej';
   medLoenoplysninger?: boolean;
 }>): ErstatningsopgoerelseValues => {
   const values = createErstatningsopgoerelseInitialValues();
@@ -41,6 +42,7 @@ const buildScenario = (overrides: Readonly<{
       overenskomstId: 'kl-overenskomst',
       tillaegAngivesSom: overrides.tillaegAngivesSom ?? TILLAEG_ANGIVES_SOM.PROCENT,
       feriePct: overrides.feriePct,
+      fuldLoenUnderFerie: overrides.fuldLoenUnderFerie ?? 'Ja',
       // Ved angivet løn står feriesatsen i satstabellen; ved «Beregningsperiode» læses det faste felt.
       loenindkomstSatsTableData: [{ id: 'sats-1', dato: toISODateString('2005-01-01'), feriePct: overrides.feriePct }],
       indtaegtsoplysningerTableData:
@@ -59,30 +61,30 @@ const feriePctErrors = (values: ErstatningsopgoerelseValues) =>
 
 /** Blokerer validatoren download pga. manglende feriegodtgørelse? */
 const feriePctBlocksInValidator = (values: ErstatningsopgoerelseValues): boolean =>
-  feriePctErrors(values).some((error) => error.message.includes('Feriegodtgørelse'));
+  feriePctErrors(values).length > 0;
 
 /** Viser række-motoren en tilsvarende synlig satser-fejl om feriegodtgørelse? */
 const feriePctShownInRow = (values: ErstatningsopgoerelseValues): boolean =>
   buildIndkomstSectionStatuses(values).some(
-    (section) => section.satsFund.some((fund) => fund.severity === 'error' && fund.message.includes('Feriegodtgørelse'))
+    (section) => section.satsFund.some((fund) => fund.severity === 'error' && fund.field === 'feriePct')
   );
 
 const ALLE_GRUNDLAG: readonly Grundlag[] = ['Overenskomst', 'Manuelt angivet', 'Statistik', 'KRL satstabel', 'Ingen', undefined];
 
 describe('feriegodtgørelse: download-blokering ⟺ synlig fejl (ingen usynlig blokering)', () => {
-  it.each(ALLE_GRUNDLAG)('manglende feriegodtgørelse blokerer OG vises ved grundlag=%s', (grundlag) => {
+  it.each(ALLE_GRUNDLAG)('manglende feriesats blokerer OG vises ved grundlag=%s', (grundlag) => {
     const values = buildScenario({ grundlag });
 
     expect(feriePctErrors(values)).toEqual([{
       path: 'loenindkomstAnsaettelsesforhold[0].feriePct',
-      message: 'Feriegodtgørelse/-tillæg er ikke udfyldt',
+      message: 'Ferietillæg er ikke udfyldt',
       severity: 'error',
     }]);
 
     const section = buildIndkomstSectionStatuses(values)[0];
     expect(section?.satsFund[0]?.severity).toBe('error');
     // «er ikke udfyldt» – IKKE en afvigelsestekst (intet er indtastet).
-    expect(section?.satsFund[0]?.message).toBe('Feriegodtgørelse/-tillæg er ikke udfyldt');
+    expect(section?.satsFund[0]?.message).toBe('Ferietillæg er ikke udfyldt');
   });
 
   it.each<ErstatningsopgoerelseValues['beregnesUdFra']>(['Beregningsperiode', 'Angivet månedsløn'])(
@@ -107,23 +109,28 @@ describe('feriegodtgørelse: download-blokering ⟺ synlig fejl (ingen usynlig b
     expect(feriePctShownInRow(values)).toBe(false);
   });
 
-  it('en gyldig feriegodtgørelse (12 %) hverken blokerer eller giver fejlrække', () => {
-    const values = buildScenario({ grundlag: 'Overenskomst', feriePct: 12 });
+  it.each([['Nej', 12], ['Ja', 1]] as const)('en gyldig sats (løn under ferie: %s, %s procent) hverken blokerer eller giver fejlrække', (fuldLoenUnderFerie, feriePct) => {
+    const values = buildScenario({ grundlag: 'Overenskomst', feriePct, fuldLoenUnderFerie });
     expect(feriePctBlocksInValidator(values)).toBe(false);
     expect(buildIndkomstSectionStatuses(values)[0]?.satsFund).toHaveLength(0);
   });
 
-  it('et ferietillæg (under 12 %) ved løn under ferie giver en gul, ikke-blokerende satsrække', () => {
-    // Standardkortet har løn under ferie: kun en advarsel, aldrig en blokering.
+  it('et ferietillæg over 6 % ved løn under ferie giver en gul, ikke-blokerende satsrække', () => {
     const values = buildScenario({ grundlag: 'Overenskomst', feriePct: 10 });
     expect(feriePctBlocksInValidator(values)).toBe(false);
     const section = buildIndkomstSectionStatuses(values)[0];
     expect(section?.satsFund[0]?.severity).toBe('warning');
-    expect(section?.satsFund[0]?.message).toMatch(/^Ferietillæg på 10 %: /);
+    expect(section?.satsFund[0]?.message).toBe('Ferietillæg over 6 % er usædvanligt – kontrollér satsen');
+  });
+
+  // En udfyldt, men forkert sats spærrer gennem den røde række (`eoDocumentDownloadGate`), ikke gennem validatoren.
+  it.each([12.5, 0])('en sats, der ikke kan være et ferietillæg (%s), har en rød række ved løn under ferie', (feriePct) => {
+    const values = buildScenario({ grundlag: 'Overenskomst', feriePct });
+    expect(feriePctShownInRow(values)).toBe(true);
   });
 
   it('en feriegodtgørelse over 20 % giver en ikke-blokerende advarselsrække', () => {
-    const values = buildScenario({ grundlag: 'Overenskomst', feriePct: 25 });
+    const values = buildScenario({ grundlag: 'Overenskomst', feriePct: 25, fuldLoenUnderFerie: 'Nej' });
     expect(feriePctBlocksInValidator(values)).toBe(false);
     const section = buildIndkomstSectionStatuses(values)[0];
     expect(section?.satsFund[0]?.severity).toBe('warning');

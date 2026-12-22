@@ -1129,7 +1129,7 @@ describe('eoPdfModel', () => {
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2024-01-01') });
 
     expect(() => buildPdfModel(stamdata, eoValues, { dagsDatoISO: iso('2026-02-04') }))
-      .toThrow('Feriegodtgørelse/-tillæg er ikke udfyldt');
+      .toThrow('Ferietillæg er ikke udfyldt');
   });
 
   it('beregner statistik-loenudvikling med konsistente segmenter', () => {
@@ -1603,7 +1603,7 @@ describe('eoPdfModel', () => {
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a1',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: loenudviklingStatistikModelEnum.enum['ASL-årslønsmaksimum'],
@@ -1625,7 +1625,7 @@ describe('eoPdfModel', () => {
         },
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a2',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: 'ILON12 (Danmarks Statistik)',
@@ -1685,7 +1685,7 @@ describe('eoPdfModel', () => {
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'bygge-anlaeg',
           loenPaaHelligdage: 'Almindelig løn',
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           indtaegtsoplysningerTableData: [
             {
               id: 'a1-r1',
@@ -1704,7 +1704,7 @@ describe('eoPdfModel', () => {
         },
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a2',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: 'ILON12 (Danmarks Statistik)',
@@ -1759,7 +1759,7 @@ describe('eoPdfModel', () => {
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a1',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: 'ILON12 (Danmarks Statistik)',
@@ -1781,7 +1781,7 @@ describe('eoPdfModel', () => {
         },
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a2',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: 'ILON12 (Danmarks Statistik)',
@@ -2204,7 +2204,7 @@ describe('eoPdfModel', () => {
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Ingen',
           fuldLoenUnderFerie: 'Ja',
           loenPaaHelligdage: loenPaaHelligdageEnum.enum['Almindelig løn'],
@@ -2247,7 +2247,7 @@ describe('eoPdfModel', () => {
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Ingen',
           fuldLoenUnderFerie: 'Ja',
           loenPaaHelligdage: loenPaaHelligdageEnum.enum['Almindelig løn'],
@@ -2306,7 +2306,7 @@ describe('eoPdfModel', () => {
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Ingen',
           fuldLoenUnderFerie: 'Ja',
           loenPaaHelligdage: loenPaaHelligdageEnum.enum['Almindelig løn'],
@@ -2360,7 +2360,7 @@ describe('eoPdfModel', () => {
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Ingen',
           fuldLoenUnderFerie: 'Ja',
           loenPaaHelligdage: loenPaaHelligdageEnum.enum['Almindelig løn'],
@@ -2513,7 +2513,7 @@ describe('eoPdfModel', () => {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           saerligFraDatoRegulering: iso('2024-02-01'),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           pensionPct: 10,
           indtaegtsoplysningerTableData: [
             {
@@ -2544,7 +2544,7 @@ describe('eoPdfModel', () => {
             },
           ],
           loenudviklingManuelTableData: [
-            { id: 'm1', dato: undefined, grundloen: asAmountValue(100), feriepenge: 12.5, shSoSats: undefined, fritvalg: undefined, agPension: 10 },
+            { id: 'm1', dato: undefined, grundloen: asAmountValue(100), feriepenge: 1, shSoSats: undefined, fritvalg: undefined, agPension: 10 },
           ],
         },
       ],
@@ -2593,6 +2593,7 @@ describe('eoPdfModel', () => {
             overenskomstId: undefined,
             loenPaaHelligdage: loenPaaHelligdageEnum.enum['Almindelig løn'],
             loenudviklingBeregningsgrundlag: grundlag,
+            fuldLoenUnderFerie: 'Nej',
             feriePct: 0,
             fritvalgPct: 0,
             shSoPct: 0,
@@ -2662,6 +2663,7 @@ describe('eoPdfModel', () => {
             overenskomstId: undefined,
             loenPaaHelligdage: loenPaaHelligdageEnum.enum['Almindelig løn'],
             loenudviklingBeregningsgrundlag: grundlag,
+            fuldLoenUnderFerie: 'Nej',
             feriePct: 0,
             fritvalgPct: 0,
             shSoPct: 0,
@@ -2772,7 +2774,7 @@ describe('eoPdfModel', () => {
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: 'SBLON2 (Danmarks Statistik)',
           saerligFraDatoRegulering: iso('2015-01-01'),
@@ -2983,7 +2985,7 @@ describe('eoPdfModel', () => {
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           // Maskinhandler-overenskomsten har historiske satser, så reguleringen bruger faktisk dækning.
           overenskomstId: 'maskinhandler-overenskomsten',
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           shSoPct: 2.7,
           pensionPct: 8.15,
           loenPaaHelligdage: loenPaaHelligdageEnum.enum['SH-udbetaling'],

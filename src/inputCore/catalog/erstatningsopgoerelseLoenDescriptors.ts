@@ -1,5 +1,11 @@
 import { erStoreBededagstillaegRelevant } from '../../domain/loen/storeBededagstillaeg';
-import { FERIE_PCT_MAKS, FERIE_PCT_OVER_MAKS_BESKED, FERIE_SATS_FELTNAVN } from '../../domain/loen/feriePctYdelse';
+import {
+  FERIE_PCT_MAKS,
+  FERIE_PCT_OVER_MAKS_BESKED,
+  FERIE_SATS_FELTNAVN,
+  ferieSatsFeltnavn,
+  formatFeriegodtgoerelseSomFerietillaegBesked,
+} from '../../domain/loen/feriePctYdelse';
 import { dateRanges_aarsloen, getCurrentYear, MIN_YEAR } from '../../config/dateRanges';
 import { STATIC_DATE_BOUNDS } from '../../utils/dateRangeErrorMessages';
 import {
@@ -96,6 +102,7 @@ import {
   erFuldLoenUnderFerieRelevant,
   erRetTilSjetteFerieugeRelevant,
   erTabtArbejdsfortjenesteSektionAktiv,
+  resolveFeriesatsSvar,
   type LoenudviklingFelt,
 } from '../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
 
@@ -184,9 +191,11 @@ const optField = <T>(
   controlKind: FieldControlKind, codec: FieldCodec<T | undefined>,
   validators?: readonly FieldValidator<T | undefined>[],
   relevance?: RelevanceRule<T | undefined>,
+  contextualLabel?: ContextualLabelRule,
 ): FieldDescriptor<T | undefined> =>
   createField<T | undefined>({
     ownerId, path, field, label, controlKind, codec, emptyValue: undefined, isEmpty: isUndefined,
+    ...(contextualLabel === undefined ? {} : { contextualLabel }),
     ...(validators === undefined ? {} : { validators }),
     ...(relevance === undefined ? {} : { relevance }),
   });
@@ -239,7 +248,8 @@ const emp = <T>(
   field: string, label: string, controlKind: FieldControlKind, codec: FieldCodec<T | undefined>,
   validators?: readonly FieldValidator<T | undefined>[],
   relevance?: RelevanceRule<T | undefined>,
-) => optField<T>(EMP_ID, employmentPath, field, label, controlKind, codec, validators, relevance);
+  contextualLabel?: ContextualLabelRule,
+) => optField<T>(EMP_ID, employmentPath, field, label, controlKind, codec, validators, relevance, contextualLabel);
 
 // Delt canonical bounds-validator for procentfelterne (0..100). Codecet afviser ikke out-of-bounds;
 // grænsen er et afledt bounds-issue (§1.6).
@@ -248,8 +258,16 @@ const empPercentBoundsFor = (ownerId: string, field: string): readonly FieldVali
 const empPercentBounds = (field: string): readonly FieldValidator<number | undefined>[] => empPercentBoundsFor(EMP_ID, field);
 // Feriesatsen har sit eget loft: feriegodtgørelse er aldrig over 25 % (`feriepenge-begreber-contract.md` §2d). Samme
 // validator på ansættelsesforholdet og i den manuelle lønudviklingstabel, så de to indtastninger af samme sats følges ad.
-const feriePctBounds = (code: string): readonly FieldValidator<number | undefined>[] =>
-  [percentBoundsValidator(code, { minValue: 0, maxValue: FERIE_PCT_MAKS, allowDecimals: true, message: FERIE_PCT_OVER_MAKS_BESKED })];
+// Er satsen et ferietillæg (`svarRegel`), får en sats over loftet samme besked som enhver anden feriegodtgørelse i feltet.
+const feriePctBounds = (code: string, svarRegel?: FeriesatsSvarRegel): readonly FieldValidator<number | undefined>[] => {
+  const loft = percentBoundsValidator(code, { minValue: 0, maxValue: FERIE_PCT_MAKS, allowDecimals: true, message: FERIE_PCT_OVER_MAKS_BESKED });
+  return [(value, field, view) => {
+    const issue = loft(value, field, view);
+    return issue === undefined || value === undefined || value <= FERIE_PCT_MAKS || svarRegel?.(view, field) !== 'Ja'
+      ? issue
+      : { ...issue, message: formatFeriegodtgoerelseSomFerietillaegBesked(value) };
+  }];
+};
 const empAmountBounds = (field: string): readonly FieldValidator<AmountValue | undefined>[] =>
   [amountBoundsValidator(`${EMP_ID}.${field}.bounds`, 0, undefined)];
 
@@ -266,7 +284,7 @@ const empDate = (
     ...(relevance === undefined ? {} : { relevance }),
   });
 
-const employmentIdFromField = <T,>(field: FieldRef<T>): string => {
+const employmentIdFromField = (field: Pick<FieldRef<unknown>, 'address'>): string => {
   const employmentEntity = field.address.path.find(
     (segment): segment is Extract<typeof segment, { kind: 'entity' }> =>
       segment.kind === 'entity' && segment.collection === EMPLOYMENTS
@@ -275,6 +293,20 @@ const employmentIdFromField = <T,>(field: FieldRef<T>): string => {
     throw new Error('Lønindkomst-relevans kræver et ansættelsesforhold i feltadressen');
   }
   return employmentEntity.entityId;
+};
+
+type FeriesatsSvarRegel = (view: CanonicalView, field: Pick<FieldRef<unknown>, 'address'>) => 'Ja' | 'Nej' | undefined;
+
+/** Hvad feriesatsen på ansættelsesforholdet er – feltet selv og den manuelle lønudviklings kolonne har samme svar. */
+const employmentFeriesatsSvar: FeriesatsSvarRegel = (view, field) => {
+  const id = employmentIdFromField(field);
+  return resolveFeriesatsSvar(
+    { beregnesUdFra: view.readCanonical(eoBeregnesUdFraField.bind()) },
+    {
+      fuldLoenUnderFerie: view.readCanonical(eoEmploymentFields.fuldLoenUnderFerie.bind(id)),
+      tillaegAngivesSom: view.readCanonical(eoEmploymentFields.tillaegAngivesSom.bind(id)),
+    },
+  );
 };
 
 const employmentRelevance = <T,>(
@@ -393,7 +425,7 @@ export const eoEmploymentFields = {
   anciennitetstillaegDato: empDate('anciennitetstillaegDato', 'Dato for opnået anciennitetstillæg', systemrammeSpec, employmentLoenudviklingRelevance('anciennitetDetaljer')),
   anciennitetstillaegSatsAngivesPer: reqChoiceField(EMP_ID, employmentPath, 'anciennitetstillaegSatsAngivesPer', 'Satsen angives per', anciennitetSatsPerEnum.options, 'Måned', 'choice', employmentLoenudviklingRelevance('anciennitetDetaljer')),
   anciennitetstillaegSats: emp<AmountValue>('anciennitetstillaegSats', 'Anciennitetstillægssats', 'text', amountCodec, empAmountBounds('anciennitetstillaegSats'), employmentLoenudviklingRelevance('anciennitetDetaljer')),
-  feriePct: emp<number>('feriePct', FERIE_SATS_FELTNAVN, 'text', percentCodec, feriePctBounds(`${EMP_ID}.feriePct.bounds`), empSatsRelevance()),
+  feriePct: emp<number>('feriePct', FERIE_SATS_FELTNAVN, 'text', percentCodec, feriePctBounds(`${EMP_ID}.feriePct.bounds`, employmentFeriesatsSvar), empSatsRelevance(), (view, field) => ferieSatsFeltnavn(employmentFeriesatsSvar(view, field))),
   loenPaaHelligdage: reqChoiceField(EMP_ID, employmentPath, 'loenPaaHelligdage', 'Løn på helligdage', loenPaaHelligdageEnum.options, 'Almindelig løn'),
   beregnStoreBededagstillaeg: createField<boolean>({ ownerId: EMP_ID, path: employmentPath, field: 'beregnStoreBededagstillaeg', label: 'Beregn Store Bededagstillæg fra 1. januar 2024', controlKind: 'toggle', codec: booleanFieldCodec, emptyValue: false, isEmpty: () => false,
     relevance: (field, view): boolean => {
@@ -694,6 +726,8 @@ const createManualBindings = (
   ownerId: string,
   ownerPath: PathSegments,
   relevance: ManualTableRelevance,
+  /** Hvad feriesatserne i tabellen er. Udeladt = brugerens egne satser, som ikke omregnes (angivet løn). */
+  feriesatsSvar?: FeriesatsSvarRegel,
 ): ManualBindings => {
   const manualCollection = defineStructuralCollection<LoenudviklingManuelRow>({
     id: `${ownerId}.loenudviklingManuelTableData`,
@@ -722,7 +756,8 @@ const createManualBindings = (
   const manualFields = {
     dato: dateFieldWithBounds(manualId, manualRowPath, 'dato', 'Dato', systemrammeSpec, [], angivet()),
     grundloen: optField<AmountValue>(manualId, manualRowPath, 'grundloen', 'Grundløn', 'text', tableAmountCodec, [manualGrundloenPositiveValidator(`${manualId}.grundloen.positive`)], angivet()),
-    feriepenge: optField<number>(manualId, manualRowPath, 'feriepenge', FERIE_SATS_FELTNAVN, 'text', percentCodec, feriePctBounds(`${manualId}.feriepenge.bounds`), angivet()),
+    feriepenge: optField<number>(manualId, manualRowPath, 'feriepenge', FERIE_SATS_FELTNAVN, 'text', percentCodec, feriePctBounds(`${manualId}.feriepenge.bounds`, feriesatsSvar), angivet(),
+      feriesatsSvar === undefined ? undefined : (view, field) => ferieSatsFeltnavn(feriesatsSvar(view, field))),
     shSoSats: optField<number>(manualId, manualRowPath, 'shSoSats', 'SH/SO-sats', 'text', percentCodec, pctBounds(`${manualId}.shSoSats.bounds`), angivet()),
     fritvalg: optField<number>(manualId, manualRowPath, 'fritvalg', 'Fritvalg', 'text', percentCodec, pctBounds(`${manualId}.fritvalg.bounds`), angivet()),
     agPension: optField<number>(manualId, manualRowPath, 'agPension', 'Arbejdsgivers pension', 'text', percentCodec, pctBounds(`${manualId}.agPension.bounds`), angivet()),
@@ -751,7 +786,7 @@ const createManualBindings = (
   };
 };
 
-export const eoEmploymentManual = createManualBindings(EMP_ID, employmentPath, employmentLoenudviklingRelevance);
+export const eoEmploymentManual = createManualBindings(EMP_ID, employmentPath, employmentLoenudviklingRelevance, employmentFeriesatsSvar);
 const employmentManual = eoEmploymentManual;
 
 // ── eoAngivetLoenLoenudvikling (singulært property-objekt) ──────────────────────────

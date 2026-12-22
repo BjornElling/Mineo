@@ -66,7 +66,8 @@ test.describe('Manuel regulering – samme grundlag på skærm og i dokumenter',
     const baseRow = regulationTable.locator('tbody tr').first();
     await expect(baseRow.getByRole('textbox', { name: 'Grundløn', exact: true })).toHaveValue('33.436,04');
     const baseInputs = baseRow.locator('input');
-    await expect(baseInputs.nth(2)).toHaveValue('15,00 %');
+    // Filens 15 % ved løn under ferie står nu som ferietillæg; dokumenterne regner og viser fortsat 15 %.
+    await expect(baseInputs.nth(2)).toHaveValue('1,00 %');
     await expect(baseInputs.nth(4)).toHaveValue('7,43 %');
     await expect(baseInputs.nth(5)).toHaveValue('12,00 %');
     await baseRow.scrollIntoViewIfNeeded();
@@ -80,12 +81,17 @@ test.describe('Manuel regulering – samme grundlag på skærm og i dokumenter',
     expectCorrectRegulation(pdfText);
     // Både kravets anvendte procent og reguleringsbilagets procent skal være til stede.
     expect(pdfText.match(/2,28/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(pdfText).toMatch(/15(,00)?\s*%/);
 
     const savePromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Gem', exact: true }).click();
     const savedPath = await (await savePromise).path();
     if (savedPath === null) throw new Error('Den gemte reguleringssag mangler.');
     await loadCase(page, await readFile(savedPath), true);
+    // Omregningen sker kun én gang: den gemte sag har samme ferietillæg efter Hent.
+    await openPage(page, 'Erstatningsopgørelse');
+    await page.getByRole('tab', { name: 'Lønindkomst', exact: true }).click();
+    await expect(page.locator('input[name$=":feriePct"]')).toHaveValue(/^1,00/);
 
     await openPage(page, 'Indstillinger');
     await page.getByRole('combobox', { name: 'Download-format for dokumenter', exact: true }).click();

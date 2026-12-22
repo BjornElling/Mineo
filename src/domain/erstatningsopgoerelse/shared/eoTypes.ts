@@ -1,5 +1,5 @@
 import type { Reguleringsbevis } from '../engines/regulering/reguleringsbevis';
-import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
+import type { ErstatningsopgoerelseValues, TafTilstand } from '../../../schemas/formSchemas';
 import type { ISODateString } from '../../../types/branded';
 import type { TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
 import type { TafRangeMedTilstand } from '../engines/tafRanges';
@@ -204,6 +204,12 @@ export type IndkomstSkadestidspunktModel = Readonly<{
   beregningsperiodeLabel: string | null;
   beregningsgrundlagMellemregningLabel: string | null;
   beregningsgrundlagMellemregningResultat: string | null;
+  /**
+   * Samme indkomst med ferietillæg i stedet for feriegodtgørelse. Kun sat, når opgørelsen både har fuld og delvis
+   * uarbejdsdygtighed, og lønnen er forskellig i de to; modellen selv gælder da fuld uarbejdsdygtighed. Er kun én
+   * tilstand i brug, bærer modellen selv dens løn.
+   */
+  vedDelvisUarbejdsdygtighed?: IndkomstSkadestidspunktModel;
 }>;
 
 // reguleretLoenOre: kun sat for KL-lønaftaler, hvor reguleringen sker trinvist på
@@ -211,6 +217,9 @@ export type IndkomstSkadestidspunktModel = Readonly<{
 // perioden. Når den er sat, viser indkomst-linjerne "antal á reguleret løn = beløb"
 // uden faktor-tekst (modsat øvrige modeller, der viser basisløn × (100 % + delta %)).
 // Se docs/domain/taf/kl-loenaftaler-regulering.md.
+//
+// tilstand: kun sat, når ansættelsesforholdets løn er forskellig ved fuld og delvis uarbejdsdygtighed, og opgørelsen har
+// begge. Segmentet er da delt ved skiftet, og enhedsløn og regulering følger tilstanden.
 export type LoenudviklingSegment =
   | Readonly<{
     kind: 'maaneder';
@@ -222,6 +231,7 @@ export type LoenudviklingSegment =
     amountOre: MoneyOre;
     reguleretLoenOre?: MoneyOre;
     regulering?: Reguleringsbevis;
+    tilstand?: TafTilstand;
   }>
   | Readonly<{
     kind: 'arbejdsdage';
@@ -233,6 +243,7 @@ export type LoenudviklingSegment =
     amountOre: MoneyOre;
     reguleretLoenOre?: MoneyOre;
     regulering?: Reguleringsbevis;
+    tilstand?: TafTilstand;
   }>;
 
 export type LoenudviklingModel = Readonly<{

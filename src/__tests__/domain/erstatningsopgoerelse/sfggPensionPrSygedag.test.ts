@@ -17,7 +17,7 @@ describe('pension ved sygeferiegodtgørelse pr. sygedag', () => {
     values.loenindkomstAnsaettelsesforhold = [createSfggEmployment({
       harOverenskomst: true,
       overenskomstId: 'hk-kl-administration-it',
-      feriePct: 12.5,
+      ...(beregnesUdFra === 'Beregningsperiode' ? { feriePct: 1, retTilSjetteFerieuge: 'Nej' as const } : { feriePct: 12.5 }),
       pensionPct: undefined,
       // Overenskomsten leverer pensionen på sygedagene; brugerens satsrække gælder kun feriesatsen.
       loenindkomstSatsTableData: [],

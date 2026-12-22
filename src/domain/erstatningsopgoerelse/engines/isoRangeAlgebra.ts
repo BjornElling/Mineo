@@ -169,6 +169,16 @@ export const subtractIsoDateRanges = (
   return result;
 };
 
+/** De dele af `baseRanges`, der ligger i `selectedRanges`. */
+export const intersectIsoDateRanges = (
+  baseRanges: readonly IsoRange[],
+  selectedRanges: readonly IsoRange[]
+): IsoRange[] => baseRanges.flatMap((base) => selectedRanges.flatMap((selected) => {
+  const fra = base.fra > selected.fra ? base.fra : selected.fra;
+  const til = base.til < selected.til ? base.til : selected.til;
+  return fra <= til ? [{ fra, til }] : [];
+}));
+
 /** Splitter ranges ved hver `boundaryStart` (start på et nyt segment), uden at fjerne dage. */
 export const splitRangesAtBoundaryStarts = (
   ranges: readonly IsoRange[],

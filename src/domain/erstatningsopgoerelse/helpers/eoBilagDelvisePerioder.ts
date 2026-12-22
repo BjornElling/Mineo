@@ -127,15 +127,7 @@ export const buildLoenindkomstDelvisePerioderLinjer = (params: Readonly<{
       const heleBeloebet = calculateLoenindkomstRowDerived({
         row: share.row,
         ansaettelsesforhold,
-        context: {
-          beregnesUdFra: eoValues.beregnesUdFra,
-          tafBeregningsperiodeFra: eoValues.tafBeregningsperiodeFra,
-          tafBeregningsperiodeTil: eoValues.tafBeregningsperiodeTil,
-          loenindkomstAnsaettelsesforhold: eoValues.loenindkomstAnsaettelsesforhold ?? [],
-          ferieperioder: eoValues.ferieperioder,
-          fravaerPerioder: eoValues.fravaerPerioder,
-          tafPerioder: eoValues.tafPerioder,
-        },
+        context: eoValues,
       }).samlet;
       // En række med 0 kr. har intet beløb at fordele.
       if (heleBeloebet === 0) continue;

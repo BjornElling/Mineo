@@ -1,4 +1,4 @@
-import type { StamdataValues } from '../../../schemas/formSchemas';
+import type { StamdataValues, TafTilstand } from '../../../schemas/formSchemas';
 import type { TafCalculationValues } from './tafCalculationInput';
 import type { ISODateString } from '../../../types/branded';
 import { isISODateString } from '../../../types/branded';
@@ -7,19 +7,22 @@ import { buildBeregningsperiodeRange, buildIncomeForBeregningsperiode, ansaettel
 import { TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
 import { beregnArbejdsdageOgMaaneder } from './arbejdsdageMaaneder';
 import { resolveBeregningsperiodeEmployerAtReguleringsdato } from './indkomstSkadestidspunktBeregning';
-import { getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde, type LoenudviklingSource } from '../helpers/angivetLoenHelpers';
+import { getAngivetLoenOpreguleresFraDato, resolveAngivetMaanedsloen, resolveLoenudviklingKilde, type LoenudviklingSource } from '../helpers/angivetLoenHelpers';
+import { omregnesFeriesats, resolveLoenpakkeFordeling } from '../helpers/loenpakke';
+import type { Loenpakke } from '../../loen/ferieydelse';
+import { intersectIsoDateRanges, subtractIsoDateRanges } from './isoRangeAlgebra';
 import { buildTafArbejdsdageSetFromRows } from './tafDaySets';
 import { hasIndtastetLoenoplysninger } from '../../standardLoen/loenoplysningerInput';
 import type { Calculable, IndkomstSkadestidspunktModel, LoenudviklingModel, LoenudviklingSegment } from '../shared/eoTypes';
 import type { MoneyOre } from '../../money/money';
-import { clampMoneyOreToZero, fromKroner, roundKroner, sumMoneyOre, toKroner, zeroMoneyOre } from '../../money/money';
+import { clampMoneyOreToZero, fromKroner, roundKroner, sumMoneyOre, zeroMoneyOre } from '../../money/money';
 import { asCalculable } from '../shared/eoTypes';
 import { resolveAnvendtReguleringsdato as resolveAnvendtReguleringsdatoShared } from '../helpers/eoSharedUtils';
 import type { ReguleringForloeb } from './reguleringForloeb';
 import { assertUniform } from './regulering/reguleringFormPrimitives';
 import { FORM_REGISTRY } from './regulering/reguleringFormRegistry';
 import type { FormKonsoliderContext, KildeReguleringsInterval, ResolvedStrategi } from './regulering/reguleringForm';
-import { buildReguleringOpslag, buildUreguleretOpslag, type ReguleringOpslag } from './regulering/reguleringOpslag';
+import { buildReguleringOpslag, buildUreguleretOpslag, type ReguleringOpslag, type ReguleringOpslagSegment } from './regulering/reguleringOpslag';
 import { resolveSfggSource, sfggKildeUsesReferenceperiode } from './sfggKilde';
 
 // =============================================================================
@@ -80,7 +83,7 @@ type ResolvedReguleringsgrundlag = Readonly<{
 const resolveReguleringsStrategi = (
   values: TafCalculationValues,
   stamdataValues: StamdataValues,
-  options: Readonly<{ tafRanges: readonly IsoRange[] }>
+  options: Readonly<{ tafRanges: readonly IsoRange[]; loenpakke: Loenpakke }>
 ): ResolvedReguleringsgrundlag => {
   const ansaettelser = resolveLoenudviklingRows(values);
   const alleIngen = ansaettelser.length > 0 && ansaettelser.every((af) => af.loenudviklingBeregningsgrundlag === 'Ingen');
@@ -116,6 +119,8 @@ const resolveReguleringsStrategi = (
   const ctx: FormKonsoliderContext = {
     active,
     angivetLoen,
+    beregnesUdFra: values.beregnesUdFra,
+    loenpakke: options.loenpakke,
     anvendtReguleringsdato,
     tafRanges: options.tafRanges,
     kraeverFeriePctVedBeregningsperiode,
@@ -124,6 +129,26 @@ const resolveReguleringsStrategi = (
   const form = FORM_REGISTRY[basis];
   return { strategiData: form.konsolider(ctx), kildeDaekning: form.coverageInterval(active[0]) };
 };
+
+/** Reguleringsgrundlaget og den uafrundede enhedsløn for én lønpakke. */
+type Loenpakkegrundlag = Readonly<{ grundlag: ResolvedReguleringsgrundlag; baseLoen: number }>;
+type Loenpakkeberegning = Readonly<{ baseLoenRounded: number; opslag: ReguleringOpslag }>;
+
+/**
+ * Opslagets segmenter i de givne perioder. Et KL-trin vises kun på det stykke, hvor trinnet indtræder; et stykke, der
+ * begynder ved et skift i tilstand, har ingen egen lønstigning.
+ */
+const beskaerOpslagSegmenter = (
+  segmenter: readonly ReguleringOpslagSegment[],
+  ranges: readonly IsoRange[]
+): readonly ReguleringOpslagSegment[] => segmenter.flatMap((segment) =>
+  intersectIsoDateRanges([segment], ranges).map(({ fra, til }) => ({
+    fra,
+    til,
+    vaerdi: fra === segment.fra
+      ? segment.vaerdi
+      : { ...segment.vaerdi, regulering: { ...segment.vaerdi.regulering, periodePct: undefined } },
+  })));
 
 type LoenudviklingOptions = Readonly<{
   tafRanges: readonly IsoRange[];
@@ -158,107 +183,128 @@ export const buildLoenudviklingBeregning = (
   options: LoenudviklingOptions
 ): LoenudviklingBeregning => {
   const tafRanges = options.tafRanges;
-  const buildFromStrategiAndBase = (
-    grundlag: ResolvedReguleringsgrundlag,
-    baseLoen: number
-  ): Readonly<{
+  const loenpakker = resolveLoenpakkeFordeling(values);
+  const delviseRanges = intersectIsoDateRanges(tafRanges, loenpakker.ferietillaegPerioder);
+  const tafArbejdageSet = tafBeregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE
+    ? buildTafArbejdsdageSet(values, tafRanges)
+    : null;
+
+  // Reguleringsopslaget evaluerer formen ét sted: satser, reference, periode og (for KL-lønaftaler)
+  // kædelønnen. Det rummer ALLE reguleringstrin i TAF-perioden – også trin uden TAF-arbejdsdage, som
+  // sygeferiegodtgørelsen skal kunne slå op i. TAF-beløbet nedenfor frasorterer først
+  // bagefter de trin, der har mængde 0. Reguleringsbeviset følger det anvendte delta til alle visninger;
+  // forløbet bærer kun de selvstændige kildeserier.
+  const buildPakke = ({ grundlag, baseLoen }: Loenpakkegrundlag): Loenpakkeberegning => {
+    if (!Number.isFinite(baseLoen) || baseLoen <= 0 || tafRanges.length === 0) {
+      throw new Error('Loenudvikling kan ikke beregnes: mangler beregningsgrundlag');
+    }
+    const baseLoenRounded = roundKroner(baseLoen);
+    return {
+      baseLoenRounded,
+      opslag: buildReguleringOpslag({
+        strategi: grundlag.strategiData,
+        baseLoenRounded,
+        tafRanges,
+        kildeDaekning: grundlag.kildeDaekning,
+      }),
+    };
+  };
+
+  const buildLoensegment = (
+    segment: ReguleringOpslagSegment,
+    baseLoenRounded: number,
+    tilstand: TafTilstand | undefined
+  ): LoenudviklingSegment | null => {
+    const { regulering, klKaedeloen } = segment.vaerdi;
+    const deltaPct = regulering.appliedDeltaPct;
+    const baseLoenOre = fromKroner(baseLoenRounded);
+    const faelles = {
+      fra: segment.fra,
+      til: segment.til,
+      deltaPct,
+      regulering,
+      // KL-lønaftaler: den opregulerede, afrundede enhedsløn for perioden – bæres med på segmentet,
+      // så indkomst-linjerne kan vise "antal á reguleret løn = beløb" uden faktor-tekst.
+      ...(klKaedeloen !== undefined ? { reguleretLoenOre: klKaedeloen.reguleretLoenOre } : {}),
+      ...(tilstand !== undefined ? { tilstand } : {}),
+    };
+    if (tafBeregningsenhed === TAF_BEREGNES_SOM.MAANEDER) {
+      const maanederRaw = beregnArbejdsdageOgMaaneder(
+        segment.fra,
+        segment.til,
+        new Set<ISODateString>(),
+        new Set<ISODateString>()
+      ).maaneder;
+      if (!Number.isFinite(maanederRaw) || maanederRaw <= 0) {
+        throw new Error('Loenudvikling kan ikke beregnes: ugyldigt maanedssegment');
+      }
+      return {
+        kind: 'maaneder',
+        ...faelles,
+        maaneder: maanederRaw,
+        maanedsloenOre: baseLoenOre,
+        amountOre: segmentAmountOre(baseLoenRounded, maanederRaw, deltaPct),
+      };
+    }
+    if (!tafArbejdageSet) {
+      throw new Error('Loenudvikling kan ikke beregnes: arbejdsdagegrundlag mangler');
+    }
+    const arbejdsdage = countTafArbejdsdageInRange(tafArbejdageSet, segment.fra, segment.til);
+    if (!Number.isFinite(arbejdsdage)) {
+      throw new Error('Loenudvikling kan ikke beregnes: ugyldigt arbejdsdagesegment');
+    }
+    // Kun TAF-beløbet frasorterer trin uden arbejdsdage; reguleringsopslaget beholder dem.
+    if (arbejdsdage <= 0) return null;
+    return {
+      kind: 'arbejdsdage',
+      ...faelles,
+      arbejdsdage,
+      dagsloenOre: baseLoenOre,
+      amountOre: segmentAmountOre(baseLoenRounded, arbejdsdage, deltaPct),
+    };
+  };
+
+  /**
+   * Lønudviklingen for ét grundlag. Uden `delvis` gælder `standard` i hele TAF-perioden, og et skift i tilstand deler
+   * ingen segmenter. Med `delvis` regnes de to tilstande hver med sin egen lønpakke i netop deres dage.
+   */
+  const buildFraPakker = (standard: Loenpakkegrundlag, delvis: Loenpakkegrundlag | undefined): Readonly<{
     loenudviklingLabel: string;
     beregnedeSegmenter: readonly LoenudviklingSegment[];
     loenudviklingTotal: Calculable<MoneyOre>;
     forloeb?: ReguleringForloeb;
     reguleringOpslag: ReguleringOpslag;
   }> => {
-    if (!Number.isFinite(baseLoen) || baseLoen <= 0 || tafRanges.length === 0) {
-      throw new Error('Loenudvikling kan ikke beregnes: mangler beregningsgrundlag');
-    }
-
-    const baseLoenRounded = roundKroner(baseLoen);
-    const baseLoenOre = fromKroner(baseLoenRounded);
-    const tafArbejdageSet = tafBeregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE
-      ? buildTafArbejdsdageSet(values, tafRanges)
-      : null;
-    const loenudviklingLabel = grundlag.strategiData.label;
-
-    // Reguleringsopslaget evaluerer formen ét sted: satser, reference, periode og (for KL-lønaftaler)
-    // kædelønnen. Det rummer ALLE reguleringstrin i TAF-perioden – også trin uden TAF-arbejdsdage, som
-    // sygeferiegodtgørelsen skal kunne slå op i. TAF-beløbet nedenfor frasorterer først
-    // bagefter de trin, der har mængde 0. Reguleringsbeviset følger det anvendte delta til alle visninger;
-    // forløbet bærer kun de selvstændige kildeserier.
-    const reguleringOpslag = buildReguleringOpslag({
-      strategi: grundlag.strategiData,
-      baseLoenRounded,
-      tafRanges,
-      kildeDaekning: grundlag.kildeDaekning,
+    const standardPakke = buildPakke(standard);
+    const byg = (
+      pakke: Loenpakkeberegning,
+      segmenter: readonly ReguleringOpslagSegment[],
+      tilstand?: TafTilstand
+    ): readonly LoenudviklingSegment[] => segmenter.flatMap((segment) => {
+      const loensegment = buildLoensegment(segment, pakke.baseLoenRounded, tilstand);
+      return loensegment === null ? [] : [loensegment];
     });
-    const forloeb = reguleringOpslag.forloeb;
+    const delvisPakke = delvis === undefined || delviseRanges.length === 0 ? undefined : buildPakke(delvis);
+    const beregnedeSegmenter = delvisPakke === undefined
+      ? byg(standardPakke, standardPakke.opslag.segmenter)
+      : [
+        ...byg(
+          standardPakke,
+          beskaerOpslagSegmenter(standardPakke.opslag.segmenter, subtractIsoDateRanges(tafRanges, delviseRanges)),
+          'uarbejdsdygtig'
+        ),
+        ...byg(delvisPakke, beskaerOpslagSegmenter(delvisPakke.opslag.segmenter, delviseRanges), 'delvist-uarbejdsdygtig'),
+      ].sort((a, b) => a.fra.localeCompare(b.fra));
 
-    const beregnedeSegmenter: Array<LoenudviklingModel['beregnedeSegmenter'][number]> = [];
-    for (const segment of reguleringOpslag.segmenter) {
-      const { regulering, klKaedeloen } = segment.vaerdi;
-      const deltaPct = regulering.appliedDeltaPct;
-      // KL-lønaftaler: den opregulerede, afrundede enhedsløn for perioden – bæres med på segmentet,
-      // så indkomst-linjerne kan vise "antal á reguleret løn = beløb" uden faktor-tekst.
-      const klLoenaftalerReguleretLoenOre = klKaedeloen?.reguleretLoenOre;
-      if (tafBeregningsenhed === TAF_BEREGNES_SOM.MAANEDER) {
-        const maanederStats = beregnArbejdsdageOgMaaneder(
-          segment.fra,
-          segment.til,
-          new Set<ISODateString>(),
-          new Set<ISODateString>()
-        );
-        const maanederRaw = maanederStats.maaneder;
-        if (!Number.isFinite(maanederRaw) || maanederRaw <= 0) {
-          throw new Error('Loenudvikling kan ikke beregnes: ugyldigt maanedssegment');
-        }
-        beregnedeSegmenter.push({
-          kind: 'maaneder',
-          fra: segment.fra,
-          til: segment.til,
-          maaneder: maanederRaw,
-          maanedsloenOre: baseLoenOre,
-          deltaPct,
-          regulering,
-          amountOre: segmentAmountOre(baseLoenRounded, maanederRaw, deltaPct),
-          ...(klLoenaftalerReguleretLoenOre !== undefined ? { reguleretLoenOre: klLoenaftalerReguleretLoenOre } : {}),
-        });
-      } else {
-        if (!tafArbejdageSet) {
-          throw new Error('Loenudvikling kan ikke beregnes: arbejdsdagegrundlag mangler');
-        }
-        const arbejdsdage = countTafArbejdsdageInRange(tafArbejdageSet, segment.fra, segment.til);
-        if (!Number.isFinite(arbejdsdage)) {
-          throw new Error('Loenudvikling kan ikke beregnes: ugyldigt arbejdsdagesegment');
-        }
-        // Kun TAF-beløbet frasorterer trin uden arbejdsdage; reguleringsopslaget beholder dem.
-        if (arbejdsdage <= 0) continue;
-        beregnedeSegmenter.push({
-          kind: 'arbejdsdage',
-          fra: segment.fra,
-          til: segment.til,
-          arbejdsdage,
-          dagsloenOre: baseLoenOre,
-          deltaPct,
-          regulering,
-          amountOre: segmentAmountOre(baseLoenRounded, arbejdsdage, deltaPct),
-          ...(klLoenaftalerReguleretLoenOre !== undefined ? { reguleretLoenOre: klLoenaftalerReguleretLoenOre } : {}),
-        });
-      }
-    }
-
-    if (beregnedeSegmenter.length === 0) {
-      return {
-        loenudviklingLabel,
-        loenudviklingTotal: asCalculable(zeroMoneyOre()),
-        beregnedeSegmenter,
-        forloeb,
-        reguleringOpslag,
-      };
-    }
-
-    const totalOre = clampMoneyOreToZero(
-      sumMoneyOre(beregnedeSegmenter.map((segment) => segment.amountOre))
-    );
-    return { loenudviklingLabel, loenudviklingTotal: asCalculable(totalOre), beregnedeSegmenter, forloeb, reguleringOpslag };
+    return {
+      loenudviklingLabel: standard.grundlag.strategiData.label,
+      loenudviklingTotal: asCalculable(beregnedeSegmenter.length === 0
+        ? zeroMoneyOre()
+        : clampMoneyOreToZero(sumMoneyOre(beregnedeSegmenter.map((segment) => segment.amountOre)))),
+      beregnedeSegmenter,
+      forloeb: standardPakke.opslag.forloeb,
+      reguleringOpslag: standardPakke.opslag,
+    };
   };
 
   const buildPerAnsaettelseModel = (): LoenudviklingBeregning => {
@@ -267,10 +313,13 @@ export const buildLoenudviklingBeregning = (
       throw new Error('Loenudvikling kan ikke beregnes: mangler beregningsgrundlag');
     }
     const ansaettelser = values.loenindkomstAnsaettelsesforhold ?? [];
-    const grundlagByIndex = ansaettelser.map((ansaettelsesforhold) => resolveReguleringsStrategi({
+    const resolveGrundlag = (
+      ansaettelsesforhold: TafCalculationValues['loenindkomstAnsaettelsesforhold'][number],
+      loenpakke: Loenpakke
+    ): ResolvedReguleringsgrundlag => resolveReguleringsStrategi({
       ...values,
       loenindkomstAnsaettelsesforhold: [ansaettelsesforhold],
-    }, stamdataValues, { tafRanges }));
+    }, stamdataValues, { tafRanges, loenpakke });
     const income =
       options.incomeForBeregningsperiode
       ?? buildIncomeForBeregningsperiode(values, beregningsperiodeRange, { skadedato: stamdataValues.skadedato });
@@ -278,7 +327,7 @@ export const buildLoenudviklingBeregning = (
     const medLoenIGrundlaget = new Set(income.employers.map((employer) => employer.index));
     ansaettelser.forEach((employment, index) => {
       if (medLoenIGrundlaget.has(index)) return;
-      const grundlag = grundlagByIndex[index];
+      const grundlag = resolveGrundlag(employment, 'feriegodtgoerelse');
       const sfggRow = values.sfggAnsaettelsesforhold.find((row) => row.ansaettelsesforholdId === employment.id);
       if (sfggKildeUsesReferenceperiode(resolveSfggSource(sfggRow, employment).kind)) {
         // Indeks- og pakkeformer afhænger kun af kildens forhold, ikke af lønbeløbet.
@@ -293,7 +342,8 @@ export const buildLoenudviklingBeregning = (
       }
     });
     if (income.employers.length === 0) {
-      const alleIngen = grundlagByIndex.every((grundlag) => grundlag.strategiData.strategi === 'ingen');
+      const alleIngen = ansaettelser.every((employment) =>
+        resolveGrundlag(employment, loenpakker.standard).strategiData.strategi === 'ingen');
       if (alleIngen || income.benefits.length > 0) {
         // Uden lønindkomst i beregningsperioden er der ingen TAF-løn at regulere.
         // SFGG beholder sine selvstændige opslag pr. job ovenfor.
@@ -363,16 +413,22 @@ export const buildLoenudviklingBeregning = (
     for (const employer of income.employers) {
       const ansaettelsesforhold = ansaettelser[employer.index];
       if (!ansaettelsesforhold) continue;
-      // Grundlønnen bruger samme reguleringsdato-satser som visningen af «Indtægt før skadedatoen».
-      const baseLoen = resolveBeregningsperiodeEmployerAtReguleringsdato(
-        values,
-        ansaettelsesforhold,
-        employer,
-        isISODateString(stamdataValues.skadedato) ? stamdataValues.skadedato : null
-      ).breakdown.samlet / divisor;
-      const grundlag = grundlagByIndex[employer.index];
-      if (!grundlag) continue;
-      const modelForAf = buildFromStrategiAndBase(grundlag, baseLoen);
+      const resolvePakke = (loenpakke: Loenpakke): Loenpakkegrundlag => ({
+        grundlag: resolveGrundlag(ansaettelsesforhold, loenpakke),
+        // Grundlønnen bruger samme reguleringsdato-satser som visningen af «Indtægt før skadedatoen».
+        baseLoen: resolveBeregningsperiodeEmployerAtReguleringsdato(
+          values,
+          ansaettelsesforhold,
+          employer,
+          isISODateString(stamdataValues.skadedato) ? stamdataValues.skadedato : null,
+          loenpakke
+        ).breakdown.samlet / divisor,
+      });
+      const harToPakker = omregnesFeriesats(ansaettelsesforhold, values.beregnesUdFra);
+      const modelForAf = buildFraPakker(
+        resolvePakke(loenpakker.standard),
+        harToPakker ? resolvePakke('ferietillaeg') : undefined
+      );
       const ansaettelsesforholdNavn = resolveAnsaettelsesforholdNavn(
         ansaettelsesforhold.navnPaaArbejdssted,
         employer.index,
@@ -387,7 +443,10 @@ export const buildLoenudviklingBeregning = (
         beregnedeSegmenter: modelForAf.beregnedeSegmenter,
         forloeb: modelForAf.forloeb,
       });
-      opslagPerAnsaettelse.set(ansaettelsesforhold.id, modelForAf.reguleringOpslag);
+      // Sygeferiegodtgørelsen reguleres altid med lønpakken med feriegodtgørelse, uanset tilstand.
+      opslagPerAnsaettelse.set(ansaettelsesforhold.id, harToPakker && loenpakker.standard === 'ferietillaeg'
+        ? buildPakke(resolvePakke('feriegodtgoerelse')).opslag
+        : modelForAf.reguleringOpslag);
     }
 
     if (perAnsaettelse.length === 0) {
@@ -423,18 +482,25 @@ export const buildLoenudviklingBeregning = (
     return buildPerAnsaettelseModel();
   }
 
-  const grundlag = resolveReguleringsStrategi(values, stamdataValues, { tafRanges });
-  const maanedsloenBase = tafBeregningsenhed === TAF_BEREGNES_SOM.MAANEDER
-    ? resolveMaanedsloenBase(values, indkomstSkadestidspunkt)
-    : null;
-  const dagsloenBase = tafBeregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE
-    ? resolveDagsloenBase(values, indkomstSkadestidspunkt)
-    : null;
-  const baseLoen = tafBeregningsenhed === TAF_BEREGNES_SOM.MAANEDER ? maanedsloenBase : dagsloenBase;
-  if (typeof baseLoen !== 'number') {
-    throw new Error('Loenudvikling kan ikke beregnes: mangler beregningsgrundlag');
-  }
-  const model = buildFromStrategiAndBase(grundlag, baseLoen);
+  // Satserne i den angivne løns regulering er brugerens egne og omregnes ikke; begge månedslønninger reguleres med
+  // samme procent. Pakkerne adskiller sig derfor kun i grundlønnen.
+  const grundlag = resolveReguleringsStrategi(values, stamdataValues, { tafRanges, loenpakke: 'feriegodtgoerelse' });
+  const resolveAngivetPakke = (loenpakke: Loenpakke): Loenpakkegrundlag => {
+    const baseLoen = tafBeregningsenhed === TAF_BEREGNES_SOM.MAANEDER
+      ? resolveAngivetMaanedsloen(values, loenpakke)
+      : amountValueToNumber(values.dagsloenenUdgoer);
+    if (baseLoen === undefined) {
+      throw new Error('Loenudvikling kan ikke beregnes: mangler beregningsgrundlag');
+    }
+    return { grundlag, baseLoen };
+  };
+  const almindelig = resolveAngivetPakke('feriegodtgoerelse');
+  const delvis = resolveAngivetPakke('ferietillaeg');
+  const harToMaanedsloenninger = tafBeregningsenhed === TAF_BEREGNES_SOM.MAANEDER && almindelig.baseLoen !== delvis.baseLoen;
+  const model = buildFraPakker(
+    loenpakker.standard === 'ferietillaeg' ? delvis : almindelig,
+    harToMaanedsloenninger ? delvis : undefined
+  );
   return {
     model: {
       loenudviklingLabel: model.loenudviklingLabel,
@@ -445,7 +511,12 @@ export const buildLoenudviklingBeregning = (
       perAnsaettelse: [],
     },
     // Angivet løn har ét fælles lønudviklingsgrundlag for alle ansættelsesforhold.
-    reguleringOpslag: { perAnsaettelse: new Map(), faelles: model.reguleringOpslag },
+    reguleringOpslag: {
+      perAnsaettelse: new Map(),
+      faelles: harToMaanedsloenninger && loenpakker.standard === 'ferietillaeg'
+        ? buildPakke(almindelig).opslag
+        : model.reguleringOpslag,
+    },
   };
 };
 
@@ -475,31 +546,3 @@ const resolveAnvendtReguleringsdato = (
   beregningsperiodeTil: eoValues.tafBeregningsperiodeTil,
   skadedato,
 });
-
-const resolveMaanedsloenBase = (
-  eoValues: TafCalculationValues,
-  indkomstSkadestidspunkt: IndkomstSkadestidspunktModel | null
-): number | null => {
-  if (eoValues.beregnesUdFra === 'Angivet månedsløn') {
-    const value = amountValueToNumber(eoValues.maanedsloenenUdgoer);
-    return value !== undefined ? value : null;
-  }
-  if (eoValues.beregnesUdFra !== 'Beregningsperiode') return null;
-  if (!indkomstSkadestidspunkt) return null;
-  if (indkomstSkadestidspunkt.maanedsloen.status !== 'ok') return null;
-  return toKroner(indkomstSkadestidspunkt.maanedsloen.value);
-};
-
-const resolveDagsloenBase = (
-  eoValues: TafCalculationValues,
-  indkomstSkadestidspunkt: IndkomstSkadestidspunktModel | null
-): number | null => {
-  if (eoValues.beregnesUdFra === 'Angivet dagsløn') {
-    const value = amountValueToNumber(eoValues.dagsloenenUdgoer);
-    return value !== undefined ? value : null;
-  }
-  if (eoValues.beregnesUdFra !== 'Beregningsperiode') return null;
-  if (!indkomstSkadestidspunkt) return null;
-  if (indkomstSkadestidspunkt.dagsloen.status !== 'ok') return null;
-  return toKroner(indkomstSkadestidspunkt.dagsloen.value);
-};

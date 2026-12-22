@@ -294,7 +294,7 @@ describe('buildTafPerYearResult', () => {
       loenindkomstAnsaettelsesforhold: [
         {
           ...createDefaultLoenindkomstAnsaettelsesforhold(),
-          feriePct: 12.5,
+          feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenperiode: 'dag',
           loenPaaHelligdage: 'SH-udbetaling',
           loenudviklingBeregningsgrundlag: 'Ingen',

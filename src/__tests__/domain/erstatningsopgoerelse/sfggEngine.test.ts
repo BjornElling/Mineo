@@ -322,7 +322,7 @@ describe('computeSygeferiegodtgoerelse', () => {
     const values = createErstatningsopgoerelseInitialValues();
     values.eoNummer = '2';
     values.loenindkomstAnsaettelsesforhold = [createEmployment({
-      feriePct: 12.5,
+      feriePct: 1, retTilSjetteFerieuge: 'Nej',
       fritvalgPct: 5,
       shSoPct: 4,
       storeBededagPct: 1,
@@ -372,7 +372,7 @@ describe('computeSygeferiegodtgoerelse', () => {
     values.loenindkomstAnsaettelsesforhold = [createEmployment({
       harOverenskomst: true,
       overenskomstId: 'faellesoverenskomsten-dio-ii',
-      feriePct: 12.5,
+      feriePct: 1, retTilSjetteFerieuge: 'Nej',
       loenperiode: 'dag',
       indtaegtsoplysningerTableData: [
         {
@@ -1699,7 +1699,7 @@ describe('computeSygeferiegodtgoerelse', () => {
     baseValues.tafBeregningsperiodeFra = iso('2023-01-01');
     baseValues.tafBeregningsperiodeTil = iso('2023-12-31');
     baseValues.loenindkomstAnsaettelsesforhold = [createEmployment({
-      feriePct: 12.5,
+      feriePct: 1, retTilSjetteFerieuge: 'Nej',
       indtaegtsoplysningerTableData: [{
         id: 'loen-jan-2024',
         col0_maaned: '1',
@@ -2205,7 +2205,7 @@ describe('computeSygeferiegodtgoerelse', () => {
     const values = createErstatningsopgoerelseInitialValues();
     values.eoNummer = '2';
     values.loenindkomstAnsaettelsesforhold = [createEmployment({
-      feriePct: 14.5,
+      feriePct: 3, retTilSjetteFerieuge: 'Nej',
       indtaegtsoplysningerTableData: [{
         id: 'loen-jan-2024',
         col0_maaned: '1',
@@ -2241,7 +2241,7 @@ describe('computeSygeferiegodtgoerelse', () => {
     });
 
     const entry = result.perAnsaettelsesforhold[0];
-    // Identisk med feriePct: 12.5-tilfældet (5682) – den indtastede 14,5 % bruges ikke.
+    // Identisk med feriePct: 1, retTilSjetteFerieuge: 'Nej'-tilfældet (5682) – den indtastede 14,5 % bruges ikke.
     expect(entry?.segments[0]?.feriepengeAfSygeloenOre).toBe(5682);
     expect(entry?.segments[0]?.beregnetSfggoereOre).toBe(4318);
     // Manuel sats er ikke "beregnet som procentdel af lønnen", så noten vises ikke.

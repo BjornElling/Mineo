@@ -5,6 +5,7 @@
  * NOTE: `buildIncomeForRanges` er dækket i den separate `failClosed`-testfil.
  */
 
+import { konstantLoenpakke } from '../../../domain/erstatningsopgoerelse/helpers/loenpakke';
 import type { AmountValue } from '../../../schemas/amountExpressionSchema';
 import { toISODateString } from '../../../types/branded';
 import { createErstatningsopgoerelseInitialValues } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
@@ -265,6 +266,8 @@ describe('buildIncomeForRanges', () => {
       arbejdsdageSet: new Set<ReturnType<typeof iso>>(),
       shDaysForYdelser: new Set<ReturnType<typeof iso>>(),
       loenErrorRowIdsByEmploymentId: new Map<string, ReadonlySet<string>>(),
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
+      regel: 'taf' as const,
     };
 
     const income = buildIncomeForRanges(

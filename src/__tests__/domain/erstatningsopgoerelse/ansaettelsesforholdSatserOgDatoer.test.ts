@@ -64,7 +64,8 @@ const ansaettelse = (patch: Partial<Ansaettelse> = {}): Ansaettelse => ({
   ...createDefaultLoenindkomstAnsaettelsesforhold(),
   id: 'af-1',
   navnPaaArbejdssted: 'Firma A',
-  feriePct: 12.5,
+  feriePct: 1,
+  retTilSjetteFerieuge: 'Nej',
   loenperiode: 'maaned' as const,
   loenPaaHelligdage: 'Almindelig løn' as const,
   fuldLoenUnderFerie: 'Ja',
@@ -133,7 +134,7 @@ describe('en tom feriesats regnes ikke stille som 0 %', () => {
       }));
 
       expect(result.errorLinjer).toContain(
-        'Satser ved beregningsperiodens udløb (31-05-2018): Feriegodtgørelse/-tillæg er ikke udfyldt'
+        'Satser ved beregningsperiodens udløb (31-05-2018): Ferietillæg er ikke udfyldt'
       );
       expect(issueOf(result, eoEmploymentFields.feriePct.bind('af-1'))).toBeUndefined();
       expect(result.projection.snapshot.data).toBeNull();
@@ -177,17 +178,17 @@ describe('en tom feriesats regnes ikke stille som 0 %', () => {
     }));
 
     for (const result of [udenRaekker, beloeb]) {
-      expect(result.errorLinjer.some((linje) => linje.includes('Feriegodtgørelse/-tillæg er ikke udfyldt'))).toBe(false);
+      expect(result.errorLinjer.some((linje) => linje.includes('er ikke udfyldt'))).toBe(false);
     }
   });
 });
 
 describe('satslinjen bruger skærmens overskrift og feltets egen tekst', () => {
-  it('et ferietillæg ved løn under ferie er gult, og linjen gentager feltets regel ordret', () => {
-    const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 5, fuldLoenUnderFerie: 'Ja' })] }));
+  it('et usædvanligt højt ferietillæg ved løn under ferie er gult, og linjen gentager feltets regel ordret', () => {
+    const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 6.5, fuldLoenUnderFerie: 'Ja' })] }));
 
     expect(result.warningLinjer).toContain(
-      'Satser ved beregningsperiodens udløb (31-05-2018): Ferietillæg på 5 %: i erstatningsopgørelsen angives løn under ferie normalt beregningsteknisk som feriegodtgørelse – 12,5 %, eller 15 % ved ret til 6. ferieuge, plus et eventuelt forhøjet ferietillæg'
+      'Satser ved beregningsperiodens udløb (31-05-2018): Ferietillæg over 6 % er usædvanligt – kontrollér satsen'
     );
     expect(result.rows.errors).toEqual([]);
   });
@@ -200,15 +201,23 @@ describe('satslinjen bruger skærmens overskrift og feltets egen tekst', () => {
     );
   });
 
-  it('12 % er lovligt og giver hverken fejl eller advarsel', () => {
-    const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 12 })] }));
+  it('en feriegodtgørelse ved løn under ferie er rød og spærrer', () => {
+    const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 12.5, fuldLoenUnderFerie: 'Ja' })] }));
+
+    expect(result.errorLinjer).toContain(
+      'Satser ved beregningsperiodens udløb (31-05-2018): 12,5 % er en feriegodtgørelse. Ved løn under ferie angives ferietillægget – typisk 1 %. Programmet omregner det selv, mens skadelidte er uarbejdsdygtig.'
+    );
+  });
+
+  it('12 % er lovligt uden løn under ferie og giver hverken fejl eller advarsel', () => {
+    const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 12, fuldLoenUnderFerie: 'Nej' })] }));
 
     expect([...result.errorLinjer, ...result.warningLinjer].some((linje) => linje.includes('Feriegodtgørelse'))).toBe(false);
     expect(result.projection.snapshot.status).toBe('ok');
   });
 
   it('over 25 % er feltets egen røde grænse og spærrer', () => {
-    const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 26 })] }));
+    const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 26, fuldLoenUnderFerie: 'Nej' })] }));
 
     expect(issueOf(result, eoEmploymentFields.feriePct.bind('af-1'))).toMatchObject({
       reason: 'bounds', message: 'Feriegodtgørelse kan ikke overstige 25 %',
@@ -217,7 +226,7 @@ describe('satslinjen bruger skærmens overskrift og feltets egen tekst', () => {
   });
 
   it('over 20 % er en gul advarsel, der ikke spærrer', () => {
-    const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 25 })] }));
+    const result = project(sag({ loenindkomstAnsaettelsesforhold: [ansaettelse({ feriePct: 25, fuldLoenUnderFerie: 'Nej' })] }));
 
     expect(result.warningLinjer).toContain(
       'Satser ved beregningsperiodens udløb (31-05-2018): Feriegodtgørelse over 20 % er usædvanligt – kontrollér satsen'

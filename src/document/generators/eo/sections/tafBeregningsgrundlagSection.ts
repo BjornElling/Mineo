@@ -16,6 +16,7 @@ import {
 } from '../../../../domain/erstatningsopgoerelse/helpers/angivetLoenHelpers';
 import { resolveAnvendtReguleringsdato } from '../../../../domain/erstatningsopgoerelse/engines/reguleringsPresentation';
 import type { Calculable, EoModel } from '../../../../domain/erstatningsopgoerelse/snapshot/eoPresentationModel';
+import type { IndkomstSkadestidspunktModel } from '../../../../domain/erstatningsopgoerelse/shared/eoTypes';
 import { subtractMoneyOre, zeroMoneyOre, type MoneyOre } from '../../../../domain/money/money';
 import type { ErstatningsopgoerelseValues, StamdataValues } from '../../../../schemas/formSchemas';
 import type { ISODateString } from '../../../../types/branded';
@@ -79,6 +80,15 @@ export type TafBeregningsgrundlagDeps = Readonly<{
   }>;
 }>;
 
+const VED_UARBEJDSDYGTIGHED = ' ved uarbejdsdygtighed';
+const VED_DELVIS_UARBEJDSDYGTIGHED = ' ved delvis uarbejdsdygtighed';
+
+/** De viste arbejdssted- og ydelsestotaler, som månedsindkomsten eller dagsindkomsten er summen af. */
+const resolveAddends = (indkomst: IndkomstSkadestidspunktModel): readonly string[] => [
+  ...indkomst.arbejdssteder.map((arbejdssted) => formatCurrencyFromOre(arbejdssted.breakdown.samletOre)),
+  ...(indkomst.offentligeYdelserTotalOre > 0 ? [formatCurrencyFromOre(indkomst.offentligeYdelserTotalOre)] : []),
+];
+
 /**
  * Renderer "Beregningsgrundlag"-underafsnittet (dagsløn/månedsløn ved stamdatadatoen).
  * Identisk med blokken i `opgoerelseSection.ts`.
@@ -110,12 +120,21 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
     const beloebDisplay = erArbejdsdage
       ? renderMoneyWithKr(indkomst.dagsloen)
       : renderMoneyWithKr(indkomst.maanedsloen);
+    const delvis = indkomst.vedDelvisUarbejdsdygtighed;
     safeAddLeftRightText(
-      `${loenLabel} er i tidligere erstatningsopgørelse beregnet til`,
+      `${loenLabel}${delvis ? VED_UARBEJDSDYGTIGHED : ''} er i tidligere erstatningsopgørelse beregnet til`,
       beloebDisplay,
       rightMaxWidth,
       { rightFontStyle: 'normal' }
     );
+    if (delvis) {
+      safeAddLeftRightText(
+        `${loenLabel}${VED_DELVIS_UARBEJDSDYGTIGHED} udgør`,
+        renderMoneyWithKr(delvis.maanedsloen),
+        rightMaxWidth,
+        { rightFontStyle: 'normal' }
+      );
+    }
     return;
   }
 
@@ -141,8 +160,11 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
     }
   }
 
-  if (indkomst?.beregnesUdFra === 'Beregningsperiode') {
-    for (const arbejdssted of indkomst.arbejdssteder) {
+  const renderArbejdssteder = (
+    arbejdssteder: IndkomstSkadestidspunktModel['arbejdssteder'],
+    navnSuffiks: string
+  ): void => {
+    for (const arbejdssted of arbejdssteder) {
       const componentRows: ReadonlyArray<Readonly<{ label: string; amountOre: MoneyOre }>> = [
         {
           label: 'Løn i beregningsperioden',
@@ -174,7 +196,7 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
         writer.keepWithNext(lineHeight * 2);
       }
 
-      writer.writeUnderlinedSubheader(arbejdssted.navn);
+      writer.writeUnderlinedSubheader(`${arbejdssted.navn}${navnSuffiks}`);
 
       for (const row of visibleComponentRows) {
         safeAddLeftRightText(
@@ -191,6 +213,26 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
         );
       }
     }
+  };
+
+  const renderMaanedsindkomst = (model: IndkomstSkadestidspunktModel, suffiks: string): void => {
+    if (!model.maaneder || model.samletBeregningsgrundlagOre === null) return;
+    const addends = resolveAddends(model);
+    const maanederText = formatMaanederTrimmed(model.maaneder);
+    const maanederMedEnhed = `${maanederText} ${isSingularCount(model.maaneder) ? 'måned' : 'måneder'}`;
+    const basisText = addends.length > 1
+      ? `Månedsindkomst${suffiks}: (${addends.join(' + ')}${NBSP}kr.) / ${maanederMedEnhed} =`
+      : `Månedsindkomst${suffiks}: ${formatMoneyOreWithKr(model.samletBeregningsgrundlagOre)} / ${maanederMedEnhed} =`;
+    safeAddLeftRightText(
+      basisText,
+      renderMoneyWithKr(model.maanedsloen),
+      rightMaxWidth,
+      { rightFontStyle: 'normal' }
+    );
+  };
+
+  if (indkomst?.beregnesUdFra === 'Beregningsperiode') {
+    renderArbejdssteder(indkomst.arbejdssteder, '');
     if (indkomst.offentligeYdelser.length > 0) {
       // Underoverskriften "Offentlige ydelser" har selv den kanoniske top-afstand (B5.1/B6) –
       // den adskiller fra det foregående arbejdssted-/I alt-afsnit. En manuel spacer ville
@@ -221,12 +263,6 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
       // månedsløns-/dagsindkomst-linje. Ét samlet sted, uafhængigt af om der var offentlige
       // ydelser (i Beregningsperiode-tilstand følger der altid en mellemregning her).
       writer.addSectionSpacer();
-      const addends = indkomst.arbejdssteder.map((arbejdssted) =>
-        formatCurrencyFromOre(arbejdssted.breakdown.samletOre)
-      );
-      if (indkomst.offentligeYdelserTotalOre > 0) {
-        addends.push(formatCurrencyFromOre(indkomst.offentligeYdelserTotalOre));
-      }
       if (udskydMellemregningVedBeregningsperiode) {
         if (indkomst.beregningsgrundlagMellemregningLabel && indkomst.beregningsgrundlagMellemregningResultat) {
           safeAddLeftRightText(
@@ -242,6 +278,7 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
         }
       }
       if (indkomst.beregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE && indkomst.arbejdsdage) {
+        const addends = resolveAddends(indkomst);
         const arbejdsdageText = formatCountWithUnit(indkomst.arbejdsdage, 'arbejdsdag', 'arbejdsdage');
         const basisText = addends.length > 1
           ? `Dagsindkomst: (${addends.join(' + ')}${NBSP}kr.) / ${arbejdsdageText} =`
@@ -253,17 +290,16 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
           { rightFontStyle: 'normal' }
         );
       } else if (indkomst.maaneder) {
-        const maanederText = formatMaanederTrimmed(indkomst.maaneder);
-        const maanederMedEnhed = `${maanederText} ${isSingularCount(indkomst.maaneder) ? 'måned' : 'måneder'}`;
-        const basisText = addends.length > 1
-          ? `Månedsindkomst: (${addends.join(' + ')}${NBSP}kr.) / ${maanederMedEnhed} =`
-          : `Månedsindkomst: ${formatMoneyOreWithKr(indkomst.samletBeregningsgrundlagOre)} / ${maanederMedEnhed} =`;
-        safeAddLeftRightText(
-          basisText,
-          renderMoneyWithKr(indkomst.maanedsloen),
-          rightMaxWidth,
-          { rightFontStyle: 'normal' }
-        );
+        const delvis = indkomst.vedDelvisUarbejdsdygtighed;
+        renderMaanedsindkomst(indkomst, delvis ? VED_UARBEJDSDYGTIGHED : '');
+        if (delvis) {
+          // Samme løn med ferietillæg i stedet for feriegodtgørelse. Udregningen vises helt, så beløbet kan
+          // efterprøves; de offentlige ydelser er de samme og står allerede ovenfor.
+          writer.addSectionSpacer();
+          renderArbejdssteder(delvis.arbejdssteder, VED_DELVIS_UARBEJDSDYGTIGHED);
+          writer.addSectionSpacer();
+          renderMaanedsindkomst(delvis, VED_DELVIS_UARBEJDSDYGTIGHED);
+        }
       }
     }
   } else if (indkomst?.beregnesUdFra === 'Angivet månedsløn') {
@@ -277,6 +313,14 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
       rightMaxWidth,
       { rightFontStyle: 'normal' }
     );
+    if (indkomst.vedDelvisUarbejdsdygtighed) {
+      safeAddLeftRightText(
+        'Ved delvis uarbejdsdygtighed lægges en månedsløn til grund på',
+        renderMoneyWithKrOrError(indkomst.vedDelvisUarbejdsdygtighed.maanedsloen),
+        rightMaxWidth,
+        { rightFontStyle: 'normal' }
+      );
+    }
   } else if (indkomst?.beregnesUdFra === 'Angivet dagsløn') {
     const baseretPaa = toBaseretPaaSaetningsled(indkomst.loenBaseretPaa);
     const venstreTekst = baseretPaa

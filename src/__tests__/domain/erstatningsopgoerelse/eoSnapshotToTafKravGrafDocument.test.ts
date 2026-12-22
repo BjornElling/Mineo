@@ -1,3 +1,4 @@
+import { konstantLoenpakke } from '../../../domain/erstatningsopgoerelse/helpers/loenpakke';
 import { moneyOre } from '../../../domain/money/money';
 import { eoSnapshotToTafKravGrafDocument } from '../../../domain/erstatningsopgoerelse/snapshot/eoSnapshotToTafKravGrafDocument';
 import {
@@ -39,6 +40,8 @@ vi.mock('../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder', async 
       arbejdsdageSet: new Set(),
       shDaysForYdelser: new Set(),
       loenErrorRowIdsByEmploymentId: new Map(),
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
+      regel: 'taf' as const,
     })),
     buildIncomeForRanges: vi.fn((_values, ranges) => {
       const range = ranges[0];
@@ -363,6 +366,8 @@ describe('eoSnapshotToTafKravGrafDocument', () => {
       arbejdsdageSet,
       shDaysForYdelser: new Set(),
       loenErrorRowIdsByEmploymentId: new Map(),
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
+      regel: 'taf' as const,
     }));
     incomeMock.mockImplementation((_values, ranges) => {
       const range = ranges[0];
@@ -417,6 +422,8 @@ describe('eoSnapshotToTafKravGrafDocument', () => {
       ]),
       shDaysForYdelser: new Set(),
       loenErrorRowIdsByEmploymentId: new Map(),
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
+      regel: 'taf' as const,
     }));
     incomeMock.mockImplementation((_values, ranges) => {
       const range = ranges[0];
@@ -505,6 +512,8 @@ describe('eoSnapshotToTafKravGrafDocument', () => {
       arbejdsdageSet: new Set(arbejdsdage.map(iso)),
       shDaysForYdelser: new Set(),
       loenErrorRowIdsByEmploymentId: new Map(),
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
+      regel: 'taf' as const,
     }));
     incomeMock.mockImplementation((_values, ranges) => {
       const range = ranges[0];
@@ -720,6 +729,8 @@ describe('eoSnapshotToTafKravGrafDocument', () => {
       ]),
       shDaysForYdelser: new Set(),
       loenErrorRowIdsByEmploymentId: new Map(),
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
+      regel: 'taf' as const,
     }));
     incomeMock.mockImplementation((_values, ranges) => {
       const range = ranges[0];
@@ -892,6 +903,8 @@ describe('eoSnapshotToTafKravGrafDocument', () => {
       arbejdsdageSet: new Set(),
       shDaysForYdelser: new Set([iso('2026-04-03')]),
       loenErrorRowIdsByEmploymentId: new Map(),
+      loenpakker: konstantLoenpakke('feriegodtgoerelse'),
+      regel: 'taf' as const,
     }));
     incomeMock.mockImplementation((_values, ranges) => {
       const range = ranges[0];

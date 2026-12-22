@@ -108,7 +108,8 @@ const withEngineEvidence = (params: ReguleringsindeksParams): readonly Loenudvik
   }
   const form = FORM_REGISTRY[basis];
   const resolved = form.konsolider({
-    active: [af], angivetLoen: true, anvendtReguleringsdato: params.anvendtReguleringsdato,
+    active: [af], angivetLoen: true, beregnesUdFra: 'Angivet månedsløn', loenpakke: 'feriegodtgoerelse',
+    anvendtReguleringsdato: params.anvendtReguleringsdato,
     tafRanges: params.segments.map(({ fra, til }) => ({ fra, til })),
     kraeverFeriePctVedBeregningsperiode: false, activeMedSynligeSatserOgLoenoplysninger: [],
   });
@@ -1383,7 +1384,7 @@ describe('reguleringsPresentation', () => {
     [1, 1, 'Ferietill.'],
     [12.5, 15, 'Feriegodtg.'],
     [1, 12.5, 'Feriegodtg./-till.'],
-  ] as const)('navngiver feriekolonnen efter rækkernes ydelse (%s %% og %s %% → %s)', (foerste, anden, header) => {
+  ] as const)('navngiver feriekolonnen efter rækkernes ydelse (%s procent og %s procent → %s)', (foerste, anden, header) => {
     const values = cloneInitialValues();
     const af = values.loenindkomstAnsaettelsesforhold[0];
     af.loenudviklingBeregningsgrundlag = 'Manuelt angivet';

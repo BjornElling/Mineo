@@ -126,8 +126,7 @@ describe('collectManualRegulationIssues', () => {
 });
 
 // Den manuelle tabels feriesats er samme sats som ansættelsesforholdets, fra en senere dato, og vurderes ens:
-// et ferietillæg (under 12 %) er gult ved løn under ferie og rødt, når brugeren har
-// svaret Nej til fuld løn under ferie; over 20 % er gult.
+// med løn under ferie er den et ferietillæg, og en feriegodtgørelse er rød; uden er det omvendt. Over 20 % er gult.
 describe('den manuelle tabels feriesats', () => {
   const setup = (fuldLoenUnderFerie: 'Ja' | 'Nej', feriepenge: number, tillaegAngivesSom: 'procent' | 'beloeb' = 'procent') => {
     const values = createErstatningsopgoerelseInitialValues();
@@ -162,13 +161,24 @@ describe('den manuelle tabels feriesats', () => {
     expect(feriesatsAdvarsler(values, stamdata)).toEqual([]);
   });
 
-  it('giver et gult ferietillæg ved løn under ferie, uden at spærre', () => {
-    const { values, stamdata } = setup('Ja', 1);
+  it('godtager et almindeligt ferietillæg ved løn under ferie og advarer gult om et usædvanligt', () => {
+    const almindeligt = setup('Ja', 1);
+    expect(collectManualRegulationIssues(almindeligt.values, almindeligt.stamdata)).toEqual([]);
+    expect(feriesatsAdvarsler(almindeligt.values, almindeligt.stamdata)).toEqual([]);
+
+    const { values, stamdata } = setup('Ja', 6.5);
     expect(collectManualRegulationIssues(values, stamdata)).toEqual([]);
-    const advarsler = feriesatsAdvarsler(values, stamdata);
-    expect(advarsler).toHaveLength(1);
-    expect(advarsler[0]?.cellMessage).toMatch(/^Ferietillæg på 1 %: /);
-    expect(advarsler[0]?.summaryMessage).toMatch(/^Manuel regulering, række 01-06-2024: Ferietillæg på 1 %: /);
+    expect(feriesatsAdvarsler(values, stamdata)).toEqual([expect.objectContaining({
+      cellMessage: 'Ferietillæg over 6 % er usædvanligt – kontrollér satsen',
+      summaryMessage: 'Manuel regulering, række 01-06-2024: Ferietillæg over 6 % er usædvanligt – kontrollér satsen',
+    })]);
+  });
+
+  it('gør en feriegodtgørelse rød ved løn under ferie, så den ikke lægges oven i omregningen', () => {
+    const { values, stamdata } = setup('Ja', 12.5);
+    expect(collectManualRegulationIssues(values, stamdata)).toEqual([expect.objectContaining({
+      reason: 'rule', severity: 'error', message: expect.stringMatching(/^12,5 % er en feriegodtgørelse\. Ved løn under ferie/),
+    })]);
   });
 
   it('giver en gul advarsel over 20 % og intet fund ved almindelig feriegodtgørelse', () => {

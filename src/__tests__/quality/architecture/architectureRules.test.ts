@@ -44,6 +44,8 @@ const EXPECTED_ARCHITECTURE_RULE_IDS: readonly string[] = [
   'domain/eet-differencekrav-composition-boundary',
   'domain/engine-call-owned-by-projection',
   'domain/eo-field-visibility-single-source',
+  'domain/eo-raw-feriesats-boundary',
+  'domain/ferie-grundsats-single-source',
   'domain/page-section-access-boundary',
   'domain/raw-section-access-boundary',
   'domain/regulering-canonical-forloeb-boundary',

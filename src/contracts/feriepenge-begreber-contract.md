@@ -32,58 +32,80 @@ Udviklerens afgørelse:
 1. **En lønmodtagers løn tillægges enten a) feriegodtgørelse eller b) ferietillæg. Aldrig begge.**
 2. **Hvad der udløser hvad:** Får lønmodtageren løn under ferie, får vedkommende **ferietillæg**. Ellers
    får vedkommende **feriegodtgørelse**.
-3. **Beregningsteknisk omregning:** Til tider skal et ferietillæg beregningsteknisk opgøres som
-   feriegodtgørelse. Da omregnes **1 % ferietillæg** til:
-   - **12,5 % feriegodtgørelse** uden ret til 6. ferieuge,
-   - **15 % feriegodtgørelse** med ret til 6. ferieuge.
+3. **Beregningsteknisk omregning:** Mens skadelidte er uarbejdsdygtig, opgøres et ferietillæg som feriegodtgørelse:
+   `grundsats + (ferietillæg − 1)`. Grundsatsen er
+   - **12,5 %** uden ret til 6. ferieuge,
+   - **15 %** med ret til 6. ferieuge.
 
-   Ved **forhøjet ferietillæg** (mere end 1 %) lægges forhøjelsen oven i. Kommunalt ansatte har typisk et
-   samlet ferietillæg på 1,95 % til og med 30. april 2024 og 2,48 % derefter. Heraf er 1 % det almindelige ferietillæg,
-   som allerede er omregnet til de 12,5 % eller 15 %. Kun forhøjelsen på 0,95 % henholdsvis 1,48 % lægges til. Med ret til
+   Den ene procent er det almindelige ferietillæg, som allerede er regnet med i grundsatsen. Kun en forhøjelse lægges til.
+   Kommunalt ansatte har typisk et samlet ferietillæg på 1,95 % til og med 30. april 2024 og 2,48 % derefter. Med ret til
    6. ferieuge er satsen derfor **15,95 %** og fra 1. maj 2024 **16,48 %** – ikke 16,95 %. Nogle grupper har en højere
    forhøjelse.
    **Omregningen er en juridisk regel, ikke en regnefejl.** Mens skadelidte er sygemeldt, medfører samspillet mellem
    ferieloven og erstatningsansvarsloven, at der beregnes feriegodtgørelse oven i fuld løn. Ved hel eller delvis
-   raskmelding, herunder fleksjob, skal den ikke længere medregnes. Mineo stopper den ikke selv. Reglen står i
+   raskmelding, herunder fleksjob, skal den ikke længere medregnes. Reglen står i
    `docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`.
+
+   **Programmet omregner selv; brugeren gør det aldrig.** `resolveFerieydelse` (`src/domain/loen/ferieydelse.ts`) ejer
+   formlen og er det eneste sted, der kender grundsatserne. Resultatet er en `Ferieydelse`: ydelsens navn og sats. Hvilke
+   dage der regnes med feriegodtgørelse og hvilke med ferietillæg, følger «Tilstand» i TAF-perioden
+   (`periodisering-contract.md` §6A).
 4. **'Feriepenge' er en sproglig fællesnævner** for den formelle RET til en af de to ydelser, og bruges
    kun dér, hvor det potentielt kan være den ene eller den anden. **Om selve procentsatsen bruges altid
    den konkrete ydelses korrekte navn** – aldrig fællesbetegnelsen.
 
 ### 2a. Konsekvens for satsfeltet
 
-Feltet hedder overalt **«Feriegodtgørelse/-tillæg»**, netop fordi det rummer begge ydelser (regel 1–2). Labelen
-skifter ikke med indtastningen – det gælder også den manuelle lønudviklingstabels kolonne af samme sats.
+- **Erstatningsopgørelsen:** Feltet på et ansættelsesforhold hedder efter svaret på «Fuld løn under ferie»: **«Ferietillæg»**
+  ved Ja og **«Feriegodtgørelse»** ved Nej (`ferieSatsFeltnavn`). Er der intet svar, der bestemmer satsen – spørgsmålet
+  stilles ikke, eller satsen er brugerens egen – hedder det «Feriegodtgørelse/-tillæg». `resolveFeriesatsSvar` afgør det ét
+  sted. Kolonnen i kortets manuelle lønudviklingstabel har samme navn.
+- **Årsløn:** Feltet hedder altid **«Feriegodtgørelse/-tillæg»**, fordi det rummer begge ydelser (regel 1–2).
+
+Navnet skifter aldrig med den indtastede sats.
 
 Al **anden** brugervendt tekst om en indtastet sats – advarsler, fejl, rækketekster, tabeloverskrifter og
 dokumenter – navngiver ydelsen efter satsen (§2d): «Ferietillæg på 1 %», «Feriegodtgørelse: 12,5 %». Kun hvor der
-ingen sats er at navngive efter (et tomt felt: «Feriegodtgørelse/-tillæg er ikke udfyldt»), eller hvor en kolonne
-rummer satser af begge slags, bruges feltets generiske navn.
+ingen sats er at navngive efter, bruges feltets eget navn («Ferietillæg er ikke udfyldt»), og hvor en kolonne rummer satser
+af begge slags, det generiske. Et dokument viser den **anvendte** sats: et ferietillæg, der er omregnet, står som den
+feriegodtgørelse, der er regnet med.
 
 Ordene **«feriepengesats»** og **«feriegodtgørelsessats»** må ikke bruges om dette felts sats.
 
 ### 2b. Krav og grænser på erstatningsopgørelsens satsfelt
 
-Gælder «Feriegodtgørelse/-tillæg» på et ansættelsesforhold under Lønindkomst og samme sats i den manuelle
-lønudviklingstabel («Manuelt angivet»), som er satsen fra en senere dato
-(`src/domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment.ts`, `vurderEoFeriesats`):
+Gælder satsfeltet på et ansættelsesforhold under Lønindkomst og samme sats i den manuelle lønudviklingstabel («Manuelt
+angivet»), som er satsen fra en senere dato (`src/domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment.ts`,
+`vurderEoFeriesats`):
 
 1. **Påkrævet, når kortet har lønoplysninger i procent-tilstand** – uanset beregningsmåde og reguleringsform.
    Lønrækkernes tillæg, fradraget for indtægt efter skaden og beregningsgrundlaget læser feltet i alle former,
    og efter regel 1 får en lønmodtager altid en af de to ydelser.
 2. **Et tomt felt er en manglende indtastning**: ingen rød ring (brugeren har ikke skrevet noget), men en
-   blokerende linje i «Fejl og advarsler» – «Feriegodtgørelse/-tillæg er ikke udfyldt».
-3. **Tvungen både-og.** Erstatningsopgørelsen opgør TAF med satsen som feriegodtgørelse også ved løn under ferie
-   (regel 3). Et **ferietillæg** (under 12 %) er derfor næsten altid en fejl, men ikke altid:
-   - ved løn under ferie – eller når «Fuld løn under ferie» ikke stilles (andet end beregningsperiode) – giver det
-     en **gul, ikke-blokerende** ring og linje med vejledningen efter regel 3;
-   - har brugeren svaret **Nej** til «Fuld løn under ferie», siger satsen og svaret hinanden imod, og det er en
-     **rød, blokerende** feltfejl.
-4. **Over 20 %** giver en gul, ikke-blokerende ring og linje: «Feriegodtgørelse over 20 % er usædvanligt –
-   kontrollér satsen».
-5. **Over 25 %** er feltets egen røde grænse: «Feriegodtgørelse kan ikke overstige 25 %».
-6. I beløb-tilstand er procentfeltet skjult og hverken påkrævet eller markeret. Den manuelle tabels basisrække er da
+   blokerende linje i «Fejl og advarsler» med feltets navn – «Ferietillæg er ikke udfyldt».
+3. **Satsen skal passe til svaret på «Fuld løn under ferie»:**
+
+   | Svar | Rød, blokerende | Gul, ikke-blokerende |
+   |---|---|---|
+   | Ja (ferietillæg) | 12 % og derover; under 0,5 % | Under 1 %; over 6 % |
+   | Nej (feriegodtgørelse) | Under 12 %; over 25 % | Over 20 % |
+   | Intet svar | Over 25 % | Under 12 %; over 20 % |
+
+   En feriegodtgørelse i feltet «Ferietillæg» er rød, fordi omregningen ellers ville regne den med to gange. Det gælder også
+   over 25 %, hvor beskeden er den samme.
+4. **Skiftes svaret, ændres den indtastede sats ikke.** Strider den mod det nye svar, bliver den rød. En tavs omregning
+   kunne ændre et tal, brugeren har aflæst på en lønseddel.
+5. **«Ret til 6. ferieuge»** vises under «Fuld løn under ferie», når svaret er Ja. Uden et eget valg følger svaret
+   «Overenskomst» (`resolveRetTilSjetteFerieuge`).
+6. **Brugerens egne satser omregnes aldrig.** Det gælder satstabellen ved angivet løn og den manuelle lønudviklingstabel, når
+   tillæggene angives i beløb. Kun ansættelsesforholdets satsfelt og den manuelle tabels rækker i procent omregnes, og de
+   omregnes ens.
+7. I beløb-tilstand er procentfeltet skjult og hverken påkrævet eller markeret. Den manuelle tabels basisrække er da
    brugerens egen indtastning og vurderes; i procent-tilstand er den en låst kopi af ansættelsesforholdets felt.
+
+`feriePct` og den manuelle tabels `feriepenge` må i erstatningsopgørelsen kun læses råt af inputlaget, omregningen
+(`helpers/loenpakke.ts`), vurderingen og omlægningen af gemte filer. Arkitekturreglen
+`domain/eo-raw-feriesats-boundary` håndhæver det, og `domain/ferie-grundsats-single-source` holder grundsatserne i ét modul.
 
 ### 2c. Ét krav for begge lønflader
 
@@ -95,17 +117,16 @@ begge steder. Satsen er påkrævet, når
 2. løntabellen har indtastede beløb (`hasIndtastetLoenoplysninger`, `src/domain/standardLoen/loenoplysningerInput.ts`), og
 3. satsen OPGØRES som feriegodtgørelse.
 
-Led 3 er den eneste bevidste forskel og gives som argument. Erstatningsopgørelsen opgør altid satsen som feriegodtgørelse
-(regel 3), så dér er kravet ubetinget. Årsløn regner med den faktiske ydelse: ved «Fuld løn under ferie» er satsen
+Led 3 er den eneste bevidste forskel og gives som argument. Erstatningsopgørelsen omregner satsen til feriegodtgørelse, mens
+skadelidte er uarbejdsdygtig (regel 3), så dér er kravet ubetinget. Årsløn regner med den faktiske ydelse: ved «Fuld løn under ferie» er satsen
 ferietillægget, og feltet må stå tomt. Er valget skjult, tæller det som sin standardværdi (fuld løn). Manglen meldes
-ens på begge flader – uden rød ring – med `FERIE_PCT_MANGLER_BESKED` («Feriegodtgørelse/-tillæg er ikke udfyldt») og
-blokerer.
+ens på begge flader – uden rød ring – med `feriePctManglerBesked` og feltets navn dér, hvor brugeren står, og blokerer.
 
-Den tvungne både-og (§2b pkt. 3) gælder **kun** erstatningsopgørelsen. På Årsløn er en **feriegodtgørelse** (12 % og
+Årsløn omregner aldrig satsen (§2 regel 3). Dér er en **feriegodtgørelse** (12 % og
 derover) sammen med «Fuld løn under ferie» = Ja en **rød, blokerende** feltfejl på satsen, når valget vises
 (`resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue` i `aarsloenProjection.ts`): lagt oven i en løn, der dækker ferien,
 bliver årslønnen ca. 11,5 % for høj. Et ferietillæg uden fuld løn under ferie er fortsat en advarselslinje. Grænserne
-over 20 % (gul) og over 25 % (rød) er de samme som i §2b.
+over 20 % (gul) og over 25 % (rød) er de samme som for feriegodtgørelse i §2b.
 
 ### 2d. Satsen afgør ydelsen
 
@@ -125,6 +146,8 @@ over 20 % (gul) og over 25 % (rød) er de samme som i §2b.
 - **Feltnavnet, skillelinjen og grænserne** ejes af `src/domain/loen/feriePctYdelse.ts` (`FERIE_SATS_FELTNAVN`,
   `FERIEGODTGOERELSE_MIN_PCT`, `FERIE_PCT_MAKS`), som begge descriptor-kataloger binder sig til:
   `src/inputCore/catalog/aarsloenDescriptors.ts` og `src/inputCore/catalog/erstatningsopgoerelseLoenDescriptors.ts`.
+- **Omregningen** ejes af `resolveFerieydelse` i `src/domain/loen/ferieydelse.ts`; erstatningsopgørelsen når den kun gennem
+  `anvendtFeriesats` og `resolveAnvendtFeriesats` i `src/domain/erstatningsopgoerelse/helpers/loenpakke.ts`.
 - **Kravet om udfyldelse** ejes af `erFeriePctPaakraevet` i `src/domain/loen/feriePctKrav.ts` (§2c).
 - **Årsløns advarselstekster** dannes ét sted: `beregnFejlmeddelelser` i
   `src/domain/aarsloen/aarsloenValidationPolicies.ts`. Sidekomponenterne renderer dem og formulerer dem
@@ -142,8 +165,9 @@ over 20 % (gul) og over 25 % (rød) er de samme som i §2b.
   advarselstekster navngiver ydelsen efter satsen med den kanoniske procentformattering.
 - `src/__tests__/domain/aarsloen/aarsloenOverenskomst.test.ts` – hævder §2c's røde både-og på Årsløn, at et skjult
   valg ikke vurderes, og grænsen over 25 %.
-- `src/__tests__/domain/erstatningsopgoerelse/loenindkomstSatsAssessment.test.ts` – hævder §2b pkt. 3: et ferietillæg
-  er gult ved løn under ferie og rødt ved svaret Nej, og et skjult valg gør det aldrig rødt.
+- `src/__tests__/domain/loen/ferieydelse.test.ts` – hævder regel 3's formel i begge retninger.
+- `src/__tests__/domain/erstatningsopgoerelse/loenindkomstSatsAssessment.test.ts` – hævder §2b pkt. 3's tabel, og at et
+  skjult valg aldrig gør en sats rød.
 - `src/__tests__/domain/erstatningsopgoerelse/manualRegulationIssues.test.ts` – hævder samme regler for den manuelle
   lønudviklingstabels feriesats.
 - `src/__tests__/domain/loen/feriePctKrav.test.ts` – hævder §2c: erstatningsopgørelsens krav er den fælles regel, og

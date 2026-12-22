@@ -17,6 +17,7 @@ export type TafCalculationValues = Pick<
   | 'oevrigeFravaersdage'
   | 'oevrigeFravaersdageBeskrivelse'
   | 'maanedsloenenUdgoer'
+  | 'maanedsloenenVedDelvisUarbejdsdygtighedUdgoer'
   | 'dagsloenenUdgoer'
   | 'angivetMaanedsloenBaseretPaa'
   | 'angivetMaanedsloenOpreguleresFraDato'

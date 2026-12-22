@@ -40,7 +40,7 @@ describe('buildEoIndkomstRows display', () => {
     af.overenskomstId = '3f-industriens-funktionaeroverenskomst';
     af.loenudviklingBeregningsgrundlag = 'Statistik';
     af.loenudviklingStatistikModel = 'ILON12 (Danmarks Statistik)';
-    af.feriePct = 12.5;
+    af.feriePct = 1;
     af.indtaegtsoplysningerTableData = [
       {
         id: 'row-1',

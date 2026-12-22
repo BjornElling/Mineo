@@ -136,15 +136,15 @@ test.describe('Erstatningsopgørelse – ansættelsesforholdets ramme og satser'
     await page.getByRole('tab', { name: 'Beregning', exact: true }).click();
     const summary = errorBox(page);
     await expect(summary).toContainText(
-      'Satser ved beregningsperiodens udløb (31-05-2018): Feriegodtgørelse/-tillæg er ikke udfyldt'
+      'Satser ved beregningsperiodens udløb (31-05-2018): Ferietillæg er ikke udfyldt'
     );
     const downloadButton = page.locator('.row--label-right-hover').filter({ hasText: 'Hent opgørelse' }).getByRole('button');
     await expect(downloadButton).toBeDisabled();
 
     await page.getByRole('tab', { name: 'Lønindkomst', exact: true }).click();
-    await setFieldValueAndSettle(feriePct, '12,5');
+    await setFieldValueAndSettle(feriePct, '1');
     await page.getByRole('tab', { name: 'Beregning', exact: true }).click();
-    await expect(summary).not.toContainText('Feriegodtgørelse/-tillæg er ikke udfyldt');
+    await expect(summary).not.toContainText('Ferietillæg er ikke udfyldt');
 
     expect(runtimeErrors).toEqual([]);
     expect(externalRequests).toEqual([]);

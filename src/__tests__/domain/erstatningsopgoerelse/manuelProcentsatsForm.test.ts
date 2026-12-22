@@ -34,6 +34,8 @@ const createContext = (
 ): FormKonsoliderContext => ({
   active,
   angivetLoen: true,
+  beregnesUdFra: 'Angivet månedsløn',
+  loenpakke: 'feriegodtgoerelse',
   anvendtReguleringsdato,
   tafRanges: ranges,
   kraeverFeriePctVedBeregningsperiode: false,

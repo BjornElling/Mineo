@@ -1175,6 +1175,8 @@ describe('buildLoenudviklingModel – Manuelt angivet i Beløb-tilstand (tillæg
       // Sæt af-satserne til ikke-nul for at bevise, at deltaPct drives af de MANUELLE rækkers
       // procenter – ikke af satsfelterne ovenfor.
       feriePct: tillaegAngivesSom === 'beloeb' ? 99 : 0,
+      // Uden løn under ferie bruges rækkernes feriesats uændret i begge tilstande.
+      fuldLoenUnderFerie: 'Nej',
       fritvalgPct: tillaegAngivesSom === 'beloeb' ? 99 : undefined,
       shSoPct: tillaegAngivesSom === 'beloeb' ? 99 : undefined,
       pensionPct: tillaegAngivesSom === 'beloeb' ? 99 : undefined,
@@ -1481,8 +1483,10 @@ const buildByggeAnlaegParityValues = (
     values.angivetMaanedsloenOpreguleresFraDato = baseIso;
   }
   values.tafPerioder = [{ id: 'taf-bygge-anlaeg-paritet', fra: tafFra, til: tafTil, tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }];
+  // I procent er kortets og tabellens sats et ferietillæg; i beløb er de brugerens egen sats og omregnes ikke.
+  const feriesats = beregnesUdFra === 'Beregningsperiode' && tillaegAngivesSom === 'procent' ? stableFeriePct - 11.5 : stableFeriePct;
   const manualRows = basis === 'Manuelt angivet'
-    ? buildByggeAnlaegManualRows(baseIso, tafFra, tafTil, stableFeriePct)
+    ? buildByggeAnlaegManualRows(baseIso, tafFra, tafTil, feriesats)
     : [];
 
   if (beregnesUdFra === 'Angivet månedsløn') {
@@ -1504,7 +1508,8 @@ const buildByggeAnlaegParityValues = (
     tillaegAngivesSom,
     harOverenskomst: true,
     overenskomstId: 'bygge-anlaeg',
-    feriePct: stableFeriePct,
+    feriePct: feriesats,
+    retTilSjetteFerieuge: 'Nej',
     fritvalgPct: tillaegAngivesSom === 'procent' ? pctPointFromDecimal(indkomstSats.fritvalg) : undefined,
     shSoPct: tillaegAngivesSom === 'procent' ? pctPointFromDecimal(indkomstSats.shSoSats) : undefined,
     pensionPct: tillaegAngivesSom === 'procent' ? pctPointFromDecimal(indkomstSats.agPension) : undefined,

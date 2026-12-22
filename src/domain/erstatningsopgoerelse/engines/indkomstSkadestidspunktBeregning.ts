@@ -11,11 +11,18 @@ import {
 } from '../../aarsloen/standardLoenRowCalculations';
 import { buildIncomeForBeregningsperiode, ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn, type IncomeEmployerAmount, type IncomePeriodResult } from '../helpers/indtaegtPerioder';
 import { buildLoenindkomstRateSegments, resolveAutoStoreBededagPct } from '../helpers/loenindkomstSatser';
+import {
+  konstantLoenpakke,
+  resolveAnvendtFeriesats,
+  anvendtFeriesats,
+  resolveLoenpakkeFordeling,
+} from '../helpers/loenpakke';
+import type { Loenpakke } from '../../loen/ferieydelse';
 import { resolveStandardLoenColumnLabel } from '../../aarsloen/standardLoenTableColumns';
 import { calculateTafAntalMaanederPraecis, calculateTafArbejdsdageBreakdown } from '../engines/tafCalculations';
 import { sumMaanedsbroekForInterval } from '../../dates/maanedsbroek';
 import { TAF_ARBEJDSDAG_TIL_MAANED_FAKTOR, TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
-import { getAngivetLoenBaseretPaa } from '../helpers/angivetLoenHelpers';
+import { getAngivetLoenBaseretPaa, resolveAngivetMaanedsloen } from '../helpers/angivetLoenHelpers';
 import { formatDocumentMaanederTrimmed } from '../../../utils/documentMaanederFormatting';
 import type { Calculable, IndkomstSkadestidspunktModel } from '../shared/eoTypes';
 import type { MoneyOre } from '../../money/money';
@@ -47,11 +54,15 @@ const parsePctPoint = (value: string | number | undefined): number | undefined =
 // Beregningsperiode-indkomsten opgøres for hele perioden med de satser, der gælder på reguleringsdatoen
 // (bevidst valg), ikke med periodens historiske satser. Både visningen af
 // «Indtægt før skadedatoen» og lønudviklingens grundløn bruger denne ene funktion, så de ikke kan afvige.
+//
+// `loenpakke` er et udtrykkeligt argument: beregningsperioden ligger før skaden og har ingen tilstand. Grundlønnen
+// beregnes derfor én gang for hver lønpakke, opgørelsen bruger, af samme løn.
 export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
   values: TafCalculationValues,
   af: LoenindkomstAnsaettelsesforhold,
   entry: IncomeEmployerAmount,
-  skadedato: ISODateString | null
+  skadedato: ISODateString | null,
+  loenpakke: Loenpakke
 ) => {
   const anvendtReguleringsdato = resolveAnvendtReguleringsdato({
     beregnesUdFra: values.beregnesUdFra,
@@ -63,7 +74,7 @@ export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
   const mode = af.tillaegAngivesSom;
   const satser = (() => {
     const baseSatser = {
-      feriePct: af.feriePct,
+      feriePct: resolveAnvendtFeriesats(af, values.beregnesUdFra, loenpakke),
       fritvalgPct: af.fritvalgPct,
       shSoPct: af.shSoPct,
       storeBededagPct: af.storeBededagPct,
@@ -85,7 +96,7 @@ export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
         })
         .at(-1);
       return {
-        feriePct: parsePctPoint(datedRow?.feriepenge) ?? af.feriePct,
+        feriePct: anvendtFeriesats(af, values.beregnesUdFra, parsePctPoint(datedRow?.feriepenge) ?? af.feriePct, loenpakke),
         fritvalgPct: parsePctPoint(datedRow?.fritvalg) ?? af.fritvalgPct,
         shSoPct: parsePctPoint(datedRow?.shSoSats) ?? af.shSoPct,
         storeBededagPct: resolveAutoStoreBededagPct(af, anvendtReguleringsdato),
@@ -95,6 +106,7 @@ export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
     const satssegment = buildLoenindkomstRateSegments({
       ansaettelsesforhold: af,
       beregnesUdFra: values.beregnesUdFra,
+      loenpakker: konstantLoenpakke(loenpakke),
       skadedato: skadedato ?? undefined,
       fra: anvendtReguleringsdato,
       til: anvendtReguleringsdato,
@@ -141,15 +153,39 @@ const scaleProjectedAmounts = (amounts: StandardLoenProjectedAmounts, faktor: nu
   samlet: amounts.samlet * faktor,
 });
 
+type IndkomstSkadestidspunktOptions = Readonly<{
+  incomeForBeregningsperiode?: IncomePeriodResult | null;
+  projectIncomeDays?: (id: string, project: (amounts: StandardLoenProjectedAmounts) => StandardLoenProjectedAmounts) => void;
+}>;
+
+/**
+ * Indkomsten før skaden med den lønpakke, opgørelsen bruger. Har opgørelsen både fuld og delvis uarbejdsdygtighed, og er
+ * lønnen forskellig i de to, bærer modellen begge (`vedDelvisUarbejdsdygtighed`).
+ */
 export const buildIndkomstSkadestidspunkt = (
   values: TafCalculationValues,
   stamdataValues: StamdataValues,
   tafBeregningsenhed: TafBeregningsenhed,
-  options?: Readonly<{
-    incomeForBeregningsperiode?: IncomePeriodResult | null;
-    projectIncomeDays?: (id: string, project: (amounts: StandardLoenProjectedAmounts) => StandardLoenProjectedAmounts) => void;
-  }>
-): IndkomstSkadestidspunktModel | null => {
+  options?: IndkomstSkadestidspunktOptions
+): IndkomstSkadestidspunktModel => {
+  const loenpakker = resolveLoenpakkeFordeling(values);
+  const model = buildIndkomstForLoenpakke(values, stamdataValues, tafBeregningsenhed, loenpakker.standard, options);
+  if (loenpakker.ferietillaegPerioder.length === 0) return model;
+  const delvis = buildIndkomstForLoenpakke(values, stamdataValues, tafBeregningsenhed, 'ferietillaeg', {
+    incomeForBeregningsperiode: options?.incomeForBeregningsperiode,
+  });
+  const loenErForskellig = model.maanedsloen.status === 'ok' && delvis.maanedsloen.status === 'ok'
+    && model.maanedsloen.value !== delvis.maanedsloen.value;
+  return loenErForskellig ? { ...model, vedDelvisUarbejdsdygtighed: delvis } : model;
+};
+
+const buildIndkomstForLoenpakke = (
+  values: TafCalculationValues,
+  stamdataValues: StamdataValues,
+  tafBeregningsenhed: TafBeregningsenhed,
+  loenpakke: Loenpakke,
+  options?: IndkomstSkadestidspunktOptions
+): IndkomstSkadestidspunktModel => {
   const beregnesUdFra = values.beregnesUdFra;
   const loenBaseretPaa = getAngivetLoenBaseretPaa(values)?.trim() ?? '';
   const skadedato = isISODateString(stamdataValues.skadedato) ? stamdataValues.skadedato : null;
@@ -198,7 +234,7 @@ export const buildIndkomstSkadestidspunkt = (
         const af = ansaettelser[entry.index];
         if (!af) continue;
         const { satser, breakdown: recalculatedBreakdown } =
-          resolveBeregningsperiodeEmployerAtReguleringsdato(values, af, entry, skadedato);
+          resolveBeregningsperiodeEmployerAtReguleringsdato(values, af, entry, skadedato, loenpakke);
         const mode = af.tillaegAngivesSom;
         // Dagsgrundlaget skal bruge samme reguleringsdato og satser som det samlede arbejdssted.
         // Lønnen for feriedage er taget ud af hele perioden, ikke af bestemte dage; hver dag bærer derfor sin andel.
@@ -407,7 +443,7 @@ export const buildIndkomstSkadestidspunkt = (
       }
     }
   } else if (beregnesUdFra === 'Angivet månedsløn') {
-    const value = amountValueToNumber(values.maanedsloenenUdgoer);
+    const value = resolveAngivetMaanedsloen(values, loenpakke);
     if (value !== undefined) {
       maanedsloen = asCalculable(fromKroner(value));
     } else {

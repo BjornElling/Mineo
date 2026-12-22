@@ -7,6 +7,7 @@ import {
   harValgtStoreBededagstillaeg,
   resolveStoreBededagstillaegPct,
 } from '../../../../loen/storeBededagstillaeg';
+import { anvendtFeriesats, resolveAnvendtFeriesats } from '../../../helpers/loenpakke';
 import { hasIndtastetLoenoplysninger } from '../../../../standardLoen/loenoplysningerInput';
 import { computePackageValuePct, parsePercentInput, resolveFeriePctForFormula } from '../../reguleringFormulaUtils';
 import { findLatestByDateInSortedList } from '../../reguleringSeriesLookup';
@@ -37,8 +38,16 @@ const normalizeManualRows = (rows: readonly LoenudviklingManualRow[]): string =>
 };
 
 const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
-  const { active, angivetLoen, anvendtReguleringsdato, tafRanges, kraeverFeriePctVedBeregningsperiode, activeMedSynligeSatserOgLoenoplysninger } = ctx;
-  assertUniform(active, (af) => normalizeManualRows(af.loenudviklingManuelTableData ?? []), 'manuelle reguleringsraekker');
+  const { active, angivetLoen, beregnesUdFra, loenpakke, anvendtReguleringsdato, tafRanges, kraeverFeriePctVedBeregningsperiode, activeMedSynligeSatserOgLoenoplysninger } = ctx;
+  // Rækkernes ferieprocent er samme sats som kortets faste felt fra en senere dato og omregnes som det. Blev kun den ene
+  // omregnet, ville et ferietillæg blive reguleret mod en feriegodtgørelse. Ansættelsesforholdene sammenlignes også på de
+  // omregnede satser: 1 % med og 12,5 % uden løn under ferie er samme regulering.
+  const anvendteRaekker = (af: (typeof active)[number]): readonly LoenudviklingManualRow[] =>
+    (af.loenudviklingManuelTableData ?? []).map((row) => ({
+      ...row,
+      feriepenge: anvendtFeriesats(af, beregnesUdFra, row.feriepenge, loenpakke),
+    }));
+  assertUniform(active, (af) => normalizeManualRows(anvendteRaekker(af)), 'manuelle reguleringsraekker');
   // En skjult toggle er ikke en beregningsindstilling. Sammenlign derfor kun den effektive værdi, så
   // tidligere skjulte true/false-værdier ikke kan blokere en ellers gyldig lønudvikling.
   assertUniform(active, (af) => harValgtStoreBededagstillaeg(af), 'Store Bededagstillæg');
@@ -46,7 +55,7 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
     if (activeMedSynligeSatserOgLoenoplysninger.length > 1) {
       assertUniform(
         activeMedSynligeSatserOgLoenoplysninger,
-        (af) => (typeof af.feriePct === 'number' ? af.feriePct : null),
+        (af) => resolveAnvendtFeriesats(af, beregnesUdFra, loenpakke) ?? null,
         'feriepct'
       );
     }
@@ -55,11 +64,11 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
   const label = active[0].loenudviklingManuelNavn?.trim() || 'Manuelt angivet';
 
   if (kraeverFeriePctVedBeregningsperiode && active.some((af) =>
-    af.tillaegAngivesSom !== 'beloeb' && hasIndtastetLoenoplysninger(af.indtaegtsoplysningerTableData ?? []) && typeof af.feriePct !== 'number'
+    af.tillaegAngivesSom !== 'beloeb' && hasIndtastetLoenoplysninger(af.indtaegtsoplysningerTableData ?? []) && resolveAnvendtFeriesats(af, beregnesUdFra, loenpakke) === undefined
   )) {
     throw new Error('Loenudvikling kan ikke beregnes: feriepct mangler');
   }
-  const feriePct = typeof active[0].feriePct === 'number' ? active[0].feriePct : 0;
+  const feriePct = resolveAnvendtFeriesats(active[0], beregnesUdFra, loenpakke) ?? 0;
   return {
     strategi: 'manual',
     label,
@@ -70,7 +79,7 @@ const konsolider = (ctx: FormKonsoliderContext): ResolvedStrategi => {
       loenPaaHelligdage: active[0].loenPaaHelligdage ?? '',
       beregnStoreBededagstillaeg: active[0].beregnStoreBededagstillaeg,
       feriePct,
-      manualRows: active[0].loenudviklingManuelTableData ?? [],
+      manualRows: anvendteRaekker(active[0]),
       tafRanges,
     },
   };

@@ -32,6 +32,8 @@ const createContext = (
 ): FormKonsoliderContext => ({
   active,
   angivetLoen: true,
+  beregnesUdFra: 'Angivet månedsløn',
+  loenpakke: 'feriegodtgoerelse',
   anvendtReguleringsdato: iso('2024-04-01'),
   tafRanges,
   kraeverFeriePctVedBeregningsperiode: false,
@@ -210,21 +212,25 @@ describe('overenskomstForm', () => {
   });
 
   it('håndhæver fælles feriepct-uniformitet, når beregningsperioden bruger synlige satser', () => {
-    const first = createSource({ feriePct: 12 });
-    const second = createSource({ id: 'af-2', feriePct: 13 });
+    const first = createSource({ feriePct: 0.5, retTilSjetteFerieuge: 'Nej' });
+    const second = createSource({ id: 'af-2', feriePct: 1.5, retTilSjetteFerieuge: 'Nej' });
 
     expect(() => overenskomstForm.konsolider(createContext([first, second], {
       angivetLoen: false,
+      beregnesUdFra: 'Beregningsperiode',
+      loenpakke: 'feriegodtgoerelse',
       activeMedSynligeSatserOgLoenoplysninger: [first, second],
     }))).toThrow('Inkonsistente loenudviklingsindstillinger: feriepct');
   });
 
   it('accepterer ens feriepct på flere synlige ansættelser i beregningsperioden', () => {
-    const first = createSource({ feriePct: 12 });
-    const second = createSource({ id: 'af-2', feriePct: 12 });
+    const first = createSource({ feriePct: 0.5, retTilSjetteFerieuge: 'Nej' });
+    const second = createSource({ id: 'af-2', feriePct: 0.5, retTilSjetteFerieuge: 'Nej' });
 
     expect(overenskomstForm.konsolider(createContext([first, second], {
       angivetLoen: false,
+      beregnesUdFra: 'Beregningsperiode',
+      loenpakke: 'feriegodtgoerelse',
       activeMedSynligeSatserOgLoenoplysninger: [first, second],
     })).konsolideret).toMatchObject({ feriePct: 12 });
   });

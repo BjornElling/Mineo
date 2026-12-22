@@ -54,12 +54,11 @@ ikke overkompensation.
 
 - **Erstatningsopgørelsens omregning af ferietillæg til 12,5 % eller 15 % er denne regel.** At månedslønnen allerede dækker
   ferien, er ikke et argument for at fjerne omregningen.
+- **Brugeren angiver det faktiske ferietillæg, og programmet omregner det.** «Tilstand» på hver TAF-periode afgør, om
+  overkompensationen regnes med: ved «Uarbejdsdygtig» bruges feriegodtgørelsen, ved «Delvist uarbejdsdygtig» ferietillægget.
+- **Opgøres sagen i arbejdsdage, omregnes ferietillægget altid,** uanset tilstand. Dér udgår både feriedagene og lønnen for dem, så
+  det er den registrerede ferie, der stopper overkompensationen (`periodisering-contract.md` §6 og §6A).
 - **Årsløn er ikke omfattet.** Dér opgøres den faktiske ferieydelse (`feriepenge-begreber-contract.md` §2c).
-- **Ophøret er ikke bygget ind.** Mineo har én feriesats pr. ansættelsesforhold og bruger den i hele erstatningsperioden.
-  «Helbredsforhold» og «Arbejdssituation» beskriver kun status ved periodens udløb og påvirker ikke satsen. Dækker en
-  opgørelse tid både før og efter en raskmelding, bliver tiden efter derfor beregnet for højt.
-- **Satsen må ændres af brugeren.** Vedrører hele opgørelsen tiden efter raskmeldingen, er ferietillægget den rigtige sats
-  ved løn under ferie. Programmets gule advarsel om 12,5 % eller 15 % er ikke-blokerende, men tager ikke højde for det.
-
-Udvikleren har afgjort, at programmet indtil videre ikke selv skal stoppe omregningen. Det kan blive en del af en større
-rettelse senere.
+- **«Helbredsforhold» og «Arbejdssituation» påvirker ikke satsen.** De beskriver kun status ved periodens udløb.
+- **Tidligere gemte sager** får alle perioder sat til «Uarbejdsdygtig» (`schema-evolution.md` §3.1b). Vedrører en del af opgørelsen
+  tiden efter en delvis raskmelding, skal brugeren selv vælge «Delvist uarbejdsdygtig» for den del.

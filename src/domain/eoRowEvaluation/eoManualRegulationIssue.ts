@@ -16,8 +16,9 @@ import {
   isManuelProcentsatsRowKomplet,
   type ManuelAngivetSupplementFelt,
 } from '../erstatningsopgoerelse/helpers/manuelReguleringRowPredicates';
+import { resolveFeriesatsSvar } from '../erstatningsopgoerelse/helpers/eoInputRelevance';
+import { ferieSatsFeltnavn } from '../loen/feriePctYdelse';
 import type { EoIssueFocusTarget } from './eoRowTypes';
-
 
 export type ManualRegulationIssue = Readonly<{
   message: string;
@@ -124,6 +125,10 @@ const resolveManueltAngivetIssue = (
   const usedSupplements = MANUEL_ANGIVET_SUPPLEMENT_FELTER.filter((field) =>
     aktiveRows.some((row) => hasFinitePct(row[field]))
   );
+  // Ansættelsesforholdets lønudvikling vises kun ved «Beregningsperiode»; den angivne løns kolonne har det generiske navn.
+  const ferieNavn = ferieSatsFeltnavn(owner.kind === 'employment'
+    ? resolveFeriesatsSvar({ beregnesUdFra: 'Beregningsperiode' }, source)
+    : undefined);
   for (const field of usedSupplements) {
     const manglendeRow = aktiveRows.find((row) => !hasFinitePct(row[field]));
     if (!manglendeRow) continue;
@@ -132,11 +137,11 @@ const resolveManueltAngivetIssue = (
     // Ellers bliver koblingen kun synlig som et blink på hele ansættelseskortet.
     const topField = ownerSupplementField(owner, field);
     if (manglendeRow === rows[0] && source.tillaegAngivesSom !== 'beloeb' && topField) {
-      return createIssue(topField.label, fieldTarget(topField, owner));
+      return createIssue(field === 'feriepenge' ? ferieNavn : topField.label, fieldTarget(topField, owner));
     }
 
     const tableField = manualSupplementField(bindings, field);
-    return createIssue(tableField.label, fieldTarget(tableField, owner, manglendeRow.id));
+    return createIssue(field === 'feriepenge' ? ferieNavn : tableField.label, fieldTarget(tableField, owner, manglendeRow.id));
   }
 
   return undefined;

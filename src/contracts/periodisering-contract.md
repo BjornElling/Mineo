@@ -213,6 +213,31 @@ Hvis en beregning bevidst afviger fra de normale løn-/TAF-regler, skal afvigels
 
 ---
 
+## 6A. Lønpakker efter tilstand i TAF-perioden
+
+En **lønpakke** er lønnen med én bestemt ferieydelse. Den ene regner et ferietillæg om til feriegodtgørelse
+(`feriepenge-begreber-contract.md` regel 3), den anden bruger ferietillægget, som det er. Alt andet i lønnen er ens.
+`resolveLoenpakkeFordeling` (`helpers/loenpakke.ts`) afgør ét sted, hvilken lønpakke hver dag har:
+
+| Dag | Måneder | Arbejdsdage |
+|---|---|---|
+| «Uarbejdsdygtig» | Feriegodtgørelse | Feriegodtgørelse |
+| «Delvist uarbejdsdygtig» | Ferietillæg | Feriegodtgørelse |
+| Uden for TAF-perioderne | Feriegodtgørelse, når mindst én periode er «Uarbejdsdygtig»; ellers ferietillæg | Feriegodtgørelse |
+
+- **Den forventede og den faktiske løn har altid samme ferieydelse på samme dag.** Ellers ville fuld sygeløn give et krav.
+- **Regulering:** hver lønpakke reguleres for sig med samme ferieydelse på begge datoer, så et skift i tilstand aldrig selv er
+  en lønudvikling.
+- **Et skift i tilstand deler kun lønnen i måneder, og kun når lønnen er forskellig i de to tilstande.** Dagen før skiftet
+  følger den gamle tilstand og dagen selv den nye. En lønrække hen over skiftet deles ved datoen.
+- **I arbejdsdage ændrer tilstanden aldrig beløbet.** Dér stopper den registrerede ferie overkompensationen (§6).
+- **Beregningsperioden har ingen tilstand.** Lønpakken gives som et udtrykkeligt argument, aldrig ud fra datoen.
+- **Sygeferiegodtgørelsen** er den samme i begge tilstande.
+- **Angivet månedsløn** bruger «Månedslønnen ved delvis uarbejdsdygtighed udgør» på de delvise dage, når feltet er udfyldt,
+  ellers den almindelige månedsløn. Reguleringsprocenten er den samme.
+
+---
+
 ## 7. Forbudte mønstre
 
 Følgende er ikke tilladt:
@@ -220,6 +245,7 @@ Følgende er ikke tilladt:
 - lokale ad hoc-beregninger af periodiseringsdage i featurekode
 - parallelle arbejdsdagsdefinitioner for samme domæne
 - lokale SH-regler udenom den centrale motor
+- et valg mellem feriegodtgørelse og ferietillæg ud fra en dato uden om `resolveLoenpakkeFordeling`
 - særskilt fradrag for ferie/SH i UI-komponenter eller PDF-renderere
 - forskellig dagtælling mellem beregning, CSV-dagsgrundlaget og dokumenter for samme semantik
 

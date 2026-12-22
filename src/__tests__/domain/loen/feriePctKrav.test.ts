@@ -1,6 +1,6 @@
-import { erFeriePctPaakraevet, FERIE_PCT_MANGLER_BESKED } from '../../../domain/loen/feriePctKrav';
+import { erFeriePctPaakraevet, feriePctManglerBesked } from '../../../domain/loen/feriePctKrav';
 import {
-  FERIE_PCT_MANGLER_BESKED as EO_FERIE_PCT_MANGLER_BESKED,
+  assessLoenindkomstSatser,
   isFeriePctPaakraevet,
 } from '../../../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
 import { createDefaultLoenindkomstAnsaettelsesforhold } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
@@ -23,7 +23,7 @@ describe('erFeriePctPaakraevet – den fælles regel for begge lønflader', () =
     expect(erFeriePctPaakraevet({ satserErIBrug: true, loenraekker: [raekkeMedLoen], satsenOpgoeresSomFeriegodtgoerelse: false })).toBe(false);
   });
 
-  it('EO følger den fælles regel: altid opgjort som feriegodtgørelse, uanset løn under ferie', () => {
+  it('EO følger den fælles regel: satsen er påkrævet, uanset løn under ferie', () => {
     const af = {
       ...createDefaultLoenindkomstAnsaettelsesforhold(),
       tillaegAngivesSom: TILLAEG_ANGIVES_SOM.PROCENT,
@@ -40,8 +40,14 @@ describe('erFeriePctPaakraevet – den fælles regel for begge lønflader', () =
     expect(isFeriePctPaakraevet({ ...af, tillaegAngivesSom: TILLAEG_ANGIVES_SOM.BELOEB })).toBe(false);
   });
 
-  it('begge flader skriver samme linje i «Fejl og advarsler»', () => {
-    expect(EO_FERIE_PCT_MANGLER_BESKED).toBe(FERIE_PCT_MANGLER_BESKED);
-    expect(FERIE_PCT_MANGLER_BESKED).toBe('Feriegodtgørelse/-tillæg er ikke udfyldt');
+  it('linjen om en tom sats bruger feltets navn: det fælles i Årsløn, svarets ydelse i erstatningsopgørelsen', () => {
+    const besked = (fuldLoenUnderFerie: 'Ja' | 'Nej'): string | undefined => assessLoenindkomstSatser({
+      ...createDefaultLoenindkomstAnsaettelsesforhold(),
+      fuldLoenUnderFerie,
+      indtaegtsoplysningerTableData: [raekkeMedLoen],
+    }, { beregnesUdFra: 'Beregningsperiode' })[0]?.message;
+    expect(feriePctManglerBesked()).toBe('Feriegodtgørelse/-tillæg er ikke udfyldt');
+    expect(besked('Ja')).toBe('Ferietillæg er ikke udfyldt');
+    expect(besked('Nej')).toBe('Feriegodtgørelse er ikke udfyldt');
   });
 });

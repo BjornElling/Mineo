@@ -17,8 +17,14 @@ import { STORE_BEDEDAG_START } from '../../../data/indskudteLoentillaeg';
 import { parsePercentToDecimal } from '../../../utils/numberParsing';
 import type { StandardLoenRateSegment, StandardLoenSatserInput } from '../../aarsloen/standardLoenRowCalculations';
 import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
-import { getDayBeforeIso } from '../../../utils/isoDateHelpers';
 import { findLatestByDateKeyInSortedList } from '../engines/reguleringSeriesLookup';
+import { getDayAfterIso, getDayBeforeIso } from '../../../utils/isoDateHelpers';
+import {
+  anvendtFeriesats,
+  loenpakkePaaDato,
+  omregnesFeriesats,
+  type LoenpakkeFordeling,
+} from './loenpakke';
 import { round2 } from '../../../utils/roundingShortcuts';
 import { generateLoenudviklingRowId, initialLoenudviklingManuelRow } from './eoRowInitialValues';
 import { harAktivOverenskomst } from '../../loen/aktivOverenskomst';
@@ -175,6 +181,8 @@ export const applyAutoSatsFields = <
 export type LoenindkomstRateSegmentInput = Pick<
   LoenindkomstAnsaettelsesforhold,
   | 'feriePct'
+  | 'fuldLoenUnderFerie'
+  | 'retTilSjetteFerieuge'
   | 'fritvalgPct'
   | 'shSoPct'
   | 'storeBededagPct'
@@ -206,8 +214,9 @@ export const resolveOverenskomstSatsStarts = (
 
 /**
  * Satsperioderne for en lønrække fra `fra` til `til` – det fælles satsopslag for lønrækker, sygeferiegodtgørelsens
- * pension og bilag. Hver periode starter ved et skift i brugerens satser, i overenskomstens satser eller ved
- * Store Bededagstillæggets startdato, og satserne slås op på periodens første dag.
+ * pension og bilag. Hver periode starter ved et skift i brugerens satser, i overenskomstens satser, ved
+ * Store Bededagstillæggets startdato eller ved et skift i lønpakken, og satserne slås op på periodens første dag.
+ * Feriesatsen er den anvendte: er den indtastede et ferietillæg, er den omregnet efter dagens lønpakke.
  *
  * Ved angivet dags- eller månedsløn kommer brugerens satser fra satstabellen (`loenindkomstSatsTabel.ts`). Er en
  * dag i intervallet ikke dækket af en satsrække, returneres `null`: beregningen må hverken gætte en sats eller
@@ -217,21 +226,29 @@ export const resolveOverenskomstSatsStarts = (
 export const buildLoenindkomstRateSegments = (args: Readonly<{
   ansaettelsesforhold: LoenindkomstRateSegmentInput;
   beregnesUdFra: Beregningsmetode | undefined;
+  loenpakker: LoenpakkeFordeling;
   skadedato: ISODateString | undefined;
   fra: ISODateString;
   til: ISODateString;
 }>): readonly StandardLoenRateSegment[] | null => {
-  const { ansaettelsesforhold: af, skadedato: _skadedato, fra, til } = args;
+  const { ansaettelsesforhold: af, beregnesUdFra, loenpakker, skadedato: _skadedato, fra, til } = args;
   // Store Bededagstillæggets startdato er en FAST skæringsdato i samme segmentering som brugerens og
   // overenskomstens satsskift. Satsen slås op på segmentets startdato; uden grænsen ville en lønrække, der
   // krydser 01-01-2024, få tillægget efter sin egen startdato – og samme løn ville give forskelligt resultat,
   // alt efter om den er tastet som én eller to rækker.
+  // Et skift i lønpakken er en skæringsdato på samme måde, men kun når det ændrer feriesatsen.
+  const pakkeStarts = omregnesFeriesats(af, beregnesUdFra)
+    ? loenpakker.ferietillaegPerioder.flatMap((periode) => [periode.fra, getDayAfterIso(periode.til)])
+      .filter((start) => start > fra && start <= til)
+    : [];
   const faesteStarts: readonly ISODateString[] = harStoreBededagstillaegIInterval(fra, til, af)
     && fra < STORE_BEDEDAG_START
-    ? [STORE_BEDEDAG_START]
-    : [];
+    ? [STORE_BEDEDAG_START, ...pakkeStarts]
+    : pakkeStarts;
+  const anvendtFeriePct = (sats: number | undefined, startDato: ISODateString): number | undefined =>
+    anvendtFeriesats(af, beregnesUdFra, sats, loenpakkePaaDato(loenpakker, startDato));
   const baseSatserFor = (startDato: ISODateString): StandardLoenSatserInput => ({
-    feriePct: af.feriePct,
+    feriePct: anvendtFeriePct(af.feriePct, startDato),
     fritvalgPct: af.fritvalgPct,
     shSoPct: af.shSoPct,
     // Store Bededag er datoafhængig og udledes fail-closed direkte her ud fra segmentets startdato, så
@@ -249,7 +266,7 @@ export const buildLoenindkomstRateSegments = (args: Readonly<{
       satser: baseSatserFor(segment.startDato),
     }));
 
-  if (erLoenindkomstSatsTabelAktiv(args.beregnesUdFra)) {
+  if (erLoenindkomstSatsTabelAktiv(beregnesUdFra)) {
     // I Beløb-tilstand indtastes tillæggene som beløb, og tabellen læses ikke. Kun sygeferiegodtgørelsens pension
     // spørger da: den er overenskomstens sats, hvor en overenskomst leverer den, og ellers 0 – som de skjulte
     // faste felter gav før tabellen.
@@ -315,7 +332,7 @@ export const buildLoenindkomstRateSegments = (args: Readonly<{
         fra: segment.fra,
         til: segment.til,
         satser: {
-          feriePct: resolveManualPercentValue(row?.feriepenge, af.feriePct),
+          feriePct: anvendtFeriePct(resolveManualPercentValue(row?.feriepenge, af.feriePct), segment.startDato),
           fritvalgPct: resolveManualPercentValue(row?.fritvalg, af.fritvalgPct),
           shSoPct: resolveManualPercentValue(row?.shSoSats, af.shSoPct),
           storeBededagPct: resolveStoreBededagPct(af, segment.startDato),
@@ -336,7 +353,7 @@ export const buildLoenindkomstRateSegments = (args: Readonly<{
       fra: segment.fra,
       til: segment.til,
       satser: {
-        feriePct: af.feriePct,
+        feriePct: anvendtFeriePct(af.feriePct, segment.startDato),
         fritvalgPct: resolveSatsForSegment(auto.fritvalgPct, af.fritvalgPct),
         shSoPct: resolveSatsForSegment(auto.shSoPct, af.shSoPct),
         storeBededagPct: resolveStoreBededagPct(af, segment.startDato),
@@ -463,6 +480,7 @@ const sammeSatser = (left: StandardLoenSatserInput, right: StandardLoenSatserInp
 export const resolveAnvendteSatsperioder = (args: Readonly<{
   ansaettelsesforhold: LoenindkomstRateSegmentInput;
   beregnesUdFra: Beregningsmetode | undefined;
+  loenpakker: LoenpakkeFordeling;
   loenIntervaller: readonly Readonly<{ fra: ISODateString; til: ISODateString }>[];
 }>): readonly AnvendtSatsperiode[] | null => {
   const intervaller = mergeIsoDateRanges(args.loenIntervaller);
@@ -471,6 +489,7 @@ export const resolveAnvendteSatsperioder = (args: Readonly<{
     const segments = buildLoenindkomstRateSegments({
       ansaettelsesforhold: args.ansaettelsesforhold,
       beregnesUdFra: args.beregnesUdFra,
+      loenpakker: args.loenpakker,
       skadedato: undefined,
       fra: interval.fra,
       til: interval.til,

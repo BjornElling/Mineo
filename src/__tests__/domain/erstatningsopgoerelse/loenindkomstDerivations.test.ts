@@ -72,7 +72,7 @@ describe('deriveLoenindkomstVm', () => {
     it('afspejler ansættelsesforholdets satser pr. af-id', () => {
       const af: Ansaettelsesforhold = {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         fritvalgPct: 4,
         shSoPct: 1.5,
         storeBededagPct: 0.45,
@@ -340,7 +340,7 @@ describe('deriveLoenindkomstVm', () => {
       const af: Ansaettelsesforhold = {
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
         loenudviklingBeregningsgrundlag: 'Manuelt angivet',
-        feriePct: 12.5,
+        feriePct: 1, retTilSjetteFerieuge: 'Nej',
         fritvalgPct: 4,
         shSoPct: 1.5,
         pensionPct: 12,

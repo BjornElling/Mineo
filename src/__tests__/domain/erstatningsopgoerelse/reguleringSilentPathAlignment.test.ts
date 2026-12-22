@@ -109,7 +109,7 @@ describe('regulering S2 – privat overenskomst før dækning er gated af en syn
     maal.loenudviklingBeregningsgrundlag = 'Overenskomst';
     maal.overenskomstId = 'bygge-anlaeg';
     maal.loenPaaHelligdage = 'Ingen';
-    maal.feriePct = 12.5;
+    maal.feriePct = 1;
   };
 
   it('motor afviser manglende satser og row-gate fyrer error', () => {

@@ -23,6 +23,7 @@ import {
 import { parseAarsloenRowInterval } from '../helpers/indtaegtPerioder';
 import { resolvePctDecimalFromSatsOrInput } from '../helpers/eoSharedUtils';
 import { buildLoenindkomstRateSegments, resolveOverenskomstSatsStarts } from '../helpers/loenindkomstSatser';
+import { konstantLoenpakke } from '../helpers/loenpakke';
 import { resolveOverenskomstSatsBindings } from '../../loen/overenskomstSatser';
 import { resolveAktivOverenskomst } from '../../loen/aktivOverenskomst';
 import { erLoenindkomstSatsTabelAktiv, resolveSatsSkiftDatoer } from '../helpers/loenindkomstSatsTabel';
@@ -82,7 +83,8 @@ export const buildEmploymentSfggCalculator = (
     totalArbejdsdage: number;
   }>> = [];
   const satser = {
-    feriePct: employment.feriePct,
+    // Kun lønnen før tillæg læses nedenfor; feriesatsen har ingen virkning her.
+    feriePct: undefined,
     fritvalgPct: employment.fritvalgPct,
     shSoPct: employment.shSoPct,
     storeBededagPct: employment.storeBededagPct,
@@ -287,6 +289,8 @@ const findSfggAgPensionPctDecimalForDate = (
   const segment = buildLoenindkomstRateSegments({
     ansaettelsesforhold: employment,
     beregnesUdFra,
+    // Kun pensionen læses; den er den samme i begge lønpakker.
+    loenpakker: konstantLoenpakke('feriegodtgoerelse'),
     skadedato: undefined,
     fra: iso,
     til: iso,

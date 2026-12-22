@@ -156,9 +156,10 @@ export type AnyFieldRef = Readonly<{
  * to, så feltet kunne hedde «Anmeldelsesdato» på skærmen, mens fejlen bad brugeren rette «Skadedato».
  *
  * Reglen returnerer den FULDE label – ikke et suffiks eller en delstreng – så der aldrig findes en
- * halvfærdig label, et kaldssted skal samle færdig.
+ * halvfærdig label, et kaldssted skal samle færdig. `field` er den konkrete reference: et felt i en samling kan hedde
+ * noget forskelligt i to rækker, fordi navnet følger et valg i samme række.
  */
-export type ContextualLabelRule = (view: CanonicalView) => string;
+export type ContextualLabelRule = (view: CanonicalView, field: Readonly<{ address: FieldAddress }>) => string;
 
 const idSchema = z.string().min(1).refine((v) => v.trim() === v, 'Felt-id må ikke have ydre mellemrum');
 const labelSchema = z.string().min(1).refine((v) => v.trim() === v, 'Feltlabel må ikke have ydre mellemrum');
@@ -274,15 +275,15 @@ export const defineField = <T>(config: FieldDescriptorConfig<T>): FieldDescripto
  * readerlaget.
  */
 export const resolveFieldLabel = <T>(
-  descriptor: Pick<FieldDescriptor<T>, 'label' | 'contextualLabel'>,
+  field: Readonly<{ address: FieldAddress; descriptor: Pick<FieldDescriptor<T>, 'label' | 'contextualLabel'> }>,
   view: CanonicalView | undefined
 ): string => {
-  const rule = descriptor.contextualLabel;
-  if (rule === undefined) return descriptor.label;
+  const rule = field.descriptor.contextualLabel;
+  if (rule === undefined) return field.descriptor.label;
   if (view === undefined) {
     throw new Error('Kontekstuel feltlabel kan ikke opløses uden en canonical view');
   }
-  return rule(view);
+  return rule(view, field);
 };
 
 /**
@@ -304,4 +305,4 @@ export const toAnyFieldRefWithLabel = <T>(field: FieldRef<T>, label: string): An
  * navngives feltet kontekstfrit (se {@link resolveFieldLabel}).
  */
 export const toAnyFieldRef = <T>(field: FieldRef<T>, view?: CanonicalView): AnyFieldRef =>
-  toAnyFieldRefWithLabel(field, resolveFieldLabel(field.descriptor, view));
+  toAnyFieldRefWithLabel(field, resolveFieldLabel(field, view));

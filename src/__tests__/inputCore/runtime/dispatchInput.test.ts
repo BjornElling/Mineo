@@ -990,6 +990,42 @@ describe('currentSessionEnvelope', () => {
     expect(tilstande(PERSISTED_DATA_VERSION)).toEqual([undefined, undefined]);
   });
 
+  it('omregner en ældre sessions feriesats én gang og bevarer en afvist feriesats som tekst', () => {
+    const { loenindkomstAnsaettelsesforhold: _runtime, ...initial } = createErstatningsopgoerelseInitialValues();
+    const afvistSats = serializeFieldAddress(eoEmploymentFields.feriePct.bind('afvist').address);
+    const kort = { ...createDefaultLoenindkomstAnsaettelsesforhold(), fuldLoenUnderFerie: 'Ja' as const };
+    const gemt = {
+      ...(JSON.parse(serializeCurrentEnvelope(createEmptySettledInput())) as Record<string, unknown>),
+      persistedDataVersion: '3.18',
+      input: {
+        sections: {
+          erstatningsopgoerelse: {
+            ...initial,
+            kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
+            beregnesUdFra: 'Beregningsperiode' as const,
+            loenindkomstAnsaettelsesforhold: [{ ...kort, id: 'af-1', feriePct: 15.95 }, { ...kort, id: 'afvist', feriePct: undefined }],
+          },
+        },
+        rejectedInputs: { [afvistSats]: { raw: '15,x', reason: 'format' } },
+      },
+    };
+    const start = (session: string) => {
+      sessionStorage.setItem(key, session);
+      const friskStore = __createSlimInputTestStore();
+      const startup = initializeInputRuntime(friskStore, getProductionInputCatalog(), { migrateEo: omlaegErstatningsopgoerelse });
+      expect(startup.notice).toBeNull();
+      return friskStore.getState().input;
+    };
+    const satser = (input: ReturnType<typeof start>) => input.sections.erstatningsopgoerelse?.loenindkomstAnsaettelsesforhold
+      .map((af) => [af.feriePct, af.retTilSjetteFerieuge]);
+
+    const foerste = start(JSON.stringify(gemt));
+    expect(satser(foerste)).toEqual([[1.95, 'Ja'], [undefined, undefined]]);
+    expect(foerste.rejectedInputs).toEqual({ [afvistSats]: { raw: '15,x', reason: 'format' } });
+    // Næste genindlæsning læser den nye versions session og rører ikke satsen.
+    expect(satser(start(serializeCurrentEnvelope(foerste)))).toEqual([[1.95, 'Ja'], [undefined, undefined]]);
+  });
+
   it('afviser en ukendt eller fremtidig persisted dataversion fail-closed', () => {
     const serialized = JSON.parse(serializeCurrentEnvelope(createEmptySettledInput())) as Record<string, unknown>;
     expect(() => parseCurrentEnvelope(JSON.stringify({

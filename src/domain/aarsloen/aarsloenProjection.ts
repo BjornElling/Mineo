@@ -39,7 +39,7 @@ import {
 import type { SerializedFieldAddress } from '../../inputCore/fieldAddress';
 import { buildFieldWarningMap, type FieldWarning } from '../../inputCore/fieldWarning';
 import { getToday } from '../../config/dateRanges';
-import { erFeriePctPaakraevet, FERIE_PCT_MANGLER_BESKED } from '../loen/feriePctKrav';
+import { erFeriePctPaakraevet, feriePctManglerBesked } from '../loen/feriePctKrav';
 import { ferieYdelseNavn, resolveFerieYdelse } from '../loen/feriePctYdelse';
 import { formatPercent } from '../../utils/formatUtils';
 import { erAarsloenLoenforholdValgRelevante, erAarsloenSatsFelterRelevante } from '../policies/aarsloenPolicy';
@@ -152,7 +152,7 @@ export const resolveAarsloenFeriePctManglerIssue = (
   })) return null;
   const result = reader.read(scalarRefs.feriePct);
   if (result.status !== 'usable' || result.value !== undefined) return null;
-  return { kind: 'consumer', consumerId: 'aarsloen', severity: 'error', reason: 'missing', code: `${scalarRefs.feriePct.descriptor.id}.missing`, field: toAnyFieldRef(scalarRefs.feriePct), message: FERIE_PCT_MANGLER_BESKED };
+  return { kind: 'consumer', consumerId: 'aarsloen', severity: 'error', reason: 'missing', code: `${scalarRefs.feriePct.descriptor.id}.missing`, field: toAnyFieldRef(scalarRefs.feriePct), message: feriePctManglerBesked() };
 };
 
 /**

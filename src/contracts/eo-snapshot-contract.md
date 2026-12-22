@@ -255,6 +255,9 @@ invarianter** for rækkefølgen; pipeline-doc'en må aldrig modsige dem:
    dokumenter får først perioderne, når hver af dem har en tilstand (`kraevTafTilstand`); en manglende tilstand er en
    manglende indtastning og spærrer. Hvor tilstanden ikke har betydning for beløbet – fx fordi det afrundes pr. periode –
    lægges perioderne sammen på datoerne alene.
+   I måneder følger ferieydelsen tilstanden (`periodisering-contract.md` §6A). Er lønnen forskellig i de to, bærer
+   `IndkomstSkadestidspunktModel` begge månedslønninger (`vedDelvisUarbejdsdygtighed`), og hvert lønudviklingssegment har
+   sin `tilstand`. Er den ens, eller findes kun én tilstand, er der én løn og ingen deling.
 
 4. **Merge er centraliseret.** Overlappende og tilstødende ranges slås sammen via den
    kanoniske `mergeIsoDateRanges(...)` / `mergeDateRanges(...)` i
@@ -801,7 +804,8 @@ kan læse en forældet skjult værdi (fail-closed). Committed form-state mutater
 - «Månedslønnen ved delvis uarbejdsdygtighed udgør» er kun relevant ved «Angivet månedsløn», når mindst én TAF-række er
   «Delvist uarbejdsdygtig» (`erMaanedsloenVedDelvisRelevant`). «Ret til 6. ferieuge» er kun relevant, når «Fuld løn under
   ferie» vises og er Ja (`erRetTilSjetteFerieugeRelevant`); kun brugerens eget valg gemmes, og uden et valg følger svaret
-  «Overenskomst» (`resolveRetTilSjetteFerieuge` ejer det ene opslag).
+  «Overenskomst» (`resolveRetTilSjetteFerieuge` ejer det ene opslag). `resolveFeriesatsSvar` afgør, om satsen er et
+  ferietillæg, en feriegodtgørelse eller brugerens egen sats, som ikke omregnes.
 - TAF- og ferieperioder (`tafPerioder`, `ferieperioder`), `tidligereModtagetTaf` og øvrige-krav-rækker
   (`oevrigeKravPerioder`) neutraliseres når den respektive sektion ikke er aktiv.
 - Ved TAF «Nej»/«Skjul» er Lønindkomst og Offentlige ydelser ikke relevante: felterne spærrer ikke og trykkes ikke

@@ -372,23 +372,44 @@ const mergeConsecutiveRowsWithSameCalculation = (
   return merged;
 };
 
-/** Satsrækkerne viser præcis motorens reference- og periodekomponenter. */
+/** Segmenterne samlet efter lønpakke: først fuld, så delvis uarbejdsdygtighed. Uden to pakker er det én gruppe. */
+const grupperEfterTilstand = (
+  segments: readonly LoenudviklingSegment[]
+): readonly (readonly LoenudviklingSegment[])[] => [
+  segments.filter((segment) => segment.tilstand !== 'delvist-uarbejdsdygtig'),
+  segments.filter((segment) => segment.tilstand === 'delvist-uarbejdsdygtig'),
+].filter((gruppe) => gruppe.length > 0);
+
+/**
+ * Satsrækkerne viser præcis motorens reference- og periodekomponenter. Bruger opgørelsen både feriegodtgørelse og
+ * ferietillæg, har samme dato en række for hver, og rækkerne med feriegodtgørelse står samlet først.
+ */
 const buildEvaluatedPackageTable = (params: Readonly<{
   ansaettelsesforhold: ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number];
   anvendtReguleringsdato: ISODateString | undefined;
   segments?: readonly LoenudviklingSegment[];
 }>): ReguleringValuesTableData | null => {
-  const entries = new Map<ISODateString, Readonly<{
-    components: FormulaComponents; wageBaseValue?: number; wageSupplement?: number;
-  }>>();
-  for (const segment of params.segments ?? []) {
-    const bevis = segment.regulering;
-    if (!bevis?.referenceComponents || !bevis.periodComponents) continue;
-    if (bevis.referenceDate) entries.set(bevis.referenceDate, { components: bevis.referenceComponents, wageBaseValue: bevis.referenceWageBaseValue, wageSupplement: bevis.referenceWageSupplement });
-    if (bevis.periodRateDate) entries.set(bevis.periodRateDate, { components: bevis.periodComponents, wageBaseValue: bevis.wageBaseValue, wageSupplement: bevis.wageSupplement });
-  }
-  if (entries.size === 0) return null;
-  const rows = [...entries].sort(([a], [b]) => a.localeCompare(b));
+  type Entry = Readonly<{ components: FormulaComponents; wageBaseValue?: number; wageSupplement?: number }>;
+  const grupper = grupperEfterTilstand(params.segments ?? []).map((segments) => {
+    const entries = new Map<ISODateString, Entry>();
+    for (const { regulering: bevis } of segments) {
+      if (!bevis?.referenceComponents || !bevis.periodComponents) continue;
+      if (bevis.referenceDate) entries.set(bevis.referenceDate, { components: bevis.referenceComponents, wageBaseValue: bevis.referenceWageBaseValue, wageSupplement: bevis.referenceWageSupplement });
+      if (bevis.periodRateDate) entries.set(bevis.periodRateDate, { components: bevis.periodComponents, wageBaseValue: bevis.wageBaseValue, wageSupplement: bevis.wageSupplement });
+    }
+    return entries;
+  });
+  const [foerste = new Map<ISODateString, Entry>(), anden = new Map<ISODateString, Entry>()] = grupper;
+  const harForskelligeSatser = [...anden].some(([date, entry]) => {
+    const modsvar = foerste.get(date);
+    return modsvar !== undefined && modsvar.components.feriePct !== entry.components.feriePct;
+  });
+  const sorteret = (entries: ReadonlyMap<ISODateString, Entry>): (readonly [ISODateString, Entry])[] =>
+    [...entries].sort(([a], [b]) => a.localeCompare(b));
+  const rows = harForskelligeSatser
+    ? [...sorteret(foerste), ...sorteret(anden)]
+    : sorteret(new Map([...foerste, ...anden]));
+  if (rows.length === 0) return null;
   // Kildens kolonner bevares, også når fx SH-satsen aktuelt er 0 ved almindelig løn på helligdage.
   // Kolonnevalget er producentmetadata; visningen må ikke genindlæse overenskomstens satser.
   const sourceColumns = new Set<keyof FormulaComponents>((params.segments ?? []).flatMap(
@@ -402,7 +423,7 @@ const buildEvaluatedPackageTable = (params: Readonly<{
     ['pensionPct', REGULERINGSVAERDIER_PENSION_HEADER],
   ] as const;
   const visibleColumns = percentageColumns.filter(([key]) => show(key));
-  const firstDate = rows[0][0];
+  const firstDate = rows.reduce((tidligst, [date]) => date < tidligst ? date : tidligst, rows[0][0]);
   return {
     columns: [REGULERINGSVAERDIER_FRA_DATO_HEADER, resolveReguleringsvaerdierLoenHeader(params.segments),
       ...visibleColumns.map(([, label]) => label)],
@@ -542,11 +563,15 @@ export const buildReguleringsvaerdierTableData = (params: Readonly<{
 
   if (grundlag === 'KL-lønaftaler') {
     // Samme afrundede kædetrin som beløbet, også trin mellem reference og det viste TAF-vindue.
-    const trin = new Map<string, KlLoenaftalerReguleringTrin>();
-    for (const segment of params.segments ?? []) {
-      for (const step of segment.regulering?.klTrin ?? []) trin.set(`${step.retning}:${step.dato}`, step);
-    }
-    const rows = [...trin.values()].map((step) => [
+    // Hver månedsløn har sin egen kæde, når opgørelsen har én ved fuld og én ved delvis uarbejdsdygtighed.
+    const alleTrin = grupperEfterTilstand(params.segments ?? []).flatMap((segments) => {
+      const trin = new Map<string, KlLoenaftalerReguleringTrin>();
+      for (const segment of segments) {
+        for (const step of segment.regulering?.klTrin ?? []) trin.set(`${step.retning}:${step.dato}`, step);
+      }
+      return [...trin.values()];
+    });
+    const rows = alleTrin.map((step) => [
       formatDateShort(step.dato), step.retning === 'tilbage' ? 'Baglæns' : 'Fremad',
       `${formatAsAmount(step.pct, 2)} %`, formatCurrency(step.loenFoer), formatCurrency(step.loenEfter),
     ]);

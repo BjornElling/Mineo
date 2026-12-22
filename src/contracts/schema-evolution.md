@@ -377,8 +377,15 @@ en godkendt default. De gældende er:
    og uden virkning, når sagen opgøres i måneder; en række, der dér kun har sådanne dage, står tom for brugeren og røres
    heller ikke, da den ellers ville få en ny spærrende besked om manglende datoer. Kildens version alene afgør, om
    trinnet gælder: i en fil fra 3.19 er en manglende tilstand et valg, brugeren endnu ikke har truffet.
+10. **Ferietillæg ved løn under ferie (filer før 3.19).** Før 3.19 angav brugeren selv den omregnede feriegodtgørelse, også ved
+   «Fuld løn under ferie» = Ja. `feriesatsMigrering.ts` regner satser på 12–25 % tilbage til det ferietillæg, der giver præcis
+   samme sats, og gemmer «Ret til 6. ferieuge» på kortet: Ja, når alle kortets satser er mindst 15 %, ellers Nej (12,5 % bliver
+   til 1 % og Nej, 15,95 % til 1,95 % og Ja). Rækkerne i den manuelle lønudviklingstabel følger med, når tillæggene angives i
+   procent. En sats under 12 % er allerede et ferietillæg; den bevares, og uden andre satser gemmes intet valg om 6. ferieuge.
+   Da perioderne bliver «Uarbejdsdygtig», stiger kravet i de sager (udviklerens afgørelse). «Nej», satstabellen ved angivet
+   løn, tillæg i beløb og en afvist indtastning røres ikke. Svaret gælder, også når det er skjult ved angivet løn.
 
-Punkt 8 og 9 kræver hele den validerede sag og køres af `omlaegErstatningsopgoerelse` (`eoOmlaegning.ts`) i den rækkefølge –
+Punkt 8–10 kræver hele den validerede sag og køres af `omlaegErstatningsopgoerelse` (`eoOmlaegning.ts`) i rækkefølgen 8, 10, 9 –
 for `.eo`-load og for den aktive session. Et nyt trin af samme art tilføjes dér, efter satstabellen.
 
 Et load-alias kan også ligge i læsningen: en ydelsestype, der er gemt som sin viste label («Kontanthjælp»), forstås
