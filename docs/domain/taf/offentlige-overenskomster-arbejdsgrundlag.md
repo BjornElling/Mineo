@@ -56,17 +56,7 @@ med supplement for ansatte med løn under ferie. **O** er læst i en færdig OK2
 - **Søgnehelligdage:** Retten til løn på helligdage bortfaldt 1. april 2026 for timelønnede på 5.60.01, 41.21, 41.41, 41.71, 61.01, 65.01 og 75.01.
   Medhjælpere for ejendomsfunktionærer i København får 3,5 % (42.20 § 23, stk. 1).
 
-## 2. Pension af arbejdstidstillæg
-
-Gælder månedslønnede. 73.01 og 70.01 er i programmet.
-
-| Område | Tillæg | Før 1.1.2025 | 1.1.2025 | 1.1.2026 |
-|---|---|---:|---:|---:|
-| 41.21, 41.41, 41.71, 75.01 og 77.01 uden for København | Aften og nat | 6,00 | 7,82 | 8,15 |
-| Samme | Weekend og helligdag | 2,00 | 7,23 | 8,15 |
-| 77.01 København | Alle | 1,00 | 9,34 | 9,34 |
-
-## 3. Ferietillæg i kommunerne
+## 2. Ferietillæg i kommunerne
 
 Den samlede særlige feriegodtgørelse for grupper, der ikke er på programmets liste. Dem skriver brugeren under «Anden sats».
 
@@ -82,14 +72,7 @@ Den samlede særlige feriegodtgørelse for grupper, der ikke er på programmets 
 - Praktikanter og studerende i lønnet praktik får 12,50 % og en forhøjelse på 0,45 → 0,98 %.
 - På 40.41 afhænger satsen af stillingen. Der må derfor ikke være et forvalg.
 
-## 4. Resultatløn
-
-- **Pensionsgivende som udgangspunkt:** 30.xx, 31.xx, 32.xx, 33.xx, 34.01, 35.11, 40.xx, 41.01, 41.91, 42.xx, 53.xx, 72.01, 5.30.21, 5.50.91 og 6.30.xx.
-- **Ikke pensionsgivende som udgangspunkt:** 41.21, 41.41, 41.51, 41.71, 44.01, 50.xx, 51.xx, 52.01, 6x.xx, 70.xx, 71.xx, 73.01, 75.01, 77.01 og 78.01.
-
-Lokale aftaler kan fravige det. Lønsedlen afgør, hvilken kolonne beløbet hører til.
-
-## 5. Regioner og staten
+## 3. Regioner og staten
 
 - Regionerne har højere ferietillæg for nogle grupper (2,15–2,95 % før 1. maj 2024). De kendes kun fra et bilag fra 2020, og nogle afhænger af
   ansættelsestiden.
@@ -97,7 +80,7 @@ Lokale aftaler kan fravige det. Lønsedlen afgør, hvilken kolonne beløbet hør
 - Ingen regional eller statslig overenskomst er lagt ind med egne satser. Akademikeres pension er noteret til 20,57 % i regionerne og 18,07 % i
   staten (december 2026).
 
-## 6. Uafklarede spørgsmål
+## 4. Uafklarede spørgsmål
 
 Programmet behandler dem som en mangel eller mærker satsen; ingen af dem må afgøres med et gæt.
 
@@ -117,7 +100,7 @@ Programmet behandler dem som en mangel eller mærker satsen; ingen af dem må af
 **Enkeltstående ældre satser** må ikke lægges ind, for der er huller mellem dem og den første kendte periode: 30.11: 15,50/15,10 % (2011, en
 anden gruppe); 60.01: 13,98 % (2014) og 14,37 % (ukendt startdato); 73.01: 13,89 % (2014); 31.01: 17,82 % (2014) og 18,63 % (2019).
 
-## 7. Kilder, der ikke står i data
+## 5. Kilder, der ikke står i data
 
 | Dokument | Link |
 |---|---|

@@ -7,10 +7,9 @@
 
 import { medGruppensRegler, type Regelsaet, type Satsgruppe } from '../../data/offentligeLoenregler';
 import { OFFENTLIGE_LOENREGLER } from '../../data/offentligeLoenreglerRegister';
-import type { Ansaettelsesform, JaNej, StandardLoenTableRow } from '../../schemas/formSchemas';
+import type { Ansaettelsesform, JaNej } from '../../schemas/formSchemas';
 import { isoToDanish, type ISODateString } from '../../types/branded';
 import { getDayAfterIso, getDayBeforeIso } from '../../utils/isoDateHelpers';
-import { parseAmount } from '../../utils/numberParsing';
 import { roundByMethod } from '../../utils/rounding';
 import type { Loenpakke } from './ferieydelse';
 import { resolveFerieYdelse } from './feriePctYdelse';
@@ -39,8 +38,6 @@ export type OffentligLoenejer = Arbejdsgivervalg & Readonly<{
   fritvalgPct?: number | undefined;
   pensionPct?: number | undefined;
   shSoPct?: number | undefined;
-  /** Lønrækkerne, når ansættelsen har dem. Her læses kun, om der er ikke-pensionsgivende løn. */
-  indtaegtsoplysningerTableData?: readonly Pick<StandardLoenTableRow, 'col4'>[] | undefined;
   /** Se {@link medReguleringssatser}. Er aldrig et felt i sagen. */
   maalerKunStigningen?: true;
 }>;
@@ -120,7 +117,6 @@ const ydelserFor = (
     fritvalgPct: ejer.fritvalgPct ?? (svar === undefined ? 0 : undefined),
     shSoPct: ejer.shSoPct,
     maalerKunStigningen: ejer.maalerKunStigningen,
-    udenIkkePensionsgivendeLoen: (ejer.indtaegtsoplysningerTableData ?? []).every(({ col4 }) => parseAmount(col4) === 0),
   });
 };
 
@@ -316,7 +312,7 @@ export type Satsindtastning = 'pensionPct' | 'pensionSatsvalg' | 'fritvalgPct' |
 /** Procentfeltet, når brugeren selv skriver satsen, ellers listen. En ukendt sats uden begge dele rettes ved reglerne. */
 const resolveSatsindtastning = (ejer: OffentligLoenejer, { felt, aarsag }: Pick<Satsmangel, 'felt' | 'aarsag'>): Satsindtastning => {
   const regelsaet = resolveOffentligtRegelsaet(ejer);
-  if (regelsaet === undefined || felt === 'regler' || felt === 'arbejdstidstillaeg') return 'regler';
+  if (regelsaet === undefined || felt === 'regler') return 'regler';
   if (felt === 'fritvalg' && regelsaet.fritvalg?.slags === 'pensionOverTaerskel') return 'fritvalgSatsvalg';
   if (felt === 'ferieydelse') return erFeriesatsBrugerens(ejer) ? 'feriePct' : 'ferietillaegSatsvalg';
   const erUdenKendtSats = aarsag === 'uafklaret' || aarsag === 'ophoert';
@@ -359,7 +355,6 @@ const formatPerioder = (perioder: readonly Readonly<{ fra: ISODateString; til: I
 
 /** Hvad brugeren selv kan gøre ved en sats, programmet ikke kender. Tom, når feltet ingen udvej har. */
 const udvejstekst = (ejer: OffentligLoenejer, { felt, aarsag }: Pick<Satsmangel, 'felt' | 'aarsag'>, harSatslister: boolean): string => {
-  if (felt === 'arbejdstidstillaeg') return ' Angiv i stedet tillæggene som beløb.';
   const regelsaet = resolveOffentligtRegelsaet(ejer);
   if (!harSatslister || aarsag === 'ikkeValgt' || regelsaet === undefined) return '';
   if (felt === 'fritvalg') {

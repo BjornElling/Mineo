@@ -1,8 +1,9 @@
 import { OFFENTLIGE_LOENREGLER } from '../../../../data/offentligeLoenreglerRegister';
 import type { Kilde, Regelsaet } from '../../../../data/offentligeLoenregler';
-import { beregnKlLoenpakke, type OffentligeLoendele } from '../../../../domain/loen/kl/klLoenpakke';
+import { beregnKlLoenpakke, beregnOffentligeTillaeg, type OffentligeLoendele } from '../../../../domain/loen/kl/klLoenpakke';
 import {
   ANDEN_SATS,
+  gaeldendeYdelserSchema,
   hentSkaeringsdatoer,
   resolveOffentligeYdelser,
   type GaeldendeYdelse,
@@ -202,11 +203,10 @@ describe('skæringsdatoer: dagen før og dagen efter', () => {
     const trin = (fraOgMed: string) => [{ fraOgMed: iso(fraOgMed), pct: 1, kilde }] as const;
     const datoer = hentSkaeringsdatoer({
       ...HK,
-      pensionAfArbejdstidstillaeg: { ferieformer, serie: { trin: trin('2025-02-03') } },
       midlertidigtLoentillaeg: [{ ferieformer, serie: { trin: trin('2027-05-04'), ophoer: { sidsteDag: iso('2027-06-14'), kilde } } }],
       supplement: [{ ferieformer, serie: { trin: trin('2028-02-07') } }],
     });
-    expect(datoer).toEqual(expect.arrayContaining(['2025-02-03', '2027-05-04', '2027-06-15', '2028-02-07']));
+    expect(datoer).toEqual(expect.arrayContaining(['2027-05-04', '2027-06-15', '2028-02-07']));
     expect(datoer).toEqual([...new Set(datoer)].sort());
   });
 });
@@ -342,26 +342,53 @@ describe('satsvalg', () => {
   });
 });
 
-describe('strukturen kan bære en overenskomst med pension af arbejdstidstillæg', () => {
-  const kilde: Kilde = { dokument: 'Test', sted: 'Test', link: 'https://example.test', status: 'faerdigTekst' };
-  const DOEGN: Regelsaet = {
-    ...HK,
-    id: 'doegn',
-    midlertidigtLoentillaeg: undefined,
-    pensionAfArbejdstidstillaeg: {
-      ferieformer: ['loenUnderFerie', 'feriegodtgoerelseEfterValg'],
-      serie: { trin: [{ fraOgMed: iso('2026-01-01'), pct: 8.15, kilde }] },
-    },
-  };
+describe('der er kun to slags indtastet løn, og kun den pensionsgivende giver pension', () => {
+  const alle = [...Object.values(OFFENTLIGE_LOENREGLER.overenskomster), ...Object.values(OFFENTLIGE_LOENREGLER.udenOverenskomst)];
+  const grupperI = ({ pension }: Regelsaet): readonly (string | undefined)[] =>
+    pension.slags === 'satsgrupper' ? pension.grupper.map(({ id }) => id) : [undefined];
+  /** Uden en gruppe har regelsættet brugerens egen sats. */
+  const pensionsvalg = (id: string | undefined): NonNullable<Ydelsesforhold['pension']> => (id === undefined ? { egenSats: 17 } : { valgt: id });
 
-  it('beregner den af den ikke-pensionsgivende løn og lader en tredjedel indgå i feriegodtgørelsen', () => {
-    const { linjer } = pakke(DOEGN, '2026-12-01', SYG, { pensionsgivende: 30_000, ikkePensionsgivende: 3_000 });
-    expect(linjer[1]).toMatchObject({ art: 'pensionAfArbejdstidstillaeg', grundlagsbeloeb: 3_000, beloeb: 244.5, grundlagstekst: 'Ikke-pensionsgivende løn' });
-    expect(linjer[2].grundlagsbeloeb).toBeCloseTo(33_000 + (5_100 + 244.5) / 3, 6);
+  it.each(alle.map((regelsaet) => [regelsaet.navn, regelsaet] as const))('%s', (_navn, regelsaet) => {
+    let antal = 0;
+    for (const id of grupperI(regelsaet)) {
+      for (const grundforhold of [RASK, SYG, TIMELOENNET, PARAGRAF_24]) {
+        for (const fritvalgsvalg of [undefined, 'udbetalesSomLoen', 'gaarTilPension'] as const) {
+          const forhold = { ...grundforhold, pension: pensionsvalg(id), ...(fritvalgsvalg && { fritvalgsvalg }) };
+          for (const dato of hentSkaeringsdatoer(regelsaet)) {
+            const opslag = resolveOffentligeYdelser(regelsaet, dato, forhold);
+            const ydelser = opslag.status === 'ok' ? opslag.ydelser : opslag.kendteYdelser;
+            const { pension } = beregnOffentligeTillaeg({ pensionsgivende: 30_000, ikkePensionsgivende: 0 }, ydelser);
+            expect(beregnOffentligeTillaeg({ pensionsgivende: 30_000, ikkePensionsgivende: 5_000 }, ydelser).pension).toBe(pension);
+            // Hver ydelse har ét grundlag: den pensionsgivende løn eller al løn, aldrig den ikke-pensionsgivende alene.
+            for (const { art, grundlag } of ydelser) {
+              expect([art, grundlag[0], grundlag[1]]).toEqual(
+                art === 'pension' || art === 'fritvalgstillaeg' || art === 'midlertidigtLoentillaeg'
+                  ? [art, 'pensionsgivende', undefined]
+                  : [art, 'pensionsgivende', 'ikkePensionsgivende'],
+              );
+            }
+            // Én pensionssats og ét fritvalg på hver dag.
+            expect(new Set(ydelser.map(({ art }) => art)).size).toBe(ydelser.length);
+            if (pension > 0) antal += 1;
+          }
+        }
+      }
+    }
+    expect(antal).toBeGreaterThan(10);
   });
 
-  it('giver den kun til de ansættelsesformer, der har den', () => {
-    expect(ydelserFor(DOEGN, '2026-12-01', TIMELOENNET).map(({ art }) => art)).toEqual(['pension', 'feriegodtgoerelse']);
+  it('kan ikke udtrykkes på andre måder i typen eller i reguleringsbeviset', () => {
+    const [pension] = ydelserFor(HK, '2026-12-01', RASK);
+    const feriegodtgoerelse = ydelserFor(HK, '2026-12-01', SYG).find(({ art }) => art === 'feriegodtgoerelse');
+    if (pension?.art !== 'pension' || feriegodtgoerelse?.art !== 'feriegodtgoerelse') throw new Error('HK har begge ydelser');
+    expect(gaeldendeYdelserSchema.safeParse([pension, feriegodtgoerelse]).success).toBe(true);
+    // @ts-expect-error Pension kan ikke beregnes af ikke-pensionsgivende løn.
+    const pensionAfAndenLoen: GaeldendeYdelse = { ...pension, grundlag: ['ikkePensionsgivende'] };
+    // @ts-expect-error Ingen ydelse kan beregnes af den ikke-pensionsgivende løn alene.
+    const kunAndenLoen: GaeldendeYdelse = { ...feriegodtgoerelse, grundlag: ['ikkePensionsgivende'] };
+    expect(gaeldendeYdelserSchema.safeParse([pensionAfAndenLoen]).success).toBe(false);
+    expect(gaeldendeYdelserSchema.safeParse([kunAndenLoen]).success).toBe(false);
   });
 });
 

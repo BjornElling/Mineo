@@ -218,8 +218,6 @@ export type LoenindkomstRateSegmentInput = Partial<Loenregelfelter> & Pick<
   | 'overenskomstId'
   | 'loenPaaHelligdage'
   | 'beregnStoreBededagstillaeg'
-  // Afgør, om en ukendt sats for pension af arbejdstidstillæg har betydning.
-  | 'indtaegtsoplysningerTableData'
 >;
 
 export const resolveOverenskomstSatsStarts = (

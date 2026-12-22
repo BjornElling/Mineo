@@ -77,22 +77,10 @@ export const REGELSAET_73_01: Regelsaet = {
       },
     ],
   },
-  pensionAfArbejdstidstillaeg: {
-    ferieformer: ['loenUnderFerie', 'feriegodtgoerelseEfterValg'],
-    // Aften- og nattillæg havde en højere sats end weekendtillæg til og med 2025. Kolonnen skelner ikke, så den laveste bruges.
-    serie: {
-      trin: [
-        { fraOgMed: iso('2024-04-01'), pct: 2, kilde: ok24('§ 11, stk. 8 (weekendtillæg, den laveste af to satser)') },
-        { fraOgMed: iso('2025-01-01'), pct: 7.23, kilde: ok24('§ 11, stk. 8a (weekendtillæg, den laveste af to satser)') },
-        { fraOgMed: iso('2026-01-01'), pct: 8.15, kilde: ok24('§ 11, stk. 8b') },
-      ],
-    },
-  },
   supplement: intetSupplement(ok26('§ 10, stk. 2')),
   forhaandsvalgtFerieydelsesgruppe: {
     loenUnderFerie: 'ferietillaeg-standard',
     feriegodtgoerelseEfterValg: 'faelles-paragraf-24-forhoejelse',
     timeloennet: 'faelles-timeloen-forhoejelse',
   },
-  resultatloenPensionsgivende: false,
 };

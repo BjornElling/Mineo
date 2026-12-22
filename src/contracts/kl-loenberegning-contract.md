@@ -4,7 +4,7 @@
 **Type:** Domænekontrakt
 **Prioritet:** Domænespecifik kontrakt for løn efter de offentlige lønregler. Underordnet de tværgående kontrakter (`amount-contract.md`,
 `date-contract.md`, `feriepenge-begreber-contract.md`, `document-output-contract.md`).
-**Senest verificeret mod kode:** 2026-12-22
+**Senest verificeret mod kode:** 2026-12-23
 
 ## 1. Omfang
 
@@ -23,7 +23,7 @@ Den gentager ikke regler, der ejes andre steder:
 | Private lønregler og Store Bededagstillægget dér | `indskudte-loentillaeg-contract.md` |
 | Fagreglerne samlet og et eksempel | `docs/domain/taf/tabt-arbejdsfortjeneste.md` (§Offentligt ansattes lønpakke) |
 
-Ikke omfattet: arbejdstidstillæg beregnet ud fra vagtplaner, seniorbidrag, og tillæg angivet i «Beløb», hvor brugeren selv skriver
+Ikke omfattet: vagtplaner, seniorbidrag, og tillæg angivet i «Beløb», hvor brugeren selv skriver
 beløbene fra lønsedlen. Beregningen skal dække de fleste offentligt ansatte, ikke alle. Der er ingen særlige lønfelter til resten (§6).
 
 ## 2. Hvilke regler gælder?
@@ -48,6 +48,11 @@ beløbene fra lønsedlen. Beregningen skal dække de fleste offentligt ansatte, 
 
 ## 3. Beregningsprincipper
 
+**Der er to lønindtastninger: pensionsgivende og ikke-pensionsgivende løn.** Programmet kan ikke vide, hvad en indtastet løn består af. Der er
+derfor på ethvert tidspunkt én sats for hver af pension, fritvalg mv., og en sats for en bestemt del af lønnen må ikke findes i data, beregning,
+felter eller dokumenter. Ikke-pensionsgivende løn giver aldrig pension, uanset overenskomst. Typerne `Grundydelse` og `AfledtYdelse`
+(`klRegelsaetOpslag.ts`) kan ikke udtrykke andet: Pension og fritvalg beregnes af den pensionsgivende løn, og alle andre ydelser af hele lønnen.
+
 ### 3.1. Ydelserne beregnes side om side
 
 Hver ydelse har sin egen sats og sit eget grundlag, og ingen ydelse beregnes af en anden ydelses procent. Den private formel, hvor
@@ -56,7 +61,7 @@ tillæggene ganges sammen, må aldrig bruges, når de offentlige regler gælder.
 | Tegn | Betydning |
 |---|---|
 | Lp | Pensionsgivende løn |
-| Li | Ikke-pensionsgivende løn, herunder arbejdstidstillæg |
+| Li | Ikke-pensionsgivende løn |
 | P | Hele pensionsbidraget. P/3 er egetbidraget, som arbejdsgiveren også betaler |
 | F | Fritvalg udbetalt som løn: et selvstændigt fritvalgstillæg eller pension over en grænse |
 | C | Midlertidigt løntillæg, som nogle overenskomster giver 1. april – 31. december 2027 |
@@ -65,7 +70,6 @@ tillæggene ganges sammen, må aldrig bruges, når de offentlige regler gælder.
 | Ydelse | Grundlag | Periode |
 |---|---|---|
 | Pension, fritvalgstillæg og midlertidigt løntillæg | Lp | Efter overenskomsten |
-| Pension af arbejdstidstillæg, en del af P | Li | Kun månedslønnede på de overenskomster, der har en sats |
 | Særlig feriegodtgørelse (ferietillæg) | Lp + Li | Til og med 2027 |
 | Feriegodtgørelse | B | Altid. Fra 2028 kun uden løn under ferie |
 | Store Bededagstillæg, kun månedslønnede | Lp + Li + F + C + P | Fra 1. januar 2024, til det er lagt ind i ferietillægget |
@@ -198,7 +202,6 @@ Et privat navn på en offentlig arbejdsgiver eller med en offentlig overenskomst
 | Skift af stilling eller erfaringstrin i perioden | Nyt ansættelsesforhold med den nye gruppe. Hjælpeteksten siger det |
 | Tjenestemand | Pensionen følger ikke satserne. Hjælpeteksten ved overenskomsten siger det |
 | Fyldt 70 år, pensionskarens eller mange rådighedsvagter | «Beløb». Der er ingen aldersberegning og ingen ekstra lønkolonner |
-| Resultatløn | Skrives i den kolonne, lønsedlen viser. Om den er pensionsgivende, kan afhænge af en lokal aftale |
 | Timelønnet i kommune eller region med en egen feriegodtgørelse under 15 % | Gul forklaring om 6. ferieuge og forhøjelsen |
 | Tom pension | Manglende indtastning, som spærrer. 0 % er et svar. Et tomt fritvalg er intet fritvalg |
 | Sygeferiegodtgørelse | Ingen pension, hverken i kravet eller i fradraget for feriepenge af sygeløn |
@@ -218,18 +221,19 @@ Afgørelserne er bindende og genåbnes ikke uden ny viden.
 | 7 | Det årlige bidrag lægges til fra 1. januar 2027 og afløser de 2,5 procentpoint for 6. ferieuge | Det er en opsparing til fridage, og optjeningen begynder da |
 | 8 | Seniorbidrag indgår ikke | – |
 | 9 | Satser med flere muligheder vælges på en liste, og programmet følger ændringerne | Satsen afhænger af stillingen, og kilderne dækker ikke alle perioder. En låst sats kunne derfor være forkert |
-| 10 | Pension af arbejdstidstillæg beregnes af hele kolonnen for ikke-pensionsgivende løn med den laveste af overenskomstens satser | Der spørges ikke om flere lønfelter |
+| 10 | Lønnen er kun pensionsgivende eller ikke-pensionsgivende, og hver ydelse har kun én sats på ethvert tidspunkt | Programmet kan ikke vide, hvad lønnen består af (§3) |
 | 11 | Statsansatte under sygemelding følger nr. 2, selv om statens sats er én samlet ydelse | Samme juridiske princip |
 | 12 | RLTN-overenskomsten følger regionernes regler, som KL-overenskomsten følger kommunernes | Samme lønpakke med og uden overenskomsten |
 | 13 | En tom pension spærrer, også i gemte sager med KL- eller RLTN-overenskomsten | Næsten alle offentligt ansatte har pension |
 | 14 | Advarslen om overenskomst og regulering går kun fra privat arbejdsgiver til offentligt grundlag | Den omvendte kombination er almindelig |
+| 15 | «KL-lønaftaler», «KRL satstabel» og statistik er hver især den eneste reguleringssats og anvendes på hele lønnen | `eo-snapshot-contract.md` §1.1 |
 
 ## 8. Forkastede løsninger
 
 - **Den private formel omskrevet til ydelser.** Det kunne ændre ører i afsluttede sager uden gevinst for brugeren.
 - **«Arbejdsgiver» skjuler overenskomster og reguleringsformer.** Et forkert valg ville fjerne det rigtige fra listen, og modstriden kunne ikke ses.
 - **Programmet ændrer selv «Arbejdsgiver».** En tavs ændring kan flytte beløbet. Der advares i stedet.
-- **Flere lønkategorier** til vagter, merarbejde og resultatløn. «Beløb» dækker de særlige tilfælde.
+- **Flere slags løn end de to,** eller en særskilt pensionssats for noget af lønnen (§3). «Beløb» dækker de særlige tilfælde.
 - **Et felt for stilling.** Satslisterne viser gruppen.
 - **At gemme tallet eller udlede gruppen af det.** To grupper kan have samme sats i dag og forskellig sats senere; et gæt ville regulere forkert uden varsel.
 - **En gemt metodeversion for ældre sager.** Se §7, nr. 5.
@@ -245,20 +249,21 @@ Afgørelserne er bindende og genåbnes ikke uden ny viden.
 
 - **Løn under ferie trækkes ikke særskilt fra.** `beregnKlLoenpakke` kan holde den ude af grundlaget, men ingen flade oplyser beløbet. Opgøres
   sagen i arbejdsdage, er lønnen for feriedagene allerede udgået, før ydelserne beregnes.
-- **`resultatloenPensionsgivende`** i regelsættene er kun oplysning. Ingen flade viser eller bruger den.
-- **Ikke-pensionsgivende løn indgår ikke i reguleringen,** fordi den ikke er kendt på begge datoer. Dokumentet siger det.
+- **Ikke-pensionsgivende løn indgår ikke i de lønpakker, «Overenskomst» måler stigningen på,** fordi den ikke er kendt på begge datoer.
+  Dokumentet siger det. Den målte procent anvendes på hele lønnen.
 - **Aftaler, der endnu ikke er trykt,** er kun læst som forlig: fritvalgsordningen fra 2028 og satserne for 70.01 og 31.01 fra 1. april 2027. De
   kontrolleres, når den færdige tekst kommer.
 
 ## 11. Testkobling
 
 - `src/__tests__/data/offentligeLoenregler.test.ts` (validering, satser mod en uafhængig tabel, faste id'er)
-- `src/__tests__/domain/loen/kl/klLoenpakke.test.ts` (facit, skæringsdatoer, side om side mod kumulativ)
+- `src/__tests__/domain/loen/kl/klLoenpakke.test.ts` (facit, skæringsdatoer, side om side mod kumulativ, kun to slags løn)
 - `src/__tests__/domain/loen/kl/kommunaleFaggrupper.test.ts` (facit for faggrupperne og ukendte satser)
 - `src/__tests__/domain/loen/loenpakkeregler.test.ts` (§2)
 - `src/__tests__/domain/loen/offentligeYdelserForSag.test.ts` (fra felter til ydelser)
 - `src/__tests__/domain/loen/satsvalg.test.ts` (§4.1)
 - `src/__tests__/domain/loen/arbejdsgiverAdvarsler.test.ts` og `src/__tests__/domain/loen/arbejdsgiverNavn.test.ts` (§5)
-- `src/__tests__/domain/erstatningsopgoerelse/offentligLoenIndependentOracle.test.ts` (hele opgørelser regnet uden programmets kode)
+- `src/__tests__/domain/erstatningsopgoerelse/offentligLoenIndependentOracle.test.ts` (hele opgørelser regnet uden programmets
+  kode og §7, nr. 15)
 - `src/__tests__/domain/aarsloen/aarsloenOffentligeRegler.test.ts` (Årsløn)
 - `src/__tests__/document/offentligeLoenpakkerDokumenter.test.ts` (PDF og Word mod siden og beviset)

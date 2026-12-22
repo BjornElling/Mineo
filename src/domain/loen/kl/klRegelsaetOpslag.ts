@@ -45,27 +45,28 @@ export type Loendel =
   | 'udbetaltFritvalg'
   | 'egetbidrag'
   | 'arbejdsgiverbidrag';
-type IndtastetLoendel = Extract<Loendel, 'pensionsgivende' | 'ikkePensionsgivende'>;
 
 export type Satsdel = Readonly<{ betegnelse: string; pct: number; kilde?: Kilde }>;
 
 type YdelseBase = Readonly<{ betegnelse: string; pct: number; dele: NonEmpty<Satsdel> }>;
 
 /**
- * Pension og fritvalg er selv en del af de øvrige ydelsers grundlag. De kan derfor kun beregnes af den indtastede løn, og
- * ingen ydelse kan komme til at indgå i sit eget grundlag.
+ * Pension og fritvalg er selv en del af de øvrige ydelsers grundlag. De beregnes kun af den pensionsgivende løn, og typen har
+ * intet grundlag at vælge: ikke-pensionsgivende løn kan aldrig give pension, og ingen ydelse kan indgå i sit eget grundlag.
  */
-export type Grundydelse = YdelseBase & Readonly<{ grundlag: NonEmpty<IndtastetLoendel> }> & (
+export type Grundydelse = YdelseBase & Readonly<{ grundlag: readonly ['pensionsgivende'] }> & (
   | Readonly<{
     art: 'pension';
     /** Den del af satsen, den ansatte har valgt at få som løn. En fordeling af pensionen; totalen er den samme. */
     udbetalesSomLoenPct: number;
   }>
-  | Readonly<{ art: 'pensionAfArbejdstidstillaeg' | 'fritvalgstillaeg' | 'midlertidigtLoentillaeg' }>
+  | Readonly<{ art: 'fritvalgstillaeg' | 'midlertidigtLoentillaeg' }>
 );
+/** Alle øvrige ydelser beregnes af hele den indtastede løn. Ingen ydelse kan beregnes af den ikke-pensionsgivende løn alene. */
+type BredtGrundlag = readonly ['pensionsgivende', 'ikkePensionsgivende', ...Loendel[]];
 export type AfledtYdelse = YdelseBase & Readonly<{
   art: 'saerligFeriegodtgoerelse' | 'feriegodtgoerelse' | 'storeBededag' | 'fritvalgsbidrag' | 'aarligtFritvalgsbidrag' | 'shSo';
-  grundlag: NonEmpty<Loendel>;
+  grundlag: BredtGrundlag;
   udenLoenUnderFerie: boolean;
 }>;
 export type GaeldendeYdelse = Grundydelse | AfledtYdelse;
@@ -84,21 +85,24 @@ const ydelseBase = {
   pct: z.number().finite(),
   dele: mindstEn(z.object({ betegnelse: z.string(), pct: z.number().finite(), kilde: kildeSchema.optional() }).strict()),
 };
-const indtastetGrundlag = mindstEn(z.enum(['pensionsgivende', 'ikkePensionsgivende']));
+const pensionsgivendeGrundlag = z.tuple([z.literal('pensionsgivende')]);
 /** Ydelserne, som reguleringsbeviset bærer dem. */
 export const gaeldendeYdelserSchema: z.ZodType<readonly GaeldendeYdelse[]> = z.array(z.union([
   z.object({
-    ...ydelseBase, art: z.literal('pension'), grundlag: indtastetGrundlag, udbetalesSomLoenPct: z.number().finite(),
+    ...ydelseBase, art: z.literal('pension'), grundlag: pensionsgivendeGrundlag, udbetalesSomLoenPct: z.number().finite(),
   }).strict(),
   z.object({
     ...ydelseBase,
-    art: z.enum(['pensionAfArbejdstidstillaeg', 'fritvalgstillaeg', 'midlertidigtLoentillaeg']),
-    grundlag: indtastetGrundlag,
+    art: z.enum(['fritvalgstillaeg', 'midlertidigtLoentillaeg']),
+    grundlag: pensionsgivendeGrundlag,
   }).strict(),
   z.object({
     ...ydelseBase,
     art: z.enum(['saerligFeriegodtgoerelse', 'feriegodtgoerelse', 'storeBededag', 'fritvalgsbidrag', 'aarligtFritvalgsbidrag', 'shSo']),
-    grundlag: mindstEn(z.enum(['pensionsgivende', 'ikkePensionsgivende', 'udbetaltFritvalg', 'egetbidrag', 'arbejdsgiverbidrag'])),
+    grundlag: z.tuple(
+      [z.literal('pensionsgivende'), z.literal('ikkePensionsgivende')],
+      z.enum(['pensionsgivende', 'ikkePensionsgivende', 'udbetaltFritvalg', 'egetbidrag', 'arbejdsgiverbidrag']),
+    ),
     udenLoenUnderFerie: z.boolean(),
   }).strict(),
 ]));
@@ -126,13 +130,10 @@ export type Ydelsesforhold = Readonly<{
   shSoPct?: number;
   /** En regulering, der kun måler ændringen mellem to datoer, bruger den første kendte sats på dagene før den. */
   maalerKunStigningen?: true | undefined;
-  /** Er der ingen ikke-pensionsgivende løn, er en ukendt sats for pension af arbejdstidstillæg uden betydning. */
-  udenIkkePensionsgivendeLoen?: boolean;
 }>;
 
-/** `arbejdstidstillaeg` er pensionen af den ikke-pensionsgivende løn. Satsen har intet felt og påvirker ikke de øvrige. */
 export type Satsmangel = Readonly<{
-  felt: 'pension' | 'fritvalg' | 'ferieydelse' | 'arbejdstidstillaeg' | 'regler';
+  felt: 'pension' | 'fritvalg' | 'ferieydelse' | 'regler';
   aarsag: 'ikkeValgt' | 'ukendtGruppe' | 'foerSatserne' | 'uafklaret' | 'ophoert';
   forklaring: string;
   /** Første dag, satsen er kendt, når datoen ligger før. */
@@ -284,14 +285,6 @@ export const resolveOffentligeYdelser = (
     const dele: NonEmpty<Satsdel> = fritvalgTilPension ? [pension, fritvalgTilPension] : [pension];
     ydelser.push({ art: 'pension', betegnelse: 'Pension', pct: sum(dele), dele, grundlag: ['pensionsgivende'], udbetalesSomLoenPct });
   }
-  const { pensionAfArbejdstidstillaeg } = regelsaet;
-  // Tillæggene er kun pensionsgivende for den, der er omfattet af pensionsordningen.
-  if (pensionAfArbejdstidstillaeg?.ferieformer.includes(ferieform) && pension?.pct !== 0) {
-    const { serie } = pensionAfArbejdstidstillaeg;
-    const erUdenBetydning = forhold.udenIkkePensionsgivendeLoen === true && slaaSatsOp(serie, dato).status !== 'kendt';
-    const sats = erUdenBetydning ? undefined : kraevSats(serie, 'arbejdstidstillaeg', 'Pension af arbejdstidstillæg');
-    if (sats) ydelser.push({ art: 'pensionAfArbejdstidstillaeg', betegnelse: sats.betegnelse, pct: sats.pct, dele: [sats], grundlag: ['ikkePensionsgivende'] });
-  }
   if (fritvalgstillaeg && fritvalgstillaeg.pct !== 0) {
     ydelser.push({ art: 'fritvalgstillaeg', betegnelse: 'Fritvalgstillæg', pct: fritvalgstillaeg.pct, dele: [fritvalgstillaeg], grundlag: ['pensionsgivende'] });
   }
@@ -306,7 +299,7 @@ export const resolveOffentligeYdelser = (
   const tilfoej = (
     art: AfledtYdelse['art'],
     betegnelse: string,
-    grundlag: NonEmpty<Loendel>,
+    grundlag: BredtGrundlag,
     dele: readonly Satsdel[],
     udenLoenUnderFerie = false,
   ): void => {
@@ -454,7 +447,6 @@ export const hentSkaeringsdatoer = (regelsaet: Regelsaet): readonly ISODateStrin
     ...Object.values(omraade.fritvalgsordning.aarligt),
     ...grupper.flatMap(({ serie, timeloennet }) => (timeloennet ? [serie, timeloennet] : [serie])),
     ...regler.flatMap(serierI),
-    ...(regelsaet.pensionAfArbejdstidstillaeg ? [regelsaet.pensionAfArbejdstidstillaeg.serie] : []),
   ];
   return sortIsoDates(new Set([
     ...regler.flatMap(forvalgsskiftI),

@@ -115,6 +115,53 @@ describe('løn under ferie i arbejdsdage: tabet', () => {
     expect(tab(buildValues([jobA(), jobB(5_000)], { ...loeseFoer, ...loeseITaf }))).toBe(491_340);
   });
 
+  describe('løse feriedage i en senere række', () => {
+    // Job A er 35.000 kr. om måneden før skaden. 1. juli begynder et nyt job med 10.000 kr. om måneden, begge med løn under
+    // ferie. 253 - 5 = 248 dage x 1.860,24 er 461.339,52. Lønnen i det nye job er 6 x 11.250 = 67.500, og for de fem
+    // feriedage i juli udgår 5/23 x 11.250 = 2.445,65.
+    const FORAAR = { id: 'foraar', fra: iso('2025-01-01'), til: iso('2025-06-30'), loseFeriedage: undefined };
+    const EFTERAAR = { id: 'efteraar', fra: iso('2025-07-01'), til: iso('2025-12-31') };
+    const sag = (tilstand: 'uarbejdsdygtig' | 'delvist-uarbejdsdygtig', loseFeriedage: number | undefined, patch: Partial<Values> = {}) =>
+      buildValues([jobA(), buildEmployment('B', maaneder(2025, 7, 12, 10_000), loenUnderFerie)], {
+        tafPerioder: [{ ...FORAAR, tilstand: 'uarbejdsdygtig' }, { ...EFTERAAR, tilstand, loseFeriedage }], ...patch,
+      });
+
+    it.each([
+      ['samme tilstand', sag('uarbejdsdygtig', 5)],
+      ['forskellig tilstand', sag('delvist-uarbejdsdygtig', 5)],
+      ['de samme dage med datoer', sag('uarbejdsdygtig', undefined, { ferieperioder: [{ id: 'g', fra: iso('2025-07-01'), til: iso('2025-07-07') }] })],
+    ])('%s: kravet er 461.339,52 - 65.054,35', (_navn, values) => {
+      expect(kroner(values)).toEqual({ tab: 396_285.17, indtaegt: 65_054.35 });
+    });
+
+    it('i én række for hele året ligger dagene i januar, og hele lønnen fra juli trækkes fra', () => {
+      const values = sag('uarbejdsdygtig', undefined, {
+        tafPerioder: [{ id: 'taf', ...TAF_AAR, tilstand: 'uarbejdsdygtig', loseFeriedage: 5 }],
+      });
+      expect(kroner(values)).toEqual({ tab: 393_839.52, indtaegt: 67_500 });
+    });
+
+    it('har rækken ikke plads til dagene, spærrer opgørelsen, også når naborækken har plads', () => {
+      const opgoerelse = (loseFeriedage: number) => computeEoSnapshot({
+        revision: 'plads-i-raekken',
+        stamdataValues: { ...stamdata, skadestype: 'Arbejdsulykke' },
+        eoValues: medSatstabelFraFasteSatser(withSfggIngenForEmployments(buildValues([jobA()], {
+          tafPerioder: [
+            { id: 'kort', fra: iso('2025-01-01'), til: iso('2025-01-05'), tilstand: 'uarbejdsdygtig', loseFeriedage },
+            { id: 'nabo', fra: iso('2025-01-06'), til: TAF_AAR.til, tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
+          ],
+        }))),
+        dagsDatoISO: iso('2026-01-15'),
+      });
+      // Nytårsdag og weekenden den 4.-5. giver kun den 2. og 3. januar.
+      expect(opgoerelse(2).data).not.toBeNull();
+      expect(eoSnapshotToTafKravGrafDocument(opgoerelse(2)).kind).toBe('ok');
+      expect(opgoerelse(3).data).toBeNull();
+      expect(JSON.stringify(opgoerelse(3).invariants)).toContain('overstiger mulige arbejdsdage i perioden (maksimalt 2)');
+      expect(eoSnapshotToTafKravGrafDocument(opgoerelse(3)).kind).toBe('blocked');
+    });
+  });
+
   it('et bijob uden løn under ferie flytter ikke hovedjobbets dagsløn', () => {
     // Bijobbets 67.500 kr. er tjent på 229 dage: 294,76 kr. pr. dag oven i 1.860,24 kr.
     expect(tab(buildValues([jobA(), jobB(5_000)], ferieFoer))).toBe(545_215);

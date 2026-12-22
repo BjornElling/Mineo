@@ -48,7 +48,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Gennemført |
 | K6 | Dokumentation; KL-planen slettet | Gennemført |
 | R | Uafhængigt review, rettelser, fuld testkørsel og e2e | Gennemført |
-| S | Udviklerens afgørelser efter reviewet (se «Næste opgaver») | Ikke begyndt |
+| S | Udviklerens afgørelser efter reviewet: to slags løn, løse feriedage i egen række | Gennemført |
 
 ## Udviklerens afgørelser efter reviewet
 
@@ -56,17 +56,11 @@ Afgjort og ikke længere åbne spørgsmål:
 
 - **Skjulte feriefelter, der bliver synlige i gamle sager,** er godkendt. Ugyldige gamle datoer spærrer, til de er rettet.
 - **Reguleringen er uden ikke-pensionsgivende løn.** Et ansættelsesforhold har én pensionsgivende og én ikke-pensionsgivende lønsum og på
-  ethvert tidspunkt kun én sats for hver af pension, fritvalg mv. Ingen særskilte satser for bestemte dele af lønnen.
+  ethvert tidspunkt kun én sats for hver af pension, fritvalg mv. Ingen særskilte satser for bestemte dele af lønnen
+  (`kl-loenberegning-contract.md` §3).
 - **Reguleringsformerne ændres ikke.** KL-lønaftaler, KRL satstabel og de statistiske modeller er hver især den eneste reguleringssats og
-  anvendes på den fulde samlede løn. Ingen note eller advarsel om satser, der ikke er med.
-- **Løse feriedage bliver i den række, de er skrevet i.**
-
-## Næste opgaver
-
-1. Fjern den særskilte pension af arbejdstidstillæg (73.01 og 70.01) fra data, beregning, sider, dokumenter og kontrakter.
-2. Lad løse feriedage blive i deres egen række.
-3. Fjern det ubrugte `resultatloenPensionsgivende` og omtalen af resultatløn i `kl-loenberegning-contract.md` §6, §8 og §10. Programmet må
-   ikke kende eller omtale særskilte dele af lønnen.
+  anvendes på den fulde samlede løn. Ingen note eller advarsel om satser, der ikke er med (`eo-snapshot-contract.md` §1.1).
+- **Løse feriedage bliver i den række, de er skrevet i** (`eo-snapshot-contract.md` §2.3).
 
 ## Noter til næste fase
 
@@ -79,9 +73,8 @@ Afgjort og ikke længere åbne spørgsmål:
 - `helpers/indtaegtPerioder.ts`: `buildIncomeForBeregningsperiode` er eneste vej til beregningsperiodens indkomst, og beløbene
   er allerede nedsat. `buildIncomeForRanges` bruges til TAF-perioden, hvor feriedagenes løn udgår dag for dag. Forskellen ligger i
   kontekstens `LoenUnderFerieRegel`. En kontekst skal bygges til hele TAF-perioden, før den bruges på et enkelt år.
-- `engines/tafDaySets.ts`: `buildFeriedageSetForRange` og `buildTafFeriedageSet` ejer, hvilke dage der er ferie, også de løse. Når U1
-  indfører tilstandsbevidst sammenlægning, skal både dagtællingen og `buildTafFeriedageSet` have de samme perioder ind; ellers udgår
-  lønnen for andre dage end dem, der tælles fra.
+- `engines/tafDaySets.ts`: `buildFeriedageSetForRange` og `buildTafFeriedageSet` ejer, hvilke dage der er ferie, også de løse.
+  Dagtællingen og `buildTafFeriedageSet` skal have de samme perioder ind; ellers udgår lønnen for andre dage end dem, der tælles fra.
 - Dokumentlinjen kommer fra `arbejdssteder[].loenUnderFerie` i `IndkomstSkadestidspunktModel`. De viste linjer summerer til «I alt» i øre.
 - Facit for to job i samme opgørelse (tabellen i `tabt-arbejdsfortjeneste.md`) er låst i `fradragAfFerieVedLoenUnderFerie.test.ts` med ferietillæg på 1 % uden ret til 6. ferieuge.
 
@@ -91,7 +84,7 @@ Afgjort og ikke længere åbne spørgsmål:
   med samme tilstand sammen. Tilstanden følger med gennem opgørelsens grænser, afskæringerne, dagtællingen, årsopdelingen og
   `periodiseringer.tafPerioder[].tilstand` i det kanoniske output. `kraevTafTilstand` kaster, hvis en række uden tilstand når
   motoren; validatoren har da allerede spærret.
-- Løse feriedage placeres pr. række af `placeLoseFeriedageForRows` (`tafDaySets.ts`), så de bliver i deres egen tilstand.
+- Løse feriedage placeres af `placeLoseFeriedageIRaekkerne` (`tafDaySets.ts`) i den række, de er skrevet i.
 - `resolveRetTilSjetteFerieuge` (`helpers/retTilSjetteFerieuge.ts`) er eneste vej til valget. Kun et udtrykkeligt valg gemmes.
 - Tilstanden kom til i filversion 3.19. `omlaegErstatningsopgoerelse` (`persistence/eoOmlaegning.ts`) kører satstabellen,
   feriesatserne og derefter `omlaegUarbejdsdygtighed`. En fil gemt med 3.19 mellem U1 og U2 får ikke feriesatserne omregnet; branchen er ikke udgivet.
@@ -236,6 +229,28 @@ Afgjort og ikke længere åbne spørgsmål:
 
 ## Til udvikleren
 
+### Fra S – dine afgørelser efter reviewet
+
+1. **Ikke-pensionsgivende løn giver ikke længere pension i nogen overenskomst.** Det ændrer kun beløb for SOSU-ansatte og ansatte på
+   sygeplejerskeoverenskomsten, og de overenskomster findes kun på denne branch. Eksempel: En sygemeldt SOSU-ansat med 30.000 kr. i pensionsgivende
+   og 2.800 kr. i ikke-pensionsgivende løn i december 2026 går fra 43.261,40 kr. til 43.021,79 kr. om måneden.
+2. **SOSU-sager før april 2024 og sygeplejerskesager før april 2018 spærres ikke længere,** når der er ikke-pensionsgivende løn. Den manglende sats
+   bruges ikke mere.
+3. **Løse feriedage bliver i deres egen række, og det kan ændre ældre sager.** Det gælder sager, der opgøres i arbejdsdage, har to eller flere
+   TAF-perioder lige efter hinanden og har løse feriedage i en anden periode end den første. Antallet af dage er det samme, men de udgår nu af den
+   rigtige periode:
+   - **Dagslønnen er steget mellem perioderne:** Kravet falder. Er dagslønnen 1.500 kr. i 2024 og 1.545 kr. i 2025, og er der 10 løse dage i 2025, bliver
+     kravet 450 kr. lavere.
+   - **Løn under ferie i den senere periode:** Kravet stiger. Et nyt job 1. juli med 10.000 kr. om måneden og 5 løse dage giver 396.285,17 kr. mod før
+     393.839,52 kr.
+   - **Fordelingen på kalenderår** kan flytte sig mellem to år, også når kravet er uændret.
+
+   Programmet siger det ikke ved åbning.
+4. **Er der ikke plads til de løse dage i rækken,** spærrer programmet som hidtil med en rød besked om, hvor mange der er plads til. Ingen dage flyttes til
+   næste periode.
+5. **Midlertidigt løntillæg i 2027 er bevaret.** HK, akademikere og kandidater får det af hele den pensionsgivende løn. Det er en ydelse i
+   overenskomsten og ikke en særlig sats for noget af lønnen.
+
 ### Fra R – det afsluttende review
 
 1. **Statsansatte, der er delvist uarbejdsdygtige fra 2027, får et lidt for højt krav.** Det årlige bidrag på 2,60 % skal ikke regnes af løn
@@ -255,10 +270,9 @@ Ingen af punkterne standser arbejdet. De er valg, hvor planen var tavs, eller f�
 1. **Åbnede sager kan få et andet beløb.** Det gælder sager i arbejdsdage, hvor et job har «Fuld løn under ferie» = Ja, og der er
    registreret ferie. Eksempel: et hovedjob på 35.000 kr. med løn under ferie og et bijob på 5.000 kr. uden, 25 feriedage og et års
    sygemelding gav før 596.594 kr. og giver nu 545.215 kr. Programmet siger det ikke ved åbning. Det følger planen.
-2. **Løse feriedage regnes som de første arbejdsdage i perioden,** fordi programmet ikke ved, hvornår de blev holdt. Begynder
-   skadelidte i et nyt job 1. juli med 10.000 kr. om måneden og løn under ferie, og skrives 5 løse feriedage for hele året, lægges de i
-   januar, og hele lønnen fra juli trækkes fra. Skrives ferien i stedet med datoer i juli, trækkes 2.445,65 kr. mindre fra. Datoer er
-   derfor mest præcise. Udvikleren har afgjort, at dagene skal blive i den række, de er skrevet i (se «Næste opgaver»).
+2. **Løse feriedage regnes som de første arbejdsdage i deres række,** fordi programmet ikke ved, hvornår de blev holdt. Begynder skadelidte i
+   et nyt job 1. juli, bør perioden derfor deles i to rækker dér, eller ferien skrives med datoer. Ellers lægges dagene i januar, og hele
+   lønnen fra det nye job trækkes fra.
 3. **Angivet dagsløn er uændret.** Dér spørger programmet ikke, om et job har løn under ferie. Holder skadelidte ferie med løn i
    TAF-perioden, udgår feriedagene af kravet, men lønnen for dem trækkes stadig fra. Skal det rettes, må spørgsmålet også vises dér.
 4. **ATP og tillæg angivet som beløb nedsættes også.** I opgørelsen får linjerne tilføjelsen «(uden feriedage)», så beløbet
@@ -449,38 +463,26 @@ Ingen beløb er ændret, og private dokumenter er uændrede. Punkterne er valg, 
 Eksisterende sager er uændrede; de nye overenskomster gælder først, når brugeren vælger dem. Punkterne er valg, hvor planen eller kilderne
 var tavse.
 
-1. **Aften- og nattillæg før 2026 giver lidt for lav pension.** SOSU-ansatte havde én pensionssats for aften og nat og en lavere for weekend, og
-   programmet spørger ikke, hvilke tillæg der er tale om. Det bruger den laveste. Eksempel: 3.000 kr. i nattillæg i 2025 giver 216,90 kr. i pension
-   mod 234,60 kr. I 2024 er forskellen større: 60 kr. mod 180 kr. Fra 2026 er satserne ens.
-2. **En tredjedel af pensionen af tillæggene indgår i feriegodtgørelsen** som anden pension. Aftalerne siger det ikke udtrykkeligt. Pensionen
-   af 3.000 kr. i tillæg øger derfor feriegodtgørelsen med ca. 12 kr. om måneden.
-3. **Timelønnede får ingen pension af arbejdstidstillæg.** For sygeplejersker kan overenskomsten læses sådan, at timelønnede også har
-   den. Er det rigtigt, er kravet for dem lidt for lavt.
-4. **SOSU og medhjælpere fik pension i stedet for løn som standard.** Skiftet gjaldt nyansatte 1. april 2025 og alle andre 1. januar 2026.
+1. **SOSU og medhjælpere fik pension i stedet for løn som standard.** Skiftet gjaldt nyansatte 1. april 2025 og alle andre 1. januar 2026.
    Programmet bruger 1. januar 2026 for alle. En nyansat fra 2025 kan selv vælge «går til pension».
-5. **Stigningen er regnet uden aften- og weekendtillæg.** Det er samme regel som for alle andre med ikke-pensionsgivende løn, men betyder mere for SOSU og
-   sygeplejersker. Dokumentet siger det. Udvikleren har afgjort, at det skal være sådan.
-6. **Sygeplejersker og akademikere har deres egne løntrin, som programmet ikke kender.** Brugeren vælger det trin på KL's lønskala, der har samme
+2. **Sygeplejersker og akademikere har deres egne løntrin, som programmet ikke kender.** Brugeren vælger det trin på KL's lønskala, der har samme
    grundløn, og trinnet bruges kun til at måle stigningen. Både siden og dokumentet forklarer det. En anden reguleringsform kan også vælges.
-7. **Nogle satser er udeladt, fordi kilderne mangler eller er uenige.** Vælges en af dem, eller ligger lønnen før den første kendte sats, siger programmet,
+3. **Nogle satser er udeladt, fordi kilderne mangler eller er uenige.** Vælges en af dem, eller ligger lønnen før den første kendte sats, siger programmet,
    hvilken sats der mangler, og spærrer dokumenterne. Brugeren kan vælge «Anden sats» og skrive den selv. Det gælder:
    - pensionen for pædagogmedhjælpere og -assistenter før 1. april 2024, for sygeplejerskeoverenskomsten før 1. april 2016 og for de øvrige tre før 1. april 2022
-   - pension af arbejdstidstillæg for SOSU før 1. april 2024 og for sygeplejersker før 1. april 2018. Her er der intet felt til satsen, og det
-     spærrer kun, når der er skrevet ikke-pensionsgivende løn. Vælges den generelle KL-overenskomst i stedet, skriver brugeren selv
-     satserne, men så beregnes der ingen pension af tillæggene
    - ferietillægget for kandidater på sygeplejerskeoverenskomsten i 2016
    - psykomotoriske terapeuters pension fra 2028 og timelønnede hjemmehjælpere, sygehjælpere, plejere m.fl.
    - hvor meget af pensionen kandidater på sygeplejerskeoverenskomsten kunne få som løn 2022–2025, og hvor meget alle på den overenskomst kan få fra 1. april 2027.
      Det spærrer kun, når udbetaling som løn er valgt
    - bygningskonstruktører, som har deres egen overenskomst, og bibliotekarer, der er tilkaldevikarer
-8. **Vælges «Anden sats» for pensionen på sygeplejerskeoverenskomsten,** skal brugeren også vælge ferietillæg, for det afhænger af faggruppen. Udbetaling af
+4. **Vælges «Anden sats» for pensionen på sygeplejerskeoverenskomsten,** skal brugeren også vælge ferietillæg, for det afhænger af faggruppen. Udbetaling af
    pension som løn kan da ikke vælges.
-9. **Pædagoger med 15 års beskæftigelse har 14,42 % før april 2025.** Det er forligets tal for den dag, satsen steg til 17 %.
-10. **Overenskomsternes numre står nu i navnene,** også for lærere (50.01) og HK (30.11), på siden og i dokumenterne. Brugeren kan taste nummeret, når feltet
-    er valgt. Er listen lukket, vælges der først, når cifrene kun passer på én. Navnet på sygeplejerskeoverenskomsten er for langt til det lukkede felt og
-    bliver skåret af; hele navnet står i listen og i dokumenterne.
-11. **Regionernes ferietillæg henviser nu til den fælles aftale om 6. ferieuge og ferieaftalen** i stedet for akademikernes overenskomst.
-12. **Ens måneder viste nogle gange beløb med en øres forskel** hos offentligt ansatte. Det er rettet. Private sager er uændrede.
+5. **Pædagoger med 15 års beskæftigelse har 14,42 % før april 2025.** Det er forligets tal for den dag, satsen steg til 17 %.
+6. **Overenskomsternes numre står nu i navnene,** også for lærere (50.01) og HK (30.11), på siden og i dokumenterne. Brugeren kan taste nummeret, når feltet
+   er valgt. Er listen lukket, vælges der først, når cifrene kun passer på én. Navnet på sygeplejerskeoverenskomsten er for langt til det lukkede felt og
+   bliver skåret af; hele navnet står i listen og i dokumenterne.
+7. **Regionernes ferietillæg henviser nu til den fælles aftale om 6. ferieuge og ferieaftalen** i stedet for akademikernes overenskomst.
+8. **Ens måneder viste nogle gange beløb med en øres forskel** hos offentligt ansatte. Det er rettet. Private sager er uændrede.
 
 ### Fra K6 – fund under gennemgangen af dokumentation og tekster
 

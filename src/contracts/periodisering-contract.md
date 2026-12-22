@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md` og relevante domænekontrakter.  
-**Senest verificeret mod kode:** 2026-12-22
+**Senest verificeret mod kode:** 2026-12-23
 
 Dette dokument fastlægger den bindende taksonomi for periodisering, dagtælling og fradragsregler i Mineo.
 
@@ -199,8 +199,9 @@ For EO gælder:
     lå, og et ansættelsesforhold, hvis rækker ikke dækker ferien, nedsættes ikke. En række uden løn dækker ingen dage
   - **TAF-perioden:** lønnen for hver feriedag udgår af den lønrække, den ligger i
   - **SH-dage:** dagene tælles ikke, men lønnen for dem bliver i indkomsten; intet andet erstatter den
-- de løse feriedage er de samme dage i dagtællingen og i indkomsten: de første ledige hverdage i den sammenhængende
-  periode med rækkens egen tilstand (`buildFeriedageSetForRange`, `buildTafFeriedageSet`). Beregnes kun en del af perioden (et kalenderår), placeres de stadig fra hele periodens start
+- de løse feriedage er de samme dage i dagtællingen og i indkomsten: de første ledige hverdage i beregningsperioden, og i
+  TAF-perioden i den række, de er skrevet i (`buildFeriedageSetForRange`, `buildTafFeriedageSet`; `eo-snapshot-contract.md` §2.3).
+  Beregnes kun en del af perioden (et kalenderår), placeres de stadig fra hele rækkens start
 - ved angivet løn stilles spørgsmålet om løn under ferie ikke, og indkomsten i TAF-perioden er uændret. I måneder
   fradrages ferie aldrig
 - enhver beregning, kontrol og visning af beregningsperiodens indkomst går gennem `buildIncomeForBeregningsperiode`

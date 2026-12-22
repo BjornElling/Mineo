@@ -231,22 +231,10 @@ export const REGELSAET_70_01: Regelsaet = {
       KANDIDATER,
     ],
   },
-  pensionAfArbejdstidstillaeg: {
-    ferieformer: ['loenUnderFerie', 'feriegodtgoerelseEfterValg'],
-    serie: {
-      trin: [
-        { fraOgMed: iso('2018-04-01'), pct: 3, kilde: ok18('§ 9, stk. 6') },
-        { fraOgMed: iso('2019-04-01'), pct: 5, kilde: ok18('§ 9, stk. 6') },
-        { fraOgMed: iso('2025-01-01'), pct: 7.67, kilde: ok24('§ 9, stk. 5') },
-        { fraOgMed: iso('2026-01-01'), pct: 8.15, kilde: ok24('§ 9, stk. 5') },
-      ],
-    },
-  },
   // Kandidaterne har et andet ferietillæg og supplement. Uden en gruppe kendes de to derfor ikke.
   supplement: [SUPPLEMENT_TIMELOENNEDE],
   forhaandsvalgtFerieydelsesgruppe: {
     feriegodtgoerelseEfterValg: '70.01-paragraf-24-forhoejelse',
     timeloennet: '70.01-timeloen-forhoejelse',
   },
-  resultatloenPensionsgivende: false,
 };

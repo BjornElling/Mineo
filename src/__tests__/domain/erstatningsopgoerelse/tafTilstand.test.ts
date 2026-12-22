@@ -94,7 +94,7 @@ describe('buildTafRanges bærer tilstanden gennem afgrænsningen', () => {
   });
 });
 
-describe('løse feriedage bliver i deres egen tilstand', () => {
+describe('løse feriedage bliver i den række, de er skrevet i', () => {
   // Uge 6 (mandag 5. – søndag 11. februar 2024) og uge 7 (12. – 18. februar) har ingen helligdage.
   const samlet = [{ fra: iso('2024-02-05'), til: iso('2024-02-18') }];
   const dage = (rows: readonly TafPeriodeRow[]) => [...buildTafFeriedageSet(rows, [], samlet)].sort();
@@ -112,13 +112,44 @@ describe('løse feriedage bliver i deres egen tilstand', () => {
     expect(arbejdsdage.size).toBe(8);
   });
 
-  it('har begge rækker samme tilstand, placeres dagene fra den samlede periodes første hverdag', () => {
+  it('har begge rækker samme tilstand, bliver dagene også i den anden række', () => {
     const rows = [
       raekke('fuld-1', '2024-02-05', '2024-02-11', FULD),
       raekke('fuld-2', '2024-02-12', '2024-02-18', FULD, 2),
     ];
-    expect(dage(rows)).toEqual(['2024-02-05', '2024-02-06']);
-    expect(dage([raekke('en', '2024-02-05', '2024-02-18', FULD, 2)])).toEqual(dage(rows));
+    expect(dage(rows)).toEqual(['2024-02-12', '2024-02-13']);
+    // Én række for hele perioden siger ikke andet, end at dagene ligger i den.
+    expect(dage([raekke('en', '2024-02-05', '2024-02-18', FULD, 2)])).toEqual(['2024-02-05', '2024-02-06']);
+  });
+
+  it('dateret ferie og helligdage fylder i rækken, og dagene rykker frem i den', () => {
+    // Skærtorsdag og langfredag er 28. og 29. marts 2024, og anden påskedag er 1. april.
+    const rows = [
+      raekke('marts', '2024-03-25', '2024-03-31', FULD, 1),
+      raekke('april', '2024-04-01', '2024-04-05', FULD, 2),
+    ];
+    const ferie = [{ id: 'f', fra: iso('2024-03-25'), til: iso('2024-03-26') }, { id: 'g', fra: iso('2024-04-02'), til: iso('2024-04-02') }];
+    const perioden = [{ fra: iso('2024-03-25'), til: iso('2024-04-05') }];
+    expect([...buildTafFeriedageSet(rows, ferie, perioden)].sort())
+      .toEqual(['2024-03-25', '2024-03-26', '2024-03-27', '2024-04-02', '2024-04-03', '2024-04-04']);
+  });
+
+  it('overlapper to rækker, tager ingen af dem den andens plads', () => {
+    const rows = [
+      raekke('lang', '2024-02-05', '2024-02-16', FULD, 3),
+      raekke('kort', '2024-02-05', '2024-02-07', FULD, 2),
+    ];
+    // Fik den lange række dagene først, var der kun én plads tilbage til den korte.
+    expect(dage(rows)).toEqual(['2024-02-05', '2024-02-06', '2024-02-07', '2024-02-08', '2024-02-09']);
+    expect(dage([...rows].reverse())).toEqual(dage(rows));
+  });
+
+  it('en række uden plads til sine dage flytter dem ikke til naboen', () => {
+    const rows = [
+      raekke('kort', '2024-02-05', '2024-02-07', FULD, 5),
+      raekke('nabo', '2024-02-08', '2024-02-18', FULD),
+    ];
+    expect(dage(rows)).toEqual(['2024-02-05', '2024-02-06', '2024-02-07']);
   });
 
   it('en tilstand, der vender tilbage, får ikke dagene fra den første periode', () => {

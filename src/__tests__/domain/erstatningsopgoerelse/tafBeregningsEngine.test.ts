@@ -66,11 +66,11 @@ describe('tafBeregningsEngine', () => {
       ...baseValues(),
       beregnesUdFra: 'Angivet dagsløn' as const,
       vedroererPeriodeFra: toISODateString('2024-02-05'),
-      vedroererPeriodeTil: toISODateString('2024-02-12'),
+      vedroererPeriodeTil: toISODateString('2024-02-13'),
     };
     const tafPerioder: TafPeriodeRow[] = [
       { id: 'row-1', fra: toISODateString('2024-02-05'), til: toISODateString('2024-02-09'), tilstand: 'uarbejdsdygtig', loseFeriedage: 1 },
-      { id: 'row-2', fra: toISODateString('2024-02-10'), til: toISODateString('2024-02-12'), tilstand: 'uarbejdsdygtig', loseFeriedage: 2 },
+      { id: 'row-2', fra: toISODateString('2024-02-10'), til: toISODateString('2024-02-13'), tilstand: 'uarbejdsdygtig', loseFeriedage: 2 },
     ];
 
     const aggregated = computeTafArbejdsdageAggregation({
@@ -78,10 +78,10 @@ describe('tafBeregningsEngine', () => {
       tafPerioder,
       ferieperioder: [],
       beregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE,
-      tafRanges: [{ fra: toISODateString('2024-02-05'), til: toISODateString('2024-02-12') }],
+      tafRanges: [{ fra: toISODateString('2024-02-05'), til: toISODateString('2024-02-13') }],
     });
 
-    expect(aggregated).toBe(3);
+    expect(aggregated).toBe(4);
   });
 
   it('returnerer null fra aggregation når alle TAF-rækker er ugyldige', () => {

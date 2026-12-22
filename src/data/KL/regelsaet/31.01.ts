@@ -81,5 +81,4 @@ export const REGELSAET_31_01: Regelsaet = {
     feriegodtgoerelseEfterValg: 'faelles-paragraf-24-forhoejelse',
     timeloennet: 'faelles-timeloen-forhoejelse',
   },
-  resultatloenPensionsgivende: true,
 };

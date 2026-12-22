@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
 **Prioritet:** Tværgående kontrakt. Begrænser øvrige kontrakter for sit emne (dokument-output). Domænespecifikke snapshot-/projektionskontrakter må specificere egne projektioner, men må ikke svække reglerne her. Underordnet `domain-boundary-contract.md` for domænegrænser; formatvalg mellem PDF og Word reguleres normativt af `document-format-contract.md`. `page-component-contract.md` er underordnet denne kontrakt.
-**Senest verificeret mod kode:** 2026-12-22
+**Senest verificeret mod kode:** 2026-12-23
 
 ## Omfang
 
@@ -457,8 +457,7 @@ færdige PDF- og Word-filer.
 
 1. **Én linje pr. ydelse** med navn, sats, grundlag og beløb. `domain/loen/ydelseslinjer.ts` er eneste kilde til linjerne for siden,
    beregningsgrundlaget, bilagene og Årsløn. Satserne lægges aldrig sammen i teksten, fordi de har hvert sit grundlag. «(uden løn
-   under ferie)» står kun, når der er trukket noget fra. «Pension af arbejdstidstillæg» og dens kilde står kun, når der er
-   ikke-pensionsgivende løn, og aldrig i reguleringen.
+   under ferie)» står kun, når der er trukket noget fra.
 2. **De viste beløb summerer til den viste sum på øren.** I Årsløn afrundes rækkerne hver for sig, så en rest på få øre fordeles på de
    linjer, den flytter mindst (`aarsloenLoenpakke.ts`).
 3. **Indekset er forholdet mellem to viste lønpakker.** Bilaget «Regulering» stiller en pakke op for hver dato, en sats eller lønnen

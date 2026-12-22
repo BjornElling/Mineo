@@ -45,8 +45,8 @@ forstå implementeringen, ikke som selvstændig kilde til sandhed.
    bruges, slås perioderne sammen på tværs af tilstand med den kanoniske EO-helper i
    `src/domain/erstatningsopgoerelse/engines/isoRangeAlgebra.ts`.
 
-5. **Løse feriedage placeres i rækkens egen tilstand:** `loseFeriedage` på en TAF-række placeres på de første ledige
-   hverdage i den sammenhængende periode med samme tilstand – aldrig på den anden side af et skift.
+5. **Løse feriedage bliver i deres egen række:** `loseFeriedage` på en TAF-række placeres på rækkens første ledige hverdage
+   inden for opgørelsen – aldrig i en naborække, heller ikke når de to er slået sammen.
 
 6. **Stille clamping mod EO-perioden:** Fra-dato `< vedroererPeriodeFra` clampes til
    `vedroererPeriodeFra`. Til-dato `> vedroererPeriodeTil` clampes til `vedroererPeriodeTil`.
@@ -58,7 +58,7 @@ forstå implementeringen, ikke som selvstændig kilde til sandhed.
 Bemærk om projektioner: EO-domænet kan have flere tekniske TAF-forbrugere, fx en
 per-række/merged-output-sti og en snapshot-baseret aggregationssti. Det er ikke i sig selv
 et kontraktbrud, så længe de følger samme autoritative domænesemantik: clampede ranges som
-beregningsgrundlag, placering af løse feriedage i rækkens egen tilstand og ingen parallelle fallback-totaler.
+beregningsgrundlag, placering af løse feriedage i deres egen række og ingen parallelle fallback-totaler.
 
 ---
 

@@ -40,7 +40,7 @@ describe('buildTafArbejdsdageSet', () => {
     )).toBe(5);
   });
 
-  it('placerer loseFeriedage samlet paa merged autoritativ TAF-range', () => {
+  it('trækker hver rækkes løse feriedage fra i rækken selv', () => {
     const values = createErstatningsopgoerelseInitialValues();
     values.tafPerioder = [
       {
@@ -70,11 +70,11 @@ describe('buildTafArbejdsdageSet', () => {
       tafArbejdsdage,
       toISODateString('2024-01-08'),
       toISODateString('2024-01-12')
-    )).toBe(2);
+    )).toBe(3);
     expect(countTafArbejdsdageInRange(
       tafArbejdsdage,
       toISODateString('2024-01-13'),
       toISODateString('2024-01-19')
-    )).toBe(5);
+    )).toBe(4);
   });
 });

@@ -238,27 +238,28 @@ test.describe('Erstatningsopgørelse – offentlige lønregler', () => {
     expect(externalRequests).toEqual([]);
   });
 
-  test('en SOSU-ansat med aften-/nattillæg får pension af tillæggene på siden og i PDF og Word', async ({
+  test('en SOSU-ansats ikke-pensionsgivende løn giver ingen pension på siden eller i PDF og Word', async ({
     page, runtimeErrors, runtimeSignals, externalRequests,
   }) => {
     await hentSag(page, sag({ navnPaaArbejdssted: 'Aarhus Kommune', harOverenskomst: true, overenskomstId: 'sosu-overenskomsten' }, 30_000));
     await visFane(page, 'Lønindkomst');
-    // Uden tillæg: 4.587 + 15 % af 31.529 + 1,48 % af 30.000.
+    // Uden ikke-pensionsgivende løn: 4.587 + 15 % af 31.529 + 1,48 % af 30.000.
     await expect(loenRaekke(page)).toContainText('39.760,35');
     await setFieldValueAndSettle(loenRaekke(page).getByRole('textbox', { name: /Ikke.pens/ }), '2800');
-    // Hertil 8,15 % af 2.800, som med en tredjedel også indgår i feriegodtgørelsen.
-    await expect(loenRaekke(page)).toContainText('43.261,40');
-    await expect(oversigt(page)).toContainText('Pension af arbejdstidstillæg');
-    await expect(oversigt(page)).toContainText('8,15 %');
+    // Hertil de 2.800 med 15 % og 1,48 %, men uden pension.
+    await expect(loenRaekke(page)).toContainText('43.021,79');
+    await expect(oversigt(page)).toContainText('15,29 %');
+    await expect(oversigt(page)).not.toContainText('Ikke-pensionsgivende løn');
 
     await visFane(page, 'Beregning');
     await expect(fejlboks(page)).toHaveCount(0);
     const forventet = [
-      'Pension af arbejdstidstillæg: 8,15 % af ikke-pensionsgivende løn', '228,20 kr.', '43.261,40 kr.', '27.910,58 kr.',
+      'Pension: 15,29 % af pensionsgivende løn', '4.587,00 kr.', '43.021,79 kr.', '27.755,99 kr.',
       '73.01 Overenskomst for social- og sundhedspersonale, OK24: § 11',
     ];
     const pdf = await pdfTekst(await hentDokument(page));
     for (const tekst of forventet) expect(pdf).toContain(tekst);
+    expect(pdf).not.toContain('af ikke-pensionsgivende løn');
     await openPage(page, 'Indstillinger');
     await vaelg(page, 'Download-format for dokumenter', 'Word');
     await openPage(page, 'Erstatningsopgørelse');
@@ -266,6 +267,7 @@ test.describe('Erstatningsopgørelse – offentlige lønregler', () => {
     const xml = await (await JSZip.loadAsync(await hentDokument(page))).file('word/document.xml')?.async('string');
     const word = (xml ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
     for (const tekst of forventet) expect(word).toContain(tekst);
+    expect(word).not.toContain('af ikke-pensionsgivende løn');
     expect(runtimeErrors).toEqual([]);
     expect(runtimeSignals).toEqual([]);
     expect(externalRequests).toEqual([]);

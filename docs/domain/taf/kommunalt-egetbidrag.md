@@ -37,6 +37,6 @@ Regioner og staten følger samme princip. Dér indgår 1/3 også i feriegodtgør
 - **AG-pension er hele bidraget.** Satserne i `src/data/KL/regelsaet/` og den sats, brugeren indtaster for en
   offentligt ansat, er det samlede pensionsbidrag. Det må ikke nedsættes til 2/3, og egetbidraget må ikke trækkes fra lønnen.
 - **Egetbidraget indgår i grundlaget for netop de ydelser, tabellen nævner.** Hver ydelse i de offentlige regelsæt angiver sit eget
-  grundlag (`src/domain/loen/kl/klLoenpakke.ts`). Pensionen beregnes af den pensionsgivende løn og aldrig af ferieydelser
-  eller fritvalg. Kun pension af arbejdstidstillæg har sit eget grundlag (`src/contracts/kl-loenberegning-contract.md` §3.1).
+  grundlag (`src/domain/loen/kl/klLoenpakke.ts`). Pensionen beregnes kun af den pensionsgivende løn, aldrig af
+  ikke-pensionsgivende løn, ferieydelser eller fritvalg (`src/contracts/kl-loenberegning-contract.md` §3).
 - **Den private formel kender ikke egetbidrag** (`src/domain/loen/privatLoenpakke.ts`).

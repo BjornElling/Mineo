@@ -301,19 +301,6 @@ describe('programmets data', () => {
     expect(visSerie(pension.slags === 'satsgrupper' ? pension.grupper.find((gruppe) => gruppe.id === id)?.serie : undefined)).toBe(forventet);
   });
 
-  it.each([
-    ['sosu-overenskomsten', '2024-04-01: 2,00 · 2025-01-01: 7,23 · 2026-01-01: 8,15'],
-    ['sygeplejerske-overenskomsten', '2018-04-01: 3,00 · 2019-04-01: 5,00 · 2025-01-01: 7,67 · 2026-01-01: 8,15'],
-  ])('giver månedslønnede pension af arbejdstidstillæg efter den laveste sats: %s', (id, forventet) => {
-    const regel = overenskomster[id].pensionAfArbejdstidstillaeg;
-    expect(visSerie(regel?.serie)).toBe(forventet);
-    expect(regel?.ferieformer).toEqual(['loenUnderFerie', 'feriegodtgoerelseEfterValg']);
-  });
-
-  it('har kun pension af arbejdstidstillæg på 70.01 og 73.01', () => {
-    expect(alleRegelsaet.filter(({ pensionAfArbejdstidstillaeg }) => pensionAfArbejdstidstillaeg).map(({ id }) => id)).toEqual(['73.01', '70.01']);
-  });
-
   it.each<[string, string, string, string]>([
     ['50.01-laerere', '', 'loenUnderFerie 1,76', 'ferietillaeg-laerere'],
     ['30.11-trin-14-42', 'loenUnderFerie+feriegodtgoerelseEfterValg 1,12 · timeloennet 1,10', 'loenUnderFerie 1,08 · timeloennet 1,08', 'ferietillaeg-standard'],

@@ -231,35 +231,31 @@ describe('lønpakken i erstatningsopgørelsen', () => {
     expect((3_123_533 + 521_005 + 77_464) / 100).toBe(37_220.02);
   });
 
-  it('viser pension af aften-/nattillæg som sin egen linje for en SOSU-ansat, også uden for reguleringen', async () => {
+  it('regner en SOSU-ansats pension af den pensionsgivende løn alene og nævner ingen anden pension', async () => {
     const sag = eoSag({
       af: { overenskomstId: 'sosu-overenskomsten', ...TRIN, indtaegtsoplysningerTableData: maaneder('2025-11', 10, 30_000, 3_000) },
       beregningsperiode: ['2025-11', '2026-08'],
       taf: [{ fra: '2026-09-01', til: '2026-11-30', tilstand: 'uarbejdsdygtig' }],
     }, '2026-12-15');
-    // 15 % af 330.000 + (45.870 + 2.445) / 3 = 51.915,75.
+    // 15 % af 330.000 + 45.870 / 3 = 51.793,50.
     forvent(await laes(sag.generator), [
       'Pension: 15,29 % af pensionsgivende løn 45.870,00 kr.',
-      'Pension af arbejdstidstillæg: 8,15 % af ikke-pensionsgivende løn 2.445,00 kr.',
-      'Feriegodtgørelse: 15,00 % af al løn og en tredjedel af pensionen 51.915,75 kr.',
+      'Feriegodtgørelse: 15,00 % af al løn og en tredjedel af pensionen 51.793,50 kr.',
       'Forhøjelse af ferietillæg: 1,48 % af al løn 4.884,00 kr.',
-      'I alt: 435.114,75 kr.',
-      'Pension af arbejdstidstillæg 8,15 % Ikke-pensionsgivende løn',
-      // Pensionen af tillæggene steg 1. januar 2026, midt i den viste løn. Begge satser har deres egen kilde.
-      '73.01 Overenskomst for social- og sundhedspersonale, OK24: § 11, stk. 1-2; § 11, stk. 8a (weekendtillæg, den laveste af to satser); § 11, stk. 8b',
+      'I alt: 432.547,50 kr.',
+      '73.01 Overenskomst for social- og sundhedspersonale, OK24: § 11, stk. 1-2',
       'Lønpakkerne og indekset er regnet uden ikke-pensionsgivende løn.',
-    ], [...PRIVAT_FORMEL, 'Overenskomsten har sine egne løntrin']);
-    expect(sag.foerLoenKr).toBe(435_114.75);
-    // Reguleringen er uden tillæggene og nævner derfor kun overenskomstens pension af grundlønnen.
-    expect((await laes(sag.generator)).pdf.split('Reguleringsværdier')[1]).not.toMatch(/arbejdstidstillæg|stk\.8b/u);
+    ], [...PRIVAT_FORMEL, 'Overenskomsten har sine egne løntrin', 'af ikke-pensionsgivende løn', '% Ikke-pensionsgivende løn', 'arbejdstidstillæg', '§ 11, stk. 8']);
+    expect(sag.foerLoenKr).toBe(432_547.5);
 
-    // 6.104,295 kr. er præcis en halv øre og skal afrundes ens i måneder med 30 og 31 dage.
+    // 1,29 % af 31.000 (399,90), 15 % af 34.000 + 399,90 + 4.340 / 3 (5.376,985) og 1,48 % af 34.000 (503,20) er 6.280,085:
+    // præcis en halv øre, som skal afrundes ens i måneder med 30 og 31 dage.
     const ens = eoSag({
-      af: { overenskomstId: 'sosu-overenskomsten', loenudviklingBeregningsgrundlag: 'Ingen', indtaegtsoplysningerTableData: maaneder('2025-04', 6, 30_000, 3_000) },
+      af: { overenskomstId: 'sosu-overenskomsten', loenudviklingBeregningsgrundlag: 'Ingen', indtaegtsoplysningerTableData: maaneder('2025-04', 6, 31_000, 3_000) },
       beregningsperiode: ['2025-04', '2025-09'],
       taf: [{ fra: '2025-10-01', til: '2025-11-30', tilstand: 'uarbejdsdygtig' }],
     }, '2025-12-15');
-    expect((await laes(ens.generator)).pdf.match(/3\.000,006\.104,\d\d4\.416,9043\.521,20/gu)).toEqual(Array(6).fill('3.000,006.104,304.416,9043.521,20'));
+    expect((await laes(ens.generator)).pdf.match(/3\.000,006\.280,\d\d4\.340,0044\.620,\d\d/gu)).toEqual(Array(6).fill('3.000,006.280,094.340,0044.620,09'));
   });
 
   it('deler sygeplejerskens pension og forklarer, at løntrinnet kun måler stigningen', async () => {
@@ -268,21 +264,19 @@ describe('lønpakken i erstatningsopgørelsen', () => {
       beregningsperiode: ['2025-11', '2026-08'],
       taf: [{ fra: '2026-09-01', til: '2026-11-30', tilstand: 'uarbejdsdygtig' }],
     }, '2026-12-15');
-    // 15 % af 390.000 + 1.190 + (51.310 + 3.260) / 3 = 61.407,00.
+    // 15 % af 390.000 + 1.190 + 51.310 / 3 = 61.244,00.
     forvent(await laes(sag.generator), [
       'Pension: 14,66 % af pensionsgivende løn 51.310,00 kr.',
       'Pension udbetalt som løn: 0,34 % af pensionsgivende løn 1.190,00 kr.',
-      'Pension af arbejdstidstillæg: 8,15 % af ikke-pensionsgivende løn 3.260,00 kr.',
-      '61.407,00 kr.',
+      '61.244,00 kr.',
       'Forhøjelse af ferietillæg: 1,83 % af al løn 7.137,00 kr.',
-      'I alt: 514.304,00 kr.',
+      'I alt: 510.881,00 kr.',
       'Løntrin 30, gruppe 1 Overenskomsten har sine egne løntrin.',
       'der svarer til grundlønnen, og er kun brugt til at beregne, hvor meget lønnen stiger.',
-      // Reguleringens lønpakke er uden tillæg og har derfor ingen linje om dem.
       'Pension udbetalt som løn 0,34 % Pensionsgivende løn 111,30 Feriegodtgørelse',
-      '70.01 Overenskomst for syge- og sundhedsplejersker m.fl., OK24: § 9; § 9, stk. 5',
+      '70.01 Overenskomst for syge- og sundhedsplejersker m.fl., OK24: § 9; § 20, s. 27',
     ], PRIVAT_FORMEL);
-    expect(sag.foerLoenKr).toBe(514_304);
+    expect(sag.foerLoenKr).toBe(510_881);
   });
 
   it('viser kun én lønpakke, når hele opgørelsen er «Uarbejdsdygtig»', async () => {
@@ -444,30 +438,25 @@ describe('lønpakken i Årsløn', () => {
       .toBe(Math.round(input.beregnetAarsloen * 100));
   });
 
-  it('SOSU med aften-/nattillæg: pensionen af tillæggene har sin egen linje', async () => {
-    const { input, tekster } = await aarsloen({
-      tillaegAngivesSom: 'overenskomst', overenskomstId: 'sosu-overenskomsten', reguleringsdato: iso('2026-12-01'),
-      tableData: maaneder('2025-12', 12, 30_000, 3_000),
+  it('SOSU med ikke-pensionsgivende løn: pensionen beregnes kun af den pensionsgivende', async () => {
+    const sosu = (tableData: ReturnType<typeof maaneder>) => aarsloen({
+      tillaegAngivesSom: 'overenskomst', overenskomstId: 'sosu-overenskomsten', reguleringsdato: iso('2026-12-01'), tableData,
     });
-    // 360.000 og 36.000 i løn.
+    // 360.000 og 36.000 i løn. 2,48 % af 396.000 er 9.820,80.
+    const { input, tekster } = await sosu(maaneder('2025-12', 12, 30_000, 3_000));
     forvent(tekster, [
-      'Pension 15,29 % Pensionsgivende løn 55.044,00 Pension af arbejdstidstillæg 8,15 % Ikke-pensionsgivende løn 2.934,00 '
+      'Pensionsgivende løn 360.000,00 Ikke-pensionsgivende løn 36.000,00 Pension 15,29 % Pensionsgivende løn 55.044,00 '
         + 'Særlig feriegodtgørelse (ferietillæg) 2,48 % Al løn 9.820,80',
-      '463.798,80',
-    ]);
-    expect(input.beregnetAarsloen).toBeCloseTo(463_798.8, 6);
+      '460.864,80',
+    ], ['arbejdstidstillæg']);
+    expect(input.beregnetAarsloen).toBeCloseTo(460_864.8, 6);
 
-    // Kun den ene måned har tillæg: 8,15 % af 1.000. Uden tillæg er der ingen linje.
-    const enMaaned = await aarsloen({
-      tillaegAngivesSom: 'overenskomst', overenskomstId: 'sosu-overenskomsten', reguleringsdato: iso('2026-12-01'),
-      tableData: [...maaneder('2025-12', 6, 30_000), ...maaneder('2026-06', 1, 30_000, 1_000)],
-    });
-    forvent(enMaaned.tekster, ['Pension af arbejdstidstillæg 8,15 % Ikke-pensionsgivende løn 81,50 Særlig feriegodtgørelse']);
-    const uden = await aarsloen({
-      tillaegAngivesSom: 'overenskomst', overenskomstId: 'sosu-overenskomsten', reguleringsdato: iso('2026-12-01'),
-      tableData: maaneder('2025-12', 12, 30_000),
-    });
-    forvent(uden.tekster, ['Pension 15,29 % Pensionsgivende løn 55.044,00 Særlig'], ['arbejdstidstillæg', '§ 11, stk. 8b']);
+    // Kun den ene måned har ikke-pensionsgivende løn. Den står i samme opstilling: 2,48 % af 211.000 er 5.232,80.
+    const enMaaned = await sosu([...maaneder('2025-12', 6, 30_000), ...maaneder('2026-06', 1, 30_000, 1_000)]);
+    forvent(enMaaned.tekster, [
+      'Pensionsgivende løn 210.000,00 Ikke-pensionsgivende løn 1.000,00 Pension 15,29 % Pensionsgivende løn 32.109,00 '
+        + 'Særlig feriegodtgørelse (ferietillæg) 2,48 % Al løn 5.232,80',
+    ]);
   });
 
   it('rækkernes afrunding ændrer ikke, at linjerne summerer til årslønnen', async () => {

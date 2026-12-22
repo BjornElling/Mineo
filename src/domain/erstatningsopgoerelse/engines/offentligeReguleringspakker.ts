@@ -64,8 +64,7 @@ const buildPakke = (
     dato,
     linjer,
     ialt: sumRoundedValues(linjer.map(({ beloeb }) => beloeb), round2),
-    // Reguleringen er uden ikke-pensionsgivende løn. Pensionen af den har derfor hverken en linje eller en kilde.
-    ydelser: ydelser.filter(({ art }) => art !== 'pensionAfArbejdstidstillaeg'),
+    ydelser,
   };
 };
 

@@ -76,29 +76,29 @@ describe('håndregnede facit', () => {
     // 15,91 % (4.454,80) + 694,40 + 2,35 % af 28.000 + 1.484,93 (692,90)
     ['pædagogisk assistent, april 2027', '61.01', '2027-04-01', gruppe('61.01-assistenter'), loen(28_000), 33_842.1],
 
-    // 4.287 + 2 % af 3.000 (60) + 1,95 % af 33.000 (643,50) + 0,45 % af 37.347 (168,06)
-    ['SOSU med aften-/nattillæg, april 2024', '73.01', '2024-04-30', RASK, loen(30_000, 3_000), 38_158.56],
+    // 4.287 + 1,95 % af 33.000 (643,50) + 0,45 % af 37.287 (167,79)
+    ['SOSU med ikke-pensionsgivende løn, april 2024', '73.01', '2024-04-30', RASK, loen(30_000, 3_000), 38_098.29],
     // Ferietillægget er 2,48 % (818,40), og Store Bededagstillægget er ophørt
-    ['SOSU med aften-/nattillæg, maj 2024', '73.01', '2024-05-01', RASK, loen(30_000, 3_000), 38_165.4],
-    // 387 er løn: 15 % af 33.000 + 387 + (3.900 + 60) / 3 = 5.206,05. Hertil 4.287 + 60 + 488,40
-    ['SOSU med aften-/nattillæg, sygemeldt december 2024', '73.01', '2024-12-31', SYG, loen(30_000, 3_000), 43_041.45],
-    // 4.587 + 7,23 % af 3.000 (216,90) + 818,40
-    ['SOSU med aften-/nattillæg, december 2025', '73.01', '2025-12-31', RASK, loen(30_000, 3_000), 38_622.3],
-    // 4.587 + 8,15 % af 2.800 (228,20) + 15 % af 32.800 + 4.815,20 / 3 (5.160,76) + 485,44
-    ['SOSU med aften-/nattillæg, sygemeldt december 2026', '73.01', '2026-12-01', SYG, loen(30_000, 2_800), 43_261.4],
-    // Ingen pension af tillæggene: 4.587 + 15,45 % af 34.529 (5.334,73)
+    ['SOSU med ikke-pensionsgivende løn, maj 2024', '73.01', '2024-05-01', RASK, loen(30_000, 3_000), 38_105.4],
+    // 387 er løn: 15 % af 33.000 + 387 + 3.900 / 3 = 5.203,05. Hertil 4.287 + 488,40
+    ['SOSU med ikke-pensionsgivende løn, sygemeldt december 2024', '73.01', '2024-12-31', SYG, loen(30_000, 3_000), 42_978.45],
+    // 4.587 + 818,40
+    ['SOSU med ikke-pensionsgivende løn, december 2025', '73.01', '2025-12-31', RASK, loen(30_000, 3_000), 38_405.4],
+    // 4.587 + 15 % af 32.800 + 4.587 / 3 (5.149,35) + 485,44
+    ['SOSU med ikke-pensionsgivende løn, sygemeldt december 2026', '73.01', '2026-12-01', SYG, loen(30_000, 2_800), 43_021.79],
+    // 4.587 + 15,45 % af 34.529 (5.334,73)
     ['SOSU, timelønnet december 2026', '73.01', '2026-12-01', TIMELOENNET, loen(30_000, 3_000), 42_921.73],
-    // 4.800 + 244,50 + 2,42 % (839,29) og 2,35 % (815,02) af 34.681,50
-    ['SOSU med aften-/nattillæg, januar 2028', '73.01', '2028-01-01', RASK, loen(30_000, 3_000), 39_698.81],
+    // 4.800 + 2,42 % (837,32) og 2,35 % (813,10) af 34.600
+    ['SOSU med ikke-pensionsgivende løn, januar 2028', '73.01', '2028-01-01', RASK, loen(30_000, 3_000), 39_450.42],
 
-    // 14,27 % (4.994,50) + 7,67 % af 4.000 (306,80) + 2,83 % af 39.000 (1.103,70)
-    ['sygeplejerske med tillæg, marts 2025', '70.01', '2025-03-31', RASK, loen(35_000, 4_000), 45_405],
+    // 14,27 % (4.994,50) + 2,83 % af 39.000 (1.103,70)
+    ['sygeplejerske med ikke-pensionsgivende løn, marts 2025', '70.01', '2025-03-31', RASK, loen(35_000, 4_000), 45_098.2],
     // Pensionen er 15,00 % (5.250)
-    ['sygeplejerske med tillæg, april 2025', '70.01', '2025-04-01', RASK, loen(35_000, 4_000), 45_660.5],
-    // 0,34 % (119) er løn: 15 % af 39.000 + 119 + (5.131 + 326) / 3 = 6.140,70. Hertil 5.250 + 326 + 1,83 % (713,70)
-    ['sygeplejerske med tillæg, sygemeldt december 2026', '70.01', '2026-12-01', SYG, loen(35_000, 4_000), 51_430.4],
-    // 5.600 + 326 + 12,5 % (5.121,92) og 2,35 % (962,92) af 40.975,33 + 713,70
-    ['sygeplejerske med tillæg, sygemeldt juni 2027', '70.01', '2027-06-01', SYG, loen(35_000, 4_000), 51_724.54],
+    ['sygeplejerske med ikke-pensionsgivende løn, april 2025', '70.01', '2025-04-01', RASK, loen(35_000, 4_000), 45_353.7],
+    // 0,34 % (119) er løn: 15 % af 39.000 + 119 + 5.131 / 3 = 6.124,40. Hertil 5.250 + 1,83 % (713,70)
+    ['sygeplejerske med ikke-pensionsgivende løn, sygemeldt december 2026', '70.01', '2026-12-01', SYG, loen(35_000, 4_000), 51_088.1],
+    // 5.600 + 12,5 % (5.108,33) og 2,35 % (960,37) af 40.866,67 + 713,70
+    ['sygeplejerske med ikke-pensionsgivende løn, sygemeldt juni 2027', '70.01', '2027-06-01', SYG, loen(35_000, 4_000), 51_382.4],
     // 5.250 + 15,80 % af 36.750 (5.806,50)
     ['sygeplejerske, timelønnet december 2026', '70.01', '2026-12-01', TIMELOENNET, loen(35_000), 46_056.5],
     // 7.350 + 2,44 % (854) + 2,48 % (868) + 2,35 % af 38.304 (900,14)
@@ -122,13 +122,6 @@ describe('håndregnede facit', () => {
     ['akademiker, januar 2028', '31.01', '2028-01-01', RASK, loen(44_000), 56_582.68],
   ])('%s', (_navn, nummer, dato, forhold, loendele, facit) => {
     expect(pakke(nummer, dato, forhold, loendele).ialt).toBe(facit);
-  });
-
-  it('viser pensionen af aften-/nattillæg på sin egen linje med tillæggene som grundlag', () => {
-    const linje = pakke('73.01', '2026-12-01', SYG, loen(30_000, 2_800)).linjer.find(({ art }) => art === 'pensionAfArbejdstidstillaeg');
-    expect(linje).toMatchObject({
-      betegnelse: 'Pension af arbejdstidstillæg', grundlagstekst: 'Ikke-pensionsgivende løn', grundlagsbeloeb: 2_800, pct: 8.15, beloeb: 228.2,
-    });
   });
 });
 
@@ -267,13 +260,6 @@ describe('pensionen dagen før og dagen efter hver skæringsdato', () => {
 
 describe('de øvrige satser dagen før og dagen efter', () => {
   it.each<[string, Nummer, Ydelsesforhold, GaeldendeYdelse['art'], string, number | undefined, number | undefined]>([
-    ['pension af tillæg begynder at være kendt på 73.01', '73.01', RASK, 'pensionAfArbejdstidstillaeg', '2024-04-01', undefined, 2],
-    ['pension af tillæg på 73.01', '73.01', RASK, 'pensionAfArbejdstidstillaeg', '2025-01-01', 2, 7.23],
-    ['pension af tillæg på 73.01', '73.01', RASK, 'pensionAfArbejdstidstillaeg', '2026-01-01', 7.23, 8.15],
-    ['pension af tillæg på 70.01', '70.01', RASK, 'pensionAfArbejdstidstillaeg', '2018-04-01', undefined, 3],
-    ['pension af tillæg på 70.01', '70.01', RASK, 'pensionAfArbejdstidstillaeg', '2019-04-01', 3, 5],
-    ['pension af tillæg på 70.01', '70.01', RASK, 'pensionAfArbejdstidstillaeg', '2025-01-01', 5, 7.67],
-    ['pension af tillæg på 70.01', '70.01', RASK, 'pensionAfArbejdstidstillaeg', '2026-01-01', 7.67, 8.15],
     ['ferietillægget på 73.01', '73.01', RASK, 'saerligFeriegodtgoerelse', '2024-05-01', 1.95, 2.48],
     ['ferietillægget på 70.01', '70.01', RASK, 'saerligFeriegodtgoerelse', '2024-05-01', 2.3, 2.83],
     ['kandidaternes ferietillæg bliver ukendt', '70.01', gruppe('70.01-kandidater'), 'saerligFeriegodtgoerelse', '2016-01-01', 2.3, undefined],
@@ -318,10 +304,8 @@ describe('de øvrige satser dagen før og dagen efter', () => {
 
 describe('ukendte satser er en mangel, aldrig 0 %', () => {
   it.each<[string, Nummer, string, Ydelsesforhold, Satsmangel['felt'], Satsmangel['aarsag']]>([
-    ['SOSU med aften-/nattillæg før april 2024', '73.01', '2024-03-31', RASK, 'arbejdstidstillaeg', 'foerSatserne'],
-    ['sygeplejerske med tillæg før april 2018', '70.01', '2018-03-31', RASK, 'arbejdstidstillaeg', 'foerSatserne'],
     ['psykomotorisk terapeut fra 2028', '70.01', '2028-01-01', gruppe('70.01-psykomotoriske-terapeuter'), 'pension', 'uafklaret'],
-    ['kandidat i 2016', '70.01', '2016-06-01', { ...gruppe('70.01-kandidater'), udenIkkePensionsgivendeLoen: true }, 'ferieydelse', 'uafklaret'],
+    ['kandidat i 2016', '70.01', '2016-06-01', gruppe('70.01-kandidater'), 'ferieydelse', 'uafklaret'],
     ['kandidat, der får pension som løn i 2023', '70.01', '2023-06-01', somLoen(gruppe('70.01-kandidater')), 'fritvalg', 'uafklaret'],
     ['sygeplejerske, der får pension som løn i juni 2027', '70.01', '2027-06-01', somLoen(RASK), 'fritvalg', 'uafklaret'],
     ['timelønnet hjemmehjælper', '73.01', '2026-06-01', gruppe('73.01-hjemmehjaelpere-mfl-maaned', TIMELOENNET), 'pension', 'ukendtGruppe'],
@@ -329,15 +313,6 @@ describe('ukendte satser er en mangel, aldrig 0 %', () => {
     ['«Anden sats» på 70.01 uden valgt ferietillæg', '70.01', '2026-06-01', { ...RASK, pension: { valgt: ANDEN_SATS, egenSats: 12 } }, 'ferieydelse', 'ikkeValgt'],
   ])('%s', (_navn, nummer, dato, forhold, felt, aarsag) => {
     expect(mangler(nummer, dato, forhold)).toEqual([expect.objectContaining({ felt, aarsag })]);
-  });
-
-  it('spærrer ikke en SOSU-ansat uden aften-/nattillæg, fordi satsen for dem er ukendt', () => {
-    expect(mangler('73.01', '2024-03-31', { ...RASK, udenIkkePensionsgivendeLoen: true })).toEqual([]);
-  });
-
-  it('giver ingen pension af tillæggene, når den ansatte ikke har pension', () => {
-    const uden = { ...RASK, pension: { valgt: ANDEN_SATS, egenSats: 0 } };
-    expect(kendte('73.01', '2026-12-01', uden).map(({ art }) => art)).not.toContain('pensionAfArbejdstidstillaeg');
   });
 
   it('kan måle lønstigningen hen over dagen, hvor en sats først kendes', () => {

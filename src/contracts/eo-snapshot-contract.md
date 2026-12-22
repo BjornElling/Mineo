@@ -7,7 +7,7 @@
 invariant-klassificering, snapshot-livscyklus og projektionsgarantier i EO-domænet.
 
 **Prioritet:** Underordnet samtlige tværgående kontrakter jf. `contract-topology.json` (herunder `form-contract.md`, `domain-boundary-contract.md`, `persistence-contract.md` og `snapshot-contract.md`), som alle går forud ved konflikt.
-**Senest verificeret mod kode:** 2026-12-22
+**Senest verificeret mod kode:** 2026-12-23
 
 ---
 
@@ -48,6 +48,9 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
 - Alle reguleringsformer emitterer et schema-valideret reguleringsbevis sammen med hvert anvendt segment:
   referencegrundlag, periodegrundlag, præcis faktor, anvendt procent efter formens afrunding og relevante
   formelkomponenter. KL-lønaftaler bevarer trinvis afrunding på lønnen og periodens egen procent.
+- **«KL-lønaftaler», «KRL satstabel» og de statistiske modeller er hver især den eneste og absolutte reguleringssats** og anvendes på den
+  fulde samlede løn: pensionsgivende og ikke-pensionsgivende løn med alle tillæg og pension i satserne på reguleringsdatoen. Nye satser for
+  pension, fritvalg eller ferie efter reguleringsdatoen føres ikke med (udviklerens afgørelse). Programmet skriver ingen note eller advarsel om det.
 - Hos offentligt ansatte bærer lønpakkens komponenter de anvendte ydelser (`offentligeYdelser`) med hver sit grundlag. Pakkens værdi
   regnes altid af `beregnPakkevaerdi`, både i motoren, i det kanoniske outputs kontrol og i visningerne. De fem satskolonner
   er da kun til visning, og beløb må ikke regnes ud fra dem.
@@ -111,9 +114,6 @@ Hvilke regler der gælder, og hvordan ydelserne beregnes, står i `kl-loenberegn
   den samlede lønpakke. Dokumenternes linjer er de samme ydelser (`document-output-contract.md` §A13); reguleringens viste pakke er
   summen af de viste beløb, mens indekset regnes af den uafrundede. Løn, der er lagt sammen dag for dag, renses for regnestøj med
   `round6` før afrundingen, så ens måneder får samme beløb. Private rækker renses ikke, for deres viste beløb skal være uændrede.
-- **Pension af arbejdstidstillæg** beregnes af kolonnen «Ikke-pensionsgivende løn» for månedslønnede, når overenskomsten har en sats
-  (73.01 og 70.01). Kolonnen skelner ikke mellem tillæggene, så den laveste sats bruges, hvor aften/nat og weekend har hver sin. Pensionen
-  indgår med en tredjedel i feriegodtgørelsens grundlag som anden pension. Reguleringen er uden ikke-pensionsgivende løn og dermed uden ydelsen.
 - **Egne løntrin.** Har overenskomsten sine egne løntrin (`egneLoentrin`: 70.01 og 31.01), er det valgte trin det på KL's lønskala, der svarer
   til grundlønnen. Side og bilag siger, at det kun måler stigningen.
 - **En ukendt sats er aldrig 0 %.** Opslaget giver da ingen satser, og beregningen kaster. `offentligeSatsmangler.ts` finder de samme
@@ -282,13 +282,15 @@ invarianter** for rækkefølgen; pipeline-doc'en må aldrig modsige dem:
    ménafgørelsen er endelig) **før** den stille clamping mod EO-perioden. Rækkefølgen sikrer,
    at et bounds-issue ikke skjules af, at EO-perioden forinden har afkortet perioden.
 
-3. **Løse feriedage bliver i rækkens egen tilstand.** `loseFeriedage` hører til den indtastede række og placeres på de
-   første ledige hverdage i den sammenhængende periode med samme `tilstand`. Rækkerne er kilden (`tafDaySets.ts`), så
-   dagene aldrig havner på den anden side af et skift i tilstand – heller ikke når perioden er lagt sammen på datoer.
+3. **Løse feriedage bliver i den række, de er skrevet i** (udviklerens afgørelse). `loseFeriedage` placeres på rækkens egne første
+   ledige hverdage inden for opgørelsen (`tafDaySets.ts`). Dagene flytter aldrig til en naborække, uanset om de to rækker har samme
+   tilstand, og om perioderne er lagt sammen. Overlapper rækker, finder alle dage stadig plads, når det er muligt. Er rækken for kort
+   til sine dage, forsvinder ingen tavst: `resolveTafLoseFeriedageMaksimum` spærrer opgørelsen med det antal, der er plads til.
 
 3a. **Et skift i tilstand er en grænse i TAF-perioden.** `buildTafRanges` leverer den ene repræsentation af TAF-perioderne
    med tilstand (`TafRange` i `engines/tafRanges.ts`), afgrænset som de øvrige regler her. `mergeTafRanges` lægger kun
-   perioder med samme tilstand sammen; to rækker med samme tilstand giver derfor samme opgørelse som én. Beregning og
+   perioder med samme tilstand sammen; to rækker med samme tilstand giver derfor samme opgørelse som én, bortset fra hvor de løse
+   feriedage ligger (pkt. 3). Beregning og
    dokumenter får først perioderne, når hver af dem har en tilstand (`kraevTafTilstand`); en manglende tilstand er en
    manglende indtastning og spærrer. Hvor tilstanden ikke har betydning for beløbet – fx fordi det afrundes pr. periode –
    lægges perioderne sammen på datoerne alene.

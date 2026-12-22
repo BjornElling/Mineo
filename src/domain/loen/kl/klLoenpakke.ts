@@ -41,9 +41,7 @@ const andel = (beloeb: number, pct: number): number => (beloeb * pct) / 100;
 /** Løn under ferie nævnes kun, når der er trukket noget fra; ellers ville teksten sige andet, end der er regnet. */
 const grundlagstekst = (ydelse: GaeldendeYdelse, beloeb: Readonly<Record<Loendel, number>>, loenUnderFerie: number): string => {
   const har = (del: Loendel): boolean => (ydelse.grundlag as readonly Loendel[]).includes(del);
-  const loen = har('pensionsgivende')
-    ? (har('ikkePensionsgivende') ? 'Al løn' : 'Pensionsgivende løn')
-    : 'Ikke-pensionsgivende løn';
+  const loen = har('ikkePensionsgivende') ? 'Al løn' : 'Pensionsgivende løn';
   const udenFerie = !erGrundydelse(ydelse) && ydelse.udenLoenUnderFerie && loenUnderFerie !== 0;
   return joinMedOg([
     udenFerie ? `${loen} (uden løn under ferie)` : loen,
@@ -80,8 +78,6 @@ const beregnGrundlag = (
       const udbetalt = andel(grundlag, ydelse.udbetalesSomLoenPct);
       pension += beloeb - udbetalt;
       udbetaltFritvalg += udbetalt;
-    } else if (ydelse.art === 'pensionAfArbejdstidstillaeg') {
-      pension += beloeb;
     } else {
       udbetaltFritvalg += beloeb;
     }

@@ -119,8 +119,10 @@ lad en anden aflæsning kontrollere den. Find:
 - om der er et selvstændigt fritvalgstillæg eller et midlertidigt løntillæg i 2027
 - overenskomstens supplement til fritvalgsbidraget fra 1. januar 2028 for hver ansættelsesform
 - ferietillægget, og om overenskomsten har én sats eller flere
-- om arbejdstidstillæg har deres egen pensionssats
 - om lønnen følger overenskomstens egne løntrin
+
+Programmet har kun pensionsgivende og ikke-pensionsgivende løn. Har overenskomsten en særskilt pensionssats for en bestemt del af lønnen, lægges den ikke
+ind (`src/contracts/kl-loenberegning-contract.md` §3).
 
 En sats, kilderne ikke giver et sikkert svar på, skrives som et `uafklaret` trin med en forklaring til brugeren. Den må aldrig sættes til 0 eller gættes.
 
@@ -141,8 +143,7 @@ hvilke perioder der er ukendte.
    udelades; den spærrer da fra 2028.
 6. **Ferietillæg:** `forhaandsvalgtFerieydelsesgruppe` peger på en gruppe i `klFaellesaftaler.ts`, men kun når overenskomsten har én sats for
    ansættelsesformen. Findes satsen ikke, tilføjes en ny gruppe dér.
-7. **Øvrigt:** `pensionAfArbejdstidstillaeg`, `midlertidigtLoentillaeg` og `egneLoentrin`, når overenskomsten har dem. Har aften/nat og weekend hver sin sats,
-   bruges den laveste.
+7. **Øvrigt:** `midlertidigtLoentillaeg` og `egneLoentrin`, når overenskomsten har dem.
 
 Modsat de private satser skrives procenten som et tal (`17.3` = 17,3 %), datoer som `iso('2027-04-01')`, og de **ældste satser står først**. Et aftalt
 nul skal have `aftaltNul: true`.
@@ -178,7 +179,7 @@ kode at ændre uden for `src/data/`.
 ## 12. Tests
 
 - `src/__tests__/data/offentligeLoenregler.test.ts`: tilføj gruppernes id'er til listen over faste id'er, og skriv satserne ind i tabellerne **direkte fra
-  kilden** og ikke fra regelsættet. Listerne over forvalgte ferietillæg og pension af arbejdstidstillæg skal også passe.
+  kilden** og ikke fra regelsættet. Listen over forvalgte ferietillæg skal også passe.
 - `src/__tests__/domain/loen/kl/kommunaleFaggrupper.test.ts`: tilføj regelsættet, mindst ét facit regnet i hånden som rask og som sygemeldt, satsen
   dagen før og på hver skæringsdato, og hver ukendt sats som en mangel.
 - `src/__tests__/domain/loen/overenskomstliste.test.ts`: tilføj navnet på listen for en kommune.

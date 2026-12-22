@@ -66,7 +66,6 @@ const resolveEjer = (values: AarsloenValues): Readonly<{ ejer: OffentligLoenejer
     fritvalgPct: values.fritvalgPct,
     shSoPct: values.shSoPct,
     pensionPct: values.pensionPct,
-    indtaegtsoplysningerTableData: values.tableData,
     // Alle andre offentligt ansatte end statens timelønnede har som udgangspunkt ret til 6. ferieuge.
     retTilSjetteFerieuge: erAarsloenSjetteFerieugeISatsen(values) && !values.retTilSjetteFerieuge ? 'Nej' : 'Ja',
   };

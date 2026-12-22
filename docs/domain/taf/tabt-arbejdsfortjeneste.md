@@ -33,7 +33,7 @@ Beregningsgrundlaget (referenceperioden) og TAF-kravet følger altid samme enhed
 | Aspekt | Måneder | Arbejdsdage |
 |---|---|---|
 | Opgørelsesmetode | Kalenderdage, inkl. ferie og SH-dage | Hverdage (man-fre) ekskl. SH-dage og daterede feriedage |
-| Løse ferie-/feriefridage | Fratrækkes **ikke** – kolonnen skjules i TAF-tabellen | Placeres på de første ledige hverdage og fratrækkes |
+| Løse ferie-/feriefridage | Fratrækkes **ikke** – kolonnen skjules i TAF-tabellen | Placeres på rækkens egne første ledige hverdage og fratrækkes |
 | Øvrigt fravær uden løn | Reducerer **kun** beregningsgrundlaget (4,8 % af en måned pr. dag) | Reducerer **kun** beregningsgrundlaget |
 | TAF-kravet selv | Påvirkes ikke af fravær (brugeren afgrænser perioderne manuelt) | Påvirkes ikke af «øvrigt fravær» (brugeren afgrænser perioderne manuelt) |
 
@@ -206,7 +206,7 @@ Resultatet afrundes til 2 decimaler (halfAwayFromZero) til visning (`optaelMaane
 hverdage = alle man-fre i perioden
 SH-dage = helligdage der falder på hverdage (beregnes algoritmisk)
 feriedage = daterede ferieperioder skåret til periodens hverdage
-løse_feriedage = placeres på de første ledige hverdage (ikke allerede SH eller ferie)
+løse_feriedage = placeres på rækkens egne første ledige hverdage (ikke allerede SH eller ferie)
 TAF-dage = hverdage − SH-dage − feriedage − løse_feriedage
 ```
 
@@ -214,6 +214,12 @@ SH-dage beregnes algoritmisk (påskerelaterede helligdage + faste datoer) via `b
 helligdag til og med 2023 og almindelig arbejdsdag fra 1. januar 2024. Ved dagsløn er dagen dermed kompenseret
 gennem antallet af arbejdsdage; hvem der i stedet har krav på Store Bededagstillægget, står i
 `src/contracts/indskudte-loentillaeg-contract.md` §2b.
+
+**Løse ferie-/feriefridage bliver i den TAF-række, de er skrevet i** (udviklerens afgørelse). Programmet kender ikke datoerne, men rækken
+siger, hvilken periode ferien lå i, og dermed hvilken dagsløn der udgår, og hvilken løn under ferie der ikke trækkes fra.
+Eksempel: 35.000 kr. om måneden før skaden, nyt job fra 1. juli 2025 med 10.000 kr., begge med løn under ferie, og 5 løse feriedage i rækken
+1. juli – 31. december. Lønnen for 5 af julis 23 arbejdsdage (2.445,65 kr.) trækkes ikke fra, og kravet for 2025 er 396.285,17 kr., som når
+ferien skrives med datoer. Står dagene i én række for hele året, ligger de i januar, og kravet er 393.839,52 kr.
 
 **Maksimum for løse ferie-/feriefridage** i en TAF-række regnes på rækkens del inden for opgørelsen (samme clamping
 som TAF-kolonnen) og kun mod TAF-afsnittets egne ferieperioder – det er dem, beregningen fradrager de løse dage
@@ -339,6 +345,12 @@ beregningsperioden med de satser, der gælder på reguleringsdatoen – ikke med
 (udviklerens afgørelse). Grundlønnen og visningen «Indtægt før skadedatoen» bruger samme funktion
 (`resolveBeregningsperiodeEmployerAtReguleringsdato`) og kan derfor ikke afvige.
 
+**KL-lønaftaler, KRL satstabel og statistik er hver især den eneste reguleringssats** og anvendes på hele lønnen med tillæg og pension.
+Stiger overenskomstens pension eller fritvalg efter reguleringsdatoen, føres stigningen ikke med (udviklerens afgørelse;
+`src/contracts/eo-snapshot-contract.md` §1.1). Eksempel: En sygemeldt SOSU-ansat med 30.000 kr.
+i pensionsgivende og 3.000 kr. i ikke-pensionsgivende løn har en lønpakke på 42.978,45 kr. i marts 2025. Pensionen stiger 1. april
+fra 14,29 til 15,29 %, men lønnen er fortsat 42.978,45 kr., til formens egen sats stiger 1. oktober.
+
 **Regulering før lønnens reguleringsdato.** TAF-perioder før reguleringsdatoen nedreguleres efter kildens
 historiske forløb. Statistik, KRL og overenskomst bruger samme indeks-/pakkeforhold i begge retninger.
 KL-lønaftaler dividerer baglæns med hvert trins faktor og afrunder lønnen til øre efter hvert trin
@@ -406,7 +418,6 @@ lønnen plus:
 | Ydelse | Beregnes af | Periode |
 |---|---|---|
 | Pension, fritvalg og midlertidigt løntillæg | `Lp` | Pensionen altid; fritvalg til og med 2027 |
-| Pension af arbejdstidstillæg (73.01 og 70.01, kun månedslønnede); en del af `P` | `Li` | Altid. Hvor aften/nat og weekend har hver sin sats, bruges den laveste |
 | Ferietillæg ved løn under ferie, når skadelidte er delvist uarbejdsdygtig | `Lp + Li` | Til og med 2027 |
 | Feriegodtgørelse under sygemelding, 15 % med 6. ferieuge og fra 2027 12,5 % | `B` | Til og med 2027. Fra 2028 er den uafklaret og spærrer |
 | Forhøjelsen af ferietillægget (satsen minus 1 %) | `Lp + Li` | Sammen med feriegodtgørelsen under sygemelding |
@@ -414,6 +425,8 @@ lønnen plus:
 | Store Bededagstillæg 0,45 %, kun månedslønnede | `Lp + Li + F + C + P` | 1.1.2024 til 30.4.2024; staten til 31.3.2024 |
 | Årligt bidrag 2,35 %, staten 2,6 % | `B`; fra 2028 `Lp + Li + P/3` | Fra 1.1.2027 |
 | Månedligt fritvalgsbidrag | `Lp + Li + P/3` | Fra 1.1.2028 |
+
+Den øvrige løn giver aldrig pension. Programmet kender kun de to slags løn og har ingen satser for en bestemt del af lønnen.
 
 Reglerne, udviklerens afgørelser og de forkastede løsninger står i `src/contracts/kl-loenberegning-contract.md`.
 

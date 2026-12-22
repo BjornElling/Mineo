@@ -533,7 +533,7 @@ describe('buildTafArbejdsdageSetFromRows', () => {
     expect(summary.totalFeriedage).toBe(2);
   });
 
-  it('placerer løse feriedage én gang på merged autoritativ range', () => {
+  it('placerer hver rækkes løse feriedage i rækken selv, når den autoritative range er lagt sammen', () => {
     const result = buildTafArbejdsdageSetFromRows(
       [
         { id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-05'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 1 },
@@ -546,7 +546,9 @@ describe('buildTafArbejdsdageSetFromRows', () => {
     expect(result.size).toBe(7);
     expect(result.has(iso('2024-01-01'))).toBe(false);
     expect(result.has(iso('2024-01-02'))).toBe(false);
-    expect(result.has(iso('2024-01-03'))).toBe(false);
+    expect(result.has(iso('2024-01-03'))).toBe(true);
+    expect(result.has(iso('2024-01-08'))).toBe(false);
+    expect(result.has(iso('2024-01-09'))).toBe(true);
   });
 
   it('placerer løse feriedage inden for hver separat autoritativ range', () => {

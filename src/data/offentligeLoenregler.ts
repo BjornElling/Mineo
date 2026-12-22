@@ -4,10 +4,12 @@
  * En overenskomst og et områdes fælles aftaler beskrives som data. Beregningen kender kun grundlagene og har ingen
  * særregler for den enkelte overenskomst. Ingen data hentes ved kørsel; kildens link er kun tekst.
  *
- * To regler bæres af typerne:
+ * Tre regler bæres af typerne:
  * - En sats, der mangler, er et `uafklaret` trin eller en dato før seriens begyndelse. Den er aldrig 0. Et udtrykkeligt
  *   aftalt nul skal mærkes `aftaltNul`.
  * - En ydelse, der ophører, har en sidste dag. Den føres aldrig videre som «seneste kendte sats».
+ * - Lønnen er kun pensionsgivende eller ikke-pensionsgivende. Et regelsæt har derfor ingen plads til en sats for en bestemt del
+ *   af lønnen: Programmet kan ikke vide, hvad den indtastede løn består af.
  */
 
 import type { ISODateString } from '../types/branded';
@@ -151,10 +153,6 @@ export type Regelsaet = Ydelsesregler & Readonly<{
   pension:
     | Readonly<{ slags: 'satsgrupper'; grupper: NonEmpty<Pensionsgruppe>; forvalgt?: string }>
     | Readonly<{ slags: 'egenSats' }>;
-  /** Særskilt pension af arbejdstidstillæg, dvs. af den ikke-pensionsgivende løn. */
-  pensionAfArbejdstidstillaeg?: SatsForFerieformer;
-  /** Udgangspunktet efter overenskomsten. Lokale aftaler kan fravige det; lønsedlen afgør det. */
-  resultatloenPensionsgivende?: boolean;
   /**
    * Lønnen står på overenskomstens egen løntrinsskala og ikke på områdets fælles. Satserne for de fælles løntrin bruges
    * da kun til at måle, hvor meget lønnen stiger.
@@ -355,9 +353,6 @@ const validerRegelsaet = (
       krav(!(timeloennet && kunMaanedsloennede), id, 'gruppen er kun for månedslønnede og kan ikke have en timelønssats');
       if (egneRegler) validerYdelsesregler(egneRegler, omraade, id);
     }
-  }
-  if (regelsaet.pensionAfArbejdstidstillaeg) {
-    validerSatsserie(regelsaet.pensionAfArbejdstidstillaeg.serie, `${sted}, pension af arbejdstidstillæg`);
   }
   validerYdelsesregler(regelsaet, omraade, sted);
 };
