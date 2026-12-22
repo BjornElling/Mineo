@@ -5,8 +5,9 @@ import { isWithinTolerance } from '../../../utils/numberComparison';
 import {
   formatPercentFixed2,
 } from '../helpers/eoSharedUtils';
-import { beregnPakkevaerdi, type Pakkekomponenter } from '../../loen/loenpakkeregler';
+import type { Pakkekomponenter } from '../../loen/loenpakkeregler';
 import { computeFormulaValue } from '../../loen/privatLoenpakke';
+import { resolveVistPakkesum } from './offentligeReguleringspakker';
 
 export { computeFormulaValue, type FormulaComponents } from '../../loen/privatLoenpakke';
 
@@ -119,8 +120,10 @@ export const computePackageValuePct = (args: {
   });
 
 export const buildFormulaText = (components: Pakkekomponenter, visibility: FormulaVisibility): string => {
-  // Offentlige ydelser har hver sit grundlag og kan ikke skrives som et produkt af procenter. Pakkens beløb er rigtigt.
-  if (components.offentligeYdelser !== undefined) return formatCurrency(beregnPakkevaerdi(components));
+  // Offentlige ydelser har hver sit grundlag og kan ikke skrives som et produkt af procenter. Beløbet er summen af
+  // lønpakken, som bilaget stiller den op.
+  const pakkesum = resolveVistPakkesum(components);
+  if (pakkesum !== undefined) return formatCurrency(pakkesum);
   const baseValue = Number.isFinite(components.baseValue) ? components.baseValue : 0;
   const feriePct = Number.isFinite(components.feriePct) ? components.feriePct : 0;
   const fritvalgPct = Number.isFinite(components.fritvalgPct) ? components.fritvalgPct : 0;

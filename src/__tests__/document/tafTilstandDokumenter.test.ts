@@ -285,8 +285,11 @@ describe('offentligt ansatte i dokumenterne', () => {
     // Delvist: 2,68 % = 938.
     const beloeb = ['573.014,40 kr. / 12 måneder = 47.751,20 kr.', '509.712,00 kr. / 12 måneder = 42.476,00 kr.'];
     const ydelser = [
-      'Fritvalgstillæg (1,38 %) + Feriegodtgørelse (15,00 %) + Forhøjelse af ferietillæg (1,68 %)',
-      'Arbejdsgivers pensionsbidrag (17,30 % af pensionsgivende løn)',
+      'Pension: 17,30 % af pensionsgivende løn 72.660,00 kr.',
+      'Fritvalgstillæg: 1,38 % af pensionsgivende løn 5.796,00 kr.',
+      'Feriegodtgørelse: 15,00 % af al løn, udbetalt fritvalg og en tredjedel af pensionen 67.502,40 kr.',
+      'Forhøjelse af ferietillæg: 1,68 % af al løn 7.056,00 kr.',
+      'Særlig feriegodtgørelse (ferietillæg): 2,68 % af al løn 11.256,00 kr.',
     ];
     forvent(await laes(eo), [...beloeb, ...ydelser], ['af løn + tillæg', 'Store Bededag']);
     forvent(await laes(opreguleret), [...beloeb, ...ydelser], ['af løn + tillæg']);

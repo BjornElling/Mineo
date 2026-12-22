@@ -16,11 +16,19 @@ import { calculateLoenindkomstRowDerived } from '../../../../domain/erstatningso
 import { FERIE_SATS_FELTNAVN, ferieYdelseNavn } from '../../../../domain/loen/feriePctYdelse';
 import { erLoenindkomstSatsTabelAktiv, resolveLoenraekkernesSatsbehov } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatsTabel';
 import { resolveSjetteFerieugeIndeholdtTekst } from '../../../../domain/erstatningsopgoerelse/helpers/retTilSjetteFerieuge';
-import { omregnesFeriesats, resolveAnvendtFeriesats, resolveLoenpakkeFordeling } from '../../../../domain/erstatningsopgoerelse/helpers/loenpakke';
+import {
+  omregnesFeriesats,
+  resolveAnvendtFeriesats,
+  resolveBrugteLoenpakker,
+  resolveLoenpakkeFordeling,
+} from '../../../../domain/erstatningsopgoerelse/helpers/loenpakke';
+import { resolveFuldLoenUnderFerie } from '../../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
+import { resolveLoenoversigt } from '../../../../domain/loen/loenpakkeOversigt';
+import { erOffentligtLoenreguleret } from '../../../../domain/loen/offentligeYdelserForSag';
+import { renderOffentligeSatsperioder, renderOffentligSatsoversigt } from './offentligLoenpakkeSection';
 import { buildFeriesatsPerioder } from '../../../../domain/erstatningsopgoerelse/helpers/tafTilstandTekst';
 import type { TafRangeMedTilstand } from '../../../../domain/erstatningsopgoerelse/engines/tafRanges';
-import type { Loenpakke } from '../../../../domain/loen/ferieydelse';
-import { resolveAnvendteSatsperioder, resolveOffentligeSatserPaaDato } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatser';
+import { resolveAnvendteSatsperioder } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatser';
 import { formatISOToDanish as formatDateShort } from '../../../../utils/dateFormatting';
 import type { DocumentComposer } from '../../../model/documentModel';
 import {
@@ -57,7 +65,7 @@ type LoenSectionContext = Readonly<{
   delvisePerioder?: readonly EoBilagDelvisPeriode[];
   /** Beregningens egne TAF-perioder. De daterer feriesatserne, når opgørelsen bruger to. */
   tafRanges: readonly TafRangeMedTilstand[];
-  writer: Pick<DocumentComposer, 'addSectionSpacer' | 'addTable'>;
+  writer: Pick<DocumentComposer, 'addSectionSpacer' | 'addTable' | 'writeWrappedText'>;
 }>;
 
 export const renderLoenindkomstSection = (ctx: LoenSectionContext): void => {
@@ -210,6 +218,12 @@ export const renderLoenindkomstSection = (ctx: LoenSectionContext): void => {
       }),
     });
     if (perioder === null || perioder.length === 0) return;
+    if (erOffentligtLoenreguleret(ansaettelsesforhold)) {
+      renderOffentligeSatsperioder(writer, ansaettelsesforhold, perioder.flatMap(({ fra, til, satser }) =>
+        satser.offentligeYdelser === undefined ? [] : [{ fra, til, ydelser: satser.offentligeYdelser }]));
+      writer.addSectionSpacer();
+      return;
+    }
     const tilTal = (value: string | number | undefined): number | undefined =>
       typeof value === 'number' && Number.isFinite(value) ? value : undefined;
     const kolonner = ([
@@ -309,38 +323,48 @@ export const renderLoenindkomstSection = (ctx: LoenSectionContext): void => {
           ansaettelsesforhold,
           skadedato: isISODateString(stamdataValues.skadedato) ? stamdataValues.skadedato : undefined,
         }) ?? eoValues.tafBeregningsperiodeTil;
-        // En offentligt ansats satser følger lønreglerne på datoen og ikke satsfelterne.
-        const offentligeSatser = (loenpakke: Loenpakke) => satsdato === undefined
-          ? null
-          : resolveOffentligeSatserPaaDato(ansaettelsesforhold, eoValues.beregnesUdFra, loenpakke, satsdato);
-        const visteSatser = offentligeSatser(loenpakker.standard) ?? ansaettelsesforhold;
+        // En offentligt ansats satser følger lønreglerne på datoen og ikke satsfelterne. Hver ydelse har sit eget grundlag, så
+        // satserne står i samme opstilling som på siden.
+        const oversigt = resolveLoenoversigt(ansaettelsesforhold, {
+          dato: satsdato,
+          svar: resolveFuldLoenUnderFerie(ansaettelsesforhold),
+          loenpakker: resolveBrugteLoenpakker(loenpakker),
+        });
+        const overskrift = resolveSatserHeadingForAnsaettelsesforhold({
+          values: eoValues,
+          ansaettelsesforhold,
+          skadedato: isISODateString(stamdataValues.skadedato) ? stamdataValues.skadedato : undefined,
+          skadestype: stamdataValues.skadestype,
+        });
+        if (oversigt !== undefined) {
+          renderOffentligSatsoversigt(writer, { oversigt, overskrift, perioder: satsperioder });
+          // Luft mellem kilderne og løntabellen. Linjen om en ophørt ansættelse sætter selv sin afstand.
+          if (!(ansaettelsesforhold.ansatPaaSkadestidspunktet && ansaettelsesforhold.ansaettelsesforholdOphoert)) {
+            writer.addSectionSpacer();
+          }
+        }
         const ferieLinjer = (satsperioder ? (['feriegodtgoerelse', 'ferietillaeg'] as const) : [loenpakker.standard])
           .map((loenpakke) => {
-            const satser = offentligeSatser(loenpakke);
-            const sats = satser?.feriePct
-              ?? resolveAnvendtFeriesats(ansaettelsesforhold, eoValues.beregnesUdFra, loenpakke);
+            const sats = resolveAnvendtFeriesats(ansaettelsesforhold, eoValues.beregnesUdFra, loenpakke);
             return [`${ferieYdelseNavn(sats)}${satsperioder ? ` ${satsperioder[loenpakke]}` : ''}:`, sats] as const;
           });
         const satsLinjer: ReadonlyArray<readonly [string, number | undefined]> = [
           // Satsen navngives med den ydelse, den er (`feriepenge-begreber-contract.md` §2d).
           ...ferieLinjer,
-          ['Fritvalg:', visteSatser.fritvalgPct],
-          ['SH/SO-sats:', visteSatser.shSoPct],
-          ['Store Bededagstillæg:', visteSatser.storeBededagPct],
-          ['Arbejdsgivers pensionsbidrag:', visteSatser.pensionPct],
+          ['Fritvalg:', ansaettelsesforhold.fritvalgPct],
+          ['SH/SO-sats:', ansaettelsesforhold.shSoPct],
+          ['Store Bededagstillæg:', ansaettelsesforhold.storeBededagPct],
+          ['Arbejdsgivers pensionsbidrag:', ansaettelsesforhold.pensionPct],
         ];
-        const synligeSatsLinjer = satsLinjer.filter(([, value]) => !isZeroPct(value));
+        const synligeSatsLinjer = erOffentligtLoenreguleret(ansaettelsesforhold)
+          ? []
+          : satsLinjer.filter(([, value]) => !isZeroPct(value));
         if (synligeSatsLinjer.length > 0) {
           // Satslinjerne er satserne på reguleringsdatoen – dem, beregningsgrundlaget regner med – mens tabellens
           // rækker viser lønsedlens tillæg med månedens satser. Uden datoen ville «SH/SO-sats: 3,4 %» stå over rækker
           // regnet med 2,7 % (rækkerne følger bevidst lønsedlen). Der er bevidst ingen forklarende linje om
           // månedens satser: brugeren forventer adfærden, og datoen i overskriften er nok til at skelne satserne.
-          safeAddWrappedText(`${resolveSatserHeadingForAnsaettelsesforhold({
-            values: eoValues,
-            ansaettelsesforhold,
-            skadedato: isISODateString(stamdataValues.skadedato) ? stamdataValues.skadedato : undefined,
-            skadestype: stamdataValues.skadestype,
-          })}:`);
+          safeAddWrappedText(`${overskrift}:`);
           synligeSatsLinjer.forEach(([label, value]) => writeLabelValueLine(label, formatPctFromInput(value)));
           // Ellers ligner 12,5 % en fejl ved en overenskomst med 6. ferieuge. Regnes der kun med ferietillæg, er der intet
           // at forklare.

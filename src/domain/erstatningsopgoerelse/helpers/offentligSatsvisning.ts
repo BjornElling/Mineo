@@ -11,6 +11,7 @@ import type { TafCalculationValues } from '../engines/tafCalculationInput';
 import { resolveLoenudviklingKilde } from './angivetLoenHelpers';
 import { erAngivetLoenLoenudviklingRelevant, erBeregningsperiodeValgt, resolveFuldLoenUnderFerie } from './eoInputRelevance';
 import { buildTafRanges } from './indtaegtPerioder';
+import { resolveBrugteLoenpakker, resolveLoenpakkeFordeling } from './loenpakke';
 
 type Ansaettelsesforhold = TafCalculationValues['loenindkomstAnsaettelsesforhold'][number];
 
@@ -34,7 +35,12 @@ export const resolveOffentligSatsvisningForKort = (
   dato: ISODateString | undefined,
 ): OffentligSatsvisning | undefined => !erBeregningsperiodeValgt(values) || af.tillaegAngivesSom === 'beloeb'
   ? undefined
-  : resolveOffentligSatsvisning(af, { dato, til: senesteDag(values, stamdata, af), svar: resolveFuldLoenUnderFerie(af) });
+  : resolveOffentligSatsvisning(af, {
+    dato,
+    til: senesteDag(values, stamdata, af),
+    svar: resolveFuldLoenUnderFerie(af),
+    loenpakker: resolveBrugteLoenpakker(resolveLoenpakkeFordeling(values)),
+  });
 
 /** Ved den angivne løn har kun «Overenskomst» satsfelter. */
 export const resolveOffentligSatsvisningVedAngivetLoen = (
@@ -46,7 +52,12 @@ export const resolveOffentligSatsvisningVedAngivetLoen = (
   const [kilde] = resolveLoenudviklingKilde(values);
   return kilde?.loenudviklingBeregningsgrundlag !== 'Overenskomst'
     ? undefined
-    : resolveOffentligSatsvisning(kilde, { dato, til: senesteDag(values, stamdata, undefined), svar: kilde.fuldLoenUnderFerie });
+    : resolveOffentligSatsvisning(kilde, {
+      dato,
+      til: senesteDag(values, stamdata, undefined),
+      svar: kilde.fuldLoenUnderFerie,
+      loenpakker: resolveBrugteLoenpakker(resolveLoenpakkeFordeling(values)),
+    });
 };
 
 /** Satserne ved en angivet løn må stå tomme (`medReguleringssatser`). */

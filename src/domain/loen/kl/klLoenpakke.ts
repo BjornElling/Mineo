@@ -38,12 +38,13 @@ const erGrundydelse = (ydelse: GaeldendeYdelse): ydelse is Grundydelse => !('ude
 
 const andel = (beloeb: number, pct: number): number => (beloeb * pct) / 100;
 
-const grundlagstekst = (ydelse: GaeldendeYdelse, beloeb: Readonly<Record<Loendel, number>>): string => {
+/** Løn under ferie nævnes kun, når der er trukket noget fra; ellers ville teksten sige andet, end der er regnet. */
+const grundlagstekst = (ydelse: GaeldendeYdelse, beloeb: Readonly<Record<Loendel, number>>, loenUnderFerie: number): string => {
   const har = (del: Loendel): boolean => (ydelse.grundlag as readonly Loendel[]).includes(del);
   const loen = har('pensionsgivende')
     ? (har('ikkePensionsgivende') ? 'Al løn' : 'Pensionsgivende løn')
     : 'Ikke-pensionsgivende løn';
-  const udenFerie = !erGrundydelse(ydelse) && ydelse.udenLoenUnderFerie;
+  const udenFerie = !erGrundydelse(ydelse) && ydelse.udenLoenUnderFerie && loenUnderFerie !== 0;
   return joinMedOg([
     udenFerie ? `${loen} (uden løn under ferie)` : loen,
     ...(har('udbetaltFritvalg') && beloeb.udbetaltFritvalg !== 0 ? ['udbetalt fritvalg'] : []),
@@ -131,7 +132,7 @@ export const beregnKlLoenpakke = (
         art: ydelse.art,
         betegnelse: ydelse.betegnelse,
         grundlagsbeloeb: grundlag,
-        grundlagstekst: grundlagstekst(ydelse, beloebPrDel),
+        grundlagstekst: grundlagstekst(ydelse, beloebPrDel, loendele.loenUnderFerie ?? 0),
         pct: ydelse.pct,
         beloeb: round2(andel(grundlag, ydelse.pct)),
         dele: ydelse.dele,

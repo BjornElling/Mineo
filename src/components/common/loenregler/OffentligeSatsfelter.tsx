@@ -94,11 +94,9 @@ const SatsRow = <TValg extends string>({ label, visning, valg, procent, feedback
  * Satsfelterne, når de offentlige lønregler gælder: én række pr. sats med liste, åbent felt eller låst værdi. Hvad hver række
  * viser, er afgjort i `domain/loen/satsvalg.ts`. Fælles for Lønindkomst, Årsløn og angivet løn.
  */
-const OffentligeSatsfelter = ({ visning, bindinger, ferieydelseTekst, feedbackFor }: Readonly<{
+const OffentligeSatsfelter = ({ visning, bindinger, feedbackFor }: Readonly<{
   visning: OffentligSatsvisning;
   bindinger: OffentligeSatsbindinger;
-  /** Hvad ferietillægget bliver til i hver tilstand. */
-  ferieydelseTekst?: string | undefined;
   feedbackFor: <T>(field: FieldRef<T>) => Feltfeedback;
 }>) => {
   const feriePctLabel = useFieldLabel(bindinger.feriePct.field);
@@ -108,11 +106,6 @@ const OffentligeSatsfelter = ({ visning, bindinger, ferieydelseTekst, feedbackFo
       <SatsRow label="Arbejdsgivers pensionsbidrag" visning={satsfelter.pension} valg={bindinger.pensionSatsvalg} procent={bindinger.pensionPct} feedbackFor={feedbackFor} />
       <SatsRow label="Fritvalg" visning={satsfelter.fritvalg} valg={bindinger.fritvalgSatsvalg} procent={bindinger.fritvalgPct} feedbackFor={feedbackFor} />
       <SatsRow label={feriePctLabel} visning={satsfelter.ferieydelse} valg={bindinger.ferietillaegSatsvalg} procent={bindinger.feriePct} feedbackFor={feedbackFor} />
-      {ferieydelseTekst === undefined ? null : (
-        <Box className="row--label-right-hover">
-          <Typography className="row--text">{ferieydelseTekst}</Typography>
-        </Box>
-      )}
       {bindinger.shSo === undefined ? null : (
         <>
           <SatsRow label="SH/SO-sats" visning={satsfelter.shSo} procent={bindinger.shSo.shSoPct} feedbackFor={feedbackFor} />

@@ -442,11 +442,33 @@ Gælder erstatningsopgørelsen, «TAF opreguleret til beregningsåret» og «TAF
    ny. Lønnen ved uarbejdsdygtighed beholder den sidste ordlyd.
 6. **Lønindkomstbilaget** skriver begge satser med deres perioder: «Feriegodtgørelse til og med 31-08-2025: 15 %» og «Ferietillæg
    01-09-2025 - 31-12-2025: 1 %». Feriegodtgørelsen står «til og med», fordi den også gælder lønnen før TAF-perioden. Er 6. ferieuge
-   indeholdt i overenskomstens fritvalgs- eller SH/SO-sats, står det under satserne (`feriepenge-begreber-contract.md` §2e).
+   indeholdt i overenskomstens fritvalgs- eller SH/SO-sats, står det under satserne (`feriepenge-begreber-contract.md` §2e). Offentligt
+   ansatte har i stedet en tabel for hver tilstand (§A13).
 7. **Arbejdsdage med løn under ferie:** «Heraf udgår løn for N feriedage» står under det job, lønnen udgår af.
 8. **Grafen** har ingen tekst om tilstanden. Kurven skifter niveau på selve skiftedagen, ikke ved månedens grænse.
 9. **Ordene er «uarbejdsdygtig» og «delvist uarbejdsdygtig».** «Overkompensation» må aldrig stå i et dokument; det er et internt ord for
    en juridisk regel (`docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`).
+
+## A13. Offentligt ansattes lønpakke i dokumenterne
+
+Gælder, når de offentlige lønregler styrer lønnen (`erOffentligtLoenreguleret`). En offentlig arbejdsgiver med privat overenskomst har samme
+dokument som en privat. `offentligeLoenpakkerDokumenter.test.ts` læser opstillingerne i færdige PDF- og Word-filer.
+
+1. **Én linje pr. ydelse** med navn, sats, grundlag og beløb. `domain/loen/ydelseslinjer.ts` er eneste kilde til linjerne for siden,
+   beregningsgrundlaget, bilagene og Årsløn. Satserne lægges aldrig sammen i teksten, fordi de har hvert sit grundlag. «(uden løn
+   under ferie)» står kun, når der er trukket noget fra.
+2. **De viste beløb summerer til den viste sum på øren.** I Årsløn afrundes rækkerne hver for sig, så en rest på få øre fordeles på de
+   linjer, den flytter mindst (`aarsloenLoenpakke.ts`).
+3. **Indekset er forholdet mellem to viste lønpakker.** Bilaget «Regulering» stiller en pakke op for hver dato, en sats eller lønnen
+   ændrer sig (`offentligeReguleringspakker.ts`), og med én tabel pr. tilstand, når lønpakkerne er forskellige. Den private formel og «af løn +
+   tillæg» må ikke stå i en offentlig sag. Har ansættelsen ikke-pensionsgivende løn, siger bilaget, at den ikke indgår i indekset. Ved
+   angivet løn og tillæg i «Beløb» siger det, at satserne kun måler stigningen.
+4. **Bilaget «Lønindkomst»** viser samme opstilling som «Sådan beregnes lønnen» på siden, med én tabel pr. tilstand, når ydelserne er
+   forskellige. Ved angivet løn vises satserne i perioder.
+5. **Under tabellen** står noterne og «Kilder til satserne» med aftalens nummer og paragraf. En sats, der ikke er kontrolleret mod kilden,
+   og en sats, brugeren selv har skrevet, har ingen kilde. Overskriften må derfor ikke love, at alle satser er nævnt.
+6. **Sygeferiegodtgørelsen** nævner ikke pension, fordi der ikke beregnes pension af ferieydelser (`resolveSfggPensionstekster`).
+7. **Tabellens kolonner har faste bredder** (`ydelsestabel.ts`). Word måler ikke teksten og ville ellers brække ydelsernes navne.
 
 ---
 

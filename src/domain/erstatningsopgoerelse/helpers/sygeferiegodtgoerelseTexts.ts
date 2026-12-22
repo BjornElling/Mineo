@@ -11,6 +11,8 @@ import type { SfggReferencesatsFormula } from '../engines/sfggReferencesats';
 import type { SfggSource, SfggSourceKind } from '../engines/sfggKilde';
 import type { SygeferiegodtgoerelseSegment } from '../engines/sfggResult';
 import { toKroner, type MoneyOre } from '../../money/money';
+import type { Arbejdsgivervalg } from '../../loen/loenpakkeregler';
+import { erOffentligtLoenreguleret } from '../../loen/offentligeYdelserForSag';
 
 /** Viser motorens faktiske forhold, da et afrundet indeks alene kan give en anden øresats. */
 export const buildSfggReguleretSatsLines = (
@@ -167,10 +169,27 @@ export const buildSfggFirstTafDayExcludedText = (skadestype: StamdataValues['ska
 
 export const SFGG_TABLE_TOTAL_LABEL = 'Samlet';
 
-export const SFGG_FERIEPENGE_HVIS_IKKE_SKADE_LABEL = 'Feriepenge, hvis skaden ikke var sket (+ AG-pension)';
+export type SfggPensionstekster = Readonly<{
+  /** Kolonnens overskrift. `undefined`, når der ikke beregnes pension af sygeferiegodtgørelsen. */
+  kolonne: string | undefined;
+  feriepengeHvisIkkeSkade: string;
+  /** Uden «=»: linjen er et fradrag, ikke et resultat. */
+  feriepengeModtaget: string;
+}>;
 
-// Uden «=»: linjen er et fradrag, ikke et resultat.
-export const SFGG_FERIEPENGE_MODTAGET_LABEL = 'Feriepenge modtaget i perioden (+ AG-pension)';
+/**
+ * En offentligt ansat får ikke pension af ferieydelser. Pensionen nævnes derfor slet ikke; «+ 0,00 %» ville ligne en
+ * overenskomst uden pension.
+ */
+export const resolveSfggPensionstekster = (employment: Arbejdsgivervalg | undefined): SfggPensionstekster => {
+  const medPension = employment === undefined || !erOffentligtLoenreguleret(employment);
+  const suffiks = medPension ? ' (+ AG-pension)' : '';
+  return {
+    kolonne: medPension ? 'AG-pension' : undefined,
+    feriepengeHvisIkkeSkade: `Feriepenge, hvis skaden ikke var sket${suffiks}`,
+    feriepengeModtaget: `Feriepenge modtaget i perioden${suffiks}`,
+  };
+};
 
 /**
  * Ingen dage at beregne sygeferiegodtgørelse for i erstatningsperioden – fx fordi 4-månedersgrænsen er nået før

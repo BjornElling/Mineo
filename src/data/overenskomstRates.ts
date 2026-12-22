@@ -1779,42 +1779,6 @@ export const getOffentligOverenskomstTypeById = (rawId: string): OffentligOveren
   return offentligOverenskomstTypeById.get(ref.baseId);
 };
 
-export const HK_KL_FRITVALG_VIA_PENSION_TEKST =
-  'På HK/KL-overenskomstens område sker fritvalgsopsparing gennem et tilsvarende fradrag i pensionsbidraget.';
-
-/** OK26-tillægget oven i pensionsbidraget; følger fritvalgskolonnens rækker 01-04-2027 og 01-01-2028. */
-export const HK_KL_FRITVALGSTILLAEG_OK26_TEKST =
-  'Fra den 1. april 2027 ydes desuden et fritvalgstillæg ud over pensionsbidraget på 1,12 % frem til den '
-  + '31. december 2027 og derefter et fritvalgsbidrag på 1,08 %.';
-
-type ReguleringsNote = Readonly<{
-  tekst: string;
-  /** Tilføjes, når reguleringen rækker ind i perioden fra `fraIso`. */
-  tillaeg?: Readonly<{ fraIso: string; tekst: string }>;
-}>;
-
-const reguleringsNoteByOverenskomstId: ReadonlyMap<OverenskomstId, ReguleringsNote> = new Map([
-  [toOverenskomstId('hk-kl-administration-it'), {
-    tekst: HK_KL_FRITVALG_VIA_PENSION_TEKST,
-    tillaeg: { fraIso: '2027-04-01', tekst: HK_KL_FRITVALGSTILLAEG_OK26_TEKST },
-  }],
-]);
-
-/**
- * Erstatningsopgørelsens forklarende tekst, når overenskomsten er reguleringsgrundlag; ellers `undefined`.
- * `sidsteIso` er den seneste dato, reguleringen dækker (ISO); tillægsteksten medtages kun, når den rækker
- * ind i tillæggets periode.
- */
-export const getOverenskomstReguleringsNote = (
-  rawId: string | undefined,
-  sidsteIso: string
-): string | undefined => {
-  const ref = rawId === undefined ? undefined : resolveOverenskomstRefFromString(rawId);
-  const note = ref ? reguleringsNoteByOverenskomstId.get(ref.baseId) : undefined;
-  if (!note) return undefined;
-  return note.tillaeg && sidsteIso >= note.tillaeg.fraIso ? `${note.tekst} ${note.tillaeg.tekst}` : note.tekst;
-};
-
 export const getOverenskomstSfggPolicy = (rawId: string): OverenskomstSfggPolicy | undefined => {
   const ref = resolveOverenskomstRefFromString(rawId);
   if (!ref) return undefined;

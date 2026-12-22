@@ -30,6 +30,9 @@ import {
 import { STANDARD_HVERDAGE_PAA_AAR, STANDARD_SH_DAGE_PAA_AAR } from '../../../utils/periodeBeregning';
 import { sortStandardLoenRowsChronologically } from '../../../domain/standardLoen/standardLoenRowOrder';
 import { ferieYdelseNavn } from '../../../domain/loen/feriePctYdelse';
+import type { AarsloenLoenpakke } from '../../../domain/aarsloen/aarsloenLoenpakke';
+import { formatISOToDanish } from '../../../utils/dateFormatting';
+import { buildYdelsestabel, skrivYdelsesnoter } from '../ydelsestabel';
 
 const NBSP = '\u00A0';
 
@@ -91,18 +94,62 @@ const formatPdfPercent = (pct: string | number | undefined): string => {
   return formatPercent(decimal * 100);
 };
 
+/** Overenskomst og satsdato, når satserne er overenskomstens. */
+type AarsloenDocumentSatsKilde = Readonly<{ overenskomst: string; dato: string }>;
+
+/**
+ * En offentligt ansats lønpakke. Hver ydelse har sit eget grundlag, så satserne vises sammen med det, de regnes af, og det
+ * beløb, de giver. Summen er årslønnen i tabellen nedenunder.
+ */
+const addLoenpakkeSection = (
+  writer: DocumentComposer,
+  satsKildeRaekker: readonly Readonly<{ label: string; value: string }>[],
+  { perioder, oevrigt, ialt, noter, kilder }: AarsloenLoenpakke,
+): void => {
+  const visDatoer = perioder.length > 1;
+  writer.writeBoldSubheader('Lønpakken');
+  if (satsKildeRaekker.length > 0) {
+    writeLabelValueRows(writer, [...satsKildeRaekker]);
+    writer.addSectionSpacer();
+  }
+  writer.addTable(buildYdelsestabel({
+    datooverskrifter: visDatoer ? ['Fra', 'Til'] : [],
+    medBeloeb: true,
+    grupper: [
+      ...perioder.map(({ dage, linjer }) => ({
+        datoer: visDatoer ? [dage?.fra, dage?.til].map((dato) => (dato === undefined ? '' : formatISOToDanish(dato))) : [],
+        raekker: linjer,
+      })),
+      ...(oevrigt === 0 ? [] : [{
+        datoer: visDatoer ? ['', ''] : [],
+        raekker: [{ navn: 'ATP og anden løn uden tillæg', beloeb: oevrigt }],
+      }]),
+    ],
+    ialt,
+  }));
+  skrivYdelsesnoter(writer, { noter, kilder });
+  writer.addSectionSpacer();
+};
+
 /**
  * Tilføj satser-sektion som almindelige tekstlinjer
  * VIGTIGT: Filtrerer tomme/nul satser - skip hele sektionen hvis ingen satser er udfyldt
  */
-/** Overenskomst og satsdato, når satserne er overenskomstens. */
-type AarsloenDocumentSatsKilde = Readonly<{ overenskomst: string; dato: string }>;
-
 const addSatserSection = (
   writer: DocumentComposer,
   satser: StandardLoenSatserInput,
   satsKilde: AarsloenDocumentSatsKilde | null,
+  loenpakke: AarsloenLoenpakke | undefined,
 ): void => {
+  const satsKildeRaekker = satsKilde === null ? [] : [
+    { label: 'Overenskomst', value: satsKilde.overenskomst },
+    { label: 'Satser pr.', value: satsKilde.dato },
+  ];
+  if (loenpakke !== undefined) {
+    addLoenpakkeSection(writer, satsKildeRaekker, loenpakke);
+    return;
+  }
+
   // Definer alle mulige satser
   const satsDefinitioner: Array<{ key: Exclude<keyof StandardLoenSatserInput, 'offentligeYdelser'>; label: string }> = [
     // Satsen navngives med den ydelse, den er (`feriepenge-begreber-contract.md` §2d).
@@ -127,10 +174,7 @@ const addSatserSection = (
   writeLabelValueRows(
     writer,
     [
-      ...(satsKilde === null ? [] : [
-        { label: 'Overenskomst', value: satsKilde.overenskomst },
-        { label: 'Satser pr.', value: satsKilde.dato },
-      ]),
+      ...satsKildeRaekker,
       ...udfyldteSatser.map((sats) => ({
         label: sats.label,
         value: formatPdfPercent(satser[sats.key]),
@@ -506,6 +550,8 @@ type GenerateAarsloenDocumentParams = DocumentCommonOptions & Readonly<{
   satser: StandardLoenSatserInput;
   loenperiode: Loenperiode;
   satsKilde?: AarsloenDocumentSatsKilde | null;
+  /** En offentligt ansats lønpakke. Den afløser listen med satser. */
+  loenpakke?: AarsloenLoenpakke | undefined;
   tillaegAngivesSom: TillaegAngivesSom;
   tableData: readonly StandardLoenTableRow[];
   /** Rækkernes beregnede tillæg. Uden dem regnes de af de viste satser. */
@@ -536,6 +582,7 @@ export const generateAarsloenDocument = defineDocument<GenerateAarsloenDocumentP
     satser,
     loenperiode,
     satsKilde = null,
+    loenpakke,
     tillaegAngivesSom,
     tableData,
     raekkebeloeb,
@@ -553,7 +600,7 @@ export const generateAarsloenDocument = defineDocument<GenerateAarsloenDocumentP
   // Tilføj satser-sektion (kun hvis der er udfyldte satser). I Beløb-tilstand bruges satserne
   // ikke (tillæg er indtastet som beløb i tabellen), og sektionen udelades.
   if (tillaegAngivesSom !== 'beloeb') {
-    addSatserSection(writer, satser, satsKilde);
+    addSatserSection(writer, satser, satsKilde, loenpakke);
   }
 
   // Tilføj indtægtsoplysninger-tabel (inkl. "I alt"-linje)

@@ -212,7 +212,7 @@ const buildIndexFormulaDisplay = (
  * «Grundløn» som på skærmen. Programmet ved ikke, om beløbet er en time- eller månedsløn; overskriften
  * efter TAF-enheden ville påstå det alligevel.
  */
-const resolveReguleringsvaerdierLoenHeader = (
+export const resolveReguleringsvaerdierLoenHeader = (
   segments: readonly LoenudviklingSegment[] | undefined
 ): 'Timeløn' | 'Månedsløn' | 'Grundløn' => {
   const wageUnits = new Set((segments ?? []).flatMap(

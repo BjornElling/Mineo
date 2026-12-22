@@ -691,7 +691,6 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
           <OffentligeSatsfelter
             visning={offentligSatsvisning}
             bindinger={satsbindinger}
-            ferieydelseTekst={ferieydelseOmregning}
             feedbackFor={satsFeedbackFor}
           />
           <Loenoversigt oversigt={offentligSatsvisning.oversigt} />

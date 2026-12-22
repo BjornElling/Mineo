@@ -179,6 +179,15 @@ export type IndkomstSkadestidspunktModel = Readonly<{
      * `loenFoerFradragOre` minus `fradragOre` er `breakdown.loenPlusLoen2PlusIkkePensLoenOre`.
      */
     loenUnderFerie: Readonly<{ feriedage: number; loenFoerFradragOre: MoneyOre; fradragOre: MoneyOre }> | null;
+    /**
+     * En offentligt ansats ydelser hver for sig. Beløbene er tilsammen `fpFvShSoOre` og `pensionOre`. Udeladt, når de private
+     * regler gælder, og når tillæggene er indtastet i beløb.
+     */
+    offentlig?: Readonly<{
+      /** Den del af lønnen, der ikke beregnes pension af, før et fradrag for ferie. */
+      ikkePensionsgivendeOre: MoneyOre;
+      linjer: readonly Readonly<{ label: string; amountOre: MoneyOre }>[];
+    }>;
     breakdown: Readonly<{
       loenPlusLoen2Ore: MoneyOre;
       loenPlusLoen2PlusIkkePensLoenOre: MoneyOre;

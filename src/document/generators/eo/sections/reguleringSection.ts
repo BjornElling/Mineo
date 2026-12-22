@@ -1,9 +1,13 @@
-import { resolveReguleringTillaegsStigninger } from '../../../../domain/erstatningsopgoerelse/engines/reguleringsPresentation';
+import {
+  resolveReguleringsvaerdierLoenHeader,
+  resolveReguleringTillaegsStigninger,
+} from '../../../../domain/erstatningsopgoerelse/engines/reguleringsPresentation';
+import { buildOffentligeReguleringspakker } from '../../../../domain/erstatningsopgoerelse/engines/offentligeReguleringspakker';
+import { renderOffentligeReguleringspakker, skrivOffentligReguleringsforklaring } from './offentligLoenpakkeSection';
 import { type ColumnSpec, type RowSpec } from '../../../layout/tableSpec';
 import {
   getGrundloenAngivetPerForOverenskomst,
   getOffentligOverenskomstTypeById,
-  getOverenskomstReguleringsNote,
 } from '../../../../data/overenskomstRates';
 import type { DocumentComposer } from '../../../model/documentModel';
 import {
@@ -482,7 +486,17 @@ export const renderReguleringSection = (ctx: ReguleringSectionContext): void => 
             forloeb: perAnsaettelseForloeb,
           })
         : null;
-    renderReguleringsvaerdierTable(reguleringsvaerdierTableData);
+    // En offentligt ansats ydelser har hver sit grundlag. Lønpakken stilles derfor op linje for linje, så indekset nedenfor
+    // kan efterregnes.
+    const offentligePakker = buildOffentligeReguleringspakker(
+      perAnsaettelseSegments,
+      resolveReguleringsvaerdierLoenHeader(perAnsaettelseSegments)
+    );
+    if (offentligePakker === null) {
+      renderReguleringsvaerdierTable(reguleringsvaerdierTableData);
+    } else {
+      renderOffentligeReguleringspakker(writer, offentligePakker);
+    }
 
     // Note når kilden ikke har satser på/før reguleringsdatoen: tabellen tager afsæt i den
     // tidligste registrerede sats. Uden noten kunne det se ud som en fejl, at tabellen først
@@ -507,18 +521,19 @@ export const renderReguleringSection = (ctx: ReguleringSectionContext): void => 
     });
 
     const loenudviklingGrundlag = ansaettelsesforhold.loenudviklingBeregningsgrundlag;
-    if ((loenudviklingGrundlag === 'Overenskomst' || loenudviklingGrundlag === 'Manuelt angivet') && coverageBounds) {
+    if (offentligePakker !== null) {
+      skrivOffentligReguleringsforklaring(writer, {
+        ansaettelsesforhold,
+        grupper: offentligePakker,
+        maalerKunStigningen: eoValues.beregnesUdFra !== 'Beregningsperiode' || ansaettelsesforhold.tillaegAngivesSom === 'beloeb',
+      });
+    } else if ((loenudviklingGrundlag === 'Overenskomst' || loenudviklingGrundlag === 'Manuelt angivet') && coverageBounds) {
       const tillægsStigninger = resolveReguleringTillaegsStigninger(perAnsaettelseSegments);
       const text = tillægsStigninger.length > 0
         ? `Regulering foretages på baggrund af den procentuelle udvikling i grundløn. Hertil kommer stigninger i ${joinWithCommaAndOg(tillægsStigninger)}.`
         : 'Regulering foretages på baggrund af den procentuelle udvikling i grundløn.';
       writer.addSectionSpacer();
       safeAddWrappedText(text);
-      // Kun når overenskomsten selv er reguleringsgrundlaget – ikke ved «Manuelt angivet».
-      const overenskomstNote = loenudviklingGrundlag === 'Overenskomst'
-        ? getOverenskomstReguleringsNote(ansaettelsesforhold.overenskomstId, coverageBounds.sidste)
-        : undefined;
-      if (overenskomstNote) safeAddWrappedText(overenskomstNote);
     }
 
     if (ansaettelsesforhold.loenudviklingBeregningsgrundlag === 'KRL satstabel') {

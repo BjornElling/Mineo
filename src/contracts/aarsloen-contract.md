@@ -69,7 +69,8 @@ Feriesatsen indtastes manuelt i private sager. Fritvalg, SH/SO og arbejdsgiverpe
 løntabellen, beregningen og dokumentet samme rækkeberegning. Årsløn regner med den faktiske ydelse: ferietillæg ved løn under ferie, ellers
 feriegodtgørelse. I Overenskomst gælder satserne på reguleringsdatoen for alle rækker; uden overenskomst gælder satserne på rækkens egne dage, og rækken
 deles ved hver skæringsdato. Store Bededagstillægget følger området og ikke tilvalget. En sats, der ikke kan fastslås, er en blokerende linje med den
-manglende sats og perioden, og tabellen viser «—». «Beløb» beregnes som for private.
+manglende sats og perioden, og tabellen viser «—». «Beløb» beregnes som for private. I dokumentet erstatter «Lønpakken» satsafsnittet: ydelserne med
+sats, grundlag og beløb over alle rækker, opdelt i perioder, når satserne skifter (`aarsloenLoenpakke.ts`, `document-output-contract.md` §A13).
 
 **Arbejdsgiver og satslister.** «Arbejdsgiver» står øverst i Lønforhold, fordi svaret afgør resten af siden. «Offentligt område» og «Månedslønnet eller
 timelønnet» vises efter `resolveRelevanteLoenregelfelter` (`domain/loen/loenpakkeregler.ts`), som også er felternes relevans. Har brugeren ikke selv

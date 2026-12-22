@@ -199,7 +199,13 @@ describe('6. ferieuge for statens timelønnede', () => {
 describe('satsfelterne på kortet og ved angivet løn', () => {
   it('vises med beregningsperiodens satser, ikke i satstabellen ved angivet løn og ikke med tillæg i beløb', () => {
     const vis = (eo: ErstatningsopgoerelseValues) => resolveOffentligSatsvisningForKort(eo, stamdata, eo.loenindkomstAnsaettelsesforhold[0]!, iso('2026-06-30'));
-    expect(vis(sag(HK))?.oversigt?.raekker.map(({ sats }) => sats)).toEqual(['17,00 %', '2,48 %']);
+    const satser = (eo: ErstatningsopgoerelseValues) => vis(eo)?.oversigt?.afsnit.map(({ raekker }) => raekker.map(({ sats }) => sats));
+    // Skadelidte er kun uarbejdsdygtig, så det er den lønpakke, rækkerne er regnet med.
+    expect(satser(sag(HK))).toEqual([['17,00 %', '15,00 %', '1,48 %']]);
+    expect(satser(sag(HK, { vedroererPeriodeTil: iso('2026-08-31'), tafPerioder: [
+      { id: 'a', fra: iso('2026-07-01'), til: iso('2026-07-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
+      { id: 'b', fra: iso('2026-08-01'), til: iso('2026-08-31'), tilstand: 'delvist-uarbejdsdygtig', loseFeriedage: undefined },
+    ] }))).toEqual([['17,00 %', '15,00 %', '1,48 %'], ['17,00 %', '2,48 %']]);
     expect(vis(sag({ ...HK, tillaegAngivesSom: 'beloeb' }))).toBeUndefined();
     expect(vis(sag(HK, { beregnesUdFra: 'Angivet månedsløn' }))).toBeUndefined();
     expect(vis(sag(PRIVAT))).toBeUndefined();

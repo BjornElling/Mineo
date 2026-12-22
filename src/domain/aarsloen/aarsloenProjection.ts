@@ -498,7 +498,7 @@ export const buildAarsloenReaderProjection = (reader: InputReader): AarsloenRead
     offentligSatsvisning: loenregler.erOffentlig
       ? resolveOffentligSatsvisning(
         { ...loenregler.ansaettelse, loenPaaHelligdage: values.loenPaaHelligdage },
-        { dato: loenregler.dage?.fra, til: loenregler.dage?.til, svar: loenregler.svar },
+        { dato: loenregler.dage?.fra, til: loenregler.dage?.til, svar: loenregler.svar, loenpakker: ['ferietillaeg'] },
       )
       : undefined,
     feltadvarsler,

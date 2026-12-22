@@ -186,12 +186,17 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
     navnSuffiks: string
   ): void => {
     for (const arbejdssted of arbejdssteder) {
+      const loenOre = arbejdssted.loenUnderFerie?.loenFoerFradragOre
+        ?? arbejdssted.breakdown.loenPlusLoen2PlusIkkePensLoenOre;
+      const { offentlig } = arbejdssted;
       const componentRows: ReadonlyArray<Readonly<{ label: string; amountOre: MoneyOre }>> = [
-        {
-          label: 'Løn i beregningsperioden',
-          amountOre: arbejdssted.loenUnderFerie?.loenFoerFradragOre
-            ?? arbejdssted.breakdown.loenPlusLoen2PlusIkkePensLoenOre,
-        },
+        // Pensionen beregnes kun af den pensionsgivende løn, så de to dele skal kunne ses hver for sig.
+        ...(offentlig === undefined || offentlig.ikkePensionsgivendeOre === 0
+          ? [{ label: 'Løn i beregningsperioden', amountOre: loenOre }]
+          : [
+            { label: 'Pensionsgivende løn i beregningsperioden', amountOre: subtractMoneyOre(loenOre, offentlig.ikkePensionsgivendeOre) },
+            { label: 'Ikke-pensionsgivende løn i beregningsperioden', amountOre: offentlig.ikkePensionsgivendeOre },
+          ]),
         // Arbejdsstedets navn står i underoverskriften, så linjen er entydig også med flere ansættelsesforhold.
         ...(arbejdssted.loenUnderFerie
           ? [{
@@ -199,14 +204,10 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
             amountOre: subtractMoneyOre(zeroMoneyOre(), arbejdssted.loenUnderFerie.fradragOre),
           }]
           : []),
-        {
-          label: arbejdssted.fpLabel,
-          amountOre: arbejdssted.breakdown.fpFvShSoOre,
-        },
-        {
-          label: arbejdssted.pensionLabel,
-          amountOre: arbejdssted.breakdown.pensionOre,
-        },
+        ...(offentlig?.linjer ?? [
+          { label: arbejdssted.fpLabel, amountOre: arbejdssted.breakdown.fpFvShSoOre },
+          { label: arbejdssted.pensionLabel, amountOre: arbejdssted.breakdown.pensionOre },
+        ]),
         {
           label: arbejdssted.atpLabel,
           amountOre: arbejdssted.breakdown.atpOre,

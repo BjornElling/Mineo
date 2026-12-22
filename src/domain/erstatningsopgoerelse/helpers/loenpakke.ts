@@ -97,6 +97,10 @@ export const resolveLoenpakkeFordeling = (values: LoenpakkeFordelingInput): Loen
   };
 };
 
+/** Lønpakkerne, opgørelsen regner med, og feriegodtgørelsen først. */
+export const resolveBrugteLoenpakker = ({ standard, ferietillaegPerioder }: LoenpakkeFordeling): readonly Loenpakke[] =>
+  standard === 'feriegodtgoerelse' && ferietillaegPerioder.length > 0 ? [standard, 'ferietillaeg'] : [standard];
+
 export const loenpakkePaaDato = (fordeling: LoenpakkeFordeling, dato: ISODateString): Loenpakke =>
   fordeling.ferietillaegPerioder.some((periode) => dato >= periode.fra && dato <= periode.til)
     ? 'ferietillaeg'

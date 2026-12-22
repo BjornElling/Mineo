@@ -55,13 +55,12 @@ import type { EoModel } from '../../../../domain/erstatningsopgoerelse/snapshot/
 import { moneyOre, subtractMoneyOre, zeroMoneyOre } from '../../../../domain/money/money';
 import { mergeIsoDateRanges } from '../../../../domain/erstatningsopgoerelse/engines/isoRangeAlgebra';
 import {
-  SFGG_FERIEPENGE_HVIS_IKKE_SKADE_LABEL,
-  SFGG_FERIEPENGE_MODTAGET_LABEL,
   SFGG_REFERENCEPERIODE_INTRO_TEXT,
   SFGG_TABLE_TOTAL_LABEL,
   buildSfggReferenceperiodeCountLabel,
   formatSfggAfkortningPdfLine,
   buildSfggReguleretSatsLines,
+  resolveSfggPensionstekster,
 } from '../../../../domain/erstatningsopgoerelse/helpers/sygeferiegodtgoerelseTexts';
 import { resolveStamdataDatoReferenceForLabel } from '../../../../domain/policies/stamdataCalculations';
 
@@ -255,7 +254,11 @@ export const renderEoBilagSections = (ctx: RenderEoBilagSectionsContext): void =
       sfggVisningsperiodeLines.forEach((line) => safeAddWrappedText(line));
     }
 
-    writer.writeUnderlinedSubheader(SFGG_FERIEPENGE_HVIS_IKKE_SKADE_LABEL);
+    const pensionstekster = resolveSfggPensionstekster(
+      (eoValues.loenindkomstAnsaettelsesforhold ?? []).find(({ id }) => id === entry.ansaettelsesforholdId)
+    );
+    const pensionskolonne = pensionstekster.kolonne === undefined ? [] : [pensionstekster.kolonne];
+    writer.writeUnderlinedSubheader(pensionstekster.feriepengeHvisIkkeSkade);
     safeAddWrappedText(
       hasRegulatedSfggRate
         // Manuelle former regulerer fra reguleringsdatoen, når referenceperioden ligger før den.
@@ -288,34 +291,24 @@ export const renderEoBilagSections = (ctx: RenderEoBilagSectionsContext): void =
     const antalDageHeader = divisorLabel === 'kalenderdage' ? 'Antal kalenderdage' : 'Antal arbejdsdage';
     // Procenter med to decimaler og beløb med øre og «kr.», som resten af opgørelsen, så samme beløb ikke
     // står som «56.430» i tabellen og «56.430,00» længere nede.
-    // Fem centrerede kolonner + en højrejusteret feriepengekrav-kolonne. Auto-bredde
-    // (ingen kolonne-styles).
-    const sfggColumns: readonly ColumnSpec[] = [
-      { width: { kind: 'auto' }, align: 'center' },
-      { width: { kind: 'auto' }, align: 'center' },
-      { width: { kind: 'auto' }, align: 'center' },
-      { width: { kind: 'auto' }, align: 'center' },
-      { width: { kind: 'auto' }, align: 'center' },
-      { width: { kind: 'auto' }, align: 'right' },
+    // Centrerede kolonner + en højrejusteret feriepengekrav-kolonne. Auto-bredde (ingen kolonne-styles).
+    const overskrifter = [
+      'Fra-dato', 'Til-dato', 'Feriepenge-sats', ...pensionskolonne, antalDageHeader, SFGG_TABLE_TOTAL_LABEL,
     ];
+    const sfggColumns: readonly ColumnSpec[] = overskrifter.map((_, index) => ({
+      width: { kind: 'auto' }, align: index === overskrifter.length - 1 ? 'right' : 'center',
+    }));
     const specRows: RowSpec[] = [
       {
         kind: 'header',
-        cells: [
-          { text: 'Fra-dato', align: 'center' },
-          { text: 'Til-dato', align: 'center' },
-          { text: 'Feriepenge-sats', align: 'center' },
-          { text: 'AG-pension', align: 'center' },
-          { text: antalDageHeader, align: 'center' },
-          { text: SFGG_TABLE_TOTAL_LABEL, align: 'center' },
-        ],
+        cells: overskrifter.map((text) => ({ text, align: 'center' })),
       },
       ...rows.map((row): RowSpec => ({
         cells: [
           { text: formatDateShort(row.fra) ?? '' },
           { text: formatDateShort(row.til) ?? '' },
           { text: formatMoneyOreWithKr(row.satsOre) },
-          { text: `+ ${formatPercentFixed2(row.agPensionPct)}` },
+          ...pensionskolonne.map(() => ({ text: `+ ${formatPercentFixed2(row.agPensionPct)}` })),
           { text: String(row.antalDage) },
           { text: formatMoneyOreWithKr(row.feriepengekravOre) },
         ],
@@ -326,8 +319,8 @@ export const renderEoBilagSections = (ctx: RenderEoBilagSectionsContext): void =
       'I alt',
       rows.map((row) => row.feriepengekravOre),
       {
-        columnCount: 6,
-        valueColumnIndex: 5,
+        columnCount: overskrifter.length,
+        valueColumnIndex: overskrifter.length - 1,
         formatValue: (total) => formatMoneyOreWithKr(moneyOre(total)),
         // Værdierne er allerede hele øre og vises uden yderligere afrunding.
         roundDisplayedValue: (value) => value,
@@ -352,12 +345,11 @@ export const renderEoBilagSections = (ctx: RenderEoBilagSectionsContext): void =
     const feriepengeModtagetOre = entry.feriepengeModtagetFormula?.totalOre ?? zeroMoneyOre();
     const alleredeBetaltOre = entry.alleredeBetaltOre ?? zeroMoneyOre();
     const beregnetSygeferiegodtgoerelseOre = entry.totalOre;
-    const feriepengeModtagetLabel = SFGG_FERIEPENGE_MODTAGET_LABEL;
 
     writer.writeUnderlinedSubheader('Beregnet krav');
-    writeLabelValueLine(SFGG_FERIEPENGE_HVIS_IKKE_SKADE_LABEL, formatMoneyOreWithKr(feriepengeHvisIkkeSkadeOre));
+    writeLabelValueLine(pensionstekster.feriepengeHvisIkkeSkade, formatMoneyOreWithKr(feriepengeHvisIkkeSkadeOre));
     writeLabelValueLine(
-      feriepengeModtagetLabel,
+      pensionstekster.feriepengeModtaget,
       formatMoneyOreWithKr(subtractMoneyOre(zeroMoneyOre(), feriepengeModtagetOre))
     );
     writeLabelValueLine(

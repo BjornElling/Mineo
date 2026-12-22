@@ -116,7 +116,9 @@ angivet»), som er satsen fra en senere dato (`src/domain/erstatningsopgoerelse/
    brugerens egen indtastning og vurderes; i procent-tilstand er den en låst kopi af ansættelsesforholdets felt.
 8. **Under satsfeltet står, hvad ferietillægget bliver til** (`resolveFerieydelseOmregningTekst`), fx «Uarbejdsdygtig: 15,00 % +
    0,95 % = 15,95 % feriegodtgørelse. Delvist uarbejdsdygtig: 1,95 % ferietillæg.» Opgøres der i arbejdsdage, gælder samme sats i
-   begge tilstande, og linjen siger det. Den vises kun, når satsen omregnes, er udfyldt og ikke er rød.
+   begge tilstande, og linjen siger det. Den vises kun, når satsen omregnes, er udfyldt og ikke er rød. Hos offentligt ansatte
+   beregnes de to dele af hver sit grundlag og kan ikke lægges sammen; de står i stedet hver for sig i «Sådan beregnes lønnen»
+   (`loenpakkeOversigt.ts`).
 9. **En rød sats giver ingen beløb.** Løntabellens afledte kolonner viser «—», som ved enhver anden rød eller manglende sats. Ellers
    ville skærmen vise beløb regnet med en sats, der spærrer dokumenterne. Det samme gælder Årsløns røde både-og (§2c).
 

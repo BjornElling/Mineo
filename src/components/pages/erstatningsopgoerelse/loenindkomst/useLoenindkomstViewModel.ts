@@ -157,12 +157,10 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
   const { getAnvendtReguleringsdatoForAnsaettelsesforhold } = derived;
   const ferieydelseOmregningByAfId = React.useMemo<ReadonlyMap<string, string>>(
     () => new Map(employments.flatMap((employment) => {
-      const tekst = resolveFerieydelseOmregningTekst(
-        eoValues, employment, getAnvendtReguleringsdatoForAnsaettelsesforhold(employment),
-      );
+      const tekst = resolveFerieydelseOmregningTekst(eoValues, employment);
       return tekst === undefined ? [] : [[employment.id, tekst] as const];
     })),
-    [employments, eoValues, getAnvendtReguleringsdatoForAnsaettelsesforhold]
+    [employments, eoValues]
   );
   /** Satslisterne og «Sådan beregnes lønnen» på kortene, hvor de offentlige lønregler gælder. */
   const offentligSatsvisningByAfId = React.useMemo<ReadonlyMap<string, OffentligSatsvisning>>(

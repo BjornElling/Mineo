@@ -354,7 +354,7 @@ export const resolveOffentligeYdelser = (
     const sats = gruppe === 'egenSats' ? egenFeriesats : gruppe && kraevSats(gruppe.serie, 'ferieydelse', gruppe.betegnelse);
     if (sats && ferieform === 'loenUnderFerie') {
       if (forhold.loenpakke === 'ferietillaeg') {
-        tilfoej('saerligFeriegodtgoerelse', 'Særlig feriegodtgørelse', AL_LOEN, [sats]);
+        tilfoej('saerligFeriegodtgoerelse', 'Særlig feriegodtgørelse (ferietillæg)', AL_LOEN, [sats]);
       } else {
         // Når optjeningen af 6. ferieuge er ophørt, erstattes dens del af grundsatsen af det årlige bidrag nedenfor.
         const sjetteFerieugeOptjenes = dato <= omraade.sjetteFerieuge.ophoer.sidsteDag;

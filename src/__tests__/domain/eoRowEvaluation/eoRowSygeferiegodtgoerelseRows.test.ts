@@ -398,14 +398,15 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
           status: 'ok',
         }),
         expect.objectContaining({
+          // KL's overenskomst: der beregnes ikke pension af ferieydelser, så pensionen nævnes ikke.
           id: `sfgg.eftertabel.feriepengeHvisIkkeSkade.${values.loenindkomstAnsaettelsesforhold[0].id}`,
-          label: 'Feriepenge, hvis skaden ikke var sket (+ AG-pension)',
+          label: 'Feriepenge, hvis skaden ikke var sket',
           displayValue: '65,79',
           status: 'ok',
         }),
         expect.objectContaining({
           id: `sfgg.eftertabel.feriepengeModtaget.${values.loenindkomstAnsaettelsesforhold[0].id}`,
-          label: 'Feriepenge modtaget i perioden (+ AG-pension)',
+          label: 'Feriepenge modtaget i perioden',
           displayValue: '0,00',
           status: 'ok',
         }),

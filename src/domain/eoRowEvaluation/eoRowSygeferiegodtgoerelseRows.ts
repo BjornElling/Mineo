@@ -28,7 +28,7 @@ import { hasSfggSelectedOverenskomst, resolveSfggSource, sfggKildeUsesReferencep
 import { erSfggFeltRelevant } from '../erstatningsopgoerelse/helpers/eoLoenindkomstRelevance';
 import { harAktivOverenskomst } from '../loen/aktivOverenskomst';
 import type { EoModel } from '../erstatningsopgoerelse/snapshot/eoPresentationModel';
-import { SFGG_FERIEPENGE_HVIS_IKKE_SKADE_LABEL, SFGG_FERIEPENGE_MODTAGET_LABEL, SFGG_MANUEL_DAGSSATS_MANGLER_MESSAGE, SFGG_TABLE_TOTAL_LABEL, buildSfggOverenskomstManglerBesked, buildSfggReferenceperiodeCountLabel as buildSfggReferenceperiodeCountLabelPresentation, resolveSfggFoerstEfterSygeloen } from '../erstatningsopgoerelse/helpers/sygeferiegodtgoerelseTexts';
+import { SFGG_MANUEL_DAGSSATS_MANGLER_MESSAGE, SFGG_TABLE_TOTAL_LABEL, buildSfggOverenskomstManglerBesked, buildSfggReferenceperiodeCountLabel as buildSfggReferenceperiodeCountLabelPresentation, resolveSfggFoerstEfterSygeloen, resolveSfggPensionstekster } from '../erstatningsopgoerelse/helpers/sygeferiegodtgoerelseTexts';
 import { shouldRequireSygeferiegodtgoerelseInput } from '../erstatningsopgoerelse/helpers/sygeferiegodtgoerelseEligibility';
 import type { EoCanonicalOutput } from '../erstatningsopgoerelse/snapshot/eoCanonicalOutput';
 import { toKroner, zeroMoneyOre } from '../money/money';
@@ -437,9 +437,12 @@ export const buildEoSygeferiegodtgoerelseRows = (
         `displayValue`. Strukturen er kilden, og strengen er projektionen – viewmodellen må ikke
         splitte strengen op igen på `\n` og `|` og genkende totalrækken ved at strengmatche «I alt».
       */
-      const columns = hasReguleringsindeks
-        ? ['Fra-dato', 'Til-dato', 'Indeks', 'Feriepenge-sats', 'AG-pension', antalDageHeader, SFGG_TABLE_TOTAL_LABEL]
-        : ['Fra-dato', 'Til-dato', 'Feriepenge-sats', 'AG-pension', antalDageHeader, SFGG_TABLE_TOTAL_LABEL];
+      const pensionstekster = resolveSfggPensionstekster(employment);
+      const pensionskolonne = pensionstekster.kolonne === undefined ? [] : [pensionstekster.kolonne];
+      const columns = [
+        'Fra-dato', 'Til-dato', ...(hasReguleringsindeks ? ['Indeks'] : []), 'Feriepenge-sats', ...pensionskolonne,
+        antalDageHeader, SFGG_TABLE_TOTAL_LABEL,
+      ];
 
       const segmentRows = result.segments.map((segment) => ({
         cells: [
@@ -449,7 +452,7 @@ export const buildEoSygeferiegodtgoerelseRows = (
             ? [segment.reguleringsindeks === null ? '-' : formatAsAmount(segment.reguleringsindeks, 2)]
             : []),
           formatCurrency(toKroner(segment.satsOre)),
-          `+ ${formatPercent(segment.agPensionPct)}`,
+          ...pensionskolonne.map(() => `+ ${formatPercent(segment.agPensionPct)}`),
           String(segment.antalDage),
           formatCurrency(toKroner(segment.feriepengekravOre)),
         ],
@@ -484,17 +487,16 @@ export const buildEoSygeferiegodtgoerelseRows = (
       const alleredeBetaltOre = result.alleredeBetaltOre;
       // result.totalOre er summen af beregnetSfggoereOre pr. segment (netto efter feriepenge og allerede betalt).
       const beregnetSygeferiegodtgoerelseOre = result.totalOre;
-      const feriepengeModtagetLabel = SFGG_FERIEPENGE_MODTAGET_LABEL;
 
       rows.push({
         id: `sfgg.eftertabel.feriepengeHvisIkkeSkade.${employment.id}`,
-        label: SFGG_FERIEPENGE_HVIS_IKKE_SKADE_LABEL,
+        label: pensionstekster.feriepengeHvisIkkeSkade,
         displayValue: formatCurrency(toKroner(feriepengeHvisIkkeSkadeOre)),
         status: 'ok',
       });
       rows.push({
         id: `sfgg.eftertabel.feriepengeModtaget.${employment.id}`,
-        label: feriepengeModtagetLabel,
+        label: pensionstekster.feriepengeModtaget,
         displayValue: formatCurrency(-toKroner(feriepengeModtagetOre)),
         status: 'ok',
       });

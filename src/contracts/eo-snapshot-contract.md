@@ -106,7 +106,8 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
 - **Hver dag har sine egne satser.** Rækker og segmenter deles ved de datoer, regelsættet selv angiver (`hentSkaeringsdatoer`). En ny
   sats kommer dermed med uden kode. Et skift i en sats, ansættelsen ikke bruger, deler ikke reguleringen.
 - **Afrunding.** I opgørelsen afrundes hver ydelse til hele øre, så linjerne kan lægges sammen. Lønrækker og regulering afrunder
-  den samlede lønpakke.
+  den samlede lønpakke. Dokumenternes linjer er de samme ydelser (`document-output-contract.md` §A13); reguleringens viste pakke er
+  summen af de viste beløb, mens indekset regnes af den uafrundede.
 - **En ukendt sats er aldrig 0 %.** Opslaget giver da ingen satser, og beregningen kaster. `offentligeSatsmangler.ts` finder de samme
   dage og lønpakker først og giver en rød, blokerende linje med satsen og perioden. En ny forbruger af satserne skal derfor også med i
   den kontrol. Kontroller uden for den spærrede gren springer ansættelsen over (`indkomstforekomst.ts`) i stedet for at kaste.

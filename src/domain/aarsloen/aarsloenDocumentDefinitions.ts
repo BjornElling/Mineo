@@ -22,6 +22,7 @@ import type { PeriodeResult } from '../../utils/periodeBeregning';
 import type { Loenperiode } from '../../types/loen';
 import type { AarsloenValues } from '../../schemas/formSchemas';
 import { buildAarsloenReaderProjection, type AarsloenReaderProjection } from './aarsloenProjection';
+import type { AarsloenLoenpakke } from './aarsloenLoenpakke';
 import type { StandardLoenRowDerived } from './standardLoenRowCalculations';
 import { evaluateAarsloenDownloadGate, evaluateShDageDownloadGate } from './aarsloenDownloadGate';
 import { projectStamdataForDocumentIfEnabled } from '../stamdata/stamdataDocumentProjection';
@@ -62,6 +63,8 @@ export type AarsloenDocumentInput = Readonly<{
   loenperiode: Loenperiode;
   /** Overenskomst og satsdato, når satserne er overenskomstens. */
   satsKilde: AarsloenSatsKilde | null;
+  /** En offentligt ansats lønpakke over alle rækker. */
+  loenpakke: AarsloenLoenpakke | undefined;
   tillaegAngivesSom: ReturnType<typeof resolveAarsloenTillaegsMode>;
   tableData: AarsloenValues['tableData'];
   /** Rækkernes beregnede tillæg, som siden viser dem. */
@@ -122,6 +125,7 @@ export const aarsloenDocumentDefinition: MineoDocumentDefinition<AarsloenDocumen
           },
           loenperiode: values.loenperiode,
           satsKilde: resolveAarsloenSatsKilde(values),
+          loenpakke: loenregler.loenpakkeFor(calculation.beregnetAarsloen),
           tillaegAngivesSom: resolveAarsloenTillaegsMode(values.tillaegAngivesSom),
           tableData: values.tableData,
           raekkebeloeb: Object.fromEntries(values.tableData.map((row) => [row.id, loenregler.beregnRaekke(row)])),
@@ -144,6 +148,7 @@ export const aarsloenDocumentDefinition: MineoDocumentDefinition<AarsloenDocumen
         satser: input.satser,
         loenperiode: input.loenperiode,
         satsKilde: input.satsKilde,
+        loenpakke: input.loenpakke,
         tillaegAngivesSom: resolveAarsloenTillaegsMode(input.tillaegAngivesSom),
         tableData: input.tableData,
         raekkebeloeb: input.raekkebeloeb,

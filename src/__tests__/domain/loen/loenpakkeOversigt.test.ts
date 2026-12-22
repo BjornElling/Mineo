@@ -1,26 +1,82 @@
+import { beregnKlLoenpakke } from '../../../domain/loen/kl/klLoenpakke';
 import { resolveLoenoversigt, resolveOffentligSatsvisning } from '../../../domain/loen/loenpakkeOversigt';
-import type { OffentligLoenejer } from '../../../domain/loen/offentligeYdelserForSag';
+import { resolveYdelserForSag, type OffentligLoenejer } from '../../../domain/loen/offentligeYdelserForSag';
 import { toISODateString as iso } from '../../../types/branded';
 
+type Kontekst = Parameters<typeof resolveLoenoversigt>[1];
+
 const HK: OffentligLoenejer = { harOverenskomst: true, overenskomstId: 'hk-kl-administration-it' };
-const DECEMBER_2026 = { dato: iso('2026-12-01'), svar: 'Ja' } as const;
-const raekker = (ejer: OffentligLoenejer, kontekst: Parameters<typeof resolveLoenoversigt>[1] = DECEMBER_2026) =>
-  resolveLoenoversigt(ejer, kontekst)?.raekker.map(({ ydelse, sats, grundlag }) => [ydelse, sats, grundlag]);
+const LAERER: OffentligLoenejer = { harOverenskomst: true, overenskomstId: 'laerer-overenskomsten' };
+const DECEMBER_2026: Kontekst = { dato: iso('2026-12-01'), svar: 'Ja', loenpakker: ['ferietillaeg'] };
+const BEGGE: Kontekst = { ...DECEMBER_2026, loenpakker: ['feriegodtgoerelse', 'ferietillaeg'] };
+
+const afsnit = (ejer: OffentligLoenejer, kontekst: Kontekst = DECEMBER_2026) =>
+  resolveLoenoversigt(ejer, kontekst)?.afsnit.map(({ titel, raekker }) =>
+    [titel, raekker.map(({ ydelse, sats, grundlag }) => [ydelse, sats, grundlag])]);
+const raekker = (ejer: OffentligLoenejer, kontekst: Kontekst = DECEMBER_2026) => {
+  const viste = resolveLoenoversigt(ejer, kontekst)?.afsnit;
+  expect(viste?.length ?? 1).toBe(1);
+  return viste?.[0]?.raekker.map(({ ydelse, sats, grundlag }) => [ydelse, sats, grundlag]);
+};
+const pensionsnote = (ejer: OffentligLoenejer, kontekst: Kontekst) =>
+  resolveLoenoversigt(ejer, kontekst)?.noter.find((note) => note.startsWith('Pension over'));
 
 describe('«Sådan beregnes lønnen»', () => {
-  it('viser HK’s tre linjer og noten om pension over 15 %', () => {
-    expect(resolveLoenoversigt(HK, DECEMBER_2026)).toEqual({
+  it('viser HK’s linjer uden en titel, når sagen kun har én tilstand', () => {
+    const oversigt = resolveLoenoversigt(HK, DECEMBER_2026);
+    expect(oversigt).toMatchObject({
       overskrift: 'Sådan beregnes lønnen – administration og it (30.11), 1. december 2026',
-      raekker: [
-        { ydelse: 'Pension', sats: '17,00 %', grundlag: 'Pensionsgivende løn' },
-        { ydelse: 'Særlig feriegodtgørelse (ferietillæg)', sats: '2,48 %', grundlag: 'Al løn' },
-      ],
       noter: [
         'Tillæggene beregnes hver for sig. Der beregnes ikke pension af fritvalg eller ferieydelser.',
         'Arbejdsgiveren betaler hele pensionsbidraget.',
-        'Pension over 15,00 % kan udbetales som løn. Ved løn under ferie ændrer det ikke den samlede løn.',
+        'Pension over 15,00 % kan udbetales som løn. Det ændrer ikke den samlede løn.',
       ],
     });
+    expect(afsnit(HK)).toEqual([[undefined, [
+      ['Pension', '17,00 %', 'Pensionsgivende løn'],
+      ['Særlig feriegodtgørelse (ferietillæg)', '2,48 %', 'Al løn'],
+    ]]]);
+  });
+
+  it('viser begge tilstande, når ydelserne er forskellige', () => {
+    expect(afsnit(HK, BEGGE)).toEqual([
+      ['Uarbejdsdygtig', [
+        ['Pension', '17,00 %', 'Pensionsgivende løn'],
+        ['Feriegodtgørelse', '15,00 %', 'Al løn og en tredjedel af pensionen'],
+        ['Forhøjelse af ferietillæg', '1,48 %', 'Al løn'],
+      ]],
+      ['Delvist uarbejdsdygtig', [
+        ['Pension', '17,00 %', 'Pensionsgivende løn'],
+        ['Særlig feriegodtgørelse (ferietillæg)', '2,48 %', 'Al løn'],
+      ]],
+    ]);
+  });
+
+  it('viser kun én opstilling, når ydelserne er de samme i begge tilstande', () => {
+    // Uden løn under ferie er feriegodtgørelsen den samme, uanset om man er helt eller delvist uarbejdsdygtig.
+    expect(afsnit(HK, { ...BEGGE, svar: 'Nej' })?.map(([titel]) => titel)).toEqual([undefined]);
+  });
+
+  it('siger kun, at udbetaling af pension er uden betydning, når det er sandt', () => {
+    const UDBETALES = 'Pension over 15,00 % kan udbetales som løn. ';
+    expect(pensionsnote(HK, DECEMBER_2026)).toBe(`${UDBETALES}Det ændrer ikke den samlede løn.`);
+    expect(pensionsnote(HK, { ...BEGGE, loenpakker: ['feriegodtgoerelse'] })).toBe(`${UDBETALES}Det giver lidt højere feriegodtgørelse.`);
+    expect(pensionsnote(HK, BEGGE)).toBe(
+      `${UDBETALES}Ved uarbejdsdygtighed giver det lidt højere feriegodtgørelse, og ved delvis uarbejdsdygtighed ændrer det ikke den samlede løn.`,
+    );
+  });
+
+  it('noten passer med beregningen i begge tilstande', () => {
+    const ialt = (loenpakke: 'feriegodtgoerelse' | 'ferietillaeg', fritvalgSatsvalg?: 'udbetalesSomLoen') => {
+      const opslag = resolveYdelserForSag({ ...HK, ...(fritvalgSatsvalg && { fritvalgSatsvalg }) }, iso('2026-12-01'), loenpakke, 'Ja');
+      if (opslag?.status !== 'ok') throw new Error('forventede kendte satser');
+      return beregnKlLoenpakke({ pensionsgivende: 35_000, ikkePensionsgivende: 0 }, opslag.ydelser).ialt;
+    };
+    // 2 % af 35.000 kr. er 700 kr. Kun to tredjedele heraf er nyt i feriegodtgørelsens grundlag: 466,67 x 15 % = 70,00 kr.
+    expect(ialt('feriegodtgoerelse')).toBe(47_015.5);
+    expect(ialt('feriegodtgoerelse', 'udbetalesSomLoen') - ialt('feriegodtgoerelse')).toBeCloseTo(70, 6);
+    expect(ialt('ferietillaeg')).toBe(41_818);
+    expect(ialt('ferietillaeg', 'udbetalesSomLoen')).toBe(41_818);
   });
 
   it('deler pensionen, når noget af den udbetales', () => {
@@ -32,7 +88,7 @@ describe('«Sådan beregnes lønnen»', () => {
   });
 
   it('viser Store Bededagstillægget, mens det gives', () => {
-    const navne = (dato: string) => raekker(HK, { dato: iso(dato), svar: 'Ja' })?.map(([ydelse]) => ydelse);
+    const navne = (dato: string) => raekker(HK, { ...DECEMBER_2026, dato: iso(dato) })?.map(([ydelse]) => ydelse);
     expect(navne('2024-04-30')).toContain('Store Bededagstillæg');
     expect(navne('2024-05-01')).not.toContain('Store Bededagstillæg');
   });
@@ -43,8 +99,18 @@ describe('«Sådan beregnes lønnen»', () => {
     };
     expect(raekker(stat, { ...DECEMBER_2026, svar: 'Nej' })).toEqual([
       ['Pension', '18,07 %', 'Pensionsgivende løn'],
-      ['Feriegodtgørelse', '12,50 %', 'Al løn (uden løn under ferie) og en tredjedel af pensionen'],
+      ['Feriegodtgørelse', '12,50 %', 'Al løn og en tredjedel af pensionen'],
     ]);
+  });
+
+  it('nævner aftalerne bag satserne med paragraf og uden programmets egne noter', () => {
+    const kilder = resolveLoenoversigt(LAERER, DECEMBER_2026)?.kilder ?? [];
+    expect(kilder.length).toBeGreaterThan(0);
+    expect(kilder.some((kilde) => kilde.startsWith('50.01 '))).toBe(true);
+    kilder.forEach((kilde) => {
+      expect(kilde).toMatch(/§|s\. \d/u);
+      expect(kilde).not.toMatch(/kopi|læst i gengivelse/u);
+    });
   });
 
   it('er tom, når en sats mangler, uden en dato og for private', () => {
@@ -55,12 +121,11 @@ describe('«Sådan beregnes lønnen»', () => {
   });
 
   it('følger med satsfelterne, som kan vises uden en oversigt', () => {
-    const uafklaret = resolveOffentligSatsvisning(
-      { harOverenskomst: true, overenskomstId: 'kl-overenskomst' }, { ...DECEMBER_2026, til: undefined },
-    );
+    const kontekst = { ...DECEMBER_2026, til: undefined };
+    const uafklaret = resolveOffentligSatsvisning({ harOverenskomst: true, overenskomstId: 'kl-overenskomst' }, kontekst);
     expect(uafklaret?.satsfelter.ferieydelse).toMatchObject({ slags: 'liste', vist: undefined });
     expect(uafklaret?.oversigt).toBeUndefined();
-    expect(resolveOffentligSatsvisning(HK, { dato: iso('2024-02-01'), til: undefined, svar: 'Ja' })?.storeBededag.pct).toBe(0.45);
-    expect(resolveOffentligSatsvisning({ harOverenskomst: false, arbejdsgiver: 'Privat' }, { ...DECEMBER_2026, til: undefined })).toBeUndefined();
+    expect(resolveOffentligSatsvisning(HK, { ...kontekst, dato: iso('2024-02-01') })?.storeBededag.pct).toBe(0.45);
+    expect(resolveOffentligSatsvisning({ harOverenskomst: false, arbejdsgiver: 'Privat' }, kontekst)).toBeUndefined();
   });
 });

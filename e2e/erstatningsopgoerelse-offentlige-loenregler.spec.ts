@@ -142,6 +142,8 @@ test.describe('Erstatningsopgørelse – offentlige lønregler', () => {
     // Pension 17 % er 5.950,00. Ferie: 15 % af 35.000 og en tredjedel af pensionen, og 1,48 % af 35.000.
     await expect(loenRaekke(page)).toContainText('47.015,50');
     await expect(oversigt(page)).toContainText('Sådan beregnes lønnen – ');
+    // Oversigten skal kunne forklare beløbet i rækken.
+    for (const tekst of ['17,00 %', '15,00 %', 'Al løn og en tredjedel af pensionen', '1,48 %']) await expect(oversigt(page)).toContainText(tekst);
     await page.screenshot({ path: testInfo.outputPath('hk-kort.png'), fullPage: true });
 
     await page.locator('input[name$=":sfggBeregningskilde"]').click();
@@ -152,6 +154,7 @@ test.describe('Erstatningsopgørelse – offentlige lønregler', () => {
     // 20 af decembers 31 dage: 47.015,50 x 20/31.
     const pdf = await pdfTekst(await hentDokument(page));
     for (const beloeb of ['47.015,50 kr.', '30.332,58 kr.']) expect(pdf).toContain(beloeb);
+    expect(pdf).toContain('Feriegodtgørelse: 15,00 % af al løn og en tredjedel af pensionen');
 
     expect(runtimeErrors).toEqual([]);
     expect(runtimeSignals).toEqual([]);
@@ -228,7 +231,7 @@ test.describe('Erstatningsopgørelse – offentlige lønregler', () => {
     await visFane(page, 'Lønindkomst');
     // Pension 7.228,00. Ferie: 15 % af 40.000 og en tredjedel af pensionen, og 1,02 % af 40.000.
     await expect(loenRaekke(page)).toContainText('53.997,40');
-    await expect(oversigt(page)).toContainText('2,02 %');
+    for (const sats of ['18,07 %', '15,00 %', '1,02 %']) await expect(oversigt(page)).toContainText(sats);
     const uge = page.getByRole('checkbox', { name: 'Ret til 6. ferieuge:', exact: true });
     await expect(uge).toBeChecked();
     await vaelg(page, 'Månedslønnet eller timelønnet', 'Timelønnet');
@@ -373,7 +376,9 @@ test.describe('Erstatningsopgørelse – offentlige lønregler', () => {
     await vaelg(page, 'Lønudvikling beregnes ud fra', 'Overenskomst');
     await vaelg(page, 'Vælg overenskomst', /HK.*\/ KL/);
     await expect(valg(page, 'Arbejdsgiver')).toHaveValue('Offentlig');
-    await expect(oversigt(page)).toContainText('Særlig feriegodtgørelse (ferietillæg)');
+    // Skadelidte er kun uarbejdsdygtig, så det er den lønpakke, oversigten forklarer.
+    await expect(oversigt(page)).toContainText('Feriegodtgørelse');
+    await expect(oversigt(page)).not.toContainText('Særlig feriegodtgørelse (ferietillæg)');
     await setFieldValueAndSettle(page.locator('input[name$="offentligLoenTrin"]:visible'), '20');
     await setFieldValueAndSettle(page.locator('input[name$="offentligLoenGruppe"]:visible'), '1');
     await page.locator('.content-box:visible').filter({ has: valg(page, 'Arbejdsgiver') }).screenshot({ path: testInfo.outputPath('angivet-loen.png') });

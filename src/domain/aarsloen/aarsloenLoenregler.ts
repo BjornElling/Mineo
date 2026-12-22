@@ -5,8 +5,9 @@
  */
 
 import type { AarsloenValues, StandardLoenTableRow } from '../../schemas/formSchemas';
-import { dateToISO, type ISODateString } from '../../types/branded';
+import { dateToISO, parseISODate, type ISODateString } from '../../types/branded';
 import { getDayBeforeIso } from '../../utils/isoDateHelpers';
+import { countInclusiveUtcDays } from '../../utils/utcDayMath';
 import { resolveFerieYdelse } from '../loen/feriePctYdelse';
 import { ANDEN_SATS, type Ydelsesopslag } from '../loen/kl/klRegelsaetOpslag';
 import {
@@ -21,6 +22,7 @@ import {
   type SatsmangelIPeriode,
 } from '../loen/offentligeYdelserForSag';
 import { hasIndtastetLoenoplysninger } from '../standardLoen/loenoplysningerInput';
+import { beregnAarsloenLoenpakke, type AarsloenLoenpakke, type AarsloenRaekkeandel } from './aarsloenLoenpakke';
 import { parseAarsloenRowInterval } from './aarsloenRowInterval';
 import { erAarsloenSjetteFerieugeISatsen, resolveAarsloenFuldLoenUnderFerie } from '../policies/aarsloenPolicy';
 import { resolveAarsloenOverenskomstValg, resolveAarsloenSatsdato, resolveAarsloenTillaegsMode } from './aarsloenTillaeg';
@@ -47,6 +49,8 @@ export type AarsloenLoenregler = Readonly<{
   mangler: readonly SatsmangelIPeriode[];
   /** Kan rækkernes tillæg ikke regnes ud, fordi en sats mangler, eller ingen dato siger, hvilke satser der gælder? */
   satserUkendte: boolean;
+  /** En offentligt ansats lønpakke over alle rækker, når rækkernes viste løn tilsammen er `aarsloen`. */
+  loenpakkeFor: (aarsloen: number) => AarsloenLoenpakke | undefined;
 }>;
 
 type DateretSegment = Readonly<{ fra: ISODateString; til: ISODateString; opslag: Ydelsesopslag }>;
@@ -69,6 +73,11 @@ const resolveEjer = (values: AarsloenValues): Readonly<{ ejer: OffentligLoenejer
     && (values.ferietillaegSatsvalg === undefined || values.ferietillaegSatsvalg === ANDEN_SATS);
   if (!erSkrevet) return { ejer, svar: resolveAarsloenFuldLoenUnderFerie(values) ? 'Ja' : 'Nej' };
   return { ejer, svar: resolveFerieYdelse(values.feriePct ?? 0) === 'feriegodtgoerelse' ? 'Nej' : 'Ja' };
+};
+
+const antalDage = (fra: ISODateString, til: ISODateString): number => {
+  const [start, slut] = [parseISODate(fra), parseISODate(til)];
+  return start && slut ? countInclusiveUtcDays(start, slut) ?? 0 : 0;
 };
 
 const sammeSatser = (a: AarsloenSatser, b: AarsloenSatser): boolean =>
@@ -95,6 +104,7 @@ export const resolveAarsloenLoenregler = (values: AarsloenValues): AarsloenLoenr
       dage: undefined,
       mangler: [],
       satserUkendte: false,
+      loenpakkeFor: () => undefined,
     };
   }
 
@@ -140,6 +150,18 @@ export const resolveAarsloenLoenregler = (values: AarsloenValues): AarsloenLoenr
   const anvendte = segmenter.flatMap(({ opslag }) => offentligeSatserFraOpslag(opslag) ?? []);
   const [foerste] = anvendte;
   const harLoen = hasIndtastetLoenoplysninger(values.tableData);
+  const dage = satsdato !== undefined
+    ? { fra: satsdato, til: satsdato }
+    : foersteDag === undefined || faelles === undefined ? undefined : { fra: foersteDag, til: faelles };
+  const satserUkendte = harLoen && (faellesSatser === null || anvendte.length < segmenter.length);
+  const andeleFor = (row: StandardLoenTableRow): readonly AarsloenRaekkeandel[] => {
+    const dele = rateSegmenter(row).flatMap(({ fra, til, satser }) =>
+      satser.offentligeYdelser === undefined ? [] : [{ dage: { fra, til }, ydelser: satser.offentligeYdelser }]);
+    if (dele.length === 0) return faellesSatser === null ? [] : [{ andel: 1, dage: undefined, ydelser: faellesSatser.offentligeYdelser }];
+    const antal = dele.map((del) => antalDage(del.dage.fra, del.dage.til));
+    const ialt = antal.reduce((sum, dageIDelen) => sum + dageIDelen, 0);
+    return dele.map((del, index) => ({ ...del, andel: antal[index] / ialt }));
+  };
   return {
     // Mangler en sats, spærrer `mangler` beregningen, og løntabellen viser «—».
     beregnRaekke: (row) => calculateStandardLoenRowDerived(row, faellesSatser ?? {}, {
@@ -152,10 +174,11 @@ export const resolveAarsloenLoenregler = (values: AarsloenValues): AarsloenLoenr
     kraeverFeriesats: values.feriePct === undefined && !harOverenskomstensFerieydelse(ejer, svar),
     ansaettelse: ejer,
     svar,
-    dage: satsdato !== undefined
-      ? { fra: satsdato, til: satsdato }
-      : foersteDag === undefined || faelles === undefined ? undefined : { fra: foersteDag, til: faelles },
+    dage,
     mangler: harLoen ? samlSatsmangler(segmenter) : [],
-    satserUkendte: harLoen && (faellesSatser === null || anvendte.length < segmenter.length),
+    satserUkendte,
+    loenpakkeFor: (aarsloen) => dage === undefined || satserUkendte ? undefined : beregnAarsloenLoenpakke({
+      tableData: values.tableData, andeleFor, aarsloen, ejer, satsdato: dage.til,
+    }),
   };
 };

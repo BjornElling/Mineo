@@ -41,7 +41,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | K2 | Datamodel, regelsæt og beregning uden tilslutning | Gennemført |
 | K3 | Tilslutning på alle flader (K §7.5) | Gennemført |
 | K4a | Brugerflade: arbejdsgiver, satslister, advarsler og oversigt (K §8.1–8.5) | Gennemført |
-| K4b | Dokumenter (K §8.3) | Ikke begyndt |
+| K4b | Dokumenter (K §8.3) | Gennemført |
 | K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Ikke begyndt |
 | K6 | Dokumentation; KL-planen slettes | Ikke begyndt |
 | R | Uafhængigt review, fuld testkørsel og e2e | Ikke begyndt |
@@ -174,6 +174,19 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - **Flere felter i ét fortryd-trin:** Tekstfelter, også procentfelter, ryddes med `clearField`. `setImmediateField` er kun til valg og toggles og kaster ellers.
 - **Tests:** `erstatningsopgoerelse-offentlige-loenregler.spec.ts` har ti hele forløb. Specs, der selv taster løn ind, skal svare på «Arbejdsgiver»
   med `vaelgArbejdsgiver`. En testsag uden svar er spærret, når den har løn.
+
+**Fra K4b – dokumenterne**
+
+- **Én linjekilde.** `domain/loen/ydelseslinjer.ts` danner alle linjer (navn, sats, grundlag, beløb), noter og kilder for side, PDF og Word. En ny
+  ydelse eller et nyt grundlag i K5 kommer med alle steder, når `klLoenpakke.ts` kender den. Reglerne står i `document-output-contract.md` §A13.
+- **Opstillinger:** `offentligeReguleringspakker.ts` (reguleringens lønpakker, læst af beviset), `aarsloenLoenpakke.ts` (Årsløn over alle rækker),
+  `document/generators/ydelsestabel.ts` (tabellen) og `eo/sections/offentligLoenpakkeSection.ts` (bilagene).
+- **K5 – kilder:** «Kilder til satserne» trykker regelsættets `kilde` ordret (`dokument` og `sted`). Skriv dem, så de kan læses af en modpart.
+  Programmets egne noter i parentes, «(kopi)» og «(læst i gengivelse)», skæres væk, og en ikke-genkontrolleret sats nævnes ikke.
+- **K5 – bredder:** Kolonnen «Ydelse» er 50 mm og passer til «Særlig feriegodtgørelse (ferietillæg)». Et længere navn brydes. Se på Word.
+- **K5 – arbejdstidstillæg** er prøvet i beregningen, men ikke i et dokument, for ingen overenskomst har dem endnu.
+- **Tests:** `offentligeLoenpakkerDokumenter.test.ts` læser færdige PDF- og Word-filer og holder dem op mod siden og beviset.
+- **HK-noten** om fritvalg via pension er slettet; `buildYdelsesnoter` skriver den fælles tekst efter tilstanden.
 
 ## Til udvikleren
 
@@ -351,10 +364,33 @@ Private beløb er uændrede. Punkterne er valg, hvor planen var tavs.
 8. **Tomme satser ved angivet løn spærrer ikke.** De bruges kun til at beregne, hvor meget lønnen stiger, og feltets tekst siger, at de kan stå tomme.
 9. **En pension mellem 0 og 12 % giver en advarsel** om, at den ligner kun en del af bidraget. 6 % er undtaget, fordi elever har den sats.
 10. **Et privat navn på et job med en offentlig overenskomst giver en advarsel,** fx «Hansen ApS» med HK-overenskomsten for kommuner.
-11. **Oversigten «Sådan beregnes lønnen»** skriver «Særlig feriegodtgørelse (ferietillæg)», så begge navne er med. Ved løn under ferie viser den ferietillægget.
-    Hvad det bliver til ved sygemelding, står i linjen under satserne på Lønindkomst.
+11. **Oversigten «Sådan beregnes lønnen»** skriver «Særlig feriegodtgørelse (ferietillæg)», så begge navne er med. Den viser den lønpakke, sagen regner med, og
+    begge, når opgørelsen har både «Uarbejdsdygtig» og «Delvist uarbejdsdygtig» (se K4b).
 12. **Nye advarsler i ældre sager.** En ældre sag, der stille er blevet «Privat», men har fx pension på 18 % eller navnet «Aarhus Kommune», viser en gul
     linje, når den åbnes. Den spærrer ikke, og det er meningen: Det er de sager, hvor svaret bør rettes.
+
+### Fra K4b – dokumenterne for offentligt ansatte
+
+Ingen beløb er ændret, og private dokumenter er uændrede. Punkterne er valg, hvor planen var tavs, eller noget, der er værd at kende.
+
+1. **«Sådan beregnes lønnen» forklarer nu beløbet i løntabellen.** Er skadelidte uarbejdsdygtig, viser oversigten feriegodtgørelsen og forhøjelsen af
+   ferietillægget hver for sig. Er skadelidte også delvist uarbejdsdygtig i opgørelsen, er der en opstilling for hver tilstand.
+2. **Linjen «Uarbejdsdygtig: 15,00 % + 1,48 % = 16,48 %» under ferietillægget er fjernet for offentligt ansatte.** De to satser beregnes af hver sit beløb og
+   kan ikke lægges sammen. Private sager har stadig linjen.
+3. **Teksten om pension over 15 %** siger nu, at udbetaling som løn giver lidt højere feriegodtgørelse ved uarbejdsdygtighed og ingen forskel ved
+   delvis uarbejdsdygtighed.
+4. **«Kilder til satserne» er ikke altid komplet.** Ældre satser, som ikke er kontrolleret mod aftalen, og satser, brugeren selv har skrevet, står uden
+   kilde. Eksempel: HK's pension på 16,68 % i marts 2024.
+5. **Regionernes almindelige ferietillæg henviser til akademikernes overenskomst (33.01.1),** også for andre faggrupper, fordi satsen er kontrolleret dér.
+   En modpart kan undre sig over det.
+6. **I reguleringen kan indekset i sjældne tilfælde afvige 0,01** fra det, man får ved at dividere de viste summer. Programmet regner med beløb, der ikke
+   er afrundet, og viser dem i hele øre.
+7. **HK's løn falder 0,12 % den 1. januar 2027 for uarbejdsdygtige.** Feriegodtgørelsen går fra 15 % til 12,5 % plus et årligt bidrag på 2,35 %. Det følger
+   aftalen, men ser besynderligt ud i bilaget.
+8. **I Årsløn er en linje nogle gange rettet med en øre eller få.** Hver måned afrundes for sig, og linjerne skal ende på årslønnen.
+9. **En lønpakke i bilaget «Regulering» kan blive delt over to sider.** Programmet kan ikke holde rækker sammen i en tabel.
+10. **Årsløn viser ikke længere satsen for sig,** når de offentlige regler gælder, men «Lønpakken» med sats, grundlag og beløb. Skifter satserne i årets
+    løb, er der en opstilling for hver periode.
 
 ### 6. ferieuge i private overenskomster
 

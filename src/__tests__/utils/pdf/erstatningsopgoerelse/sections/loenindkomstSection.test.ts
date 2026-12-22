@@ -111,6 +111,7 @@ const makeContext = (includeRangeFromDates: ReadonlySet<ReturnType<typeof toISOD
       addTable: vi.fn((spec: TableSpec) => {
         y = renderPdfTableSpec(doc as never, y, spec).endY;
       }),
+      writeWrappedText: vi.fn(),
     },
   };
 

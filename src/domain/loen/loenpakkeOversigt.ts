@@ -1,18 +1,17 @@
 /**
  * Oversigten «Sådan beregnes lønnen» for en offentligt ansat (`docs/implementation/kl-loenberegning.md` §8.2).
  *
- * Rækkerne er linjerne fra {@link beregnKlLoenpakke}. En sats eller et grundlag kan derfor ikke stå anderledes her, end der
- * regnes med.
+ * Rækkerne er beregningens egne linjer ({@link beskrivYdelser}). En sats eller et grundlag kan derfor ikke stå anderledes her,
+ * end der regnes med. Dokumenternes bilag bruger den samme oversigt.
  */
 
 import { slaaSatsOp } from '../../data/offentligeLoenregler';
-import type { JaNej } from '../../schemas/formSchemas';
+import { TAF_TILSTAND_LABELS, type JaNej } from '../../schemas/formSchemas';
 import type { ISODateString } from '../../types/branded';
 import { formatIsoDateLong } from '../../utils/dateFormatting';
-import { roundByMethod } from '../../utils/rounding';
-import { resolveFerieform } from './kl/klRegelsaetOpslag';
-import { beregnKlLoenpakke } from './kl/klLoenpakke';
-import { loenPctTekst, navnISaetning } from './offentligeLoentekster';
+import type { Loenpakke } from './ferieydelse';
+import type { GaeldendeYdelse } from './kl/klRegelsaetOpslag';
+import { navnISaetning } from './offentligeLoentekster';
 import {
   resolveOffentligStoreBededagPct,
   resolveOffentligtRegelsaet,
@@ -25,55 +24,84 @@ import {
   type OffentligeSatsfelter,
   type Satsfeltkontekst,
 } from './satsvalg';
+import { beskrivYdelser, buildYdelsesnoter, resolveKildetekster } from './ydelseslinjer';
+
+export type Loenoversigtsraekke = Readonly<{ ydelse: string; sats: string; grundlag: string }>;
+
+/** Lønpakken i én tilstand. Titlen er kun med, når tilstandene har hver sin. */
+export type Loenoversigtsafsnit = Readonly<{
+  loenpakke: Loenpakke;
+  titel: string | undefined;
+  raekker: readonly Loenoversigtsraekke[];
+}>;
 
 export type Loenoversigt = Readonly<{
   overskrift: string;
-  raekker: readonly Readonly<{ ydelse: string; sats: string; grundlag: string }>[];
+  afsnit: readonly Loenoversigtsafsnit[];
   noter: readonly string[];
+  kilder: readonly string[];
 }>;
 
-/** Grundlagets navn afhænger ikke af beløbet, men et udbetalt fritvalg skal være over 0 kr. for at blive nævnt. */
-const EKSEMPELLOEN = { pensionsgivende: 10_000, ikkePensionsgivende: 1_000 } as const;
+export type Loenoversigtskontekst = Readonly<{
+  dato: ISODateString | undefined;
+  svar: JaNej;
+  /** Lønpakkerne, sagen regner med. */
+  loenpakker: readonly Loenpakke[];
+}>;
+
+export const TILSTAND_FOR_LOENPAKKE = {
+  feriegodtgoerelse: 'uarbejdsdygtig',
+  ferietillaeg: 'delvist-uarbejdsdygtig',
+} as const satisfies Readonly<Record<Loenpakke, string>>;
+
+/**
+ * Noterne til ydelserne på en dato. `delvis` er kun med, når sagen har begge tilstande. Fra fritvalgsordningen begynder, kan
+ * pensionen ikke længere udbetales efter tærsklen.
+ */
+export const resolveYdelsesnoter = (
+  ejer: OffentligLoenejer,
+  dato: ISODateString,
+  ydelser: readonly GaeldendeYdelse[],
+  delvis?: readonly GaeldendeYdelse[],
+): readonly string[] => {
+  const fritvalg = resolveOffentligtRegelsaet(ejer)?.fritvalg;
+  const taerskel = fritvalg?.slags === 'pensionOverTaerskel' ? slaaSatsOp(fritvalg.taerskel, dato) : undefined;
+  return buildYdelsesnoter({
+    ydelser,
+    delvis,
+    taerskelPct: taerskel?.status === 'kendt' && !ydelser.some(({ art }) => art === 'fritvalgsbidrag') ? taerskel.pct : undefined,
+  });
+};
 
 /** Tom ved private regler, uden en dato, og når en sats mangler; så er der intet sikkert at vise. */
 export const resolveLoenoversigt = (
   ejer: OffentligLoenejer,
-  { dato, svar }: Readonly<{ dato: ISODateString | undefined; svar: JaNej }>,
+  { dato, svar, loenpakker }: Loenoversigtskontekst,
 ): Loenoversigt | undefined => {
   const regelsaet = resolveOffentligtRegelsaet(ejer);
   if (regelsaet === undefined || dato === undefined) return undefined;
-  const opslag = resolveYdelserForSag(ejer, dato, 'ferietillaeg', svar);
-  if (opslag?.status !== 'ok') return undefined;
-  const pension = opslag.ydelser.find((ydelse) => ydelse.art === 'pension');
-  const udbetalt = pension?.art === 'pension' ? pension.udbetalesSomLoenPct : 0;
-  const raekker = beregnKlLoenpakke(EKSEMPELLOEN, opslag.ydelser).linjer.flatMap(({ art, betegnelse, pct, grundlagstekst }) => {
-    const raekke = {
-      ydelse: art === 'saerligFeriegodtgoerelse' ? `${betegnelse} (ferietillæg)` : betegnelse,
-      sats: loenPctTekst(pct),
-      grundlag: grundlagstekst,
-    };
-    return art === 'pension' && udbetalt > 0
-      ? [
-        { ...raekke, sats: loenPctTekst(roundByMethod(pct - udbetalt, 6, 'halfAwayFromZero')) },
-        { ...raekke, ydelse: 'Pension udbetalt som løn', sats: loenPctTekst(udbetalt) },
-      ]
-      : [raekke];
-  }).filter(({ sats }) => sats !== loenPctTekst(0));
-
-  const { fritvalg } = regelsaet;
-  const taerskel = fritvalg?.slags === 'pensionOverTaerskel' ? slaaSatsOp(fritvalg.taerskel, dato) : undefined;
-  const loenUnderFerie = resolveFerieform({ ansaettelsesform: ejer.ansaettelsesform, fuldLoenUnderFerie: svar }) === 'loenUnderFerie';
+  const pakker: { loenpakke: Loenpakke; ydelser: readonly GaeldendeYdelse[] }[] = [];
+  for (const loenpakke of loenpakker) {
+    const opslag = resolveYdelserForSag(ejer, dato, loenpakke, svar);
+    if (opslag?.status !== 'ok') return undefined;
+    pakker.push({ loenpakke, ydelser: opslag.ydelser });
+  }
+  const [foerste, anden] = pakker;
+  if (foerste === undefined) return undefined;
+  const raekker = (ydelser: readonly GaeldendeYdelse[]): readonly Loenoversigtsraekke[] =>
+    beskrivYdelser(ydelser).map(({ ydelse, sats, grundlag }) => ({ ydelse, sats, grundlag }));
+  // Uden løn under ferie er ydelserne de samme i begge tilstande, og så er der kun én opstilling at vise.
+  const erForskellige = anden !== undefined && JSON.stringify(raekker(foerste.ydelser)) !== JSON.stringify(raekker(anden.ydelser));
+  const viste = erForskellige ? pakker : [foerste];
   return {
     overskrift: `Sådan beregnes lønnen – ${navnISaetning(regelsaet.navn)}, ${formatIsoDateLong(dato)}`,
-    raekker,
-    noter: [
-      'Tillæggene beregnes hver for sig. Der beregnes ikke pension af fritvalg eller ferieydelser.',
-      ...(pension === undefined ? [] : ['Arbejdsgiveren betaler hele pensionsbidraget.']),
-      ...(taerskel?.status === 'kendt' && !opslag.ydelser.some(({ art }) => art === 'fritvalgsbidrag')
-        ? [`Pension over ${loenPctTekst(taerskel.pct)} kan udbetales som løn.${
-          loenUnderFerie ? ' Ved løn under ferie ændrer det ikke den samlede løn.' : ''}`]
-        : []),
-    ],
+    afsnit: viste.map(({ loenpakke, ydelser }) => ({
+      loenpakke,
+      titel: erForskellige ? TAF_TILSTAND_LABELS.labels[TILSTAND_FOR_LOENPAKKE[loenpakke]] : undefined,
+      raekker: raekker(ydelser),
+    })),
+    noter: resolveYdelsesnoter(ejer, dato, foerste.ydelser, erForskellige ? anden.ydelser : undefined),
+    kilder: resolveKildetekster(viste.flatMap(({ ydelser }) => ydelser)),
   };
 };
 
@@ -87,7 +115,7 @@ export type OffentligSatsvisning = Readonly<{
 /** `undefined`, når de private regler gælder, eller reglerne endnu ikke er valgt. */
 export const resolveOffentligSatsvisning = (
   ejer: Parameters<typeof resolveOffentligeSatsfelter>[0],
-  kontekst: Satsfeltkontekst,
+  kontekst: Satsfeltkontekst & Pick<Loenoversigtskontekst, 'loenpakker'>,
 ): OffentligSatsvisning | undefined => {
   const satsfelter = resolveOffentligeSatsfelter(ejer, kontekst);
   return satsfelter && {
