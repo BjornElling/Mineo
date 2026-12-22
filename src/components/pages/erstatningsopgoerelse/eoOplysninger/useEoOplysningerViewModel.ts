@@ -151,7 +151,7 @@ export function useEoOplysningerViewModel(
     [beregningsperiodeFerieRamme, values.fravaerPerioder],
   );
   const visTafLoseFeriedage = erTafLoseFeriedageRelevant(values);
-  // Beregningsperiodens ferie og løse dage virker kun i arbejdsdage uden løn under ferie og skjules ellers.
+  // Beregningsperiodens ferie og løse dage virker kun i arbejdsdage og skjules ellers.
   const visBeregningsperiodeFerie = erBeregningsperiodeFerieRelevant(values);
   // Beregningsgrundlagets gule ringe – samme regler og tekster som linjerne i «Fejl og advarsler».
   // Fradragsadvarslen sidder på hvert indtastet fradrag, der æder perioden.

@@ -1,10 +1,11 @@
 import type { ErstatningsopgoerelseValues, OffentligeYdelserRow } from '../../../schemas/formSchemas';
 import type { ISODateString } from '../../../types/branded';
-import { formatAsAmount } from '../../../utils/formatUtils';
+import { formatAsAmount, formatCountWithUnit } from '../../../utils/formatUtils';
 import { formatISOToDanish } from '../../../utils/dateFormatting';
 import { formatStandardLoenRowPeriodLabel } from '../../standardLoen/standardLoenRowWarnings';
 import {
   buildBeregningsperiodeRange,
+  buildIncomeCalculationContext,
   buildIncomeRowSharesForRanges,
   type IsoRange,
 } from './indtaegtPerioder';
@@ -65,9 +66,12 @@ const buildLinje = (params: Readonly<{
   enhed: string;
   medregnetBeloeb: number;
   heleBeloebet: number;
+  /** Feriedage i perioden, hvis løn udgår – uden dem kan en række midt i perioden ikke forklares. */
+  udgaaedeFeriedage?: number;
 }>): string =>
   `${params.periodeLabel}: ${params.medregnedeDage} af ${params.alleDage} ${params.enhed} i ${params.periode}, `
-  + `${formatAsAmount(params.medregnetBeloeb, 2)} af ${formatKr(params.heleBeloebet)}`;
+  + `${formatAsAmount(params.medregnetBeloeb, 2)} af ${formatKr(params.heleBeloebet)}`
+  + (params.udgaaedeFeriedage ? `; løn for ${formatCountWithUnit(params.udgaaedeFeriedage, 'feriedag', 'feriedage')} udgår` : '');
 
 // Én indledning og derefter én kort linje pr. række holder teksten på én linje pr. række; en hel sætning pr.
 // række ombrydes til to linjer på papiret og gør bilaget tungt.
@@ -79,7 +83,9 @@ const medIndledning = (indledning: string, linjer: readonly string[]): readonly 
 
 /**
  * Linjerne under ét ansættelsesforholds tabel i bilaget «Lønindkomst» – én pr. trykt række og periode, hvor kun en
- * del af rækkens dage ligger i perioden. Beløbene er rækkens «Samlet løn» som i tabellens sidste kolonne: hele
+ * del af rækkens dage medregnes: fordi resten ligger uden for perioden, eller fordi lønnen for feriedage i
+ * TAF-perioden udgår (`LoenUnderFerieRegel`). I beregningsperioden udgår ferielønnen af ansættelsesforholdets samlede
+ * indkomst og står i selve beregningsgrundlaget, ikke her. Beløbene er rækkens «Samlet løn» som i tabellens sidste kolonne: hele
  * beløbet og den medregnede del.
  */
 export const buildLoenindkomstDelvisePerioderLinjer = (params: Readonly<{
@@ -98,7 +104,13 @@ export const buildLoenindkomstDelvisePerioderLinjer = (params: Readonly<{
   const delvisePerPeriode = perioder.map((periode) => ({
     periode,
     rows: new Map(
-      buildIncomeRowSharesForRanges(eoValues, periode.ranges, undefined, skadedato).loenRows
+      buildIncomeRowSharesForRanges(
+        eoValues,
+        periode.ranges,
+        buildIncomeCalculationContext(
+          eoValues, periode.ranges, periode.navn === 'beregningsperioden' ? 'beregningsperiode' : 'taf'),
+        skadedato
+      ).loenRows
         .filter((share) =>
           share.employmentIndex === ansaettelsesforholdIndex
           && share.selectedDayCount < share.allocationDayCount
@@ -139,6 +151,7 @@ export const buildLoenindkomstDelvisePerioderLinjer = (params: Readonly<{
         enhed: share.usesFallbackDays ? 'dage' : enhed,
         medregnetBeloeb: share.projected.samlet,
         heleBeloebet,
+        udgaaedeFeriedage: share.dageIPerioderne.length - share.selectedDayCount,
       }));
     }
   }

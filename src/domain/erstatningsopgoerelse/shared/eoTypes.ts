@@ -168,6 +168,12 @@ export type IndkomstSkadestidspunktModel = Readonly<{
     navn: string;
     fpLabel: string;
     pensionLabel: string;
+    atpLabel: string;
+    /**
+     * Lønnen for feriedage, som er taget ud af `breakdown` (løn under ferie i arbejdsdage), ellers `null`.
+     * `loenFoerFradragOre` minus `fradragOre` er `breakdown.loenPlusLoen2PlusIkkePensLoenOre`.
+     */
+    loenUnderFerie: Readonly<{ feriedage: number; loenFoerFradragOre: MoneyOre; fradragOre: MoneyOre }> | null;
     breakdown: Readonly<{
       loenPlusLoen2Ore: MoneyOre;
       loenPlusLoen2PlusIkkePensLoenOre: MoneyOre;

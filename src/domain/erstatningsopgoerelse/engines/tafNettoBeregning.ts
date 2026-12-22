@@ -3,7 +3,7 @@ import type { TafCalculationValues } from './tafCalculationInput';
 import { amountValueToNumber } from '../../../utils/expressionAmount';
 import {
   buildBeregningsperiodeRange,
-  buildIncomeForRanges,
+  buildIncomeForBeregningsperiode,
   buildTafRangesUdenEoPeriode,
   type IncomePeriodResult,
   type IsoRange,
@@ -127,7 +127,7 @@ export const computeTafNettoBeregning = (
   const refDays = options.medDagsgrundlag && beregningsperiodeRange ? collectIncomeDays() : undefined;
   const incomeForBeregningsperiode: IncomePeriodResult | null =
     harTafPerioder && beregningsperiodeRange
-      ? buildIncomeForRanges(values, [beregningsperiodeRange], undefined, undefined, undefined, refDays?.receiver)
+      ? buildIncomeForBeregningsperiode(values, beregningsperiodeRange, { onDay: refDays?.receiver })
       : null;
 
   const indkomstSkadestidspunkt = harTafPerioder

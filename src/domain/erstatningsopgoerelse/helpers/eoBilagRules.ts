@@ -13,7 +13,7 @@ import { differsFromZero } from '../../../utils/numberComparison';
 import { isStandardLoenRowEffectivelyEmpty } from '../../aarsloen/standardLoenRowCalculations';
 import { erMidlertidigtEetYdelsestype } from '../../../data/ydelsestyper';
 import { getOffentligeYdelserRowFilledState } from '../validation/offentligeYdelserTableValidation';
-import { buildBeregningsperiodeRange, buildIncomeForRanges, buildTafRanges, parseAarsloenRowInterval } from './indtaegtPerioder';
+import { buildBeregningsperiodeRange, buildIncomeForBeregningsperiode, buildTafRanges, parseAarsloenRowInterval } from './indtaegtPerioder';
 import { resolveLoenudviklingKilde } from './angivetLoenHelpers';
 import { buildPeriodRangeGroups, type PeriodRangeGroup, type IsoRange } from '../engines/periodRangeGroups';
 import { parseOptionalIsoDate } from '../helpers/eoSharedUtils';
@@ -235,7 +235,7 @@ export const hasOffentligeYdelserReguleringData = (params: Readonly<{
   if (!beregningsperiodeRange) return false;
   const tafRanges = buildTafRanges(values);
   if (tafRanges.length === 0) return false;
-  const income = buildIncomeForRanges(values, [beregningsperiodeRange], undefined, skadedatoISO);
+  const income = buildIncomeForBeregningsperiode(values, beregningsperiodeRange, { skadedato: skadedatoISO });
   return income.benefits.length > 0;
 };
 
@@ -407,7 +407,7 @@ export const resolveReguleringBilagKilder = (
   if (eoValues.beregnesUdFra !== 'Beregningsperiode') return regulerede;
   const beregningsperiodeRange = buildBeregningsperiodeRange(eoValues);
   if (!beregningsperiodeRange) return regulerede;
-  const employerIdsWithIncome = new Set(buildIncomeForRanges(eoValues, [beregningsperiodeRange]).employers.map((entry) => entry.id));
+  const employerIdsWithIncome = new Set(buildIncomeForBeregningsperiode(eoValues, beregningsperiodeRange).employers.map((entry) => entry.id));
   if (!kilder.some(({ kilde }) => employerIdsWithIncome.has(kilde.id))) return regulerede;
   return regulerede.filter(({ kilde }) => employerIdsWithIncome.has(kilde.id));
 };
@@ -419,7 +419,7 @@ export const shouldIncludeEoReguleringBilag = (
     const beregningsperiodeRange = buildBeregningsperiodeRange(eoValues);
     if (!beregningsperiodeRange) return true;
 
-    const income = buildIncomeForRanges(eoValues, [beregningsperiodeRange]);
+    const income = buildIncomeForBeregningsperiode(eoValues, beregningsperiodeRange);
     const employerIdsWithIncome = new Set(income.employers.map((entry) => entry.id));
     const reguleringskilder = resolveLoenudviklingKilde(eoValues);
     const kilderMedIndkomst = reguleringskilder.filter((kilde) => employerIdsWithIncome.has(kilde.id));

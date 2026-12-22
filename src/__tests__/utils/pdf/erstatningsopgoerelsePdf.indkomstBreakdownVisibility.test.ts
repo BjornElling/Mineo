@@ -547,6 +547,38 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
     expect(arbejdsstedBlock).not.toContain('I alt:');
   });
 
+  it('viser det beløb, der udgår for feriedage ved løn under ferie i arbejdsdage', () => {
+    const { stamdata, eo } = buildBaseInput();
+    Object.assign(eo.loenindkomstAnsaettelsesforhold[0]!, {
+      loenPaaHelligdage: 'SH-udbetaling', fuldLoenUnderFerie: 'Ja',
+      feriePct: 12.5, fritvalgPct: 0, shSoPct: 0, storeBededagPct: 0, pensionPct: 0,
+    });
+    Object.assign(eo.loenindkomstAnsaettelsesforhold[0]!.indtaegtsoplysningerTableData[0]!, {
+      col2: asAmountValue(22_000), col3: undefined, col4: undefined, col5: undefined,
+    });
+    const linjer = (): readonly string[] => {
+      renderPdf(stamdata, eo);
+      const texts = collectTextStrings(MockJsPDF.lastInstance);
+      return texts.slice(texts.indexOf('AAB') + 1, texts.findIndex((text) => text.startsWith('Dagsindkomst:')))
+        .map((text) => text.replaceAll('\u00a0', ' '));
+    };
+
+    // Januar 2024 har 22 arbejdsdage uden nytårsdag; to af dem er ferie.
+    eo.fravaerPerioder = [{ id: 'ferie', fra: iso('2024-01-08'), til: iso('2024-01-09') }];
+    expect(linjer().slice(0, 8)).toEqual([
+      'Løn i beregningsperioden', '22.000,00 kr.',
+      'Heraf udgår løn for 2 feriedage', '- 2.000,00 kr.',
+      'Feriegodtgørelse (12,50 %)', '2.500,00 kr.',
+      'I alt:', '22.500,00 kr.',
+    ]);
+
+    eo.fravaerPerioder = [{ id: 'ferie', fra: iso('2024-01-08'), til: iso('2024-01-08') }];
+    expect(linjer()).toContain('Heraf udgår løn for 1 feriedag');
+
+    eo.fravaerPerioder = [];
+    expect(linjer().some((text) => text.startsWith('Heraf udgår'))).toBe(false);
+  });
+
   it('viser sektionen "Allerede modtaget tabt arbejdsfortjeneste" når tidligere modtaget TAF er indtastet', () => {
     const { stamdata, eo } = buildBaseInput();
     eo.tidligereModtagetTaf = asAmountValue(5000);

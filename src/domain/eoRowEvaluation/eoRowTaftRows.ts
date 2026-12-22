@@ -6,7 +6,7 @@ import { amountValueToNumber } from '../../utils/expressionAmount';
 import { resolveEoRowDisplay } from './eoRowCommon';
 import type { EoRowModel, EoRowStatus } from './eoRowTypes';
 import { getDayBeforeIso } from '../../utils/isoDateHelpers';
-import { computeTafBeregningsenhed, fradragesFerieITafArbejdsdage, TAF_BEREGNES_SOM } from '../erstatningsopgoerelse/helpers/tafBeregningsenhed';
+import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from '../erstatningsopgoerelse/helpers/tafBeregningsenhed';
 import { calculateTafArbejdsdageBreakdown, calculateTafAntalMaanederPraecis } from '../erstatningsopgoerelse/engines/tafCalculations';
 import {
   clampTafRange,
@@ -268,7 +268,6 @@ export const buildEoTaftRows = (
 
   // 1) Periode-rækker fra tabellen.
   const ferieperioder = values.ferieperioder ?? [];
-  const ferieFradrages = fradragesFerieITafArbejdsdage(values);
 
   // En periode uden én arbejdsdag bidrager med nul og er næsten altid en tastefejl. Advarslen
   // blokerer ikke, og samme tekst står som gul ring ved rækkens datoceller (samme prædikat som tabellen).
@@ -328,11 +327,11 @@ export const buildEoTaftRows = (
       return;
     }
 
-    const loseFeriedage = ferieFradrages && typeof periode.loseFeriedage === 'number' ? periode.loseFeriedage : 0;
+    const loseFeriedage = typeof periode.loseFeriedage === 'number' ? periode.loseFeriedage : 0;
     const breakdown = calculateTafArbejdsdageBreakdown(
       displayFra,
       displayTil,
-      ferieFradrages ? ferieperioder : [],
+      ferieperioder,
       loseFeriedage,
       { kind: 'taf' }
     );

@@ -1,4 +1,4 @@
-import { resolveFradragneIndkomstFerieperioder } from './indkomstFerieperioder';
+import { resolveIndkomstFerieperioder, udgaarLoenUnderFerie } from './indkomstFerieperioder';
 import type {
   ErstatningsopgoerelseValues,
   StandardLoenTableRow,
@@ -24,7 +24,7 @@ import { getStandardLoenErrorRowIdSet } from '../validation/indkomstRowValidatio
 import { isStandardLoenTableValueEffectivelyEmptyForValidation } from '../../standardLoen/standardLoenTableValidation';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from './tafBeregningsenhed';
 import { parseAarsloenRowInterval } from '../../aarsloen/aarsloenRowInterval';
-import { buildShDageSetFromIsoRange } from '../engines/tafDaySets';
+import { buildFeriedageSetForRange, buildShDageSetFromIsoRange, buildTafFeriedageSet } from '../engines/tafDaySets';
 import { buildLoenindkomstRateSegments } from './loenindkomstSatser';
 import { kraeverLoenraekkenSatser } from './loenindkomstSatsTabel';
 import {
@@ -54,6 +54,21 @@ export type IncomeEmployerAmount = Readonly<{
     atp: number;
     samlet: number;
   }>;
+  /** Sat, når ansættelsesforholdet har løn under ferie, og TAF opgøres i arbejdsdage. */
+  loenUnderFerie?: IncomeLoenUnderFerie;
+}>;
+
+/**
+ * Lønnen for feriedage i beregningsperioden, som er taget ud af `amount` og `breakdown`. Uden for beregningsperioden
+ * er fradraget 0 her: i TAF-perioderne udgår lønnen dag for dag, før rækkerne summeres.
+ */
+export type IncomeLoenUnderFerie = Readonly<{
+  /** Feriedagene blandt de arbejdsdage, ansættelsesforholdets egne lønrækker dækker. */
+  feriedage: number;
+  /** Feriedagenes andel af de dækkede arbejdsdage – samme andel er taget ud af alle dele af indkomsten. */
+  andel: number;
+  /** Lønnen (inkl. ikke-pensionsgivende løn, før tillæg og pension), før feriedagenes andel blev taget ud. */
+  loenFoerFradrag: number;
 }>;
 
 export type IncomeBenefitAmount = Readonly<{
@@ -138,10 +153,31 @@ export const ansaettelsesforholdNavne = (
   ansaettelsesforhold: readonly Readonly<{ navnPaaArbejdssted?: string | undefined }>[] | undefined
 ): readonly (string | undefined)[] => (ansaettelsesforhold ?? []).map((af) => af.navnPaaArbejdssted);
 
+/**
+ * Hvordan lønnen for feriedage behandles hos de ansættelsesforhold, der har løn under ferie, når TAF opgøres i
+ * arbejdsdage (periodisering-contract.md §6). Uden løn under ferie, i måneder og for ydelser har valget ingen virkning.
+ *
+ * - `'taf'`: hver feriedags løn udgår af den lønrække, den ligger i. En række helt i ferie udgår dermed.
+ * - `'beregningsperiode'`: indkomsten nedsættes med feriedagenes andel af de arbejdsdage, ansættelsesforholdets
+ *   egne rækker dækker, så resultatet ikke afhænger af, hvornår i perioden ferien lå.
+ * - `'medregnes'`: lønnen for feriedage bliver stående. Kun til grafens indtægtsniveau.
+ */
+export type LoenUnderFerieRegel = 'taf' | 'beregningsperiode' | 'medregnes';
+
+export type LoenUnderFerieGrundlag = Readonly<{
+  regel: LoenUnderFerieRegel;
+  /** Hverdage uden SH-dage, inklusive feriedage: de dage, lønnen for ansættelsesforhold med løn under ferie dækker. */
+  hverdage: ReadonlySet<ISODateString>;
+  /** Feriedagene i de perioder, konteksten er bygget til – daterede og løse. */
+  feriedage: ReadonlySet<ISODateString>;
+}>;
+
 export type IncomeCalculationContext = Readonly<{
   boundsFra: ISODateString;
   boundsTil: ISODateString;
   arbejdsdageSet: ReadonlySet<ISODateString>;
+  /** Findes kun i arbejdsdage, når mindst ét ansættelsesforhold har løn under ferie. */
+  loenUnderFerie?: LoenUnderFerieGrundlag;
   shDaysForYdelser: ReadonlySet<ISODateString>;
   loenErrorRowIdsByEmploymentId: ReadonlyMap<string, ReadonlySet<string>>;
 }>;
@@ -374,9 +410,30 @@ const areRangesWithinBounds = (
 const isDateInRanges = (iso: ISODateString, ranges: readonly IsoRange[]): boolean =>
   ranges.some((range) => iso >= range.fra && iso <= range.til);
 
+const buildLoenUnderFerieGrundlag = (
+  values: TafCalculationValues,
+  ranges: readonly IsoRange[],
+  bounds: IsoRange,
+  regel: LoenUnderFerieRegel
+): LoenUnderFerieGrundlag | undefined => {
+  if (!(values.loenindkomstAnsaettelsesforhold ?? []).some((af) => udgaarLoenUnderFerie(values, af))) return undefined;
+  const feriedage = regel === 'taf'
+    ? buildTafFeriedageSet(values.tafPerioder ?? [], values.ferieperioder ?? [], ranges)
+    : regel === 'beregningsperiode'
+      ? new Set(ranges.flatMap((range) =>
+        [...buildFeriedageSetForRange(range, values.fravaerPerioder ?? [], values.uspecificeredeFerieFridage ?? 0)]))
+      : new Set<ISODateString>();
+  return { regel, hverdage: buildLoenArbejdsdageSet(bounds, []), feriedage };
+};
+
+/**
+ * `rawRanges` skal være HELE perioden (alle TAF-perioder eller beregningsperioden), også når konteksten bagefter
+ * bruges på en del af den: de løse feriedage placeres fra periodens start.
+ */
 export const buildIncomeCalculationContext = (
   values: TafCalculationValues,
-  rawRanges: readonly IsoRange[]
+  rawRanges: readonly IsoRange[],
+  loenUnderFerieRegel: LoenUnderFerieRegel = 'taf'
 ): IncomeCalculationContext | null => {
   const ranges = mergeIsoDateRanges(rawRanges, { mergeAdjacent: true });
   if (ranges.length === 0) return null;
@@ -384,14 +441,15 @@ export const buildIncomeCalculationContext = (
   if (!bounds) return null;
 
   const beregningsenhed = computeTafBeregningsenhed(values);
-  const arbejdsdageSet =
-    beregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE
-      ? buildLoenArbejdsdageSet(
-        { fra: bounds.boundsFra, til: bounds.boundsTil },
-        // Hver ferietabel i sin egen periode (`resolveFradragneIndkomstFerieperioder`).
-        resolveFradragneIndkomstFerieperioder(values)
-      )
-      : new Set<ISODateString>();
+  const iArbejdsdage = beregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE;
+  const boundsRange = { fra: bounds.boundsFra, til: bounds.boundsTil };
+  const arbejdsdageSet = iArbejdsdage
+    // Hver ferietabel i sin egen periode (`resolveIndkomstFerieperioder`).
+    ? buildLoenArbejdsdageSet(boundsRange, resolveIndkomstFerieperioder(values))
+    : new Set<ISODateString>();
+  const loenUnderFerie = iArbejdsdage
+    ? buildLoenUnderFerieGrundlag(values, ranges, boundsRange, loenUnderFerieRegel)
+    : undefined;
   const shDaysForYdelser = buildShDageSetFromIsoRange(bounds.boundsFra, bounds.boundsTil);
   const ansaettelser = values.loenindkomstAnsaettelsesforhold ?? [];
   const loenErrorRowIdsByEmploymentId = new Map<string, ReadonlySet<string>>(
@@ -402,10 +460,21 @@ export const buildIncomeCalculationContext = (
     boundsFra: bounds.boundsFra,
     boundsTil: bounds.boundsTil,
     arbejdsdageSet,
+    ...(loenUnderFerie === undefined ? {} : { loenUnderFerie }),
     shDaysForYdelser,
     loenErrorRowIdsByEmploymentId,
   };
 };
+
+/** Den givne kontekst, når den dækker perioderne; ellers en ny med samme regel for løn under ferie. */
+const resolveIncomeCalculationContext = (
+  values: TafCalculationValues,
+  ranges: readonly IsoRange[],
+  context: IncomeCalculationContext | null | undefined
+): IncomeCalculationContext | null =>
+  context && areRangesWithinBounds(ranges, context.boundsFra, context.boundsTil)
+    ? context
+    : buildIncomeCalculationContext(values, ranges, context?.loenUnderFerie?.regel);
 
 /** Den del af én lønrække, der ligger i perioderne – samme tal, som indgår i ansættelsesforholdets sum. */
 export type LoenRowRangeShare = Readonly<{
@@ -413,8 +482,10 @@ export type LoenRowRangeShare = Readonly<{
   row: StandardLoenTableRow;
   /** Dage, rækkens beløb fordeles på: arbejdsdage eller kalenderdage efter beregningsenheden. */
   allocationDayCount: number;
-  /** Heraf dage i perioderne. */
+  /** Heraf dage i perioderne, hvis løn medregnes. */
   selectedDayCount: number;
+  /** Alle fordelingsdage i perioderne – også feriedage, hvis løn udgår (`LoenUnderFerieRegel` `'taf'`). */
+  dageIPerioderne: readonly ISODateString[];
   /** Rækken har ingen arbejdsdage og fordeles på fald-tilbage-dage (periodisering-contract.md §3A). */
   usesFallbackDays: boolean;
   projected: StandardLoenProjectedAmounts;
@@ -450,7 +521,8 @@ export type IncomeDayReceiver = Readonly<{
  *
  * Beregningen summerer netop disse andele, og bilagets linje om delvist medregnede perioder læser dem
  * herfra. Der er derfor kun én fordelingsregel: linjen kan ikke vise et andet antal dage eller et andet beløb, end
- * beregningen bruger. Kun rækker med mindst én dag i perioderne kommer med.
+ * beregningen bruger. Kun rækker med mindst én dag i perioderne kommer med – også når dagene alle er feriedage, hvis
+ * løn udgår, og andelen derfor er 0. Nedsættelsen i beregningsperioden sker på ansættelsesforholdets sum og ikke her.
  */
 export const buildIncomeRowSharesForRanges = (
   values: TafCalculationValues,
@@ -476,12 +548,7 @@ const buildIncomeRowSharesForMergedRanges = (
 ): IncomeRowRangeShares => {
   const beregningsenhed = computeTafBeregningsenhed(values);
   const ansaettelser = values.loenindkomstAnsaettelsesforhold ?? [];
-  const resolvedContext = (
-    context
-      && areRangesWithinBounds(ranges, context.boundsFra, context.boundsTil)
-      ? context
-      : buildIncomeCalculationContext(values, ranges)
-  );
+  const resolvedContext = resolveIncomeCalculationContext(values, ranges, context);
   const arbejdsdageSet = resolvedContext?.arbejdsdageSet ?? new Set<ISODateString>();
   const shDaysForYdelser = resolvedContext?.shDaysForYdelser ?? new Set<ISODateString>();
   const loenErrorRowIdsByEmploymentId = resolvedContext?.loenErrorRowIdsByEmploymentId
@@ -489,14 +556,17 @@ const buildIncomeRowSharesForMergedRanges = (
       ansaettelser.map((af) => [af.id, getStandardLoenErrorRowIdSet(af.indtaegtsoplysningerTableData ?? [], af.loenperiode, af.tillaegAngivesSom)])
     );
 
+  const loenUnderFerie = resolvedContext?.loenUnderFerie;
+
   const buildAllocationDates = (
-    interval: DateInterval
+    interval: DateInterval,
+    fordelingsdage: ReadonlySet<ISODateString>
   ): Readonly<{ dates: readonly ISODateString[]; usesFallbackDays: boolean }> => {
     const allocationDates: ISODateString[] = [];
     iterateDatesInclusive(interval.start, interval.end, (date) => {
       const iso = dateToISO(date);
       if (!iso) return;
-      if (beregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE && !arbejdsdageSet.has(iso)) return;
+      if (beregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE && !fordelingsdage.has(iso)) return;
       allocationDates.push(iso);
     });
     if (allocationDates.length === 0 && beregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE) {
@@ -504,6 +574,7 @@ const buildIncomeRowSharesForMergedRanges = (
       // fordele på. Indkomsten må ikke forsvinde – fordel på fald-tilbage-dage, så beløbet fanges.
       // Dagene tælles ALDRIG som arbejdsdage (nævneren `arbejdsdageSet` er uændret; denne fald-tilbage
       // gælder kun beløbsfordelingen for netop denne post). Jf. periodisering-contract.md §3A.
+      // Med løn under ferie er feriedagene selv fordelingsdage, så kun weekend-/SH-rækker når hertil.
       const fraISO = dateToISO(interval.start);
       const tilISO = dateToISO(interval.end);
       if (fraISO && tilISO) {
@@ -520,6 +591,8 @@ const buildIncomeRowSharesForMergedRanges = (
   for (let index = 0; index < ansaettelser.length; index += 1) {
     const af = ansaettelser[index];
     const errorRowIds = loenErrorRowIdsByEmploymentId.get(af.id) ?? new Set<string>();
+    const ferieloen = loenUnderFerie && udgaarLoenUnderFerie(values, af) ? loenUnderFerie : undefined;
+    const udgaaedeFeriedage = ferieloen?.regel === 'taf' ? ferieloen.feriedage : undefined;
     const classifyLoenRow = (row: StandardLoenTableRow): RowEligibility => {
       if (isLoenRowEffectivelyEmptyForLoenperiode(row, af.loenperiode)) return 'empty';
       if (errorRowIds.has(row.id)) return 'invalid';
@@ -545,10 +618,13 @@ const buildIncomeRowSharesForMergedRanges = (
       if (!interval) continue; // defensiv: eligibility 'valid' kræver interval
       const fra = dateToISO(interval.start);
       const til = dateToISO(interval.end);
-      const allocation = buildAllocationDates(interval);
+      const allocation = buildAllocationDates(interval, ferieloen?.hverdage ?? arbejdsdageSet);
       if (allocation.dates.length === 0) continue;
-      const selectedDates = allocation.dates.filter((iso) => isDateInRanges(iso, ranges));
-      if (selectedDates.length === 0) continue;
+      const dageIPerioderne = allocation.dates.filter((iso) => isDateInRanges(iso, ranges));
+      if (dageIPerioderne.length === 0) continue;
+      const selectedDates = udgaaedeFeriedage
+        ? dageIPerioderne.filter((iso) => !udgaaedeFeriedage.has(iso))
+        : dageIPerioderne;
 
       const rateSegments = fra && til && af.tillaegAngivesSom !== 'beloeb' && kraeverLoenraekkenSatser(row)
         ? buildLoenindkomstRateSegments({
@@ -577,6 +653,7 @@ const buildIncomeRowSharesForMergedRanges = (
         row,
         allocationDayCount: allocation.dates.length,
         selectedDayCount: selectedDates.length,
+        dageIPerioderne,
         usesFallbackDays: allocation.usesFallbackDays,
         projected,
       });
@@ -673,6 +750,48 @@ export const buildIncomeForRanges = (
  */
 export type IncomeNegativeSourceHandling = 'separate' | 'include';
 
+/**
+ * Feriedagenes andel af de arbejdsdage i beregningsperioden, ansættelsesforholdets egne lønrækker dækker.
+ *
+ * Kun rækker med løn dækker dage: en række på 0 kr. eller en ren tilbagebetaling siger ikke, at ferien blev betalt.
+ * Fald-tilbage-dage er ikke arbejdsdage og tæller ikke med.
+ */
+const resolveFerieandel = (
+  loenRows: readonly LoenRowRangeShare[],
+  feriedage: ReadonlySet<ISODateString>
+): Readonly<{ feriedage: number; andel: number }> => {
+  const daekket = new Set<ISODateString>();
+  for (const share of loenRows) {
+    if (share.usesFallbackDays || !(share.projected.samlet > 0)) continue;
+    for (const iso of share.dageIPerioderne) daekket.add(iso);
+  }
+  const antal = [...daekket].filter((iso) => feriedage.has(iso)).length;
+  return { feriedage: antal, andel: antal === 0 ? 0 : antal / daekket.size };
+};
+
+/**
+ * Indkomsten i beregningsperioden. Har et ansættelsesforhold løn under ferie, og opgøres TAF i arbejdsdage, er
+ * lønnen for feriedagene taget ud (`LoenUnderFerieRegel` `'beregningsperiode'`). Enhver beregning, kontrol og
+ * visning af beregningsgrundlaget går herigennem, så de ikke kan regne med hver sin indkomst.
+ *
+ * `onDay` modtager dagsbeløbene FØR nedsættelsen; modtageren ganger dem med restandelen fra `loenUnderFerie`.
+ */
+export const buildIncomeForBeregningsperiode = (
+  values: TafCalculationValues,
+  beregningsperiode: IsoRange,
+  options?: Readonly<{ skadedato?: ISODateString | undefined; onDay?: IncomeDayReceiver | undefined }>
+): IncomePeriodResultDetailed => {
+  const ranges = [beregningsperiode];
+  return buildIncomeForRangesDetailed(
+    values,
+    ranges,
+    buildIncomeCalculationContext(values, ranges, 'beregningsperiode'),
+    options?.skadedato,
+    'separate',
+    options?.onDay
+  );
+};
+
 /** Som `buildIncomeForRanges`, men med de kilder, der samlet er negative i perioden. */
 export const buildIncomeForRangesDetailed = (
   values: TafCalculationValues,
@@ -698,15 +817,17 @@ export const buildIncomeForRangesDetailed = (
     return { employers: [], benefits: [], negativeSources: [] };
   }
   const ansaettelser = values.loenindkomstAnsaettelsesforhold ?? [];
-  const shares = buildIncomeRowSharesForMergedRanges(values, ranges, context, skadedato, onDay);
+  const resolvedContext = resolveIncomeCalculationContext(values, ranges, context);
+  const ferieloen = resolvedContext?.loenUnderFerie;
+  const shares = buildIncomeRowSharesForMergedRanges(values, ranges, resolvedContext, skadedato, onDay);
   const employers: IncomeEmployerAmount[] = [];
   const negativeSources: IncomeNegativeSource[] = [];
 
   for (let index = 0; index < ansaettelser.length; index += 1) {
     const af = ansaettelser[index];
+    const loenRows = shares.loenRows.filter((share) => share.employmentIndex === index);
     const breakdown = { loenPlusLoen2: 0, loenPlusLoen2PlusIkkePensLoen: 0, fpFvShSo: 0, pension: 0, atp: 0, samlet: 0 };
-    for (const share of shares.loenRows) {
-      if (share.employmentIndex !== index) continue;
+    for (const share of loenRows) {
       const projected = share.projected;
       if (
         !Number.isFinite(projected.loenPlusLoen2) ||
@@ -727,10 +848,34 @@ export const buildIncomeForRangesDetailed = (
       breakdown.atp += projected.atp;
       breakdown.samlet += projected.samlet;
     }
+    const loenUnderFerie = ferieloen && udgaarLoenUnderFerie(values, af)
+      ? {
+        ...(ferieloen.regel === 'beregningsperiode'
+          ? resolveFerieandel(loenRows, ferieloen.feriedage)
+          : { feriedage: 0, andel: 0 }),
+        loenFoerFradrag: breakdown.loenPlusLoen2PlusIkkePensLoen,
+      }
+      : undefined;
+    if (loenUnderFerie) {
+      const restandel = 1 - loenUnderFerie.andel;
+      breakdown.loenPlusLoen2 *= restandel;
+      breakdown.loenPlusLoen2PlusIkkePensLoen *= restandel;
+      breakdown.fpFvShSo *= restandel;
+      breakdown.pension *= restandel;
+      breakdown.atp *= restandel;
+      breakdown.samlet *= restandel;
+    }
     if (Number.isFinite(breakdown.samlet) && !isEffectivelyZero(breakdown.samlet)) {
       const name = (af.navnPaaArbejdssted ?? '').trim();
       if (breakdown.samlet > 0 || negativeSourceHandling === 'include') {
-        employers.push({ id: af.id, index, name, amount: breakdown.samlet, breakdown });
+        employers.push({
+          id: af.id,
+          index,
+          name,
+          amount: breakdown.samlet,
+          breakdown,
+          ...(loenUnderFerie === undefined ? {} : { loenUnderFerie }),
+        });
       } else {
         negativeSources.push({ kind: 'employer', id: af.id, index, name, amount: breakdown.samlet });
       }

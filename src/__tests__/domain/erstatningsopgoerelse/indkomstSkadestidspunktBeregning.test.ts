@@ -141,15 +141,6 @@ describe('buildIndkomstSkadestidspunkt', () => {
     values.oevrigtFravaerUdenLoen = 'Ja';
     values.oevrigeFravaersdage = 1;
     values.uspecificeredeFerieFridage = 1;
-    values.loenindkomstAnsaettelsesforhold = [buildEmployment({
-      loenperiode: 'dag',
-      fuldLoenUnderFerie: 'Nej',
-      indtaegtsoplysningerTableData: [{
-        id: 'loen-1', col0_maaned: '', col1_maaned: '', col0_uge: '', col1_uge: '',
-        col0_dag: iso('2024-01-02'), col1_dag: iso('2024-01-05'),
-        col2: asAmount(4_000), col3: undefined, col4: undefined, col5: undefined,
-      }],
-    })];
 
     const model = buildIndkomstSkadestidspunkt(
       values,

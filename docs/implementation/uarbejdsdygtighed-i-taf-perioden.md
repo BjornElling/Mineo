@@ -98,8 +98,8 @@ Fastlagt af udvikleren:
 - **TAF opgøres i måneder**, når alle ansættelsesforhold med løn i beregningsperioden har «Fuld løn under ferie» = Ja og almindelig
   løn på helligdage. Ferie fradrages da ikke.
 - **TAF opgøres i arbejdsdage**, når blot ét ansættelsesforhold afviger, eller ved angivet dagsløn. Helligdage fradrages da.
-  Registreret ferie og løse feriedage fradrages også, medmindre alle ansættelsesforhold med løn i beregningsperioden har løn under
-  ferie (`fradragesFerieITafArbejdsdage`).
+  Registreret ferie og løse feriedage fradrages også. Har et ansættelsesforhold løn under ferie, udgår lønnen for feriedagene af dets
+  indkomst (`udgaarLoenUnderFerie`, §4.4a).
 - «Helbredsforhold» og «Arbejdssituation» beskriver kun status ved periodens udløb og indgår ikke i beregningen.
 
 ---
@@ -539,6 +539,7 @@ Hver fase afsluttes med grønne kvalitetstjek og et samlet commit efter udvikler
 ### Fase 0a – Ét beregningsgrundlag i dagsløn
 - §4.4a med dokumentlinje, kontrakter og tests. Gennemføres før «Tilstand», fordi den ændrer eksisterende sager og forenkler resten.
 - *Færdig når:* tabellen i §4.4a rammer, og sager i måneder er uændrede.
+- **Gennemført.** Reglen står i `periodisering-contract.md` §6; «I dag»-kolonnen i §4.4a beskriver programmet før fasen.
 
 ### Fase 1 – Tilstanden i data, uden virkning
 - Ny enum og `tilstand` på `tafPeriodeRowSchema`; `retTilSjetteFerieuge` på ansættelsesforholdet; beløbet ved delvis uarbejdsdygtighed.

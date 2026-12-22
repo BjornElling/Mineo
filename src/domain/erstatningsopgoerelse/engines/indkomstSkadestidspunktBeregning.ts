@@ -9,11 +9,12 @@ import {
   type StandardLoenProjectedAmounts,
   type StandardLoenSatserInput,
 } from '../../aarsloen/standardLoenRowCalculations';
-import { buildIncomeForRanges, ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn, type IncomeEmployerAmount, type IncomePeriodResult } from '../helpers/indtaegtPerioder';
+import { buildIncomeForBeregningsperiode, ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn, type IncomeEmployerAmount, type IncomePeriodResult } from '../helpers/indtaegtPerioder';
 import { buildLoenindkomstRateSegments, resolveAutoStoreBededagPct } from '../helpers/loenindkomstSatser';
+import { resolveStandardLoenColumnLabel } from '../../aarsloen/standardLoenTableColumns';
 import { calculateTafAntalMaanederPraecis, calculateTafArbejdsdageBreakdown } from '../engines/tafCalculations';
 import { sumMaanedsbroekForInterval } from '../../dates/maanedsbroek';
-import { fradragesFerieITafArbejdsdage, TAF_ARBEJDSDAG_TIL_MAANED_FAKTOR, TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
+import { TAF_ARBEJDSDAG_TIL_MAANED_FAKTOR, TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
 import { getAngivetLoenBaseretPaa } from '../helpers/angivetLoenHelpers';
 import { formatDocumentMaanederTrimmed } from '../../../utils/documentMaanederFormatting';
 import type { Calculable, IndkomstSkadestidspunktModel } from '../shared/eoTypes';
@@ -23,6 +24,7 @@ import {
   clampMoneyOreToZero,
   fromKroner,
   roundKroner,
+  subtractMoneyOre,
   sumMoneyOre,
   toKroner,
   zeroMoneyOre,
@@ -127,6 +129,18 @@ const recalculateBeregningsperiodeBreakdown = (
     mode
 );
 
+const scaleProjectedAmounts = (amounts: StandardLoenProjectedAmounts, faktor: number): StandardLoenProjectedAmounts => ({
+  grundloen: amounts.grundloen * faktor,
+  tillaeg: amounts.tillaeg * faktor,
+  ikkePensionsgivende: amounts.ikkePensionsgivende * faktor,
+  atp: amounts.atp * faktor,
+  loenPlusLoen2: amounts.loenPlusLoen2 * faktor,
+  loenPlusLoen2PlusIkkePensLoen: amounts.loenPlusLoen2PlusIkkePensLoen * faktor,
+  fpFvShSo: amounts.fpFvShSo * faktor,
+  pension: amounts.pension * faktor,
+  samlet: amounts.samlet * faktor,
+});
+
 export const buildIndkomstSkadestidspunkt = (
   values: TafCalculationValues,
   stamdataValues: StamdataValues,
@@ -177,7 +191,7 @@ export const buildIndkomstSkadestidspunkt = (
       // så skadedato sendes ikke med her.
       const incomeForBeregningsperiode =
         options?.incomeForBeregningsperiode
-        ?? buildIncomeForRanges(values, [periodeTilBeregning], undefined, undefined);
+        ?? buildIncomeForBeregningsperiode(values, periodeTilBeregning);
       const sums = { loenPlusLoen2: 0, loenPlusLoen2PlusIkkePensLoen: 0, fpFvShSo: 0, pension: 0, atp: 0, samlet: 0 };
 
       for (const entry of incomeForBeregningsperiode.employers) {
@@ -187,10 +201,12 @@ export const buildIndkomstSkadestidspunkt = (
           resolveBeregningsperiodeEmployerAtReguleringsdato(values, af, entry, skadedato);
         const mode = af.tillaegAngivesSom;
         // Dagsgrundlaget skal bruge samme reguleringsdato og satser som det samlede arbejdssted.
-        options?.projectIncomeDays?.(entry.id, (amounts) => ({
-          ...amounts,
-          ...recalculateBeregningsperiodeBreakdown(amounts, satser, mode),
-        }));
+        // Lønnen for feriedage er taget ud af hele perioden, ikke af bestemte dage; hver dag bærer derfor sin andel.
+        const restandel = 1 - (entry.loenUnderFerie?.andel ?? 0);
+        options?.projectIncomeDays?.(entry.id, (dagensAmounts) => {
+          const amounts = scaleProjectedAmounts(dagensAmounts, restandel);
+          return { ...amounts, ...recalculateBeregningsperiodeBreakdown(amounts, satser, mode) };
+        });
         const feriePct = parsePctPoint(satser.feriePct);
         const fritvalgPct = parsePctPoint(satser.fritvalgPct);
         const shSoPct = parsePctPoint(satser.shSoPct);
@@ -208,10 +224,26 @@ export const buildIndkomstSkadestidspunkt = (
             pctParts.push(`Store Bededagstillæg (${formatPercentFixed2(storeBededagPct)})`);
           }
         }
-        const fpLabel = pctParts.length > 0 ? pctParts.join(' + ') : 'Feriepenge m.v.';
+        const loenFoerFradragOre = fromKroner(roundKroner(
+          entry.loenUnderFerie?.loenFoerFradrag ?? entry.breakdown.loenPlusLoen2PlusIkkePensLoen
+        ));
+        const loenUnderFerie = entry.loenUnderFerie && entry.loenUnderFerie.feriedage > 0
+          ? {
+            feriedage: entry.loenUnderFerie.feriedage,
+            loenFoerFradragOre,
+            fradragOre: fromKroner(roundKroner(entry.loenUnderFerie.loenFoerFradrag * entry.loenUnderFerie.andel)),
+          }
+          : null;
+        // Et indtastet beløb, der er nedsat for ferien, skal kunne skelnes fra lønsedlens. Tillæg og pension i procent
+        // er regnet af lønnen efter fradraget og siger det selv.
+        const indtastetSuffiks = loenUnderFerie ? ' (uden feriedage)' : '';
+        const beloebSuffiks = mode === 'beloeb' ? indtastetSuffiks : '';
+        const fpLabel = `${pctParts.length > 0 ? pctParts.join(' + ') : 'Feriepenge m.v.'}${beloebSuffiks}`;
         const pensionLabel = mode !== 'beloeb' && pensionPct && pensionPct !== 0
           ? `Arbejdsgivers pensionsbidrag (${formatPercentFixed2(pensionPct)} af løn + tillæg)`
-          : 'Arbejdsgivers pensionsbidrag';
+          : `Arbejdsgivers pensionsbidrag${beloebSuffiks}`;
+        // Kolonnens eget navn, så linjen kan genkendes i bilagets tabel og på skærmen.
+        const atpLabel = `${resolveStandardLoenColumnLabel('col5')}${indtastetSuffiks}`;
         const navn = resolveAnsaettelsesforholdNavn(af.navnPaaArbejdssted, entry.index, ansaettelsesforholdNavne(ansaettelser));
 
         sums.loenPlusLoen2 += entry.breakdown.loenPlusLoen2;
@@ -224,7 +256,9 @@ export const buildIndkomstSkadestidspunkt = (
         // "I alt:" skal kunne efterregnes fra de viste komponentlinjer. Summér derfor de
         // AFRUNDEDE komponent-ører (samme værdier som vises), i stedet for at runde den præcise
         // sum én gang – ellers kan Σ(viste linjer) afvige fra "I alt:" med nogle få øre.
-        const loenPlusLoen2PlusIkkePensLoenOre = fromKroner(roundKroner(entry.breakdown.loenPlusLoen2PlusIkkePensLoen));
+        // Med løn under ferie vises både lønnen og fradraget, og den nedsatte løn er forskellen mellem de to.
+        const loenPlusLoen2PlusIkkePensLoenOre =
+          subtractMoneyOre(loenFoerFradragOre, loenUnderFerie?.fradragOre ?? zeroMoneyOre());
         const fpFvShSoOre = fromKroner(roundKroner(recalculatedBreakdown.fpFvShSo));
         const pensionOre = fromKroner(roundKroner(recalculatedBreakdown.pension));
         const atpOre = fromKroner(roundKroner(entry.breakdown.atp));
@@ -232,6 +266,8 @@ export const buildIndkomstSkadestidspunkt = (
           navn,
           fpLabel,
           pensionLabel,
+          atpLabel,
+          loenUnderFerie,
           breakdown: {
             loenPlusLoen2Ore: fromKroner(roundKroner(entry.breakdown.loenPlusLoen2)),
             loenPlusLoen2PlusIkkePensLoenOre,
@@ -332,14 +368,11 @@ export const buildIndkomstSkadestidspunkt = (
         }
       }
 
-      const ferieFradrages = fradragesFerieITafArbejdsdage(values);
-      const loseFeriedage = ferieFradrages && typeof values.uspecificeredeFerieFridage === 'number'
-        ? values.uspecificeredeFerieFridage
-        : 0;
+      const loseFeriedage = typeof values.uspecificeredeFerieFridage === 'number' ? values.uspecificeredeFerieFridage : 0;
       const arbejdsdageBreakdown = calculateTafArbejdsdageBreakdown(
         periodeTilBeregning.fra,
         periodeTilBeregning.til,
-        ferieFradrages ? values.fravaerPerioder ?? [] : [],
+        values.fravaerPerioder ?? [],
         loseFeriedage,
         { kind: 'beregningsgrundlag', oevrigeFravaersdage }
       );

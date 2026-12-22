@@ -40,7 +40,6 @@ describe('buildTafArbejdsdageSet', () => {
 
   it('placerer loseFeriedage samlet paa merged autoritativ TAF-range', () => {
     const values = createErstatningsopgoerelseInitialValues();
-    values.beregnesUdFra = 'Angivet dagsløn';
     values.tafPerioder = [
       {
         id: 'taf-1',

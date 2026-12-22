@@ -96,7 +96,7 @@ import { harAktivOverenskomst, harModstridendeOverenskomstValg } from '../domain
 import { hasIndtastetLoenoplysninger } from '../domain/standardLoen/loenoplysningerInput';
 import { DEFAULT_FRACTION_MAX_DIGITS, parseFractionString } from '../utils/fraction';
 import { DATE_ORDER_ERROR_MESSAGE, hasDateOrderError } from '../utils/dateOrderValidation';
-import { buildBeregningsperiodeRange, buildIncomeForRanges, buildTafRanges } from '../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
+import { buildBeregningsperiodeRange, buildIncomeForBeregningsperiode, buildTafRanges } from '../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
 import { resolveNegativeIndkomstkilder } from '../domain/erstatningsopgoerelse/validation/negativeIndkomstkilder';
 import {
   opregulerMedAkkumuleretReguleringssats,
@@ -590,7 +590,7 @@ function validateOffentligeYdelserReguleringssatser(
 
   const beregningsperiode = buildBeregningsperiodeRange(values);
   if (!beregningsperiode) return [];
-  const income = buildIncomeForRanges(values, [beregningsperiode], undefined, options?.skadedatoISO);
+  const income = buildIncomeForBeregningsperiode(values, beregningsperiode, { skadedato: options?.skadedatoISO });
   if (income.benefits.length === 0) return [];
 
   const tafRanges = buildTafRanges(values, { skadedatoISO: options?.skadedatoISO });
@@ -808,7 +808,7 @@ function validateBeregningsperiodeIndkomst(
   const kanReguleres = values.loenindkomstAnsaettelsesforhold
     .some((af) => af.loenudviklingBeregningsgrundlag !== undefined && af.loenudviklingBeregningsgrundlag !== 'Ingen');
   if (!kanReguleres) return [];
-  const income = buildIncomeForRanges(values, [beregningsperiode], undefined, options?.skadedatoISO);
+  const income = buildIncomeForBeregningsperiode(values, beregningsperiode, { skadedato: options?.skadedatoISO });
   if (income.employers.length > 0 || income.benefits.length > 0) return [];
   return [{ path: 'tafBeregningsperiodeFra', message: INGEN_INDKOMST_I_BEREGNINGSPERIODEN_MESSAGE, severity: 'error' }];
 }

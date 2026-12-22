@@ -82,6 +82,9 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
   hverdage eksklusive SH, før feriefradrag (udviklerens afgørelse). Eksempel: 6.000 kr. i februar 2024 med
   ferie hele måneden fordeles over 21 hverdage i grafen. Hver kildes niveau afrundes til øre. Dette ændrer
   ikke indkomstfradrag, TAF-arbejdsdage eller krav i opgørelserne.
+- Ferie med løn giver intet dyk: grafen medregner lønnen for feriedagene og deler ansættelsesforholdets løn med
+  hverdagene eksklusive SH, inklusive ferie. Det giver samme dagsniveau, som når opgørelsen tager både feriedagene og
+  lønnen for dem ud. Eksempel: 11.250 kr. i juli 2025 med ferie hele måneden vises som 489,13 kr. pr. arbejdsdag.
 - Grafens visuelle normalisering er udtømmende: huller uden arbejdsdage brobygges, ferie uden indkomst på
   mindst tre arbejdsdage vises som et bånd, og et SH-dyk i sygedagpengeserien udjævnes. Ethvert andet udsving
   i et positivt indtægtsniveau vises. En negativ måned vises som intet indtægtsniveau; et negativt bånd ville
@@ -463,6 +466,9 @@ der faktisk står i CSV-filen, og sammenholder dem med opgørelsens indtægtsfra
 - Dage, regulering og indtægter kommer fra beregningens perioder, reguleringssegmenter og
   dagsfordeling. Et ansættelsesforholds kolonner har dets entydige navn som præfiks.
   Beregningsgrundlagets indtægter har egne kolonner, så de kan summeres hver for sig.
+- Udgår løn for feriedage ved løn under ferie (`periodisering-contract.md` §6), står der ingen løn på feriedagene i
+  TAF-perioden. I beregningsperioden udgår en andel af hele indkomsten, så hver dag med løn – også feriedagene – bærer
+  sin nedsatte andel. Kolonnerne summer i begge perioder til opgørelsens beløb.
 - En særskilt «Afrunding»-linje indeholder forskellen mellem de viste dagsbeløb og hver
   kolonnetotal. For TAF-fradraget svarer totalen til opgørelsens beløb, også ved midlertidigt EET,
   hvis fradrag afrundes pr. periode. Fx vises 100 kr. over tre dage som tre gange 33,33 kr. og
@@ -780,10 +786,10 @@ kan læse en forældet skjult værdi (fail-closed). Committed form-state mutater
   neutraliseres når sektionen ikke er aktiv (`kravPaaSvieSmerteGodtgoerelse !== 'Ja'`) eller
   "tidligere beregnet S/S til max" er slået til.
 - TAF-periodernes løse feriedage (`tafPerioder[].loseFeriedage`) neutraliseres, når ferie ikke
-  fradrages (`erTafLoseFeriedageRelevant`): i måneder, og i arbejdsdage når lønnen omfatter løn under ferie
-  (`periodisering-contract.md` §6). Ligeledes skjules «Ferie i beregningsperioden» og løse ferie-/feriefridage i
-  beregningsgrundlaget (`erBeregningsperiodeFerieRelevant`). Svaret kan skifte ved en indtastning under Lønindkomst, ikke kun ved
-  et valg; se `form-contract.md` §7 pkt. 5.
+  fradrages (`erTafLoseFeriedageRelevant`), dvs. i måneder (`periodisering-contract.md` §6). Ligeledes skjules
+  «Ferie i beregningsperioden» og løse ferie-/feriefridage i beregningsgrundlaget
+  (`erBeregningsperiodeFerieRelevant`). Enheden kan skifte ved en indtastning under Lønindkomst, ikke kun ved et valg;
+  se `form-contract.md` §7 pkt. 5.
 - TAF- og ferieperioder (`tafPerioder`, `ferieperioder`), `tidligereModtagetTaf` og øvrige-krav-rækker
   (`oevrigeKravPerioder`) neutraliseres når den respektive sektion ikke er aktiv.
 - Ved TAF «Nej»/«Skjul» er Lønindkomst og Offentlige ydelser ikke relevante: felterne spærrer ikke og trykkes ikke

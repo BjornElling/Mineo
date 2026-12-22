@@ -15,7 +15,7 @@ import {
   erOffentligeYdelserReguleringRelevant,
   erTabtArbejdsfortjenesteSektionAktiv,
 } from '../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
-import { buildBeregningsperiodeRange, buildIncomeForRanges } from '../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
+import { buildBeregningsperiodeRange, buildIncomeForBeregningsperiode } from '../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
 import { formatAsAmount, formatKr } from '../../../utils/formatUtils';
 import TransientDateInput from '../../inputs/transient/TransientDateInput';
 import MappedToggleField from '../../../inputCore/react/fields/MappedToggleField';
@@ -141,7 +141,7 @@ const OffentligeYdelserTab = React.memo(({ values, midlertidigtEetToggleWarning,
     if (!erOffentligeYdelserReguleringRelevant(values)) return false;
     const range = buildBeregningsperiodeRange(values);
     // Brug indkomstmotorens periodisering, så rækker uden for perioden eller uden bidrag ikke aktiverer valget.
-    return range !== undefined && buildIncomeForRanges(values, [range]).benefits.length > 0;
+    return range !== undefined && buildIncomeForBeregningsperiode(values, range).benefits.length > 0;
   }, [values]);
   const sygedagpengeFraInputRef = React.useRef<HTMLInputElement | null>(null);
   const shouldFocusSygedagpengeFraRef = React.useRef(false);

@@ -31,6 +31,8 @@ import { sumMaanedsbroekForInterval } from '../../dates/maanedsbroek';
  *   - Når TAF beregnes som arbejdsdage: periodiseres på arbejdsdage (man-fre), ekskl. ferie- og SH-dage.
  *     Motoren leverer arbejdsdage-sættet via buildLoenArbejdsdageSet; selve overlaps-periodiseringen
  *     af lønbeløb sker i den kanoniske forbruger indtaegtPerioder.ts.
+ *   - Har ansættelsesforholdet løn under ferie, periodiseres lønnen i arbejdsdage også på feriedagene, og
+ *     feriedagenes andel udgår derefter af indkomsten (periodisering-contract.md §6).
  *   - Løse ferie-/fraværsdage er ikke del af lønperiodiseringsgrundlaget.
  * - Offentlige ydelser:
  *   - Periodiseres efter den centralt definerede ydelsestype-regel.
@@ -46,7 +48,8 @@ import { sumMaanedsbroekForInterval } from '../../dates/maanedsbroek';
  * - Fald-tilbage når en indkomstpost ingen periodiseringsdage har (jf. periodisering-contract.md §3A):
  *   - En indkomstpost (løn på arbejdsdags-sporet eller en arbejdsdags-periodiseret offentlig ydelse),
  *     hvis periode udelukkende består af feriedage – eller for ydelser en ren weekend-/helligdagsperiode –
- *     har intet naturligt periodiseringsdag-sæt. Indkomsten må ALDRIG bare forsvinde.
+ *     har intet naturligt periodiseringsdag-sæt. Indkomsten må ALDRIG bare forsvinde. Eneste undtagelse er
+ *     lønnen for feriedage ved løn under ferie i arbejdsdage, som feriegodtgørelsen træder i stedet for.
  *   - I det tilfælde fordeles beløbet på fald-tilbage-dage via {@link buildFallbackAllocationDaysForInterval}:
  *     periodens hverdage (man-fre) minus helligdage ("som om ferien ikke var markeret"); er der ingen
  *     hverdage, alle kalenderdage. Beløbet medregnes dermed i indkomsten.

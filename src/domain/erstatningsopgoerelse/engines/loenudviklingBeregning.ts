@@ -3,8 +3,8 @@ import type { TafCalculationValues } from './tafCalculationInput';
 import type { ISODateString } from '../../../types/branded';
 import { isISODateString } from '../../../types/branded';
 import { amountValueToNumber } from '../../../utils/expressionAmount';
-import { buildBeregningsperiodeRange, buildIncomeForRanges, ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn, type IncomePeriodResult, type IsoRange } from '../helpers/indtaegtPerioder';
-import { fradragesFerieITafArbejdsdage, TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
+import { buildBeregningsperiodeRange, buildIncomeForBeregningsperiode, ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn, type IncomePeriodResult, type IsoRange } from '../helpers/indtaegtPerioder';
+import { TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
 import { beregnArbejdsdageOgMaaneder } from './arbejdsdageMaaneder';
 import { resolveBeregningsperiodeEmployerAtReguleringsdato } from './indkomstSkadestidspunktBeregning';
 import { getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde, type LoenudviklingSource } from '../helpers/angivetLoenHelpers';
@@ -46,12 +46,9 @@ export const buildTafArbejdsdageSet = (
   values: TafCalculationValues,
   tafRanges: readonly IsoRange[]
 ): ReadonlySet<ISODateString> => {
-  const tafPerioder = values.tafPerioder ?? [];
-  if (!fradragesFerieITafArbejdsdage(values)) {
-    return buildTafArbejdsdageSetFromRows(
-      tafPerioder.map((row) => ({ ...row, loseFeriedage: undefined })), [], { authoritativeRanges: tafRanges });
-  }
-  return buildTafArbejdsdageSetFromRows(tafPerioder, values.ferieperioder ?? [], { authoritativeRanges: tafRanges });
+  return buildTafArbejdsdageSetFromRows(values.tafPerioder ?? [], values.ferieperioder ?? [], {
+    authoritativeRanges: tafRanges,
+  });
 };
 
 // Scanner hele sættet pr. kald (O(sæt)). Kaldes i segment-løkker, men sættet er præbygget (ikke
@@ -276,7 +273,7 @@ export const buildLoenudviklingBeregning = (
     }, stamdataValues, { tafRanges }));
     const income =
       options.incomeForBeregningsperiode
-      ?? buildIncomeForRanges(values, [beregningsperiodeRange], undefined, stamdataValues.skadedato);
+      ?? buildIncomeForBeregningsperiode(values, beregningsperiodeRange, { skadedato: stamdataValues.skadedato });
     const opslagPerAnsaettelse = new Map<string, ReguleringOpslag>();
     const medLoenIGrundlaget = new Set(income.employers.map((employer) => employer.index));
     ansaettelser.forEach((employment, index) => {

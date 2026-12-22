@@ -16,7 +16,7 @@ import {
 } from '../../../../domain/erstatningsopgoerelse/helpers/angivetLoenHelpers';
 import { resolveAnvendtReguleringsdato } from '../../../../domain/erstatningsopgoerelse/engines/reguleringsPresentation';
 import type { Calculable, EoModel } from '../../../../domain/erstatningsopgoerelse/snapshot/eoPresentationModel';
-import type { MoneyOre } from '../../../../domain/money/money';
+import { subtractMoneyOre, zeroMoneyOre, type MoneyOre } from '../../../../domain/money/money';
 import type { ErstatningsopgoerelseValues, StamdataValues } from '../../../../schemas/formSchemas';
 import type { ISODateString } from '../../../../types/branded';
 import {
@@ -28,7 +28,6 @@ import {
   resolveSkadeEllerAnmeldelsesdatoReference,
 } from '../../../../domain/erstatningsopgoerelse/helpers/eoDateReferenceText';
 import type { DocumentLabelValueOptions } from '../../../model/documentModel';
-import { resolveStandardLoenColumnLabel } from '../../../../domain/aarsloen/standardLoenTableColumns';
 import { formatDanishList } from '../../../../utils/danishListFormatting';
 import {
   formatCountWithUnit,
@@ -147,8 +146,16 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
       const componentRows: ReadonlyArray<Readonly<{ label: string; amountOre: MoneyOre }>> = [
         {
           label: 'Løn i beregningsperioden',
-          amountOre: arbejdssted.breakdown.loenPlusLoen2PlusIkkePensLoenOre,
+          amountOre: arbejdssted.loenUnderFerie?.loenFoerFradragOre
+            ?? arbejdssted.breakdown.loenPlusLoen2PlusIkkePensLoenOre,
         },
+        // Arbejdsstedets navn står i underoverskriften, så linjen er entydig også med flere ansættelsesforhold.
+        ...(arbejdssted.loenUnderFerie
+          ? [{
+            label: `Heraf udgår løn for ${formatCountWithUnit(arbejdssted.loenUnderFerie.feriedage, 'feriedag', 'feriedage')}`,
+            amountOre: subtractMoneyOre(zeroMoneyOre(), arbejdssted.loenUnderFerie.fradragOre),
+          }]
+          : []),
         {
           label: arbejdssted.fpLabel,
           amountOre: arbejdssted.breakdown.fpFvShSoOre,
@@ -158,8 +165,7 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
           amountOre: arbejdssted.breakdown.pensionOre,
         },
         {
-          // Kolonnens eget navn, så linjen kan genkendes i bilagets tabel og på skærmen.
-          label: resolveStandardLoenColumnLabel('col5'),
+          label: arbejdssted.atpLabel,
           amountOre: arbejdssted.breakdown.atpOre,
         },
       ];

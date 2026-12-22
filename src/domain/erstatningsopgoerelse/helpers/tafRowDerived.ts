@@ -1,6 +1,6 @@
 import type { ErstatningsopgoerelseValues, FerieperiodeRow, TafPeriodeRow } from '../../../schemas/formSchemas';
 import type { ISODateString } from '../../../types/branded';
-import { computeTafBeregningsenhed, fradragesFerieITafArbejdsdage, TAF_BEREGNES_SOM, type TafBeregningsenhed } from './tafBeregningsenhed';
+import { computeTafBeregningsenhed, TAF_BEREGNES_SOM, type TafBeregningsenhed } from './tafBeregningsenhed';
 import { calculateTafAntalArbejdsdage, calculateTafAntalMaaneder } from '../engines/tafCalculations';
 import { clampTafRange, getValidTafRange, resolveTafConstraintBounds } from '../validation/tafPeriodConstraints';
 import { harTafPeriodeIngenArbejdsdage } from '../validation/tafRowRules';
@@ -27,8 +27,6 @@ export const buildTafDerived = (args: {
 }): TafDerivedResult => {
   const beregningsenhed = computeTafBeregningsenhed(args.values);
   const visAntalMaaneder = beregningsenhed === TAF_BEREGNES_SOM.MAANEDER;
-  const ferieFradrages = fradragesFerieITafArbejdsdage(args.values);
-  const fradragneFerieperioder = ferieFradrages ? args.ferieperioder : [];
   // Kolonnen tæller rækkens del inden for EO-perioden. Tabellen viser rammen i et info-tooltip, så en række
   // på tolv måneder, der står med 6, ikke fremstår som en tavs reduktion.
   const kolonneOverskrift = visAntalMaaneder ? 'TAF-måneder' : 'TAF-arbejdsdage';
@@ -37,7 +35,7 @@ export const buildTafDerived = (args: {
   const derivedById: Record<string, number | null> = {};
   const ingenArbejdsdageById: Record<string, boolean> = {};
   for (const row of args.tafPerioder) {
-    const loseFeriedage = ferieFradrages && typeof row.loseFeriedage === 'number' ? row.loseFeriedage : 0;
+    const loseFeriedage = typeof row.loseFeriedage === 'number' ? row.loseFeriedage : 0;
     const validRange = getValidTafRange(row);
     if (!validRange) {
       derivedById[row.id] = null;
@@ -55,7 +53,7 @@ export const buildTafDerived = (args: {
         clamped.til,
         0
       )
-      : calculateTafAntalArbejdsdage(clamped.fra, clamped.til, fradragneFerieperioder, loseFeriedage, { kind: 'taf' });
+      : calculateTafAntalArbejdsdage(clamped.fra, clamped.til, args.ferieperioder, loseFeriedage, { kind: 'taf' });
   }
 
   return { derivedById, ingenArbejdsdageById, kolonneOverskrift, beregningsenhed };

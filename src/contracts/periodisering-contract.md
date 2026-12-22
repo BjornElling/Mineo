@@ -86,7 +86,8 @@ Ved lønperiodisering:
 
 - ferieperioder og SH-dage udgår ikke i måneders-sporet
 - SH-dage udgår i arbejdsdags-sporet
-- ferieperioder udgår i arbejdsdags-sporet, når ferien ikke er betalt med løn (§6)
+- ferieperioder udgår i arbejdsdags-sporet. Har ansættelsesforholdet løn under ferie, fordeles lønnen også på
+  feriedagene, og feriedagenes andel udgår af indkomsten (§6)
 - løse ferie-/fraværsdage er ikke del af lønperiodiseringsgrundlaget
 
 ---
@@ -98,6 +99,11 @@ hvor der ingen periodiseringsdage er efter postens normale regel – fx en lønp
 sporet) der udelukkende består af feriedage, eller en arbejdsdags-periodiseret offentlig ydelse i en
 ren weekend-/helligdagsperiode. Al indkomst i beregningsperioden skal indgå i "løn før skaden";
 indkomsten må derfor **aldrig** bare udgå, forsvinde eller undlades i tællingen.
+
+**Eneste undtagelse: løn for feriedage ved løn under ferie i arbejdsdage udgår (§6).** Udgår kun ferielønnen, forsvinder
+den ikke tavst: feriegodtgørelsen, som altid regnes oven i lønnen, træder i stedet for den, og opgørelsen viser beløbet.
+En lønrække, der kun består af feriedage, bidrager da med 0 kr. Uden løn under ferie, for ydelser og for
+rækker på rene weekend-/helligdagsperioder gælder reglen nedenfor uændret.
 
 Bindende regel:
 
@@ -183,13 +189,21 @@ For EO gælder:
   `fravaerPerioder` («Ferie i beregningsperioden») i beregningsperioden og `ferieperioder` («Evt. ferie i
   TAF-perioden») i TAF-perioderne (`resolveIndkomstFerieperioder`, udviklerens afgørelse). Ellers kunne en
   TAF-ferie ændre fordelingen af beregningsperiodens løn uden at ændre nævneren
-- ferie fradrages kun, når den ikke er betalt med løn. Har alle ansættelsesforhold med løn i beregningsperioden
-  «Fuld løn under ferie» = Ja – TAF opgøres da kun i arbejdsdage på grund af «Løn på helligdage» – fradrages hverken
-  daterede eller løse feriedage: ikke i beregningsgrundlagets nævner, ikke i TAF-perioden og ikke i lønnens
-  fordeling. De tre skal altid følges ad. Lønnen dækker feriedagene, så et fradrag alene i nævneren gør dagslønnen for
-  høj og regner feriegodtgørelsen med to gange. Angivet dagsløn fradrager ferien, og det samme gør en sag, hvor blot
-  ét af ansættelsesforholdene ikke har løn under ferie. Svaret kommer alene fra `fradragesFerieITafArbejdsdage(...)`
-  (`helpers/tafBeregningsenhed.ts`); fordelingen læser det gennem `resolveFradragneIndkomstFerieperioder`
+- i arbejdsdage er dagtællingen fælles for alle ansættelsesforhold: hverdage minus SH-dage minus registreret ferie
+  (daterede og løse dage), både i beregningsperioden og i TAF-perioden – også når ferien er betalt med løn
+- har et ansættelsesforhold «Fuld løn under ferie» = Ja, udgår **både feriedagene og lønnen for dem**
+  (`udgaarLoenUnderFerie`). Et fradrag alene i dagene gør dagslønnen for høj og regner ferien med to gange, fordi
+  feriegodtgørelsen regnes oven i:
+  - **beregningsperioden:** ansættelsesforholdets samlede indkomst – også ATP og tillæg angivet som beløb – nedsættes med
+    feriedagenes andel af de arbejdsdage, dets egne lønrækker dækker. Resultatet afhænger dermed ikke af, hvornår ferien
+    lå, og et ansættelsesforhold, hvis rækker ikke dækker ferien, nedsættes ikke. En række uden løn dækker ingen dage
+  - **TAF-perioden:** lønnen for hver feriedag udgår af den lønrække, den ligger i
+  - **SH-dage:** dagene tælles ikke, men lønnen for dem bliver i indkomsten; intet andet erstatter den
+- de løse feriedage er de samme dage i dagtællingen og i indkomsten: de første ledige hverdage i den samlede periode
+  (`buildFeriedageSetForRange`). Beregnes kun en del af perioden (et kalenderår), placeres de stadig fra hele periodens start
+- ved angivet løn stilles spørgsmålet om løn under ferie ikke, og indkomsten i TAF-perioden er uændret. I måneder
+  fradrages ferie aldrig
+- enhver beregning, kontrol og visning af beregningsperiodens indkomst går gennem `buildIncomeForBeregningsperiode`
 - reglen gælder ikke sygeferiegodtgørelsen, der aldrig beregnes for feriedage og altid læser `ferieperioder`
 - «Antal fraværsdage (mandag-fredag)» under «Øvrigt fravær uden løn» (`oevrigeFravaersdage`) reducerer
   beregningsgrundlaget, men ikke selve TAF-kravet

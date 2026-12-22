@@ -23,7 +23,7 @@ import { parseOevrigeKravBeloeb } from '../helpers/oevrigeKravAmountParser';
 import type { TafNettoBeregningResult } from '../engines/tafNettoBeregning';
 import { buildTafFerieFravaerSummary } from '../engines/tafDaySets';
 import { formatCountWithUnit } from '../../../utils/formatUtils';
-import { computeTafBeregningsenhed, fradragesFerieITafArbejdsdage, TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
+import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
 import { harTafPeriodeIngenArbejdsdage } from '../validation/tafRowRules';
 import { getDayBeforeIso } from '../../../utils/isoDateHelpers';
 import { roundByMethod } from '../../../utils/rounding';
@@ -358,7 +358,7 @@ export const buildTabtArbejdsfortjenesteModel = (
 
   const tafMonetary = options.tafNetto;
   const tafPerioderLinjer = buildTafPerioderLinjer(values, tafRanges);
-  const ferieFravaerLinje = fradragesFerieITafArbejdsdage(values)
+  const ferieFravaerLinje = tafMonetary.tafBeregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE
     ? buildTafFerieFravaerLinje(values, tafRanges)
     : null;
   const harTafPerioder = tafMonetary.harTafPerioder;

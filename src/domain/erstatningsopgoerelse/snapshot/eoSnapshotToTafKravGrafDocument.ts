@@ -13,7 +13,7 @@ import { roundByMethod } from '../../../utils/rounding';
 import { beregnArbejdsdageOgMaaneder } from '../engines/arbejdsdageMaaneder';
 import { buildDatoSetInclusive, buildFerieDageSet, isWeekdayUtc } from '../engines/tafDaySets';
 import type { FerieperiodeRow } from '../../../schemas/formSchemas';
-import { fradragesFerieITafArbejdsdage, TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
+import { TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
 import {
   buildIncomeCalculationContext,
   buildIncomeForRanges,
@@ -191,19 +191,24 @@ const splitRangeByGraphSamples = (
   return result;
 };
 
-const countArbejdsdageInRange = (
+const countDageInRange = (
   range: TafKravGrafTimeWindow,
-  context: IncomeCalculationContext | null
+  dage: ReadonlySet<ISODateString> | undefined
 ): number => {
-  if (!context) return 0;
+  if (!dage) return 0;
   let count = 0;
   iterateIsoDatesInclusive(range.fra, range.til, (iso) => {
-    if (context.arbejdsdageSet.has(iso)) {
+    if (dage.has(iso)) {
       count += 1;
     }
   });
   return count;
 };
+
+const countArbejdsdageInRange = (
+  range: TafKravGrafTimeWindow,
+  context: IncomeCalculationContext | null
+): number => countDageInRange(range, context?.arbejdsdageSet);
 
 const resolveUnitDivisor = (
   range: TafKravGrafTimeWindow,
@@ -474,7 +479,9 @@ export const eoSnapshotToTafKravGrafDocument = (
     ? 'arbejdsdag'
     : 'maaned';
   const sourceRanges = timeWindows;
-  const incomeContext = buildIncomeCalculationContext(tafCalculationInput.values, sourceRanges);
+  // Grafen viser lønnens niveau, også mens der holdes ferie med løn: lønnen for feriedagene medregnes, og den deles
+  // med hverdagene inklusive ferie. Niveauet er det samme, som når både lønnen og dagene for ferien udgår.
+  const incomeContext = buildIncomeCalculationContext(tafCalculationInput.values, sourceRanges, 'medregnes');
   const useWholeKronerForMidlertidigtEet = tafCalculationInput.values.midlertidigtEetFraEetSiden === 'Ja';
   // Navnet er kun visning: to ansættelser kan hedde det samme uden at være samme indtægtskilde.
   const seriesById = new Map<string, SeriesAccumulator>();
@@ -492,6 +499,9 @@ export const eoSnapshotToTafKravGrafDocument = (
       );
       // Hvert ansættelsesforhold er sin egen serie (ingen sammenlægning af lønindkomst).
       for (const employer of income.employers) {
+        const employerDivisor = employer.loenUnderFerie
+          ? countDageInRange(sampleRange, incomeContext?.loenUnderFerie?.hverdage) || divisor
+          : divisor;
         const label = `Løn (${resolveAnsaettelsesforholdNavn(
           employer.name,
           employer.index,
@@ -500,7 +510,7 @@ export const eoSnapshotToTafKravGrafDocument = (
         for (const segment of clampSegmentToWindows({
           fra: sampleRange.fra,
           til: sampleRange.til,
-          amountOre: roundOre((employer.amount * 100) / divisor),
+          amountOre: roundOre((employer.amount * 100) / employerDivisor),
         }, timeWindows)) {
           appendIncomeSegment(seriesById, `loen:${employer.id}`, label, employer.index, segment);
         }
@@ -528,7 +538,7 @@ export const eoSnapshotToTafKravGrafDocument = (
   }
   // Ferie uden løn (≥3 sammenhængende arbejdsdage) udledes af de rå indkomstsegmenter
   // FØR bro-bygningen, så markeringen afspejler de faktisk indtastede indkomster.
-  const ferieAbsenceMarkers = fradragesFerieITafArbejdsdage(tafCalculationInput.values)
+  const ferieAbsenceMarkers = unit === 'arbejdsdag'
     ? buildFerieAbsenceMarkers(
       tafCalculationInput.values.ferieperioder ?? [],
       timeWindows,

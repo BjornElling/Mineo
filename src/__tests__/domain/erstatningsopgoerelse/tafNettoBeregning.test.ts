@@ -725,7 +725,7 @@ describe('computeTafNettoBeregning', () => {
   });
 
   it('genbruger beregningsperiode-indkomsten mellem indkomstskadestidspunkt og loenudvikling', () => {
-    const buildIncomeForRangesSpy = vi.spyOn(indtaegtPerioderModule, 'buildIncomeForRanges');
+    const beregningsperiodeSpy = vi.spyOn(indtaegtPerioderModule, 'buildIncomeForBeregningsperiode');
     try {
       const values = createErstatningsopgoerelseInitialValues();
       values.eoNummer = '2';
@@ -776,16 +776,10 @@ describe('computeTafNettoBeregning', () => {
         { tafRanges: [{ fra: iso('2024-02-01'), til: iso('2024-02-29') }] }
       );
 
-      const beregningsperiodeCalls = buildIncomeForRangesSpy.mock.calls.filter(
-        ([callValues, ranges]) =>
-          callValues === values
-          && ranges.length === 1
-          && ranges[0]?.fra === iso('2024-01-01')
-          && ranges[0]?.til === iso('2024-01-31')
-      );
-      expect(beregningsperiodeCalls).toHaveLength(1);
+      expect(beregningsperiodeSpy.mock.calls.map(([, beregningsperiode]) => beregningsperiode))
+        .toEqual([{ fra: iso('2024-01-01'), til: iso('2024-01-31') }]);
     } finally {
-      buildIncomeForRangesSpy.mockRestore();
+      beregningsperiodeSpy.mockRestore();
     }
   });
 

@@ -1,7 +1,7 @@
-import type { ErstatningsopgoerelseValues, FerieperiodeRow } from '../../../schemas/formSchemas';
+import type { ErstatningsopgoerelseValues, FerieperiodeRow, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 import { isISODateString, type ISODateString } from '../../../types/branded';
 import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
-import { fradragesFerieITafArbejdsdage, type TafBeregningsenhedInput } from './tafBeregningsenhed';
+import { erFuldLoenUnderFerieRelevant } from './eoInputRelevance';
 
 export type IndkomstFerieperioderInput = Pick<
   ErstatningsopgoerelseValues,
@@ -26,8 +26,8 @@ const clipTo = (rows: readonly FerieperiodeRow[], ranges: readonly Range[]): Fer
 
 /**
  * De registrerede ferieperioder, hver tabel KUN i sin egen periode: «Ferie i beregningsperioden» i
- * beregningsperioden og TAF-afsnittets «Evt. ferie i TAF-perioden» i TAF-perioderne. Om lønnen også fordeles uden
- * om dem, afgør `resolveFradragneIndkomstFerieperioder`.
+ * beregningsperioden og TAF-afsnittets «Evt. ferie i TAF-perioden» i TAF-perioderne. Om et
+ * ansættelsesforholds løn fordeles uden om dem, afgør `resolveFordelingensFerieperioder`.
  *
  * De to tabeller må ikke lægges sammen over hele tidslinjen. En TAF-ferie dateret i (eller lige før) en
  * beregningsperiode efter skaden ville da ændre, hvordan en lønrække fordeles i beregningsperioden, mens
@@ -49,10 +49,23 @@ export const resolveIndkomstFerieperioder = (values: IndkomstFerieperioderInput)
 };
 
 /**
- * De ferieperioder, lønnens fordeling i arbejdsdage springer over. Er ferien betalt med løn, er det ingen: lønnen
- * fordeles da på de samme dage, som nævneren tæller (`fradragesFerieITafArbejdsdage`).
+ * Udgår lønnen for feriedagene af dette ansættelsesforholds indkomst, når TAF opgøres i arbejdsdage?
+ *
+ * Feriedage tælles aldrig som arbejdsdage. Er de betalt med løn, skal lønnen for dem derfor også ud: ellers blev
+ * ferien erstattet både i dagslønnen og i feriegodtgørelsen, som altid regnes oven i. Spørgsmålet stilles kun ved
+ * «Beregningsperiode»; ved angivet løn er svaret ukendt, og indkomsten er uændret.
  */
-export const resolveFradragneIndkomstFerieperioder = (
-  values: IndkomstFerieperioderInput & TafBeregningsenhedInput
+export const udgaarLoenUnderFerie = (
+  values: Pick<ErstatningsopgoerelseValues, 'beregnesUdFra'>,
+  ansaettelsesforhold: Pick<LoenindkomstAnsaettelsesforhold, 'fuldLoenUnderFerie'>,
+): boolean => erFuldLoenUnderFerieRelevant(values) && ansaettelsesforhold.fuldLoenUnderFerie === 'Ja';
+
+/**
+ * De ferieperioder, ansættelsesforholdets løn i arbejdsdage fordeles uden om. Med løn under ferie er det ingen:
+ * lønnen dækker også feriedagene og fordeles på dem, så netop deres andel kan tages ud igen.
+ */
+export const resolveFordelingensFerieperioder = (
+  values: IndkomstFerieperioderInput,
+  ansaettelsesforhold: Pick<LoenindkomstAnsaettelsesforhold, 'fuldLoenUnderFerie'>,
 ): readonly FerieperiodeRow[] =>
-  fradragesFerieITafArbejdsdage(values) ? resolveIndkomstFerieperioder(values) : [];
+  udgaarLoenUnderFerie(values, ansaettelsesforhold) ? [] : resolveIndkomstFerieperioder(values);

@@ -4,6 +4,7 @@ import type { ISODateString } from '../../../types/branded';
 import { formatAsAmount } from '../../../utils/formatUtils';
 import {
   buildBeregningsperiodeRange,
+  buildIncomeForBeregningsperiode,
   buildIncomeForRangesDetailed,
   buildTafRanges,
   ansaettelsesforholdNavne,
@@ -62,7 +63,7 @@ export const resolveNegativeIndkomstkilder = (
   const navne = ansaettelsesforholdNavne(values.loenindkomstAnsaettelsesforhold);
   const beregningsperiode = values.beregnesUdFra === 'Beregningsperiode' ? buildBeregningsperiodeRange(values) : null;
   if (beregningsperiode) {
-    for (const source of buildIncomeForRangesDetailed(values, [beregningsperiode], undefined, skadedato).negativeSources) {
+    for (const source of buildIncomeForBeregningsperiode(values, beregningsperiode, { skadedato }).negativeSources) {
       fund.push({ source, periode: 'beregningsperioden', message: buildMessage(source, 'beregningsperioden', navne) });
     }
   }

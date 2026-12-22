@@ -1,7 +1,7 @@
 import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
 import { erDetteFoersteErstatningsopgoerelse } from '../validation/eoNummerValidering';
 import { isFerieRowEmpty, isOevrigeKravRowEmpty, isSvieSmerteRowEmpty, isTafRowEmpty } from './rowEmpty';
-import { fradragesFerieITafArbejdsdage, type TafBeregningsenhedInput } from './tafBeregningsenhed';
+import { computeTafBeregningsenhed, TAF_BEREGNES_SOM, type TafBeregningsenhedInput } from './tafBeregningsenhed';
 import { isOffentligOverenskomstId } from '../../../data/overenskomstRates';
 
 /**
@@ -87,21 +87,20 @@ export const erTabtArbejdsfortjenesteSektionAktiv = (values: Pick<Erstatningsopg
   values.kravPaaTabtArbejdsfortjeneste === 'Ja';
 
 /**
- * TAF-periodernes «Løse ferie-/feriefridage» er relevante: sektionen er aktiv, og ferie fradrages i
- * TAF-periodens arbejdsdage (`fradragesFerieITafArbejdsdage`).
+ * TAF-periodernes «Løse ferie-/feriefridage» er relevante: sektionen er aktiv, og TAF opgøres i ARBEJDSDAGE.
  *
- * I måneder og ved løn under ferie fradrages løse feriedage ikke, og hverken TAF-kravet eller
+ * I måneder fradrages løse feriedage ikke (`tafBeregningsenhed.ts`), og hverken TAF-kravet eller
  * sygeferiegodtgørelsen læser dem – kolonnen skjules da (bevidst valg). Ferie-
- * PERIODERNE er derimod ikke omfattet: sygeferiegodtgørelsen bruger dem altid.
+ * PERIODERNE er derimod ikke omfattet: sygeferiegodtgørelsen bruger dem i begge enheder.
  *
- * Svaret udledes af «Beregnes ud fra» og – ved en beregningsperiode – af lønindkomstens rækker, så
+ * Enheden udledes af «Beregnes ud fra» og – ved en beregningsperiode – af lønindkomstens rækker, så
  * relevansen kan skifte ved en almindelig indtastning under Lønindkomst, ikke kun ved et valg.
  */
 export const erTafLoseFeriedageRelevant = (
   values: Pick<ErstatningsopgoerelseValues, 'kravPaaTabtArbejdsfortjeneste'> & TafBeregningsenhedInput
 ): boolean =>
   erTabtArbejdsfortjenesteSektionAktiv(values)
-  && fradragesFerieITafArbejdsdage(values);
+  && computeTafBeregningsenhed(values) === TAF_BEREGNES_SOM.ARBEJDSDAGE;
 
 // ── Beregningsgrundlagets mode-felter ─────────────────────────────────────────────────────────
 //
@@ -130,18 +129,18 @@ export const erBeregningsperiodeInputRelevant = (
 
 /**
  * «Ferie i beregningsperioden» og «Løse ferie-/feriefridage» er relevante: grundlaget er en beregningsperiode,
- * og ferie fradrages i arbejdsdagene (`fradragesFerieITafArbejdsdage`).
+ * og TAF opgøres i ARBEJDSDAGE.
  *
- * I måneder og ved løn under ferie fradrages ferie ikke, og intet andet læser de to input: sygeferiegodtgørelsen bruger TAF-afsnittets
+ * I måneder fradrages ferie ikke, og intet andet læser de to input: sygeferiegodtgørelsen bruger TAF-afsnittets
  * EGNE ferieperioder, ikke beregningsperiodens. Felterne skjules da som
- * TAF-periodernes løse feriedage. Svaret kan skifte ved en indtastning under Lønindkomst; de skjulte
- * værdier bevares og kommer tilbage med det.
+ * TAF-periodernes løse feriedage. Enheden kan skifte ved en indtastning under Lønindkomst; de skjulte
+ * værdier bevares og kommer tilbage med enheden.
  */
 export const erBeregningsperiodeFerieRelevant = (
   values: Pick<ErstatningsopgoerelseValues, 'kravPaaTabtArbejdsfortjeneste'> & TafBeregningsenhedInput
 ): boolean =>
   erBeregningsperiodeInputRelevant(values)
-  && fradragesFerieITafArbejdsdage(values);
+  && computeTafBeregningsenhed(values) === TAF_BEREGNES_SOM.ARBEJDSDAGE;
 
 /** «Antal fraværsdage» og «Årsag til fravær» er relevante: beregningsperiode og «Øvrigt fravær uden løn» slået til. */
 export const erOevrigtFravaerRelevant = (
@@ -272,8 +271,9 @@ export const erSidsteArbejdsdagRelevant = (
   erAnsaettelsesforholdOphoertRelevant(employment) && employment.ansaettelsesforholdOphoert;
 
 /**
- * «Fuld løn under ferie» læses kun til at udlede TAF-enheden (måneder/arbejdsdage) og ferieadvarslen – begge
- * kun ved «Beregningsperiode». Ved angivet måneds- eller dagsløn er enheden fastlagt af valget, og feltet
+ * «Fuld løn under ferie» læses kun til at udlede TAF-enheden (måneder/arbejdsdage), til at tage lønnen for
+ * feriedage ud af indkomsten i arbejdsdage (`udgaarLoenUnderFerie`) og til ferieadvarslen – alle kun ved
+ * «Beregningsperiode». Ved angivet måneds- eller dagsløn er enheden fastlagt af valget, og feltet
  * ændrer intet tal, ingen gate og intet dokument. Det skjules derfor;
  * værdien bevares og gælder igen, når beregningsperioden vælges.
  */
@@ -368,8 +368,7 @@ export const neutralizeIrrelevantEoInputs = (
     if (harIndhold(values.ferieperioder, isFerieRowEmpty)) patch.ferieperioder = [];
     if (values.tidligereModtagetTaf !== undefined) patch.tidligereModtagetTaf = undefined;
   } else if (!erTafLoseFeriedageRelevant(values) && values.tafPerioder.some((row) => row.loseFeriedage !== undefined)) {
-    // I måneder og ved løn under ferie har løse feriedage ingen virkning; neutraliseringen er forsvar i dybden
-    // for kald uden reader.
+    // I måneder har løse feriedage ingen virkning; neutraliseringen er forsvar i dybden for kald uden reader.
     patch.tafPerioder = values.tafPerioder.map((row) =>
       row.loseFeriedage === undefined ? row : { ...row, loseFeriedage: undefined });
   }

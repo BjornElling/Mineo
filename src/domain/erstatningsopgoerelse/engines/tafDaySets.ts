@@ -122,6 +122,27 @@ export const placeLoseFeriedage = (
   return selected;
 };
 
+/**
+ * Alle feriedage i én periode: de daterede og de løse, placeret på de første ledige hverdage. Dagtællingen trækker
+ * netop disse dage fra, og lønnen for dem er den, der udgår ved løn under ferie.
+ */
+export const buildFeriedageSetForRange = (
+  range: IsoRange,
+  ferieperioder: readonly { fra?: ISODateString; til?: ISODateString }[],
+  loseFeriedage: number
+): Set<ISODateString> => {
+  const fraDate = isoDateToDate(range.fra);
+  const tilDate = isoDateToDate(range.til);
+  if (fraDate > tilDate) return new Set<ISODateString>();
+  const datoSet = buildDatoSetInclusiveFromDates(fraDate, tilDate);
+  const ferieDageSet = buildFerieDageSet(ferieperioder, datoSet);
+  const blockedLoseFerie = new Set<ISODateString>([...ferieDageSet, ...buildShDageSet(fraDate, tilDate, datoSet)]);
+  return new Set<ISODateString>([
+    ...ferieDageSet,
+    ...placeLoseFeriedage(range.fra, range.til, loseFeriedage, blockedLoseFerie),
+  ]);
+};
+
 export const buildTafArbejdsdageSetForRange = (
   fra: ISODateString,
   til: ISODateString,
@@ -137,18 +158,15 @@ export const buildTafArbejdsdageSetForRange = (
     return new Set<ISODateString>();
   }
   const datoSet = buildDatoSetInclusiveFromDates(fraDate, tilDate);
-  const ferieDageSet = buildFerieDageSet(ferieperioder, datoSet);
+  const feriedage = buildFeriedageSetForRange({ fra, til }, ferieperioder, loseFeriedage);
   const shDageSet = buildShDageSet(fraDate, tilDate, datoSet);
-  const blockedLoseFerie = new Set<ISODateString>([...ferieDageSet, ...shDageSet]);
-  const placedLoseFeriedage = placeLoseFeriedage(fra, til, loseFeriedage, blockedLoseFerie);
 
   const arbejdsdage = new Set<ISODateString>();
   for (const isoStr of datoSet) {
     const date = isoDateToDate(isoStr);
     if (!isWeekdayUtc(date)) continue;
-    if (ferieDageSet.has(isoStr)) continue;
+    if (feriedage.has(isoStr)) continue;
     if (shDageSet.has(isoStr)) continue;
-    if (placedLoseFeriedage.has(isoStr)) continue;
     arbejdsdage.add(isoStr);
   }
 
@@ -177,6 +195,14 @@ const sumLoseFeriedageForSourceRows = (
   }
   return sum;
 };
+
+/** Feriedagene i de autoritative TAF-perioder – de dage, `buildTafArbejdsdageSetFromRows` ikke tæller. */
+export const buildTafFeriedageSet = (
+  rows: ReadonlyArray<TafPeriodeRow>,
+  ferieperioder: ReadonlyArray<FerieperiodeRow>,
+  authoritativeRanges: readonly IsoRange[]
+): ReadonlySet<ISODateString> => new Set(authoritativeRanges.flatMap((range) =>
+  [...buildFeriedageSetForRange(range, ferieperioder, sumLoseFeriedageForSourceRows(rows, range))]));
 
 const buildPlacedLoseFeriedageForRange = (
   range: IsoRange,

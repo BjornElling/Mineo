@@ -273,8 +273,8 @@ export default function IndtaegtFoerSkadenSection() {
                 */}
 
                 {/*
-                  Ferie og løse dage fradrages kun, når TAF opgøres i arbejdsdage uden løn under ferie; ellers skjules
-                  de uden en forklarende linje (som TAF-tabellens løse dage). Værdierne bevares og kommer tilbage.
+                  Ferie og løse dage fradrages kun, når TAF opgøres i arbejdsdage; i måneder skjules de uden en
+                  forklarende linje (som TAF-tabellens løse dage). Værdierne bevares og kommer tilbage med enheden.
                 */}
                 {visBeregningsperiodeFerie && (
                   <>

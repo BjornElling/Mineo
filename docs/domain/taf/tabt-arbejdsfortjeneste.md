@@ -32,25 +32,35 @@ Beregningsgrundlaget (referenceperioden) og TAF-kravet følger altid samme enhed
 
 | Aspekt | Måneder | Arbejdsdage |
 |---|---|---|
-| Opgørelsesmetode | Kalenderdage, inkl. ferie og SH-dage | Hverdage (man-fre) ekskl. SH-dage og – uden løn under ferie – daterede feriedage |
-| Løse ferie-/feriefridage | Fratrækkes **ikke** – kolonnen skjules i TAF-tabellen | Uden løn under ferie: placeres på de første ledige hverdage og fratrækkes. Ellers som i måneder |
+| Opgørelsesmetode | Kalenderdage, inkl. ferie og SH-dage | Hverdage (man-fre) ekskl. SH-dage og daterede feriedage |
+| Løse ferie-/feriefridage | Fratrækkes **ikke** – kolonnen skjules i TAF-tabellen | Placeres på de første ledige hverdage og fratrækkes |
 | Øvrigt fravær uden løn | Reducerer **kun** beregningsgrundlaget (4,8 % af en måned pr. dag) | Reducerer **kun** beregningsgrundlaget |
 | TAF-kravet selv | Påvirkes ikke af fravær (brugeren afgrænser perioderne manuelt) | Påvirkes ikke af «øvrigt fravær» (brugeren afgrænser perioderne manuelt) |
 
 Faktor: 1 arbejdsdag = 0,048 måneder (4,8 %).
 
-**Løn under ferie i arbejdsdage.** «Løn på helligdage» = SH-udbetaling giver arbejdsdage, selv om alle
-ansættelsesforhold med løn i beregningsperioden har «Fuld løn under ferie» = Ja. Lønnen dækker da feriedagene, og ferien
-fradrages hverken i beregningsgrundlaget eller i TAF-perioden (`fradragesFerieITafArbejdsdage`). Blev den trukket fra
-nævneren, ville 420.000 kr. i årsløn med 12,5 % feriegodtgørelse give en sygemeldt uden ferie ca. 522.000 kr. om året i
-stedet for ca. 472.500 kr. – overkompensationen (`feriegodtgoerelse-under-sygemelding.md`) blev regnet med to gange.
-Har blot ét af flere ansættelsesforhold ikke løn under ferie, fradrages ferien for dem alle.
+**Løn under ferie i arbejdsdage.** Der er ét dagtal og én dagsløn i opgørelsen, også når nogle ansættelsesforhold har
+løn under ferie og andre ikke har. Registreret ferie udgår derfor altid af arbejdsdagene. Har et ansættelsesforhold løn
+under ferie, udgår **lønnen for feriedagene også**, fordi feriegodtgørelsen, som regnes oven i, træder i stedet for den.
+Udgik kun dagene, ville 420.000 kr. i årsløn med 12,5 % feriegodtgørelse og 25 feriedage give en sygemeldt uden ferie
+ca. 522.000 kr. om året i stedet for ca. 472.500 kr. – overkompensationen (`feriegodtgoerelse-under-sygemelding.md`) blev
+regnet med to gange. Regler og undtagelser: `periodisering-contract.md` §6.
 
-**Skjult uden feriefradrag, men ikke ferieperioderne.** Kolonnen «Løse ferie-/feriefridage» skjules, når ferie ikke
-fradrages – i måneder og ved løn under ferie: hverken TAF-kravet eller sygeferiegodtgørelsen læser den. Skjult er ikke udfyldt – descriptorens relevans
-(`erTafLoseFeriedageRelevant`) giver værdien som tom for alle læsere, men den bevares og kommer tilbage, hvis svaret
-skifter. «Evt. ferie i TAF-perioden» vises derimod altid, fordi sygeferiegodtgørelsen bruger ferieperioderne uanset
-enhed og løn under ferie.
+- **Beregningsperioden:** lønnen nedsættes med feriedagenes andel af de arbejdsdage, ansættelsesforholdets lønrækker dækker.
+  Eksempel: 420.000 kr. x 25/254 = 41.338,58 kr. udgår, og 425.994,10 kr. inkl. feriegodtgørelse deles med 229
+  arbejdsdage: 1.860,24 kr. pr. dag. Opgørelsen viser det på linjen «Heraf udgår løn for 25 feriedage».
+- **TAF-perioden:** faktisk løn for en feriedag fradrages ikke, fordi dagen ikke indgår i kravet. En lønseddel, der kun
+  dækker ferie, fradrages slet ikke.
+- **Helligdage** udgår af dagene, men lønnen for dem bliver i indkomsten.
+- **Jobskifte i beregningsperioden:** dagtallet er fælles, selv om ferien kun lå i det ene job. Det giver en lille forskel:
+  35.000 kr. om måneden med løn under ferie i 1. halvår og uden i 2. halvår, med ferien i 1. halvår, giver 469.395,96 kr. på et
+  år. Løn under ferie hele året giver 470.640,72 kr.
+
+**Skjult i måneder, men ikke ferieperioderne.** Kolonnen «Løse ferie-/feriefridage» skjules i måneder, fordi hverken
+TAF-kravet eller sygeferiegodtgørelsen læser den. Skjult er ikke udfyldt – descriptorens relevans
+(`erTafLoseFeriedageRelevant`) giver værdien som tom for alle læsere, men den bevares og kommer tilbage, hvis enheden
+skifter. «Evt. ferie i TAF-perioden» vises derimod altid, fordi sygeferiegodtgørelsen bruger ferieperioderne i begge
+enheder.
 
 **Tabellernes afledte kolonner tæller det, der regnes med, og info-tooltippet siger rammen.** «TAF-måneder» /
 «TAF-arbejdsdage» tæller rækkens del inden for opgørelsen, og tooltippet siger «Kun TAF-måneder i EO-perioden
@@ -131,8 +141,6 @@ feriedage = daterede ferieperioder skåret til periodens hverdage
 løse_feriedage = placeres på de første ledige hverdage (ikke allerede SH eller ferie)
 TAF-dage = hverdage − SH-dage − feriedage − løse_feriedage
 ```
-
-Omfatter lønnen løn under ferie, er `feriedage` og `løse_feriedage` 0 (se «Beregningsenheden»).
 
 SH-dage beregnes algoritmisk (påskerelaterede helligdage + faste datoer) via `beregnHelligdage`. Store Bededag er
 helligdag til og med 2023 og almindelig arbejdsdag fra 1. januar 2024. Ved dagsløn er dagen dermed kompenseret
@@ -384,12 +392,13 @@ beregningsperiodens SH-dage fra – også når sygeferiegodtgørelsen ikke regne
 | `src/domain/erstatningsopgoerelse/engines/tafNettoBeregning.ts` | Netto-TAF: `computeTafNettoBeregning` |
 | `src/domain/erstatningsopgoerelse/validation/tafPeriodConstraints.ts` | Grænser og clamping: `resolveTafCutoffDates`, `resolveTafFejlgivendeBounds`, `resolveTafEoPeriodeBounds`, `resolveTafConstraintBounds`, `clampTafRange` |
 | `src/domain/erstatningsopgoerelse/validation/tafRowRules.ts` | Rækkeregler: maksimum for løse feriedage, periode uden arbejdsdage, rækkenavne |
-| `src/domain/erstatningsopgoerelse/engines/tafDaySets.ts` | Datosæt: ferie, SH, løse feriedage (`buildTafArbejdsdageSetFromRows`, `buildShDageSet`, `buildFerieDageSet`, `placeLoseFeriedage`, `countFeriedageInRanges`) |
+| `src/domain/erstatningsopgoerelse/engines/tafDaySets.ts` | Datosæt: ferie, SH, løse feriedage (`buildTafArbejdsdageSetFromRows`, `buildShDageSet`, `buildFerieDageSet`, `placeLoseFeriedage`, `buildFeriedageSetForRange`, `buildTafFeriedageSet`, `countFeriedageInRanges`) |
 | `src/domain/erstatningsopgoerelse/helpers/tafRowDerived.ts` | Per-række UI-afledninger (merger IKKE): `buildTafDerived` |
 | `src/domain/erstatningsopgoerelse/engines/tafCalculations.ts` | Tynde wrapper-funktioner over `periodiseringsMotor` |
 | `src/domain/erstatningsopgoerelse/engines/tafPerYearDerived.ts` | TAF fordelt på kalenderår: `buildTafPerYearBuildOutcome` |
 | `src/domain/erstatningsopgoerelse/tables/tafArbejdsstatusConfig.ts` | Statustekst pr. `Arbejdsstatus`: `buildTafArbejdsstatusLinje` |
-| `src/domain/erstatningsopgoerelse/helpers/indtaegtPerioder.ts` | Indtægter i perioder: `buildIncomeForRanges`, `buildTafRanges` |
+| `src/domain/erstatningsopgoerelse/helpers/indtaegtPerioder.ts` | Indtægter i perioder: `buildIncomeForRanges`, `buildIncomeForBeregningsperiode`, `buildTafRanges` |
+| `src/domain/erstatningsopgoerelse/helpers/indkomstFerieperioder.ts` | Ferieperioderne i hver sin periode og løn under ferie: `resolveIndkomstFerieperioder`, `udgaarLoenUnderFerie` |
 | `src/domain/erstatningsopgoerelse/validation/eoIncomeRowWarnings.ts` | Indtægtsrækkernes gule advarsler |
 
 ### Konstanter og afrunding
@@ -418,6 +427,7 @@ SFGG-perioder uden eksplicit kontraktbegrundelse.
 | `src/__tests__/domain/erstatningsopgoerelse/tafCalculations.test.ts` | Måneds- og arbejdsdagsoptælling |
 | `src/__tests__/domain/erstatningsopgoerelse/tafCalculations.kalenderdage.test.ts` | Periodisering på kalenderdage |
 | `src/__tests__/domain/erstatningsopgoerelse/tafDaySets.test.ts` | Datosæt (ferie, SH, løse feriedage) |
+| `src/__tests__/domain/erstatningsopgoerelse/fradragAfFerieVedLoenUnderFerie.test.ts` | Løn under ferie i arbejdsdage: tab, dokumentlinje, årsfordeling, CSV, bilag og graf |
 | `src/__tests__/domain/erstatningsopgoerelse/tafBeregningsEngine.test.ts` | Aggregeret engine, overlap-merging |
 | `src/__tests__/domain/erstatningsopgoerelse/tafRowDerived.test.ts` | Per-række UI-afledninger |
 | `src/__tests__/domain/erstatningsopgoerelse/tafPeriodConstraints.test.ts` | Clamping |

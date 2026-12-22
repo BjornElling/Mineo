@@ -35,8 +35,8 @@ export type TafPeriodeTableProps = Readonly<{
    */
   cellIssues?: FieldIssueSet;
   /**
-   * «Løse ferie-/feriefridage» vises kun, når TAF opgøres i arbejdsdage uden løn under ferie; ellers fradrages de ikke.
-   * Skjult er ikke udfyldt: værdierne bevares og kommer tilbage, hvis svaret skifter.
+   * «Løse ferie-/feriefridage» vises kun, når TAF opgøres i arbejdsdage; i måneder fradrages de ikke.
+   * Skjult er ikke udfyldt: værdierne bevares og kommer tilbage, hvis enheden skifter.
    */
   visLoseFeriedage: boolean;
   /**

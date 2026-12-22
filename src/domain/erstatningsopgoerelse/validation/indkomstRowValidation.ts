@@ -1,4 +1,4 @@
-import { resolveFradragneIndkomstFerieperioder } from '../helpers/indkomstFerieperioder';
+import { resolveFordelingensFerieperioder } from '../helpers/indkomstFerieperioder';
 import type { OffentligeYdelserRow, StandardLoenTableRow, ErstatningsopgoerelseValues, Loenperiode, TillaegAngivesSom } from '../../../schemas/formSchemas';
 import { dateToISO, isISODateString } from '../../../types/branded';
 import { parseWeekString } from '../../../utils/dateUtils';
@@ -151,7 +151,8 @@ export const buildStandardLoenZeroArbejdsdageIssues = (
   const employment = (values.loenindkomstAnsaettelsesforhold ?? []).find((af) => af.id === employmentId);
   if (!employment) return [];
 
-  const ferieOgFravaersperioder = resolveFradragneIndkomstFerieperioder(values);
+  // Med løn under ferie udgår en ferierækkes løn; advarslens «Lønnen medregnes i indkomsten» gælder da ikke.
+  const ferieOgFravaersperioder = resolveFordelingensFerieperioder(values, employment);
   const issues: AarsloenZeroArbejdsdageIssue[] = [];
 
   for (const row of employment.indtaegtsoplysningerTableData ?? []) {
