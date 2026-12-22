@@ -34,7 +34,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | U2 | Omregning af ferietillæg, to lønpakker i måneder og omlægning af gemte satser | Gennemført |
 | U3 | Brugerflade og advarsler (U §4.1–4.3, §4.6–4.7, §5) | Ikke begyndt |
 | U4 | Dokumenter (U §6) og dokumentation (U §12, fase 5) | Ikke begyndt |
-| K1 | KL-satser aflæst i kilderne og kontrolleret uafhængigt | Ikke begyndt |
+| K1 | KL-satser aflæst i kilderne og kontrolleret uafhængigt | Gennemført; `kl-satser.md`, `kl-satser-kontrol.md` og `offentlige-arbejdsgivere.md` i hovedsessionens scratchpad |
 | K2 | Datamodel, regelsæt og beregning uden tilslutning | Ikke begyndt |
 | K3 | Tilslutning på alle flader (K §7.5) | Ikke begyndt |
 | K4 | Brugerflade og dokumenter (K §8) | Ikke begyndt |

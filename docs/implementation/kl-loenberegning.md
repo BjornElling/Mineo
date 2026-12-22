@@ -32,7 +32,10 @@ Forskellen er 298,94 kr. pr. måned.
 Eksemplet viser den løn, den ansatte optjener. **Er skadelidte sygemeldt, gælder en særlig juridisk regel om
 feriegodtgørelse i stedet for ferietillægget (§2.7).**
 
-**Fire forhold afgør beregningen:**
+**Arbejdsgiverens karakter – privat eller offentlig – afgør, hvilke regler der gælder,** når ansættelsesforholdet ikke har en
+overenskomst, som programmet kender. Den angives tidligt på hvert ansættelsesforhold (§8.4).
+
+**Fire forhold afgør beregningen for offentligt ansatte:**
 
 1. **Overenskomsten** giver satserne. Har den flere, vælger brugeren på en liste (§8.1).
 2. **Datoen** afgør, hvilke satser og hvilken ordning der gælder.
@@ -49,7 +52,8 @@ Beregningen skal dække **de fleste** KL-ansatte, ikke alle. Særlige ansættels
 Ikke omfattet:
 
 - Private overenskomster. Deres formel og resultater må ikke ændres.
-- RLTN (regionerne). Strukturen skal kunne bære dem, men reglerne er ikke undersøgt.
+- Regionale og statslige overenskomster med egne satser for pension og fritvalg. De fælles regler for regioner og staten er med
+  (§2.13), når brugeren vælger området (§8.4) eller RLTN-overenskomsten på listen.
 - Beregning af arbejdstidstillæg ud fra vagtplaner. Brugeren indtaster fortsat løndelene.
 - Tilstanden «Beløb», hvor brugeren selv indtaster tillæggene fra lønsedlen.
 
@@ -290,6 +294,32 @@ feriegodtgørelsen efter §2.7.
 
 `s` er overenskomstens supplement. For timelønnede erstattes 0,92 % af 0,45 %. `C` gælder kun 1. april – 31. december 2027,
 og `St.B.` kun 1. januar – 30. april 2024. Fra 2027 indeholder `G` ikke længere 6. ferieuge.
+
+### 2.13 Regioner og staten
+
+Beregningsmåden er den samme: Ydelserne beregnes side om side, særlig feriegodtgørelse af `Lp + Li`, og egetbidraget (1/3) indgår i
+feriegodtgørelsens grundlag. **Satser og datoer er forskellige og er derfor egne data for hvert område:**
+
+| | Kommuner (KL) | Regioner (RLTN) | Staten |
+|---|---|---|---|
+| Særlig feriegodtgørelse, standard | 1,95 → 2,48 % den 1.5.2024 | 1,95 → **2,49 %** den 1.5.2024 | 1,50 → **2,02 %** den **1.4.2024**; kun én sats |
+| Store Bededagstillæg 0,45 % | 1.1.–30.4.2024 | 1.1.–30.4.2024 | 1.1.–**31.3.2024** |
+| Forhøjelse af feriegodtgørelse, § 24-valg | 0,45 → 0,98 % | 0,45 → 0,99 % | Ingen |
+| Forhøjelse af feriegodtgørelse, timelønnet | 0,45 % | 0,45 % | Ingen |
+| 6. ferieuge (staten: særlige feriedage) | 2,5 % | 2,5 % | 2,5 %, kun ved ret til fuld løn under sygdom |
+| Årligt bidrag, optjenes fra 1.1.2027 | 2,35 % | 2,35 % | **2,60 %** |
+| Månedligt bidrag fra 1.1.2028: løn under ferie / § 24-valg / timelønnet | 2,42 / 0,92 / 0,45 % | 2,42 / 0,92 / 0,45 % | **2,30** / 0,60 % / ikke fundet |
+| Grundlag for bidragene fra 2028 | `Lp + Li + P/3` | `Lp + Li + P/3` | `Lp + Li + P/3` **uden løn under ferie** |
+
+- **Regionernes højere satsgrupper** (2,15–2,95 % før 1.5.2024) kendes kun fra et bilag fra 2020, og nogle af dem ændres med
+  ansættelsestiden. De lægges ikke ind; brugeren vælger «Anden sats». Det samme gælder sygeplejerskers 3,39 % i de første år.
+- **Regionernes udbetalte pension:** Pension over 15 %, der udbetales som løn, giver i regionerne også særlig feriegodtgørelse, modsat KL.
+  Om der også skal beregnes pension af beløbet, er uafklaret. Det bygges ikke ind; «Beløb» kan bruges.
+- **Staten under sygemelding:** Statens sats er én samlet ydelse i stedet for ferielovens 1 %. Princippet i §2.7 bruges alligevel,
+  så 15 % bliver til 16,02 % (udviklerens afgørelse, §10, nr. 13).
+- **Statens ordning fra 2028** er ikke udstedt endeligt pr. 17. december 2026. Beregning efter 31. december 2027 spærres for
+  regioner og staten uden en overenskomst på listen, fordi supplementet afhænger af overenskomsten (§9). Det samme gælder kommuner.
+- Satserne før 2019 er ikke undersøgt for regioner og staten. Dér bruges «Anden sats».
 
 ---
 
@@ -632,13 +662,14 @@ reguleringsdatoen følger dog stadig KL-reglerne, når ansættelsesforholdet har
 
 | Valg | Hvornår vises det? |
 |---|---|
+| **Arbejdsgiver: Privat / Offentlig** | Altid, lige under «Navn på arbejdssted» (§8.4) |
 | **Overenskomst** | Altid. Søgbar på navn og nummer |
-| **Månedslønnet / timelønnet** | Kun ved KL-overenskomst. Forvalgt: Månedslønnet |
+| **Månedslønnet / timelønnet** | Kun når de offentlige regler gælder (§8.4). Forvalgt: Månedslønnet |
 | **Fuld løn under ferie** | Som i dag. Ved timelønnet er svaret Nej og vises ikke |
 | **Feriegodtgørelse/-tillæg** | Altid. Grundsatsen: 15 %, 12,5 % eller, efter raskmelding, 1 % |
 | **Pension** | Som i dag. Liste, når overenskomsten har flere satser; låst felt, når den har én |
 | **Fritvalg** | Som i dag. Liste, når den ansatte kan vælge mellem løn og pension; ellers låst |
-| **Forhøjet ferietillæg** | Kun ved KL-overenskomst. Liste over de samlede satser |
+| **Forhøjet ferietillæg** | Kun når de offentlige regler gælder (§8.4). Liste over de samlede satser |
 
 **Satsfelter med liste.** Pension, fritvalg og forhøjet ferietillæg virker ens:
 
@@ -724,6 +755,108 @@ tillæg» bruges fortsat kun ved private overenskomster. Indekset vises som forh
 henvisning til opstillingen; den private produktformel må ikke vises for KL. Overenskomstens nummer og paragraf nævnes
 under tabellen. Den særskilte HK-note om fritvalg via pension afløses af de fælles tekster.
 
+### 8.4 Arbejdsgiver: Privat eller Offentlig
+
+**Formål.** Mange offentligt ansatte har en overenskomst, som ikke ligger i programmet. De skal have de samme felter og den samme
+beregningsmåde som ansatte med en offentlig overenskomst på listen. Uden valget regnes de efter den private formel, hvor pension
+også beregnes af ferietillæg og fritvalg.
+
+**Feltet** hedder «Arbejdsgiver» og har valgene **Privat** og **Offentlig**. Det står lige under «Navn på arbejdssted» på hvert
+ansættelsesforhold og før overenskomsten på Årsløn og ved angivet løn.
+
+**«Offentligt område»: Kommune, Region eller Stat.** Vises lige under, når de offentlige regler gælder, og ingen offentlig overenskomst på
+listen er valgt. Uden svaret kan programmet ikke vælge den rigtige sats og dato (§2.13). Der er intet forvalg; et tomt felt er en manglende
+indtastning på samme vilkår som «Arbejdsgiver».
+
+**Hvilke regler gælder?** Afgøres ét sted og læses af felter, beregning, regulering og dokumenter:
+
+| Valgt overenskomst | Regler |
+|---|---|
+| En overenskomst på programmets liste | Overenskomstens egne, uanset «Arbejdsgiver» |
+| Ingen, og arbejdsgiveren er offentlig | Områdets offentlige regler (§2.13): tillæggene beregnes hver for sig |
+| Ingen, og arbejdsgiveren er privat | Den private formel, uændret |
+
+Overenskomsten går forud, fordi en privat arbejdsgiver godt kan følge en offentlig overenskomst, fx en selvejende institution.
+Den kombination giver en gul advarsel (§8.5), men ændrer ikke beregningen. Den omvendte, en offentlig arbejdsgiver med en privat
+overenskomst, er almindelig og giver ingen advarsel.
+
+**Offentlig uden overenskomst på listen:**
+
+- «Månedslønnet / timelønnet» og listen «Forhøjet ferietillæg» vises. Listen følger området. For kommuner er den uden forvalg, som ved
+  den generelle «KL-overenskomst». For regioner har den standardsatsen, uden forvalg. For staten er den eneste sats udfyldt på
+  forhånd. Alle har «Anden sats».
+- Pension og fritvalg er åbne procentfelter. Pensionen er det samlede bidrag; det står ved feltet.
+- «Ret til 6. ferieuge» har udgangspunktet Ja, også når «Overenskomst» er slået fra. Brugerens eget valg går forud.
+- «Beregn Store Bededagstillæg» vises ikke. Programmet følger områdets regler (§2.13).
+- Alle reguleringsformer kan vælges, undtagen den, der kræver en overenskomst på listen.
+
+**Når feltet er tomt.** Er en overenskomst på listen valgt, viser feltet det svar, der følger af den, og intet mangler. Ellers er det
+en manglende indtastning: ingen rød ring, men en blokerende linje, når ansættelsesforholdet indgår i beregningen, og tillæggene er angivet i procent. Et
+nyt ansættelsesforhold begynder tomt. Et forvalg på «Privat» ville give offentligt ansatte en forkert beregning uden varsel.
+Kun et udtrykkeligt valg gemmes.
+
+**Gemte sager.** Har sagen en overenskomst på listen, gemmes intet valg, og svaret følger af den. Har den ikke, sættes feltet tavst
+til «Privat», som er den beregning, sagen har i dag. Beløbet er uændret, og sagen blokeres ikke. Tyder andre valg på en offentlig
+arbejdsgiver, vises de gule advarsler i §8.5.
+
+**Listen over overenskomster** viser fortsat alle. De, der passer til «Arbejdsgiver», står øverst. Intet skjules, for så ville en
+modstrid ikke kunne opdages.
+
+**Skiftes «Arbejdsgiver»**, bevares alle indtastninger. Felter, der ikke længere er relevante, skjules og indgår ikke.
+
+### 8.5 Advarsler ved modstrid med «Arbejdsgiver»
+
+Alle er gule og blokerer ikke. Ringen vises på det felt, der strider mod valget. I «Fejl og advarsler» får hvert ansættelsesforhold
+**én samlet linje**, som nævner alle fund, fx: «Arbejdsgiveren er angivet som privat, men lønudviklingen følger KL-lønaftaler, og
+ferietillægget på 2,48 % er en kommunal sats. Kontrollér, om arbejdsgiveren er offentlig.» Kun felter, der er synlige og bruges, kontrolleres.
+
+**Arbejdsgiveren er privat:**
+
+| Forhold | Hvorfor |
+|---|---|
+| Overenskomsten er offentlig (KL, RLTN, lærere, HK kommunal m.fl.) | Kan være rigtigt for selvejende institutioner; teksten siger det |
+| Lønudviklingen følger «KRL satstabel» eller «KL-lønaftaler» | Gælder kun kommuner og regioner |
+| Ferietillægget er præcis en af de offentlige satser i §4.2 eller §2.13, fx 1,95, 2,02, 2,48, 2,49 eller 2,68 %. Statens gamle sats på 1,50 % udelades, fordi den også forekommer privat | Et privat ferietillæg er typisk 1 % |
+| Pensionen er 17 % eller mere | Almindeligt i det offentlige, sjældent privat |
+| Arbejdsstedets navn er offentligt (se nedenfor) | Navnet er en meget klar indikation |
+
+**Arbejdsgiveren er offentlig:**
+
+En privat overenskomst eller et ikke-offentligt reguleringsgrundlag er normalt og forventeligt hos en offentlig arbejdsgiver og giver
+**ingen** advarsel (udviklerens afgørelse). Er en privat overenskomst valgt, følger satser, helligdage og ferie den overenskomst. De
+øvrige forhold kontrolleres derfor kun, når de offentlige regler gælder (§8.4); arbejdsstedets navn kontrolleres altid.
+
+| Forhold | Hvorfor |
+|---|---|
+| «Løn på helligdage» er «SH-udbetaling», eller SH/SO-satsen er over 0 % | Findes i det offentlige kun som 3,5 % for enkelte medhjælpere (§2.9); den sats advares der ikke om |
+| Månedslønnet, og «Løn på helligdage» er «Ingen» | Månedslønnede får almindelig løn på helligdage |
+| Månedslønnet, og «Fuld løn under ferie» er Nej | Kun rigtigt, hvis den ansatte har valgt feriegodtgørelse. Nej er feltets udgangspunkt og bliver let stående |
+| Timelønnet, og «Fuld løn under ferie» er Ja | Timelønnede får feriegodtgørelse. Kan kun opstå, når svaret er gemt, før «Timelønnet» vælges |
+| «Ret til 6. ferieuge» er Nej | Offentligt ansatte har ugen |
+| Fritvalg er 7 % eller mere | Niveauet er privat; de højeste offentlige satser ligger under (§4.1) |
+| Pensionen er over 0 og under 12 %, men ikke 6 % (elever) | Tyder på, at kun arbejdsgiverens 2/3 er skrevet. Feltet skal rumme hele bidraget |
+| Arbejdsstedets navn er privat (se nedenfor) | Selskabsformen er en klar indikation |
+| Arbejdsstedets navn hører til et andet område end det valgte, fx «Aarhus Kommune» og «Region» | Området afgør satser og datoer (§2.13) |
+
+**Arbejdsstedets navn.** Hele ord sammenlignes uden hensyn til store og små bogstaver. Ringen vises på «Arbejdsgiver» eller «Offentligt
+område», ikke på navnet, for det er normalt valget, der er forkert:
+
+| Navnet tyder på | Kendetegn |
+|---|---|
+| Kommune | Ordet «Kommune» eller «Kommunes», fx «Aarhus Kommune» og «Københavns Kommune, Socialforvaltningen» |
+| Region | «Region» efterfulgt af Hovedstaden, Sjælland, Østdanmark, Syddanmark, Midtjylland eller Nordjylland, også i ejefald; ord, der begynder med «Regionshospital»; «Rigshospitalet» |
+| Stat | Ord, der ender på «ministeriet» eller «styrelsen» (ikke «bestyrelsen»); «Politi», «Rigspolitiet», «Kriminalforsorgen», «Forsvaret»; «Universitet» |
+| Privat | «A/S», «ApS», «I/S», «K/S», «P/S», «IVS» eller «P.M.B.A.» |
+
+- **En selskabsform går forud:** «Region Sjælland Taxa ApS» er privat.
+- Tyder navnet på flere områder, kontrolleres kun, at arbejdsgiveren er offentlig.
+- Er «Arbejdsgiver» tomt, nævner linjen om den manglende indtastning, hvad navnet tyder på. Programmet udfylder ikke selv feltet.
+- Kendetegnene ligger samlet i én liste, så nye kan tilføjes ét sted.
+
+**Bevidst uden advarsel:** offentlig arbejdsgiver med privat overenskomst, statistik, manuel regulering og «Ingen» (bruges ved begge), stillingsbetegnelser (samme stilling findes begge
+steder), fritvalg på 0 % og navne, der kun ligner, fx «Kommunekemi», «Region Taxa», «Privathospitalet» og «HK Kommunal». En fuldt korrekt sag
+må ikke have advarsler, så hver regel testes også på den nærmeste rigtige sag.
+
 ---
 
 ## 9. Særtilfælde
@@ -737,6 +870,7 @@ under tabellen. Den særskilte HK-note om fritvalg via pension afløses af de f�
 | Grundsatsen er 16,95 % uden valgt satsgruppe | Gul, ikke-blokerende forklaring: Det almindelige ferietillæg på 1 % er allerede omregnet |
 | Beregningsperioden ligger før satserne begynder | Brugeren indtaster; perioden nævnes. Aldrig 0 % |
 | Sagens periode rækker ud over de kendte satser | Seneste sats føres frem. Ydelser med ophørsdato føres aldrig frem |
+| Offentlig uden overenskomst på listen, og opgørelsen går ud over 31.12.2027 | Spærres med en forklaring, fordi supplementet ikke kendes |
 | 1.1.2028 er nået, men supplementet mangler | Beregning med 2028-regler spærres for den overenskomst; den gamle ordning må ikke fortsætte |
 | Overenskomst skiftes på et kort | Satsvalgene sættes til den nye overenskomsts forvalg eller ryddes synligt. Indtastet løn bevares |
 | En valgt gruppe har ingen sats i en del af perioden | Perioden nævnes, og brugeren skal vælge en anden gruppe eller «Anden sats». Aldrig 0 % og aldrig hovedgruppens sats |
@@ -769,6 +903,8 @@ under tabellen. Den særskilte HK-note om fritvalg via pension afløses af de f�
 | 9 | Seniorbidrag | Indgår ikke |
 | 10 | Rækkefølge for overenskomster | 50.01 og 30.11, derefter 60.01, 61.01, 73.01, 70.01 og 31.01. Den generelle «KL-overenskomst» bevares |
 | 11 | Kommunal forhøjelse | Vælges på en liste over satserne på beregningstidspunktet. Programmet følger selv ændringerne. Udfyldt på forhånd for lærere og HK, tom for den generelle «KL-overenskomst» |
+| 12 | RLTN-overenskomsten på listen | Følger regionernes regler (§2.13) på samme måde, som den generelle «KL-overenskomst» følger kommunernes. Gemte RLTN-sager overgår tavst til den nye beregning som i nr. 6 |
+| 13 | Statsansatte under sygemelding | Samme princip som i nr. 3: Kun den del af ferietillægget, der overstiger 1 %, lægges til. 15 % bliver til 16,02 % fra 1. april 2024 |
 
 **Afgjort efter det kritiske review:**
 
@@ -779,8 +915,16 @@ under tabellen. Den særskilte HK-note om fritvalg via pension afløses af de f�
 | C | Pension af aften-, nat- og weekendtillæg, fx 73.01 og 70.01 | Kolonnen for ikke-pensionsgivende løn får overenskomstens sats for arbejdstidstillæg (§2.8). Før 2026, hvor aften/nat og weekend har hver sin sats, bruges den laveste |
 | D | Pension og fritvalg med flere mulige satser | Vælges på en liste ligesom det forhøjede ferietillæg. Brugeren vælger satsen på beregningstidspunktet, og programmet regulerer den selv (§8.1) |
 
+**«Arbejdsgiver: Privat / Offentlig».** Udvikleren har foreslået valget og de gule advarsler ved modstrid, og har afgjort, at
+advarslen om overenskomst og regulering kun går den ene vej: privat arbejdsgiver med offentligt grundlag. Udformningen
+i §8.4 og §8.5 er implementørens og forelægges med det færdige arbejde. Det gælder især, at overenskomsten går forud for valget, at
+feltet er tomt i nye ansættelsesforhold, underspørgsmålet «Offentligt område» og grænserne på 7, 12 og 17 %.
+
 ### Overvejet og fravalgt
 
+- **At lade «Arbejdsgiver» skjule overenskomster og reguleringsformer:** Et forkert valg ville fjerne det rigtige fra listen, og
+  modstriden ville ikke kunne ses.
+- **At lade programmet selv ændre «Arbejdsgiver» efter senere valg:** En tavs ændring kan flytte beløbet. Der advares i stedet.
 - **Flere lønkategorier** (vagter, merarbejde, resultatløn m.m.): Brugeren skal ikke indtaste flere lønfelter. Særlige
   løndele håndteres med «Beløb».
 - **Et særskilt felt for stilling:** Satslisterne viser gruppen og gør feltet overflødigt.
@@ -814,6 +958,7 @@ Hver fase afsluttes med grønne kvalitetstjek og et samlet commit efter udvikler
 
 ### Fase 1 – Regler og beregning uden tilslutning
 - Datamodel, validering, fællesaftaler, satsgrupper, regelsæt for 50.01 og 30.11, og `beregnKlLoenpakke`.
+- «Arbejdsgiver» i data, og afgørelsen af, hvilke regler der gælder (§8.4), som én funktion.
 - *Færdig når:* eksemplerne i §11.1 rammer på øren, og ingen synlig adfærd er ændret.
 
 ### Fase 2 – Dataindtastning
@@ -828,6 +973,7 @@ Hver fase afsluttes med grønne kvalitetstjek og et samlet commit efter udvikler
 - *Færdig når:* alle private karakteriseringstest er uændrede.
 
 ### Fase 4 – Brugerflade og dokumenter
+- Feltet «Arbejdsgiver» på Lønindkomst, Årsløn og angivet løn (§8.4) og de gule advarsler (§8.5).
 - Satslister, låste felter, forklaring, PDF og Word. Teksterne kommer fra samme resultat som beregningen.
 - Feriesatsens gule advarsel om 12,5/15 % bevares og nævner, at et ferietillæg er rigtigt efter raskmelding.
 - Skærmbilleder forelægges udvikleren.
@@ -881,6 +1027,16 @@ Desuden kontrolleres:
 - **Data:** Manglende sats giver aldrig 0 %. Type A kan ikke optræde som ydelse. Midlertidige ydelser har ophørsdato.
 - **Enighed:** Siden, dokumentet og beviset viser samme satser, grundlag og beløb.
 - **Værn:** Testdata skal kunne skelne parallel fra kumulativ beregning.
+- **Arbejdsgiver:** Offentlig uden overenskomst og med samme løn og satser som nr. 12 giver samme beløb som nr. 12. Privat uden
+  overenskomst giver samme beløb som før. En valgt overenskomst giver samme beløb ved begge svar. En ældre fil uden overenskomst åbner
+  som «Privat» med uændret beløb og uden blokering, også når den bruger KL-lønaftaler; dér vises kun advarslen.
+- **RLTN:** RLTN-overenskomsten og «Offentlig, Region» uden overenskomst giver samme beløb ved samme løn og satser. En gemt RLTN-sag åbner
+  uden besked og med samme beløb som en ny sag med de samme oplysninger.
+- **Staten under sygemelding:** Ferietillæg på 2,02 % og ret til 6. ferieuge regnes som 16,02 %.
+- **Områder:** 40.000 kr., løn under ferie, ikke sygemeldt, december 2026: regional akademiker (20,57 + 2,49 %) 49.224,00 kr.; statslig
+  akademiker (18,07 + 2,02 %) 48.036,00 kr. For staten prøves dagene omkring 1. april 2024, for regionerne 1. maj 2024.
+- **Offentlig med privat overenskomst:** ingen advarsel, heller ikke om SH-sats, fritvalg eller pension, og uændret beløb.
+- **Advarsler (§8.5):** Hver regel prøves på en sag, der skal udløse den, og på den nærmeste, der ikke skal.
 
 ---
 
@@ -922,6 +1078,23 @@ Alle dokumenter er offentliggjort af KL, medmindre andet er angivet.
   <https://www.kl.dk/media/4kmapxut/ok26-forlig-foa-faelles.pdf>
 - Bortfald af søgnehelligdagsbetaling, rengøring og køkken (pkt. 10):
   <https://www.kl.dk/media/k5vlur1g/ok26-forlig-rengoering-og-koekken-samt-hus-og-serviceassistenter-foa-og-3f.pdf>
+
+**Regioner (§2.13)**
+
+- Ferievejledning 2020 med ferieaftalen og aftalen om 6. ferieuge: <https://www.regioner.dk/media/20288/vejledning-om-ferie-2020.pdf>
+- Akademikere i regioner 2024, § 15–16:
+  <https://djoef.dk/-/media/documents/k/kontrakter-og-overenskomster/region/overenskomster/overenskomst-for-akademikere-ansat-i-regioner-2024.pdf>
+- OK24-forlig, pkt. 9: <https://www.dlf.org/media/16947152/forlig-mellem-ff-og-rltn.pdf> (læst i gengivelse)
+- OK26-forlig: <https://sl.dk/media/oswoaxti/rltn-generelle-forlig.pdf>
+
+**Staten (§2.13)**
+
+- Ferieaftalen, cirkulære nr. 9298 af 17. maj 2024: <https://www.retsinformation.dk/eli/retsinfo/2024/9298/pdf>
+- Ophør af Store Bededagstillæg, cirkulære nr. 9299 af 17. maj 2024: <https://www.retsinformation.dk/eli/retsinfo/2024/9299/pdf>
+- Ferievejledning 2019: <https://medst.dk/media/kp4fffy1/ferievejledning-2019.pdf>
+- Akademikere i staten, cirkulære nr. 9333 af 11. april 2025: <https://www.retsinformation.dk/api/pdf/249233>
+- Bilag til CFU-forliget 2026: <https://medst.dk/media/nqmhgcpe/bilag-til-cfu-forliget-2026.pdf>
+- Fritvalgs Lønkonto, cirkulære af 17. december 2026: <https://cirkulaere.medst.dk/media/ybzdvfxv/089-26.pdf>
 
 De øvrige numre i §4 findes i KL's samling af OK24- og OK26-dokumenter. Linket til hvert dokument skrives i regelsættets
 `kilde`, når satserne indtastes.
