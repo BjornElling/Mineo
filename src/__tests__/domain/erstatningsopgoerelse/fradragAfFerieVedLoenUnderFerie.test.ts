@@ -134,6 +134,22 @@ describe('løn under ferie i arbejdsdage: tabet', () => {
       expect(kroner(values)).toEqual({ tab: 396_285.17, indtaegt: 65_054.35 });
     });
 
+    it.each([
+      ['begge uarbejdsdygtig', 'uarbejdsdygtig', 'uarbejdsdygtig'],
+      ['kun første række delvist', 'delvist-uarbejdsdygtig', 'uarbejdsdygtig'],
+      ['kun anden række delvist', 'uarbejdsdygtig', 'delvist-uarbejdsdygtig'],
+      ['begge delvist', 'delvist-uarbejdsdygtig', 'delvist-uarbejdsdygtig'],
+    ] as const)('%s: tilstanden ændrer ikke beløbet, når kun det nye job har løn under ferie', (_navn, foraar, efteraar) => {
+      // 253 - 15 = 238 dage x 1.860,24 er 442.737,12. Nyt job: 6 x 22.500 - 15/23 x 22.500 = 120.326,09.
+      const values = buildValues([
+        jobA(udenLoenUnderFerie),
+        buildEmployment('B', maaneder(2025, 7, 12, 20_000), loenUnderFerieIMaaneder),
+      ], {
+        tafPerioder: [{ ...FORAAR, tilstand: foraar }, { ...EFTERAAR, tilstand: efteraar, loseFeriedage: 15 }],
+      });
+      expect(kroner(values)).toEqual({ tab: 322_411.03, indtaegt: 120_326.09 });
+    });
+
     it('i én række for hele året ligger dagene i januar, og hele lønnen fra juli trækkes fra', () => {
       const values = sag('uarbejdsdygtig', undefined, {
         tafPerioder: [{ id: 'taf', ...TAF_AAR, tilstand: 'uarbejdsdygtig', loseFeriedage: 5 }],

@@ -248,7 +248,10 @@ Afgørelserne er bindende og genåbnes ikke uden ny viden.
 ## 10. Kendte grænser
 
 - **Løn under ferie trækkes ikke særskilt fra.** `beregnKlLoenpakke` kan holde den ude af grundlaget, men ingen flade oplyser beløbet. Opgøres
-  sagen i arbejdsdage, er lønnen for feriedagene allerede udgået, før ydelserne beregnes.
+  sagen i arbejdsdage, er lønnen for feriedagene allerede udgået, før ydelserne beregnes. I måneder bliver kravet derfor lidt for højt for
+  statsansatte, der er delvist uarbejdsdygtige fra 2027, fordi det årlige bidrag på 2,60 % ikke skal beregnes af løn under ferie.
+- **En opgørelse med begge tilstande spærrer fra 2028,** også når kun den delvise periode ligger dér. Motoren (`loenudviklingBeregning.ts`)
+  regner hver lønpakke for hele TAF-perioden og beskærer bagefter, så den uafklarede feriegodtgørelse (§3.2, nr. 7) rammer begge.
 - **Ikke-pensionsgivende løn indgår ikke i de lønpakker, «Overenskomst» måler stigningen på,** fordi den ikke er kendt på begge datoer.
   Dokumentet siger det. Den målte procent anvendes på hele lønnen.
 - **Aftaler, der endnu ikke er trykt,** er kun læst som forlig: fritvalgsordningen fra 2028 og satserne for 70.01 og 31.01 fra 1. april 2027. De
