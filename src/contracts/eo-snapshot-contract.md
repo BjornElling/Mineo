@@ -7,7 +7,7 @@
 invariant-klassificering, snapshot-livscyklus og projektionsgarantier i EO-domænet.
 
 **Prioritet:** Underordnet samtlige tværgående kontrakter jf. `contract-topology.json` (herunder `form-contract.md`, `domain-boundary-contract.md`, `persistence-contract.md` og `snapshot-contract.md`), som alle går forud ved konflikt.
-**Senest verificeret mod kode:** 2026-12-19
+**Senest verificeret mod kode:** 2026-12-22
 
 ---
 
@@ -779,10 +779,10 @@ kan læse en forældet skjult værdi (fail-closed). Committed form-state mutater
 - Svie/smerte-periodeinput (`svieSmertePerioder`, `svieSmerteSatserAar`, `svieSmerteAktuelPeriode`)
   neutraliseres når sektionen ikke er aktiv (`kravPaaSvieSmerteGodtgoerelse !== 'Ja'`) eller
   "tidligere beregnet S/S til max" er slået til.
-- TAF-periodernes løse feriedage (`tafPerioder[].loseFeriedage`) neutraliseres, når TAF opgøres i
-  måneder (`erTafLoseFeriedageRelevant`): de fradrages kun i arbejdsdage. Ligeledes skjules «Ferie i
-  beregningsperioden» og løse ferie-/feriefridage i beregningsgrundlaget i måneder
-  (`erBeregningsperiodeFerieRelevant`). Enheden kan skifte ved en indtastning under Lønindkomst, ikke kun ved
+- TAF-periodernes løse feriedage (`tafPerioder[].loseFeriedage`) neutraliseres, når ferie ikke
+  fradrages (`erTafLoseFeriedageRelevant`): i måneder, og i arbejdsdage når lønnen omfatter løn under ferie
+  (`periodisering-contract.md` §6). Ligeledes skjules «Ferie i beregningsperioden» og løse ferie-/feriefridage i
+  beregningsgrundlaget (`erBeregningsperiodeFerieRelevant`). Svaret kan skifte ved en indtastning under Lønindkomst, ikke kun ved
   et valg; se `form-contract.md` §7 pkt. 5.
 - TAF- og ferieperioder (`tafPerioder`, `ferieperioder`), `tidligereModtagetTaf` og øvrige-krav-rækker
   (`oevrigeKravPerioder`) neutraliseres når den respektive sektion ikke er aktiv.

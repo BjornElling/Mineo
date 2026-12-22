@@ -1,4 +1,4 @@
-import { resolveIndkomstFerieperioder } from './indkomstFerieperioder';
+import { resolveFradragneIndkomstFerieperioder } from './indkomstFerieperioder';
 import type { ErstatningsopgoerelseValues, StandardLoenTableRow } from '../../../schemas/formSchemas';
 import type { ISODateString } from '../../../types/branded';
 import { dateToISO } from '../../../types/branded';
@@ -59,7 +59,7 @@ const buildAllocationDates = (
     // dens løn med.
     const { days } = resolveIncomeAllocationDays(
       { fra, til },
-      buildLoenArbejdsdageSet({ fra, til }, resolveIndkomstFerieperioder(context))
+      buildLoenArbejdsdageSet({ fra, til }, resolveFradragneIndkomstFerieperioder(context))
     );
     return Array.from(days).sort();
   }

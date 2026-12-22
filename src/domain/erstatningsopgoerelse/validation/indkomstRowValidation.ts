@@ -1,4 +1,4 @@
-import { resolveIndkomstFerieperioder } from '../helpers/indkomstFerieperioder';
+import { resolveFradragneIndkomstFerieperioder } from '../helpers/indkomstFerieperioder';
 import type { OffentligeYdelserRow, StandardLoenTableRow, ErstatningsopgoerelseValues, Loenperiode, TillaegAngivesSom } from '../../../schemas/formSchemas';
 import { dateToISO, isISODateString } from '../../../types/branded';
 import { parseWeekString } from '../../../utils/dateUtils';
@@ -151,7 +151,7 @@ export const buildStandardLoenZeroArbejdsdageIssues = (
   const employment = (values.loenindkomstAnsaettelsesforhold ?? []).find((af) => af.id === employmentId);
   if (!employment) return [];
 
-  const ferieOgFravaersperioder = resolveIndkomstFerieperioder(values);
+  const ferieOgFravaersperioder = resolveFradragneIndkomstFerieperioder(values);
   const issues: AarsloenZeroArbejdsdageIssue[] = [];
 
   for (const row of employment.indtaegtsoplysningerTableData ?? []) {

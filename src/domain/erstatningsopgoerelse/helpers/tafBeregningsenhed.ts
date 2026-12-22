@@ -27,7 +27,8 @@ export type TafBeregningsenhed = (typeof TAF_BEREGNES_SOM)[keyof typeof TAF_BERE
  *   aldrig selve TAF-kravet.
  *
  * Arbejdsdage:
- * - SH-dage og feriedage udgår af både beregningsgrundlaget og TAF-perioden.
+ * - SH-dage udgår af både beregningsgrundlaget og TAF-perioden.
+ * - Feriedage udgår samme to steder, når ferien ikke er betalt med løn (`fradragesFerieITafArbejdsdage`).
  * - Løse feriedage placeres på de første hverdage, der ikke i forvejen er SH-dage eller
  *   daterede feriedage. Der er separate indtastninger for løse feriedage i
  *   beregningsgrundlaget og TAF-perioden.
@@ -125,24 +126,47 @@ export type TafBeregningsenhedInput = Readonly<{
   loenindkomstAnsaettelsesforhold: ReadonlyArray<TafBeregningsenhedEmployment>;
 }>;
 
+const harAnsaettelsesforholdMedLoenIBeregningsperioden = (
+  values: TafBeregningsenhedInput,
+  betingelse: (employment: TafBeregningsenhedEmployment) => boolean
+): boolean => {
+  const fraDate = parseISODate(values.tafBeregningsperiodeFra);
+  const tilDate = parseISODate(values.tafBeregningsperiodeTil);
+  if (!fraDate || !tilDate || fraDate > tilDate) return false;
+  const beregningsperiode: DateInterval = { start: fraDate, end: tilDate };
+  return (values.loenindkomstAnsaettelsesforhold ?? []).some((af) =>
+    betingelse(af) && employmentHasOverlappendeIndtastetLoen(af, beregningsperiode));
+};
+
 export const computeTafBeregningsenhed = (values: TafBeregningsenhedInput): TafBeregningsenhed => {
   // Angivet løn i EO-oplysninger har forrang over alle afledte lønindkomst-regler.
   if (values.beregnesUdFra === 'Angivet månedsløn') return TAF_BEREGNES_SOM.MAANEDER;
   if (values.beregnesUdFra === 'Angivet dagsløn') return TAF_BEREGNES_SOM.ARBEJDSDAGE;
   if (values.beregnesUdFra === 'Beregningsperiode') {
-    const fraDate = parseISODate(values.tafBeregningsperiodeFra);
-    const tilDate = parseISODate(values.tafBeregningsperiodeTil);
-    if (fraDate && tilDate && fraDate <= tilDate) {
-      const beregningsperiode: DateInterval = { start: fraDate, end: tilDate };
-      const loenindkomstOverstyrerTilArbejdsdage = (values.loenindkomstAnsaettelsesforhold ?? []).some((af) => {
-        if (af.loenPaaHelligdage === ALMINDELIG_LOEN_PAA_HELLIGDAGE && af.fuldLoenUnderFerie === JA) {
-          return false;
-        }
-        return employmentHasOverlappendeIndtastetLoen(af, beregningsperiode);
-      });
-      if (loenindkomstOverstyrerTilArbejdsdage) return TAF_BEREGNES_SOM.ARBEJDSDAGE;
-    }
+    const loenindkomstOverstyrerTilArbejdsdage = harAnsaettelsesforholdMedLoenIBeregningsperioden(values, (af) =>
+      af.loenPaaHelligdage !== ALMINDELIG_LOEN_PAA_HELLIGDAGE || af.fuldLoenUnderFerie !== JA);
+    if (loenindkomstOverstyrerTilArbejdsdage) return TAF_BEREGNES_SOM.ARBEJDSDAGE;
   }
 
   return TAF_BEREGNES_SOM.MAANEDER;
+};
+
+/**
+ * Udgår feriedage af arbejdsdagene i beregningsgrundlaget og TAF-perioden?
+ *
+ * Kun når TAF opgøres i arbejdsdage, og ferien ikke er betalt med løn. Har alle ansættelsesforhold med løn i
+ * beregningsperioden «Fuld løn under ferie» = Ja – enheden er da arbejdsdage alene på grund af «Løn på
+ * helligdage» – dækker lønnen også feriedagene, og de er betalte dage på begge sider. Blev de trukket fra nævneren,
+ * blev dagslønnen for høj, og en sygemeldt uden ferie i TAF-perioden fik ferien erstattet både i dagslønnen og i
+ * feriegodtgørelsen (420.000 kr. om året blev til ca. 522.000 kr. i stedet for ca. 472.500 kr.).
+ *
+ * Angivet dagsløn har intet svar på «Fuld løn under ferie» og fradrager ferien. Har blot ét af flere
+ * ansættelsesforhold ikke løn under ferie, fradrages ferien for dem alle, fordi dagtællingen er fælles.
+ *
+ * Reglen gælder løn og TAF-krav. Sygeferiegodtgørelsen beregnes aldrig for feriedage og bruger ikke reglen.
+ */
+export const fradragesFerieITafArbejdsdage = (values: TafBeregningsenhedInput): boolean => {
+  if (computeTafBeregningsenhed(values) !== TAF_BEREGNES_SOM.ARBEJDSDAGE) return false;
+  if (values.beregnesUdFra !== 'Beregningsperiode') return true;
+  return harAnsaettelsesforholdMedLoenIBeregningsperioden(values, (af) => af.fuldLoenUnderFerie !== JA);
 };

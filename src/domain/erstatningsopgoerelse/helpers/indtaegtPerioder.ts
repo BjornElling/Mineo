@@ -1,4 +1,4 @@
-import { resolveIndkomstFerieperioder } from './indkomstFerieperioder';
+import { resolveFradragneIndkomstFerieperioder } from './indkomstFerieperioder';
 import type {
   ErstatningsopgoerelseValues,
   StandardLoenTableRow,
@@ -388,8 +388,8 @@ export const buildIncomeCalculationContext = (
     beregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE
       ? buildLoenArbejdsdageSet(
         { fra: bounds.boundsFra, til: bounds.boundsTil },
-        // Hver ferietabel i sin egen periode (`resolveIndkomstFerieperioder`).
-        resolveIndkomstFerieperioder(values)
+        // Hver ferietabel i sin egen periode (`resolveFradragneIndkomstFerieperioder`).
+        resolveFradragneIndkomstFerieperioder(values)
       )
       : new Set<ISODateString>();
   const shDaysForYdelser = buildShDageSetFromIsoRange(bounds.boundsFra, bounds.boundsTil);

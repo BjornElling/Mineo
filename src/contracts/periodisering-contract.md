@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)  
 **Type:** Tværgående kontrakt  
 **Prioritet:** Underordnet `form-contract.md`, `domain-boundary-contract.md` og relevante domænekontrakter.  
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-22
 
 Dette dokument fastlægger den bindende taksonomi for periodisering, dagtælling og fradragsregler i Mineo.
 
@@ -85,7 +85,8 @@ Valget foretages centralt via `computeTafBeregningsenhed(...)` (`src/domain/erst
 Ved lønperiodisering:
 
 - ferieperioder og SH-dage udgår ikke i måneders-sporet
-- ferieperioder og SH-dage udgår i arbejdsdags-sporet
+- SH-dage udgår i arbejdsdags-sporet
+- ferieperioder udgår i arbejdsdags-sporet, når ferien ikke er betalt med løn (§6)
 - løse ferie-/fraværsdage er ikke del af lønperiodiseringsgrundlaget
 
 ---
@@ -182,6 +183,14 @@ For EO gælder:
   `fravaerPerioder` («Ferie i beregningsperioden») i beregningsperioden og `ferieperioder` («Evt. ferie i
   TAF-perioden») i TAF-perioderne (`resolveIndkomstFerieperioder`, udviklerens afgørelse). Ellers kunne en
   TAF-ferie ændre fordelingen af beregningsperiodens løn uden at ændre nævneren
+- ferie fradrages kun, når den ikke er betalt med løn. Har alle ansættelsesforhold med løn i beregningsperioden
+  «Fuld løn under ferie» = Ja – TAF opgøres da kun i arbejdsdage på grund af «Løn på helligdage» – fradrages hverken
+  daterede eller løse feriedage: ikke i beregningsgrundlagets nævner, ikke i TAF-perioden og ikke i lønnens
+  fordeling. De tre skal altid følges ad. Lønnen dækker feriedagene, så et fradrag alene i nævneren gør dagslønnen for
+  høj og regner feriegodtgørelsen med to gange. Angivet dagsløn fradrager ferien, og det samme gør en sag, hvor blot
+  ét af ansættelsesforholdene ikke har løn under ferie. Svaret kommer alene fra `fradragesFerieITafArbejdsdage(...)`
+  (`helpers/tafBeregningsenhed.ts`); fordelingen læser det gennem `resolveFradragneIndkomstFerieperioder`
+- reglen gælder ikke sygeferiegodtgørelsen, der aldrig beregnes for feriedage og altid læser `ferieperioder`
 - «Antal fraværsdage (mandag-fredag)» under «Øvrigt fravær uden løn» (`oevrigeFravaersdage`) reducerer
   beregningsgrundlaget, men ikke selve TAF-kravet
 - hvis fraværsdage skal udgå af TAF-kravet, skal de udelades af de angivne TAF-perioder

@@ -7,7 +7,7 @@ import { DATE_ORDER_ERROR_MESSAGE } from '../../utils/dateOrderValidation';
 import { presentIssuesForRow, resolveEoRowDisplay, summarizeFieldErrorsForEoRow } from './eoRowCommon';
 import { isNonEmptyString } from '../erstatningsopgoerelse/validation/eoDateRangeMessages';
 import type { EoRowModel, EoRowStatus } from './eoRowTypes';
-import { computeTafBeregningsenhed, TAF_ARBEJDSDAG_TIL_MAANED_FAKTOR, TAF_BEREGNES_SOM } from '../erstatningsopgoerelse/helpers/tafBeregningsenhed';
+import { computeTafBeregningsenhed, fradragesFerieITafArbejdsdage, TAF_ARBEJDSDAG_TIL_MAANED_FAKTOR, TAF_BEREGNES_SOM } from '../erstatningsopgoerelse/helpers/tafBeregningsenhed';
 import { calculateTafArbejdsdageBreakdown, calculateTafAntalMaaneder } from '../erstatningsopgoerelse/engines/tafCalculations';
 import { sumMaanedsbroekForInterval } from '../dates/maanedsbroek';
 import { calculateFerieHverdageMinusSHDage } from '../erstatningsopgoerelse/engines/ferieCalculations';
@@ -302,9 +302,9 @@ export const buildEoTafBeregningsgrundlagRows = (
   }
 
   const fravaerPerioder = values.fravaerPerioder ?? [];
-  // Beregningsperiodens ferie og løse dage vises og vurderes kun, hvor de virker: i arbejdsdage. I måneder
-  // fradrages de ikke, og readeren giver dem som tomme.
-  const shouldIncludeFravaer = isBeregningsperiode && tafBeregnesSom === TAF_BEREGNES_SOM.ARBEJDSDAGE;
+  // Beregningsperiodens ferie og løse dage vises og vurderes kun, hvor de virker: i arbejdsdage uden løn under
+  // ferie. Ellers fradrages de ikke, og readeren giver dem som tomme.
+  const shouldIncludeFravaer = isBeregningsperiode && fradragesFerieITafArbejdsdage(values);
   // Rækkens linje samler dens røde celler (vinduet, overlappet og en ferie over hele perioden projekteres i
   // `beregningsgrundlagCellIssues.ts`) og dens manglende datoer, med rækkens navn og link til cellen – samme
   // skabelon som TAF-afsnittets ferie. Reglerne bærer feltadresse, så de farver cellen.

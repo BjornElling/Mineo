@@ -13,7 +13,7 @@ import { roundByMethod } from '../../../utils/rounding';
 import { beregnArbejdsdageOgMaaneder } from '../engines/arbejdsdageMaaneder';
 import { buildDatoSetInclusive, buildFerieDageSet, isWeekdayUtc } from '../engines/tafDaySets';
 import type { FerieperiodeRow } from '../../../schemas/formSchemas';
-import { TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
+import { fradragesFerieITafArbejdsdage, TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
 import {
   buildIncomeCalculationContext,
   buildIncomeForRanges,
@@ -528,7 +528,7 @@ export const eoSnapshotToTafKravGrafDocument = (
   }
   // Ferie uden løn (≥3 sammenhængende arbejdsdage) udledes af de rå indkomstsegmenter
   // FØR bro-bygningen, så markeringen afspejler de faktisk indtastede indkomster.
-  const ferieAbsenceMarkers = unit === 'arbejdsdag'
+  const ferieAbsenceMarkers = fradragesFerieITafArbejdsdage(tafCalculationInput.values)
     ? buildFerieAbsenceMarkers(
       tafCalculationInput.values.ferieperioder ?? [],
       timeWindows,

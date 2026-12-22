@@ -539,6 +539,8 @@ describe('eoSnapshotToTafKravGrafDocument', () => {
         stamdata: { skadedato: iso('2024-06-01') } as EoSnapshot['input']['stamdata'],
         erstatningsopgoerelse: {
           ...snapshot.input.erstatningsopgoerelse,
+          // Ferien fradrages kun i en sag, der også efter sit input opgøres i arbejdsdage uden løn under ferie.
+          beregnesUdFra: 'Angivet dagsløn',
           ferieperioder: ferieperioder.map((p, index) => ({ id: `ferie-${index}`, fra: iso(p.fra), til: iso(p.til) })),
           loenindkomstAnsaettelsesforhold: [
             {

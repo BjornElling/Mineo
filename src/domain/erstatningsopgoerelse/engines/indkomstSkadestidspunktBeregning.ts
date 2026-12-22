@@ -13,7 +13,7 @@ import { buildIncomeForRanges, ansaettelsesforholdNavne, resolveAnsaettelsesforh
 import { buildLoenindkomstRateSegments, resolveAutoStoreBededagPct } from '../helpers/loenindkomstSatser';
 import { calculateTafAntalMaanederPraecis, calculateTafArbejdsdageBreakdown } from '../engines/tafCalculations';
 import { sumMaanedsbroekForInterval } from '../../dates/maanedsbroek';
-import { TAF_ARBEJDSDAG_TIL_MAANED_FAKTOR, TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
+import { fradragesFerieITafArbejdsdage, TAF_ARBEJDSDAG_TIL_MAANED_FAKTOR, TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
 import { getAngivetLoenBaseretPaa } from '../helpers/angivetLoenHelpers';
 import { formatDocumentMaanederTrimmed } from '../../../utils/documentMaanederFormatting';
 import type { Calculable, IndkomstSkadestidspunktModel } from '../shared/eoTypes';
@@ -332,11 +332,14 @@ export const buildIndkomstSkadestidspunkt = (
         }
       }
 
-      const loseFeriedage = typeof values.uspecificeredeFerieFridage === 'number' ? values.uspecificeredeFerieFridage : 0;
+      const ferieFradrages = fradragesFerieITafArbejdsdage(values);
+      const loseFeriedage = ferieFradrages && typeof values.uspecificeredeFerieFridage === 'number'
+        ? values.uspecificeredeFerieFridage
+        : 0;
       const arbejdsdageBreakdown = calculateTafArbejdsdageBreakdown(
         periodeTilBeregning.fra,
         periodeTilBeregning.til,
-        values.fravaerPerioder ?? [],
+        ferieFradrages ? values.fravaerPerioder ?? [] : [],
         loseFeriedage,
         { kind: 'beregningsgrundlag', oevrigeFravaersdage }
       );

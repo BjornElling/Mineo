@@ -816,8 +816,8 @@ const dagAntalValidators = (field: string): readonly FieldValidator<number | und
     },
 ];
 
-// «Løse ferie-/feriefridage» er det faglige navn for dagene – samme navn som TAF-tabellens kolonne. Skjult i
-// måneder; se `erBeregningsperiodeFerieRelevant`.
+// «Løse ferie-/feriefridage» er det faglige navn for dagene – samme navn som TAF-tabellens kolonne. Skjult, når
+// ferie ikke fradrages; se `erBeregningsperiodeFerieRelevant`.
 export const eoUspecificeredeFerieFridageField = integerField(
   'uspecificeredeFerieFridage', 'Løse ferie-/feriefridage',
   dagAntalValidators('uspecificeredeFerieFridage'),
@@ -982,7 +982,7 @@ export const eoTafPeriodeLoseFeriedageField = defineStructuralField<number | und
   controlKind: 'text',
   createEmptySection: createEmptyErstatningsopgoerelseSection,
   validators: [integerBoundsValidator('eo.tafPerioder.loseFeriedage.bounds', 0, undefined)],
-  // Skjult, når TAF opgøres i måneder; se `erTafLoseFeriedageRelevant`.
+  // Skjult, når ferie ikke fradrages; se `erTafLoseFeriedageRelevant`.
   relevance: whenEo(tafLoseFeriedageRelevant),
 });
 
@@ -999,7 +999,7 @@ export const eoFerieperiodeTilField = ferieperiodeDates.til;
 
 // fravaerPerioder (samme rækkeform som ferieperioder)
 export const eoFravaerPerioderCollection = topLevelCollection<FerieperiodeRow>('fravaerPerioder', isFerieRowEmpty);
-// Skjult i måneder og uden for en beregningsperiode; se `erBeregningsperiodeFerieRelevant`.
+// Skjult uden for en beregningsperiode, og når ferie ikke fradrages; se `erBeregningsperiodeFerieRelevant`.
 const fravaerPeriodeDates = rowDatePair('fravaerPerioder', 'fra', 'til', 'Fra o.m.', 'Til o.m.', {
   fra: systemrammeRelationalSpec,
   til: systemrammeRelationalSpec,

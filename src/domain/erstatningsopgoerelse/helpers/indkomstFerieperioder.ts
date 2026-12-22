@@ -1,6 +1,7 @@
 import type { ErstatningsopgoerelseValues, FerieperiodeRow } from '../../../schemas/formSchemas';
 import { isISODateString, type ISODateString } from '../../../types/branded';
 import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
+import { fradragesFerieITafArbejdsdage, type TafBeregningsenhedInput } from './tafBeregningsenhed';
 
 export type IndkomstFerieperioderInput = Pick<
   ErstatningsopgoerelseValues,
@@ -24,8 +25,9 @@ const clipTo = (rows: readonly FerieperiodeRow[], ranges: readonly Range[]): Fer
   });
 
 /**
- * De ferieperioder, lønnen fordeles efter i arbejdsdage – hver tabel KUN i sin egen periode: «Ferie i
- * beregningsperioden» i beregningsperioden og TAF-afsnittets «Evt. ferie i TAF-perioden» i TAF-perioderne.
+ * De registrerede ferieperioder, hver tabel KUN i sin egen periode: «Ferie i beregningsperioden» i
+ * beregningsperioden og TAF-afsnittets «Evt. ferie i TAF-perioden» i TAF-perioderne. Om lønnen også fordeles uden
+ * om dem, afgør `resolveFradragneIndkomstFerieperioder`.
  *
  * De to tabeller må ikke lægges sammen over hele tidslinjen. En TAF-ferie dateret i (eller lige før) en
  * beregningsperiode efter skaden ville da ændre, hvordan en lønrække fordeles i beregningsperioden, mens
@@ -45,3 +47,12 @@ export const resolveIndkomstFerieperioder = (values: IndkomstFerieperioderInput)
   if (beregningsperiode === undefined) return tafFerie;
   return [...clipTo(values.fravaerPerioder ?? [], [beregningsperiode]), ...tafFerie];
 };
+
+/**
+ * De ferieperioder, lønnens fordeling i arbejdsdage springer over. Er ferien betalt med løn, er det ingen: lønnen
+ * fordeles da på de samme dage, som nævneren tæller (`fradragesFerieITafArbejdsdage`).
+ */
+export const resolveFradragneIndkomstFerieperioder = (
+  values: IndkomstFerieperioderInput & TafBeregningsenhedInput
+): readonly FerieperiodeRow[] =>
+  fradragesFerieITafArbejdsdage(values) ? resolveIndkomstFerieperioder(values) : [];

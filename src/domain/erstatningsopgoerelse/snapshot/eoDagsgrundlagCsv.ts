@@ -13,7 +13,7 @@ import type { SvieSmerteConstrainedPeriod } from '../engines/svieSmerteEngine';
 import { buildTafArbejdsdageSet } from '../engines/loenudviklingBeregning';
 import { ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn } from '../helpers/indtaegtPerioder';
 import { resolveIndkomstFerieperioder } from '../helpers/indkomstFerieperioder';
-import { TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
+import { fradragesFerieITafArbejdsdage, TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
 import { resolveTafCutoffDates, vaelgTafOphoersgrund, type IsoRange, type TafCutoffKilde } from '../validation/tafPeriodConstraints';
 
 const WAGE_COLUMNS = [
@@ -115,11 +115,12 @@ export const buildEoDagsgrundlag = (args: Readonly<{
   const ferie = buildFerieDageSet(resolveIndkomstFerieperioder(values), new Set(dates));
   const tafWorkdays = buildTafArbejdsdageSet(values, tafRanges);
   const monthly = tafNetto?.tafBeregningsenhed === TAF_BEREGNES_SOM.MAANEDER;
+  const ferieFradrages = fradragesFerieITafArbejdsdage(values);
   const workdays = new Set(dates.filter((date) => monthly
     ? isWeekdayUtc(isoDateToDate(date))
     : tafDates.has(date)
       ? tafWorkdays.has(date)
-      : isWeekdayUtc(isoDateToDate(date)) && !sh.has(date) && !ferie.has(date)));
+      : isWeekdayUtc(isoDateToDate(date)) && !sh.has(date) && !(ferieFradrages && ferie.has(date))));
 
   const names = ansaettelsesforholdNavne(values.loenindkomstAnsaettelsesforhold);
   const columns: CsvDayColumn[] = [];

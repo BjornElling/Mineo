@@ -4,7 +4,7 @@ import type { ISODateString } from '../../../types/branded';
 import { isISODateString } from '../../../types/branded';
 import { amountValueToNumber } from '../../../utils/expressionAmount';
 import { buildBeregningsperiodeRange, buildIncomeForRanges, ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn, type IncomePeriodResult, type IsoRange } from '../helpers/indtaegtPerioder';
-import { TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
+import { fradragesFerieITafArbejdsdage, TAF_BEREGNES_SOM, type TafBeregningsenhed } from '../helpers/tafBeregningsenhed';
 import { beregnArbejdsdageOgMaaneder } from './arbejdsdageMaaneder';
 import { resolveBeregningsperiodeEmployerAtReguleringsdato } from './indkomstSkadestidspunktBeregning';
 import { getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde, type LoenudviklingSource } from '../helpers/angivetLoenHelpers';
@@ -46,9 +46,12 @@ export const buildTafArbejdsdageSet = (
   values: TafCalculationValues,
   tafRanges: readonly IsoRange[]
 ): ReadonlySet<ISODateString> => {
-  return buildTafArbejdsdageSetFromRows(values.tafPerioder ?? [], values.ferieperioder ?? [], {
-    authoritativeRanges: tafRanges,
-  });
+  const tafPerioder = values.tafPerioder ?? [];
+  if (!fradragesFerieITafArbejdsdage(values)) {
+    return buildTafArbejdsdageSetFromRows(
+      tafPerioder.map((row) => ({ ...row, loseFeriedage: undefined })), [], { authoritativeRanges: tafRanges });
+  }
+  return buildTafArbejdsdageSetFromRows(tafPerioder, values.ferieperioder ?? [], { authoritativeRanges: tafRanges });
 };
 
 // Scanner hele sættet pr. kald (O(sæt)). Kaldes i segment-løkker, men sættet er præbygget (ikke

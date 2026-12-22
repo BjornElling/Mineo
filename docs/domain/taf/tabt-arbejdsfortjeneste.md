@@ -32,18 +32,25 @@ Beregningsgrundlaget (referenceperioden) og TAF-kravet følger altid samme enhed
 
 | Aspekt | Måneder | Arbejdsdage |
 |---|---|---|
-| Opgørelsesmetode | Kalenderdage, inkl. ferie og SH-dage | Hverdage (man-fre) ekskl. daterede feriedage og SH-dage |
-| Løse ferie-/feriefridage | Fratrækkes **ikke** – kolonnen skjules i TAF-tabellen | Placeres på de første ledige hverdage og fratrækkes |
+| Opgørelsesmetode | Kalenderdage, inkl. ferie og SH-dage | Hverdage (man-fre) ekskl. SH-dage og – uden løn under ferie – daterede feriedage |
+| Løse ferie-/feriefridage | Fratrækkes **ikke** – kolonnen skjules i TAF-tabellen | Uden løn under ferie: placeres på de første ledige hverdage og fratrækkes. Ellers som i måneder |
 | Øvrigt fravær uden løn | Reducerer **kun** beregningsgrundlaget (4,8 % af en måned pr. dag) | Reducerer **kun** beregningsgrundlaget |
 | TAF-kravet selv | Påvirkes ikke af fravær (brugeren afgrænser perioderne manuelt) | Påvirkes ikke af «øvrigt fravær» (brugeren afgrænser perioderne manuelt) |
 
 Faktor: 1 arbejdsdag = 0,048 måneder (4,8 %).
 
-**Skjult i måneder, men ikke ferieperioderne.** Kolonnen «Løse ferie-/feriefridage» skjules, når TAF opgøres i
-måneder: hverken TAF-kravet eller sygeferiegodtgørelsen læser den. Skjult er ikke udfyldt – descriptorens relevans
-(`erTafLoseFeriedageRelevant`) giver værdien som tom for alle læsere, men den bevares og kommer tilbage, hvis enheden
-skifter. «Evt. ferie i TAF-perioden» vises derimod i begge enheder, fordi sygeferiegodtgørelsen bruger
-ferieperioderne også i måneder.
+**Løn under ferie i arbejdsdage.** «Løn på helligdage» = SH-udbetaling giver arbejdsdage, selv om alle
+ansættelsesforhold med løn i beregningsperioden har «Fuld løn under ferie» = Ja. Lønnen dækker da feriedagene, og ferien
+fradrages hverken i beregningsgrundlaget eller i TAF-perioden (`fradragesFerieITafArbejdsdage`). Blev den trukket fra
+nævneren, ville 420.000 kr. i årsløn med 12,5 % feriegodtgørelse give en sygemeldt uden ferie ca. 522.000 kr. om året i
+stedet for ca. 472.500 kr. – overkompensationen (`feriegodtgoerelse-under-sygemelding.md`) blev regnet med to gange.
+Har blot ét af flere ansættelsesforhold ikke løn under ferie, fradrages ferien for dem alle.
+
+**Skjult uden feriefradrag, men ikke ferieperioderne.** Kolonnen «Løse ferie-/feriefridage» skjules, når ferie ikke
+fradrages – i måneder og ved løn under ferie: hverken TAF-kravet eller sygeferiegodtgørelsen læser den. Skjult er ikke udfyldt – descriptorens relevans
+(`erTafLoseFeriedageRelevant`) giver værdien som tom for alle læsere, men den bevares og kommer tilbage, hvis svaret
+skifter. «Evt. ferie i TAF-perioden» vises derimod altid, fordi sygeferiegodtgørelsen bruger ferieperioderne uanset
+enhed og løn under ferie.
 
 **Tabellernes afledte kolonner tæller det, der regnes med, og info-tooltippet siger rammen.** «TAF-måneder» /
 «TAF-arbejdsdage» tæller rækkens del inden for opgørelsen, og tooltippet siger «Kun TAF-måneder i EO-perioden
@@ -124,6 +131,8 @@ feriedage = daterede ferieperioder skåret til periodens hverdage
 løse_feriedage = placeres på de første ledige hverdage (ikke allerede SH eller ferie)
 TAF-dage = hverdage − SH-dage − feriedage − løse_feriedage
 ```
+
+Omfatter lønnen løn under ferie, er `feriedage` og `løse_feriedage` 0 (se «Beregningsenheden»).
 
 SH-dage beregnes algoritmisk (påskerelaterede helligdage + faste datoer) via `beregnHelligdage`. Store Bededag er
 helligdag til og med 2023 og almindelig arbejdsdag fra 1. januar 2024. Ved dagsløn er dagen dermed kompenseret
