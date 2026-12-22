@@ -7,7 +7,7 @@ import type { DependencySpec, EoRowModel, EoRowStatus } from './eoRowTypes';
 import type { FieldIssue } from '../../inputCore/inputIssue';
 import { isOffentligOverenskomstId } from '../../data/overenskomstRates';
 import { resolveKildeReguleringsIntervalIso } from '../erstatningsopgoerelse/helpers/reguleringKildeCoverage';
-import { getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde } from '../erstatningsopgoerelse/helpers/angivetLoenHelpers';
+import { EO_ANGIVET_LOEN_ID, getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde } from '../erstatningsopgoerelse/helpers/angivetLoenHelpers';
 import { resolveAnvendtReguleringsdato } from '../erstatningsopgoerelse/helpers/eoSharedUtils';
 import {
   MANUEL_ANGIVET_SUPPLEMENT_FELTER,
@@ -57,7 +57,10 @@ import type { FieldAddress } from '../../inputCore/fieldAddress';
 import type { OffentligeYdelserTableColumnKey } from '../../types/table';
 import { buildTafRanges, resolveTafBoundaryDatesInSkadetPeriode } from '../erstatningsopgoerelse/helpers/indtaegtPerioder';
 import { STORE_BEDEDAG_START } from '../../data/indskudteLoentillaeg';
-import { erOffentligtLoenreguleret } from '../loen/offentligeYdelserForSag';
+import { foelgerOffentligeRegler } from '../loen/loenpakkeregler';
+import { resolveArbejdsgiveradvarsler } from '../erstatningsopgoerelse/helpers/arbejdsgiverkontrol';
+import { findManglendeLoenregelsvar } from '../erstatningsopgoerelse/helpers/manglendeLoenregelsvar';
+import { findManglendePensionssatser } from '../erstatningsopgoerelse/helpers/offentligeSatsmangler';
 import { resolveManualRegulationIssue } from './eoManualRegulationIssue';
 import {
   formatManualRegulationRowName,
@@ -273,6 +276,7 @@ export const buildEoIndkomstRows = (
   const sections = buildIndkomstSectionStatuses(values, loenindkomstKortFieldIssues, loenindkomstSatsTabelFieldIssues);
   // Et ansættelsesforhold med samlet negativ løn i en periode spærrer (`negativeIndkomstkilder.ts`).
   const negativeIndkomstkilder = resolveNegativeIndkomstkilder(values, skadedato);
+  const manglendePension = findManglendePensionssatser(values, { skadedato });
   const tillaegSomBeloebVedDelvis = resolveTillaegSomBeloebVedDelvis(values, { skadedatoISO: skadedato });
   sections.forEach((section) => {
     const employment = (values.loenindkomstAnsaettelsesforhold ?? []).find((item) => item.id === section.id);
@@ -320,9 +324,27 @@ export const buildEoIndkomstRows = (
           : `${satsLabel}, ${formatManualRegulationRowName(employment?.loenindkomstSatsTableData[index], index)}`,
         displayValue: fund === undefined ? 'Ja' : formatStatusMessage(fund.severity, fund.message),
         status: fund?.severity ?? 'ok',
-        ...(rowId === undefined ? {} : {
-          focusTarget: { kind: 'fieldAddress' as const, address: eoLoenindkomstSatsFields.feriePct.bind(section.id, rowId).address },
+        ...(fund === undefined ? {} : {
+          focusTarget: {
+            kind: 'fieldAddress' as const,
+            address: rowId === undefined
+              ? eoEmploymentFields[fund.field].bind(section.id).address
+              : eoLoenindkomstSatsFields.feriePct.bind(section.id, rowId).address,
+          },
         }),
+      });
+    }
+    for (const { felt, besked } of manglendePension.filter(({ ansaettelsesforholdId }) => ansaettelsesforholdId === section.id)) {
+      rows.push({
+        id: `loenindkomst.${section.id}.pensionMangler`,
+        employmentId: section.id,
+        label: 'Pension',
+        displayValue: formatStatusMessage('error', besked),
+        status: 'error',
+        message: besked,
+        summaryDisplay: 'messageOnly',
+        summaryText: besked,
+        focusTarget: { kind: 'fieldAddress', address: eoEmploymentFields[felt].bind(section.id).address },
       });
     }
 
@@ -463,6 +485,35 @@ export const buildEoIndkomstRows = (
     }
   });
 
+  // «Arbejdsgiver» på kortene og ved den angivne løn: et manglende svar blokerer, en modstrid er en advarsel.
+  const arbejdsgiverRaekke = (
+    ejerId: string,
+    navn: 'arbejdsgiverMangler' | 'arbejdsgiverModstrid',
+    label: string,
+    status: 'error' | 'warning',
+    message: string,
+    address: FieldAddress,
+  ): EoRowModel => ({
+    id: ejerId === EO_ANGIVET_LOEN_ID ? `taf.beregningsgrundlag.loenudvikling.${ejerId}.${navn}` : `loenindkomst.${ejerId}.${navn}`,
+    ...(ejerId === EO_ANGIVET_LOEN_ID ? {} : { employmentId: ejerId }),
+    label,
+    displayValue: formatStatusMessage(status, message),
+    status,
+    message,
+    summaryDisplay: 'messageOnly',
+    summaryText: message,
+    focusTarget: { kind: 'fieldAddress', address },
+  });
+  rows.push(
+    ...findManglendeLoenregelsvar(values).map(({ ejerId, felt, besked }) => arbejdsgiverRaekke(
+      ejerId, 'arbejdsgiverMangler', felt === 'arbejdsgiver' ? 'Arbejdsgiver' : 'Offentligt område', 'error', besked,
+      ejerId === EO_ANGIVET_LOEN_ID ? eoAngivetLoenFields[felt].bind().address : eoEmploymentFields[felt].bind(ejerId).address,
+    )),
+    ...resolveArbejdsgiveradvarsler(values, { skadedato }).flatMap(({ ejerId, tekst, fund: [foerste] }) => foerste === undefined
+      ? []
+      : [arbejdsgiverRaekke(ejerId, 'arbejdsgiverModstrid', 'Arbejdsgiver', 'warning', tekst, foerste.felt.address)]),
+  );
+
   const loenudviklingsKilde = resolveLoenudviklingKilde(values);
 
   // Advarslen kræver både en relevant knap og en TAF-periode fra tillæggets virkningsdato.
@@ -487,9 +538,8 @@ export const buildEoIndkomstRows = (
     );
     if (
       storeBededagFravalgtAdvarsel !== undefined
-      // En offentligt ansat får tillægget efter områdets aftale, uanset brugerens valg.
-      && !erOffentligtLoenreguleret(ansaettelsesforhold)
       && erStoreBededagstillaegRelevant({
+        offentligeRegler: foelgerOffentligeRegler(ansaettelsesforhold),
         beregnesUdFra: values.beregnesUdFra,
         loenPaaHelligdage: ansaettelsesforhold.loenPaaHelligdage,
         reguleringsform: ansaettelsesforhold.loenudviklingBeregningsgrundlag,
@@ -689,6 +739,7 @@ export const buildEoIndkomstRows = (
           ...(cell === undefined ? {} : { focusTarget: { kind: 'fieldAddress' as const, address: cell.address } }),
           dependsOn: [{ kind: 'id', id: valgtReguleringRowId }],
         });
+      });
     // Et tillæg over selve trinlønnen er gult: typisk en månedssats angivet pr. time.
     resolveAnciennitetstillaegOverTrinloenAdvarsler(values, { skadedato })
       .filter((advarsel) => advarsel.ownerKey === ansaettelsesforhold.id)
@@ -705,7 +756,6 @@ export const buildEoIndkomstRows = (
           ...(cell === undefined ? {} : { focusTarget: { kind: 'fieldAddress' as const, address: cell.address } }),
           dependsOn: [{ kind: 'id', id: valgtReguleringRowId }],
         });
-      });
       });
 
     const anvendtReguleringsdato = resolveAnvendtReguleringsdato({

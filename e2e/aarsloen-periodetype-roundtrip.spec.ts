@@ -5,6 +5,7 @@ import {
   setFieldValueAndSettle,
   setVerbatimFieldValueAndSettle,
   test,
+  vaelgArbejdsgiver,
 } from './support/mineoTest';
 
 test.describe('Årslønnens periodeskift', () => {
@@ -15,6 +16,7 @@ test.describe('Årslønnens periodeskift', () => {
   }) => {
     await login(page);
     await openPage(page, 'Årslønsberegning');
+    await vaelgArbejdsgiver(page);
 
     const table = page.locator('[data-mineo-table-navigation="true"]');
     const firstRow = table.locator('tbody tr').first();

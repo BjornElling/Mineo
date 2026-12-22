@@ -18,6 +18,7 @@ import {
   type Fritvalgsvalg,
   type Kilde,
   type NonEmpty,
+  type OffentligtOmraade,
   type Regelsaet,
   type Satsgruppe,
   type Satsserie,
@@ -152,6 +153,21 @@ export const resolveFerieform = (felter: Readonly<{
 }>): Ferieform => {
   if (felter.ansaettelsesform === 'Timelønnet') return 'timeloennet';
   return felter.fuldLoenUnderFerie === 'Ja' ? 'loenUnderFerie' : 'feriegodtgoerelseEfterValg';
+};
+
+/**
+ * Retten til 6. ferieuge, og om brugeren spørges om den. Timelønnede i kommuner og regioner har altid ret. I staten kræver
+ * ugen ret til fuld løn under sygdom, så timelønnede begynder med Nej. Månedslønnede begynder med Ja.
+ */
+export const resolveOffentligSjetteFerieuge = (
+  omraade: OffentligtOmraade,
+  ferieform: Ferieform,
+  svar: JaNej | undefined,
+): Readonly<{ ret: JaNej; spoerges: boolean }> => {
+  if (ferieform !== 'timeloennet') return { ret: svar ?? 'Ja', spoerges: ferieform === 'loenUnderFerie' };
+  return OFFENTLIGE_LOENREGLER.omraader[omraade].sjetteFerieugeForTimeloennede === 'alle'
+    ? { ret: 'Ja', spoerges: false }
+    : { ret: svar ?? 'Nej', spoerges: true };
 };
 
 export const resolveOffentligeYdelser = (
@@ -303,8 +319,7 @@ export const resolveOffentligeYdelser = (
   };
   const egenFeriesats: Satsdel = { betegnelse: 'Angivet sats', pct: forhold.ferieydelse?.egenSats ?? 0 };
 
-  const timeloennetHarRet = omraade.sjetteFerieugeForTimeloennede === 'alle' || forhold.retTilSjetteFerieuge === 'Ja';
-  const harSjetteFerieuge = ferieform === 'timeloennet' ? timeloennetHarRet : forhold.retTilSjetteFerieuge !== 'Nej';
+  const harSjetteFerieuge = resolveOffentligSjetteFerieuge(regelsaet.omraade, ferieform, forhold.retTilSjetteFerieuge).ret === 'Ja';
   /** Rummer brugerens egen feriegodtgørelse allerede 6. ferieuge, lægges ugens afløser ikke oveni. */
   let egenSatsMedSjetteFerieuge = false;
 
@@ -350,7 +365,7 @@ export const resolveOffentligeYdelser = (
     } else if (sats && ferieform !== 'loenUnderFerie') {
       egenSatsMedSjetteFerieuge = gruppe === 'egenSats' && erFeriegodtgoerelseMedSjetteFerieuge(sats.pct);
       // Brugerens egen sats er hele feriegodtgørelsen på lønsedlen, så 6. ferieuge lægges ikke oveni.
-      const sjetteFerieuge = ferieform === 'timeloennet' && timeloennetHarRet && gruppe !== 'egenSats'
+      const sjetteFerieuge = ferieform === 'timeloennet' && harSjetteFerieuge && gruppe !== 'egenSats'
         && slaaSatsOp(omraade.sjetteFerieuge, dato).status !== 'ophoert'
         ? kraevSats(omraade.sjetteFerieuge, 'ferieydelse', '6. ferieuge')
         : undefined;

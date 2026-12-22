@@ -121,6 +121,7 @@ const INDEPENDENT_OVERENSKOMST_MODSTRIDENDE_VALG_VALUES: ErstatningsopgoerelseVa
     id: 'af-overenskomst',
     navnPaaArbejdssted: undefined,
     harOverenskomst: false,
+    arbejdsgiver: 'Privat',
     overenskomstId: 'bygge-anlaeg',
     ansatPaaSkadestidspunktet: true,
     ansaettelsesforholdOphoert: false,

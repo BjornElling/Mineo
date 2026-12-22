@@ -51,7 +51,7 @@ const hydrateAarsloen = (
 ): void => {
   const input = catalog.validateSettledInput({
     sections: {
-      stamdata, satser: null, aarsloen, faellesAarsloen: null, renteberegning: null,
+      stamdata, satser: null, aarsloen: aarsloen === null ? null : { arbejdsgiver: 'Privat', ...aarsloen }, faellesAarsloen: null, renteberegning: null,
       varigemen: null, forsoergertab: null, erstatningsopgoerelse: null, erhvervsevnetab: null,
     },
     rejectedInputs: {},

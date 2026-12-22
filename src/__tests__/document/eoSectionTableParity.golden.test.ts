@@ -199,7 +199,7 @@ const buildLoenOgYdelserFixture = (): EoFixture => {
   ];
   eo.loenindkomstAnsaettelsesforhold = [
     {
-      ...createDefaultLoenindkomstAnsaettelsesforhold(),
+      ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
       id: 'af-1',
       navnPaaArbejdssted: 'Kerteminde Kommune',
       // Golden-tallene er regnet MED Store Bededagstillægget, som nu kræver et eksplicit tilvalg

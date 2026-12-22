@@ -58,6 +58,11 @@ export type ChoiceFieldProps<
   crossFieldIssue?: FieldIssue;
   /** Ikke-blokerende feltadvarsel (gul ring + tooltip) – samme kontrakt som `TextField`/`DateField`. */
   warning?: FieldWarning;
+  /**
+   * Den værdi, listen viser, når feltet selv er tomt og læses som et udgangspunkt fra et andet valg. Kun visning: et valg
+   * gemmes altid i feltet. Samme kontrakt som `MappedToggleField.shownValue`.
+   */
+  shownValue?: NoInfer<TValue>;
 }>;
 
 const ChoiceField = <
@@ -82,6 +87,7 @@ const ChoiceField = <
   immediateCommitOverride,
   crossFieldIssue,
   warning,
+  shownValue,
 }: ChoiceFieldProps<TValue, TCanonical>): React.ReactElement => {
   const accessibleName = useFieldLabel(field);
   const resolvedAllowEmpty = resolveChoiceAllowEmpty(field, allowEmpty, 'ChoiceField');
@@ -106,8 +112,9 @@ const ChoiceField = <
   const hasError = issueText.message !== undefined;
 
   // `allowEmpty=false` kræver en defineret værdi; descriptorens tomværdi (fx 'dage') er den gyldige default.
-  if (!resolvedAllowEmpty || emptyUiValue !== undefined) {
-    const value = controller.value;
+  // Et vist udgangspunkt er også en værdi, så listen har ingen tom mulighed ved siden af det.
+  if (!resolvedAllowEmpty || emptyUiValue !== undefined || shownValue !== undefined) {
+    const value: TValue | undefined = controller.value ?? shownValue;
     if (value === undefined && emptyUiValue === undefined) {
       throw new Error(`ChoiceField(${field.descriptor.id}): allowEmpty=false kræver en defineret værdi`);
     }

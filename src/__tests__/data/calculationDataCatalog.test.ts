@@ -92,7 +92,7 @@ describe('calculationDataCatalog', () => {
       'lovbestemte-satser': '35c6e46e47d972620826e525e87b1e5549b40d01e2473e98764d0db8ca223b37',
       'offentlig-loen-kl': 'eefc41377cd9106a097d1e76178a34583ea355cd854df4199c345db68bf5d64b',
       'offentlig-loen-rltn': 'e2974f3cf18a769be9525d095c8fee668dfdd681102c108c988aa9cef800aa84',
-      'offentlige-loenregler': '82b22f192f86a9af30b19febfa38c354ec62d942a33e9a11d7f1f9106f187277',
+      'offentlige-loenregler': '211bef456c8f84c670131f75a452fcb52a6565b5e606b4d30bdc7f40743203e3',
       // Faglærte-overenskomstens fritvalg er 0, ikke null. Emballageoverenskomsten (fra 01-03-2017) er med.
       // Hver private overenskomst angiver, om 6. ferieuge er indeholdt i dens satser (`sjetteFerieuge`).
       overenskomster: '2b202e9c66226c16ec85c4df04eca662e36020d1925f87459679f6cdb104efee',

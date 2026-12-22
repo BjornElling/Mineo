@@ -23,7 +23,7 @@ const createValues = (): ErstatningsopgoerelseValues => ({
   ...createErstatningsopgoerelseInitialValues(),
   loenindkomstAnsaettelsesforhold: [
     {
-      ...createDefaultLoenindkomstAnsaettelsesforhold(),
+      ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
       navnPaaArbejdssted: 'Arbejdssted 1',
     },
   ],
@@ -174,13 +174,13 @@ describe('buildEoSygeferiegodtgoerelseRows', () => {
     values.kravPaaTabtArbejdsfortjeneste = 'Ja';
     values.loenindkomstAnsaettelsesforhold = [
       {
-        ...createDefaultLoenindkomstAnsaettelsesforhold(),
+        ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
         id: 'af-ikke-aktiv-1',
         navnPaaArbejdssted: 'Tidligere arbejde 1',
         ansatPaaSkadestidspunktet: false,
       },
       {
-        ...createDefaultLoenindkomstAnsaettelsesforhold(),
+        ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
         id: 'af-ikke-aktiv-2',
         navnPaaArbejdssted: 'Tidligere arbejde 2',
         ansatPaaSkadestidspunktet: false,

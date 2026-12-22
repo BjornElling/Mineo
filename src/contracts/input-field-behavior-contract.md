@@ -452,6 +452,9 @@ hvert felt i produktionskataloget skal et for langt paste faktisk blive afkortet
 - Almindelig tastning bruger typeahead (`keyboard-navigation.md` §Dropdown-typeahead).
 - Valg af menupunkt committes straks. Escape og klik uden for dropdownen lukker uden at ændre valget.
 - Delete/Backspace rydder et fokuseret dropdownvalg straks, bortset fra dropdowns, der ikke må være tomme.
+- **Et felt kan vise en værdi, der følger af et andet valg** (`shownValue` på `ChoiceField` og `MappedToggleField`), fx «Offentlig» efter en
+  offentlig overenskomst. Værdien vises kun og gemmes ikke. Vælger brugeren selv, gemmes valget, også når det er magen til. Listen har
+  ingen tom mulighed ved siden af den viste værdi.
 
 **Hvert tastetryk, der ændrer valget, er sin egen handling i undo/redo** (udviklerens afgørelse). Bladrer
 brugeren med bogstavtasten i en lukket dropdown – `Arbejdssituation` har fire valgmuligheder, der begynder med

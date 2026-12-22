@@ -1,6 +1,9 @@
 import { erStoreBededagstillaegRelevant } from '../../../../domain/loen/storeBededagstillaeg';
 import { Box, MenuItem, Typography } from '@mui/material';
 import OverenskomstVaelger from '../../../common/OverenskomstVaelger';
+import { AnsaettelsesformRow, ArbejdsgiverRow, OffentligtOmraadeRow } from '../../../common/loenregler/LoenregelRows';
+import OffentligeSatsfelter, { type Feltfeedback, type OffentligeSatsbindinger } from '../../../common/loenregler/OffentligeSatsfelter';
+import Loenoversigt from '../../../common/loenregler/Loenoversigt';
 import AddIcon from '@mui/icons-material/Add';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
@@ -61,6 +64,9 @@ import { useReguleringDocumentAction } from '../../../../domain/erstatningsopgoe
 import { APP_ROUTES } from '../../../../config/pageNavigation';
 import { EO_TAB_KEYS } from '../../../../config/eoTabKeys';
 import { capitalizeFirstCharDa } from '../../../../utils/formatUtils';
+import { foelgerOffentligeRegler, resolveRelevanteLoenregelfelter } from '../../../../domain/loen/loenpakkeregler';
+import { OFFENTLIG_BELOEB_HJAELP } from '../../../../domain/loen/offentligeLoentekster';
+import { createOverenskomstskiftCommit } from '../../../../domain/loen/overenskomstskiftCommit';
 import { createFieldWarning } from '../../../../inputCore/fieldWarning';
 import { activeFieldIssue } from '../../../../inputCore/inputIssue';
 import { erLoenudviklingFeltRelevant } from '../../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
@@ -107,10 +113,10 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
     skadedato,
     skadestype,
     satsIssues,
-    feriePctAdvarselByAfId,
+    satsWarnings,
     ferieydelseOmregningByAfId,
+    offentligSatsvisningByAfId,
     tillaegSomBeloebAdvarselByAfId,
-    satsTabelWarnings,
     getSatsTabelLaasning,
     tableCellWarningsByAfId,
     ukendteSatserByAfId,
@@ -187,10 +193,15 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
   const satsIssueFor = (descriptor: { bind: (...ids: readonly string[]) => FieldRef<number | undefined> }) =>
     satsIssues.get(serializeFieldAddress(field(descriptor).address));
   const feriePctIssue = satsIssueFor(eoEmploymentFields.feriePct);
-  // En usædvanligt høj sats er en gul, ikke-blokerende advarsel – ringen bæres af `warning`, ikke af
-  // fejlkanalen, så den hverken farves rød eller spærrer.
-  const feriePctAdvarsel = feriePctAdvarselByAfId[af.id];
-  const feriePctWarning = feriePctAdvarsel === undefined ? undefined : createFieldWarning(feriePctAdvarsel);
+  // En usædvanlig sats og en sats, der strider mod «Arbejdsgiver», er gule og ikke-blokerende – ringen bæres af
+  // `warning`, ikke af fejlkanalen, så den hverken farves rød eller spærrer.
+  const warningFor = <T,>(ref: FieldRef<T>) => {
+    const warning = satsWarnings.get(serializeFieldAddress(ref.address));
+    return warning === undefined ? {} : { warning };
+  };
+  const offentligSatsvisning = offentligSatsvisningByAfId.get(af.id);
+  const loenregelfelter = resolveRelevanteLoenregelfelter(af);
+  const offentligeRegler = foelgerOffentligeRegler(af);
   const ferieydelseOmregning = ferieydelseOmregningByAfId.get(af.id);
   const sjetteFerieugeIndeholdt = resolveSjetteFerieugeIndeholdtTekst({ beregnesUdFra }, af, 'felt');
   const tillaegSomBeloebWarning = tillaegSomBeloebAdvarselByAfId.has(af.id)
@@ -296,6 +307,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
         <PercentField
           field={field(eoEmploymentFields[satsField])}
           location={location(satsField)}
+          {...warningFor(field(eoEmploymentFields[satsField]))}
           {...shared}
         />
       );
@@ -362,10 +374,60 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
   })();
   const reguleringsDatoInterval = formatReguleringsDatoInterval(reguleringsDatoIntervalData);
 
+  const binding = <T,>(descriptor: { bind: (...ids: readonly string[]) => FieldRef<T> }, name: string) =>
+    ({ field: field(descriptor), location: location(name), name: `${af.id}:${name}` });
+  const satsbindinger: OffentligeSatsbindinger = {
+    pensionSatsvalg: binding(eoEmploymentFields.pensionSatsvalg, 'pensionSatsvalg'),
+    pensionPct: binding(eoEmploymentFields.pensionPct, 'pensionPct'),
+    fritvalgSatsvalg: binding(eoEmploymentFields.fritvalgSatsvalg, 'fritvalgSatsvalg'),
+    fritvalgPct: binding(eoEmploymentFields.fritvalgPct, 'fritvalgPct'),
+    ferietillaegSatsvalg: binding(eoEmploymentFields.ferietillaegSatsvalg, 'ferietillaegSatsvalg'),
+    feriePct: binding(eoEmploymentFields.feriePct, 'feriePct'),
+    shSo: { shSoPct: binding(eoEmploymentFields.shSoPct, 'shSoPct'), storeBededagName: `${af.id}:storeBededagPct` },
+  };
+  /** Satsfelternes røde fejl fra satsvurderingen og lønudviklingen og deres gule ringe. */
+  const satsFeedbackFor = <T,>(ref: FieldRef<T>): Feltfeedback => {
+    const key = serializeFieldAddress(ref.address);
+    const issue = satsIssues.get(key) ?? activeFieldIssue(loenudviklingIssues, key);
+    return { ...(issue === undefined ? {} : { crossFieldIssue: issue }), ...warningFor(ref) };
+  };
+
   /**
-   * «Fuld løn under ferie» og «Løn på helligdage» indgår i den sagsbrede TAF-enhed og kan dermed skifte
-   * fraværsdagenes enhed i sygeferiegodtgørelsen – også på de andre kort. Et sådant skift bekræftes først.
+   * «Fuld løn under ferie», «Løn på helligdage» og de valg, der afgør lønreglerne, indgår i den sagsbrede TAF-enhed og kan
+   * dermed skifte fraværsdagenes enhed i sygeferiegodtgørelsen – også på de andre kort. Et sådant skift bekræftes først.
    */
+  const arbejdsgiverBinding = binding(eoEmploymentFields.arbejdsgiver, 'arbejdsgiver');
+  const arbejdsgiverCommit = sfggEnhedsskift.choiceOverride({
+    ...arbejdsgiverBinding,
+    efter: (arbejdsgiver) => sfggEnhedsskift.efterKortvalg(af.id, { arbejdsgiver }),
+  });
+  const omraadeBinding = binding(eoEmploymentFields.offentligtOmraade, 'offentligtOmraade');
+  const ansaettelsesformBinding = binding(eoEmploymentFields.ansaettelsesform, 'ansaettelsesform');
+  const ansaettelsesformCommit = sfggEnhedsskift.choiceOverride({
+    ...ansaettelsesformBinding,
+    efter: (ansaettelsesform) => sfggEnhedsskift.efterKortvalg(af.id, { ansaettelsesform }),
+  });
+  const harOverenskomstField = field(eoEmploymentFields.harOverenskomst);
+  const harOverenskomstCommit = sfggEnhedsskift.toggleOverride({
+    field: harOverenskomstField,
+    location: location('harOverenskomst'),
+    efter: (harOverenskomst) => sfggEnhedsskift.efterKortvalg(af.id, { harOverenskomst }),
+  });
+  const overenskomstBinding = binding(eoEmploymentFields.overenskomstId, 'overenskomstId');
+  const overenskomstCommit = sfggEnhedsskift.choiceOverride({
+    ...overenskomstBinding,
+    efter: (overenskomstId) => sfggEnhedsskift.efterKortvalg(af.id, { overenskomstId }),
+    base: createOverenskomstskiftCommit({
+      ...overenskomstBinding,
+      nuvaerende: af.overenskomstId,
+      satsfelter: {
+        pensionSatsvalg: satsbindinger.pensionSatsvalg.field,
+        fritvalgSatsvalg: satsbindinger.fritvalgSatsvalg.field,
+        ferietillaegSatsvalg: satsbindinger.ferietillaegSatsvalg.field,
+        feriePct: satsbindinger.feriePct.field,
+      },
+    }),
+  });
   const fuldLoenUnderFerieField = field(eoEmploymentFields.fuldLoenUnderFerie);
   const feriePctLabel = useFieldLabel(field(eoEmploymentFields.feriePct));
   const loenPaaHelligdageField = field(eoEmploymentFields.loenPaaHelligdage);
@@ -405,6 +467,16 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
           />
         </Box>
       </Box>
+
+      <ArbejdsgiverRow
+        {...arbejdsgiverBinding}
+        valg={af}
+        commit={arbejdsgiverCommit}
+        {...loenudviklingIssueProps(arbejdsgiverBinding.field)}
+      />
+      {loenregelfelter.offentligtOmraade ? (
+        <OffentligtOmraadeRow {...omraadeBinding} {...loenudviklingIssueProps(omraadeBinding.field)} />
+      ) : null}
 
       <LabeledControlRow label={`Ansat på ${skadeEllerAnmeldelsesdato.labelLower}`}>
         {({ labelledBy, controlId }) => (
@@ -446,7 +518,8 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
       <LabeledControlRow label="Overenskomst">
         {({ labelledBy, controlId }) => (
           <ToggleField
-            field={field(eoEmploymentFields.harOverenskomst)}
+            field={harOverenskomstField}
+            commit={harOverenskomstCommit}
             location={location('harOverenskomst')}
             name={`${af.id}:harOverenskomst`}
             id={controlId}
@@ -458,7 +531,14 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
       <Box sx={{ display: showOverenskomst ? 'block' : 'none' }}>
         <OverenskomstVaelger
           namePrefix={af.id}
-          overenskomst={{ field: field(eoEmploymentFields.overenskomstId), location: location('overenskomstId') }}
+          overenskomst={{
+            field: overenskomstBinding.field,
+            location: overenskomstBinding.location,
+            commit: overenskomstCommit,
+            ...loenudviklingIssueProps(overenskomstBinding.field),
+          }}
+          valg={af}
+          flade="ansaettelsesforhold"
           loenmodtager={{
             field: field(eoEmploymentFilterFields.loenmodtager),
             location: location('overenskomstFilter.loenmodtager'),
@@ -472,8 +552,12 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
         />
       </Box>
 
+      {loenregelfelter.ansaettelsesform ? (
+        <AnsaettelsesformRow {...ansaettelsesformBinding} valg={af} commit={ansaettelsesformCommit} />
+      ) : null}
+
       {/* Kun ved beregningsperiode: ved angivet løn ændrer valget intet (`erFuldLoenUnderFerieRelevant`). */}
-      {erFuldLoenUnderFerieRelevant({ beregnesUdFra }) && (
+      {erFuldLoenUnderFerieRelevant({ beregnesUdFra }, af) && (
         <LabeledControlRow label="Fuld løn under ferie:">
           {({ labelledBy, controlId }) => (
             <MappedToggleField
@@ -482,6 +566,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
               checkedValue="Ja"
               uncheckedValue="Nej"
               commit={fuldLoenUnderFerieCommit}
+              {...warningFor(fuldLoenUnderFerieField)}
               name={`${af.id}:fuldLoenUnderFerie`}
               id={controlId}
               labelledBy={labelledBy}
@@ -499,6 +584,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
               uncheckedValue="Nej"
               // Uden et valg følger svaret «Overenskomst»; kun brugerens eget klik gemmes.
               shownValue={resolveRetTilSjetteFerieuge(af)}
+              {...warningFor(field(eoEmploymentFields.retTilSjetteFerieuge))}
               name={`${af.id}:retTilSjetteFerieuge`}
               id={controlId}
               labelledBy={labelledBy}
@@ -523,6 +609,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
             name={`${af.id}:loenPaaHelligdage`}
             width={185}
             allowEmpty={false}
+            {...loenudviklingIssueProps(loenPaaHelligdageField)}
           >
             <MenuItem value="Almindelig løn">Almindelig løn</MenuItem>
             <MenuItem value="SH-udbetaling">SH-udbetaling</MenuItem>
@@ -539,6 +626,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
         ansaettelsesforholdVedAngivetLoen: satsTabelAktiv
           ? { harLoenFraStart: harFaktiskLoenFraStoreBededagStart(af) }
           : undefined,
+        offentligeRegler,
       }) ? (
         <LabeledControlRow label="Beregn Store Bededagstillæg fra 1. januar 2024:">
           {({ labelledBy, controlId }) => (
@@ -578,7 +666,10 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
       )}
 
       <Box className="row--label-right-hover">
-        <Typography className="row--text">Tillæg angives som</Typography>
+        <Typography className="row--text">
+          Tillæg angives som
+          {offentligeRegler ? <InfoTooltipIcon title={OFFENTLIG_BELOEB_HJAELP} /> : null}
+        </Typography>
         <Box className="row--label-right-hover__content">
           <ChoiceField
             field={field(eoEmploymentFields.tillaegAngivesSom)}
@@ -594,7 +685,20 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
         </Box>
       </Box>
 
-      {af.tillaegAngivesSom !== TILLAEG_ANGIVES_SOM.BELOEB && !satsTabelAktiv ? (
+      {offentligSatsvisning === undefined ? null : (
+        <>
+          <Typography className="row--subheading">{satserHeading}</Typography>
+          <OffentligeSatsfelter
+            visning={offentligSatsvisning}
+            bindinger={satsbindinger}
+            ferieydelseTekst={ferieydelseOmregning}
+            feedbackFor={satsFeedbackFor}
+          />
+          <Loenoversigt oversigt={offentligSatsvisning.oversigt} />
+        </>
+      )}
+
+      {af.tillaegAngivesSom !== TILLAEG_ANGIVES_SOM.BELOEB && !satsTabelAktiv && offentligSatsvisning === undefined ? (
         <>
           <Typography className="row--subheading">{satserHeading}</Typography>
 
@@ -616,7 +720,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
                   location={location('feriePct')}
                   name={`${af.id}:feriePct`}
                   {...(feriePctIssue === undefined ? {} : { crossFieldIssue: feriePctIssue })}
-                  {...(feriePctWarning === undefined ? {} : { warning: feriePctWarning })}
+                  {...warningFor(field(eoEmploymentFields.feriePct))}
                   sx={{ width: '100px' }}
                 />
               </Box>
@@ -707,7 +811,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
             committedRows={af.loenindkomstSatsTableData}
             foersteRaekkeId={resolveFoersteSatsRaekkeId(af.id)}
             ruleIssues={loenudviklingIssues}
-            cellWarnings={satsTabelWarnings}
+            cellWarnings={satsWarnings}
             erCelleLaast={satsTabelLaasning.erCelleLaast}
             erKolonneLaast={satsTabelLaasning.erKolonneLaast}
             useSmallFont={true}

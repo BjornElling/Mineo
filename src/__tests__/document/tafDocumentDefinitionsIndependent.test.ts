@@ -78,7 +78,7 @@ const erstatningsopgoerelse: ErstatningsopgoerelseValues = {
     loseFeriedage: 0,
   }],
   loenindkomstAnsaettelsesforhold: [{
-    ...createDefaultLoenindkomstAnsaettelsesforhold(),
+    ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
     id: 'taf-definition-af-1',
     harOverenskomst: false,
     feriePct: 12.5,

@@ -8,7 +8,8 @@ import {
   resolveBeregningsperiodeFerieRamme,
   resolveTafFerieRamme,
 } from '../../../../domain/erstatningsopgoerelse/helpers/tafRowDerived';
-import { erBeregningsperiodeFerieRelevant, erLoenudviklingFeltRelevant, erMaanedsloenVedDelvisRelevant, erTafLoseFeriedageRelevant } from '../../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
+import { erBeregningsperiodeFerieRelevant, erLoenudviklingFeltRelevant, erMaanedsloenVedDelvisRelevant, erTafLoseFeriedageRelevant, resolveLoenregelvalgVedAngivetLoen, resolveRelevanteLoenregelfelterVedAngivetLoen } from '../../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
+import { resolveOffentligSatsvisningVedAngivetLoen } from '../../../../domain/erstatningsopgoerelse/helpers/offentligSatsvisning';
 import { resolveLoenudviklingFieldWarnings } from '../../../../domain/erstatningsopgoerelse/loenudviklingFieldWarnings';
 import { useAppSettings } from '../../../../contexts/useAppSettings';
 import { computeTafBeregningsenhed } from '../../../../domain/erstatningsopgoerelse/helpers/tafBeregningsenhed';
@@ -197,6 +198,11 @@ export function useEoOplysningerViewModel(
     const parsed = loenudviklingBaseDateISO === undefined ? null : parseISODate(loenudviklingBaseDateISO);
     return parsed == null ? '' : formatDanishDate(parsed);
   }, [loenudviklingBaseDateISO]);
+  // Satslisterne og «Sådan beregnes lønnen», når lønudviklingen følger en offentlig overenskomst.
+  const offentligSatsvisning = React.useMemo(
+    () => resolveOffentligSatsvisningVedAngivetLoen(values, stamdataValues, loenudviklingBaseDateISO),
+    [values, stamdataValues, loenudviklingBaseDateISO],
+  );
   const referencedato = resolveSkadeEllerAnmeldelsesdatoReference(stamdataValues.skadestype);
   const shouldShowReguleringsDatoInterval = loenudviklingBasis === 'Overenskomst' || (loenudviklingBasis === 'Statistik' && Boolean(eoLoenudvikling.loenudviklingStatistikModel)) || (loenudviklingBasis === 'KRL satstabel' && Boolean(eoLoenudvikling.loenudviklingKRLSatstabel)) || loenudviklingBasis === 'KL-lønaftaler';
   const reguleringsDatoIntervalData: ReguleringsDatoInterval | undefined = React.useMemo(() => {
@@ -236,6 +242,9 @@ export function useEoOplysningerViewModel(
     // Samme prædikat som felternes relevans, så synlighed og læsning ikke kan drive fra hinanden.
     showEoAnciennitetstillaegSection: erLoenudviklingFeltRelevant('anciennitet', loenudviklingRelevansInput),
     visLoenPaaHelligdage: erLoenudviklingFeltRelevant('loenPaaHelligdageVedAngivetLoen', loenudviklingRelevansInput),
+    loenregelvalg: resolveLoenregelvalgVedAngivetLoen(eoLoenudvikling),
+    loenregelfelter: resolveRelevanteLoenregelfelterVedAngivetLoen(eoLoenudvikling),
+    offentligSatsvisning,
     loenudviklingWarnings,
     loenudviklingBaseDateISO, loenudviklingBaseDateDisplay,
     loenudviklingBaseDateErrorMessage: `${referencedato.label} er ikke udfyldt`,

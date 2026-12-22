@@ -25,7 +25,7 @@ const createInput = () => {
     tafPerioder: [{ id: 'taf-1', fra: iso('2024-02-01'), til: iso('2024-02-29'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, loenudviklingBeregningsgrundlag: 'Ingen' as const },
     loenindkomstAnsaettelsesforhold: [{
-      ...createDefaultLoenindkomstAnsaettelsesforhold(),
+      ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
       id: 'af-1',
       navnPaaArbejdssted: 'Arbejdsgiver A',
       loenudviklingBeregningsgrundlag: 'Ingen' as const,

@@ -19,6 +19,7 @@ import {
   createSettingsRevision,
   insertRow,
   reduceInputCommand,
+  setImmediateField,
   settleField,
   type CollectionRef,
   type FieldRef,
@@ -27,6 +28,7 @@ import {
 import { getProductionInputCatalog } from '../../../inputCore/catalog/productionCatalog';
 import {
   aarsloenAntalFeriedageField,
+  aarsloenArbejdsgiverField,
   aarsloenFeriePctField,
   aarsloenFuldLoenUnderFerieField,
   aarsloenLoenPaaHelligdageField,
@@ -85,6 +87,9 @@ const dispatch = (input: SettledInput, command: AnyInputCommand): SettledInput =
   const result = reduceInputCommand(input, command, catalog);
   return result.changed ? result.input : input;
 };
+
+/** En sag, hvor «Arbejdsgiver» er besvaret; svaret afgør, hvordan tillæggene beregnes. */
+const privat = (): SettledInput => dispatch(empty(), setImmediateField(aarsloenArbejdsgiverField.bind(), 'Privat') as AnyInputCommand);
 
 const settle = <T>(field: FieldRef<T>, raw: string): AnyInputCommand => settleField(field, raw) as AnyInputCommand;
 const insert = (row: StandardLoenTableRow): AnyInputCommand => insertRow(tableDataCollection, row) as AnyInputCommand;
@@ -163,26 +168,26 @@ describe('evaluateAarsloenDownloadGate', () => {
   it('ignorerer en RØD stamdata-feltfejl, fordi brevhovedet gate-s separat i dokumentdefinitionen', () => {
     // Denne reader-gate ejer beregningsgrundlaget. Stamdata er kun en dokumentafhængighed, når
     // det konkrete brevhoved er slået til, og vurderes derfor i definitionen.
-    const input = withBlockedStamdata(withOneValidMonthRow(empty()));
+    const input = withBlockedStamdata(withOneValidMonthRow(privat()));
     expect(evaluateAarsloenDownloadGate(project(input)).canDownload).toBe(true);
   });
 
   it('en TOM stamdata blokerer ikke: alle stamdata-felter er valgfri', () => {
-    const gate = evaluateAarsloenDownloadGate(project(withOneValidMonthRow(empty())));
+    const gate = evaluateAarsloenDownloadGate(project(withOneValidMonthRow(privat())));
     expect(gate.canDownload).toBe(true);
   });
 
   it('blokerer på en tom tabel', () => {
-    expectBlocked(evaluateAarsloenDownloadGate(project(withValidStamdata(empty()))), 'aarsloen:no-table-data');
+    expectBlocked(evaluateAarsloenDownloadGate(project(withValidStamdata(privat()))), 'aarsloen:no-table-data');
   });
 
   it('blokerer når tabellen kun har tomme rækker (ingen gyldige rækker)', () => {
-    const input = dispatch(withValidStamdata(empty()), insert(emptyRow('r1')));
+    const input = dispatch(withValidStamdata(privat()), insert(emptyRow('r1')));
     expectBlocked(evaluateAarsloenDownloadGate(project(input)), 'aarsloen:no-valid-rows');
   });
 
   it('blokerer når en sats uden for 0..100 er afsluttet (§1.6/§2.9)', () => {
-    const input = dispatch(withOneValidMonthRow(withValidStamdata(empty())), settle(aarsloenFeriePctField.bind(), '150'));
+    const input = dispatch(withOneValidMonthRow(withValidStamdata(privat())), settle(aarsloenFeriePctField.bind(), '150'));
 
     // Værdien afvises af bounds-validatoren og er derfor et rødt feltissue; den når IKKE
     // `values.feriePct`, som forbliver `undefined`. Derfor ser `resolveAarsloenCanonicalRangeIssues`
@@ -197,7 +202,7 @@ describe('evaluateAarsloenDownloadGate', () => {
   });
 
   it('blokerer med en navngiven linje og giver gul ring, når lønnen samlet er negativ', () => {
-    let input = withOneValidMonthRow(withValidStamdata(empty()));
+    let input = withOneValidMonthRow(withValidStamdata(privat()));
     input = dispatch(input, settle(aarsloenTableCol2Field.bind('r1'), '-30000'));
     const projection = project(input);
 
@@ -208,7 +213,7 @@ describe('evaluateAarsloenDownloadGate', () => {
   });
 
   it('modregner en negativ række i en samlet positiv løn uden at spærre', () => {
-    let input = withOneValidMonthRow(withValidStamdata(empty()));
+    let input = withOneValidMonthRow(withValidStamdata(privat()));
     input = dispatch(input, insert(emptyRow('r2')));
     input = dispatch(input, settle(aarsloenTableCol0MaanedField.bind('r2'), '2'));
     input = dispatch(input, settle(aarsloenTableCol1MaanedField.bind('r2'), '2024'));
@@ -221,25 +226,25 @@ describe('evaluateAarsloenDownloadGate', () => {
   });
 
   it('tillader download for et komplet, gyldigt grundlag', () => {
-    const gate = evaluateAarsloenDownloadGate(project(withOneValidMonthRow(withValidStamdata(empty()))));
+    const gate = evaluateAarsloenDownloadGate(project(withOneValidMonthRow(withValidStamdata(privat()))));
     expect(gate.canDownload).toBe(true);
   });
 
   // Bevidst valg: identiske rækker er en gul advarsel, ikke en spærring – dobbelt løn
   // for samme periode kan være reel.
   it('spærrer ikke ved identiske lønrækker, men advarer med gul ring', () => {
-    const projection = project(withDuplicateValidMonthRows(withValidStamdata(empty())));
+    const projection = project(withDuplicateValidMonthRows(withValidStamdata(privat())));
 
     expect(projection.tableRowWarnings.map((warning) => warning.kind)).toContain('duplicateRow');
     expect(projection.tableCellWarnings.size).toBeGreaterThan(0);
     expect(evaluateAarsloenDownloadGate(projection)).toEqual({ canDownload: true, reasons: [] });
     // SH-dage-dokumentet har sine egne krav; dubletten må ikke ændre dets svar i forhold til én række.
     expect(evaluateShDageDownloadGate(projection))
-      .toEqual(evaluateShDageDownloadGate(project(withOneValidMonthRow(withValidStamdata(empty())))));
+      .toEqual(evaluateShDageDownloadGate(project(withOneValidMonthRow(withValidStamdata(privat())))));
   });
 
   it('advarer, men spærrer ikke, når en måned har over ti gange de øvrige månedernes løn', () => {
-    let input = withValidStamdata(empty());
+    let input = withValidStamdata(privat());
     const maaned = (id: string, nr: string, beloeb: string) => {
       input = dispatch(input, insert(emptyRow(id)));
       input = dispatch(input, settle(aarsloenTableCol0MaanedField.bind(id), nr));
@@ -263,7 +268,7 @@ describe('evaluateAarsloenDownloadGate', () => {
   });
 
   it('blokerer årslønsdokumentet ved feriedage over periodens hverdage – men ikke SH-dage, som ikke bruger feriedagene', () => {
-    const projection = project(withFeriedageOverPeriod(withValidStamdata(empty())));
+    const projection = project(withFeriedageOverPeriod(withValidStamdata(privat())));
 
     expect(projection.feriedageFieldIssues).toHaveLength(1);
     const aarsloenGate = evaluateAarsloenDownloadGate(projection);
@@ -281,7 +286,7 @@ describe('evaluateAarsloenDownloadGate', () => {
    * på 0,00 kr.
    */
   it.each([22, 23])('blokerer ved %s feriedage, der sammen med SH-dagen efterlader ingen arbejdsdage', (feriedage) => {
-    let input = withOneValidMonthRow(withValidStamdata(empty()));
+    let input = withOneValidMonthRow(withValidStamdata(privat()));
     input = dispatch(input, settle(aarsloenOmregningTilFuldtAarField.bind(), 'true'));
     input = dispatch(input, settle(aarsloenFuldLoenUnderFerieField.bind(), 'false'));
     input = dispatch(input, settle(aarsloenFeriePctField.bind(), '12,5'));
@@ -308,7 +313,7 @@ describe('evaluateAarsloenDownloadGate', () => {
   });
 
   it('spærrer omregningen af en periode helt uden arbejdsdage i stedet for at vise 0,00 kr.', () => {
-    let input = withValidStamdata(empty());
+    let input = withValidStamdata(privat());
     input = dispatch(input, settle(aarsloenLoenperiodeField.bind(), 'dag'));
     input = dispatch(input, insert(emptyRow('r1')));
     // Lørdag 06-01-2024 til søndag 07-01-2024: ingen hverdage at omregne efter.
@@ -330,7 +335,7 @@ describe('evaluateAarsloenDownloadGate', () => {
 
   // En tom feriesats uden fuld løn under ferie er en MANGEL – «Indtastning mangler», ikke «Fejl i indtastning».
   it('blokerer årslønsdokumentet som mangel ved tom feriesats uden fuld løn under ferie', () => {
-    const projection = project(withTomFeriesatsUdenFuldLoen(withValidStamdata(empty())));
+    const projection = project(withTomFeriesatsUdenFuldLoen(withValidStamdata(privat())));
     const gate = evaluateAarsloenDownloadGate(projection);
 
     expectBlocked(gate, 'aarsloen:fatal-calculation-error');
@@ -341,7 +346,7 @@ describe('evaluateAarsloenDownloadGate', () => {
 
   it('tillader download, når aktiv omregning har periode-data', () => {
     const input = dispatch(
-      withOneValidMonthRow(withValidStamdata(empty())),
+      withOneValidMonthRow(withValidStamdata(privat())),
       settle(aarsloenOmregningTilFuldtAarField.bind(), 'true')
     );
     const gate = evaluateAarsloenDownloadGate(project(input));
@@ -388,7 +393,7 @@ describe('evaluateAarsloenDownloadGate – manglende vs. ugyldig indtastning i l
 
   it('svarer «Indtastning mangler» på en komplet periode uden beløb', () => {
     // Række 2 er komplet og gyldig, så tabellen ikke også blokerer af andre grunde.
-    let input = withCompletePeriodWithoutAmount(withValidStamdata(empty()), 'r1', '11');
+    let input = withCompletePeriodWithoutAmount(withValidStamdata(privat()), 'r1', '11');
     input = dispatch(input, insert(emptyRow('r2')));
     input = dispatch(input, settle(aarsloenTableCol0MaanedField.bind('r2'), '12'));
     input = dispatch(input, settle(aarsloenTableCol1MaanedField.bind('r2'), '2012'));
@@ -408,7 +413,7 @@ describe('evaluateAarsloenDownloadGate – manglende vs. ugyldig indtastning i l
   });
 
   it('svarer «Indtastning mangler» på en halv periode (beløb uden årstal)', () => {
-    const input = withAmountWithoutPeriod(withValidStamdata(empty()), 'r1');
+    const input = withAmountWithoutPeriod(withValidStamdata(privat()), 'r1');
     const projection = project(input);
     expect(projection.tableValidation.errors.some((e) => e.kind === 'cell' && e.issue === 'partial_period')).toBe(true);
 
@@ -419,7 +424,7 @@ describe('evaluateAarsloenDownloadGate – manglende vs. ugyldig indtastning i l
   });
 
   it('svarer «Fejl i indtastning» på en AFVIST celleværdi', () => {
-    const input = withInvalidCell(withValidStamdata(empty()), 'r1');
+    const input = withInvalidCell(withValidStamdata(privat()), 'r1');
     const projection = project(input);
     // Uden denne kontrol kunne testen være grøn, fordi måned 13 blev accepteret og rækken i stedet
     // blokerede som en mangel – altså den modsatte klasse af den, testen påstår at måle.
@@ -438,10 +443,10 @@ describe('evaluateAarsloenDownloadGate – manglende vs. ugyldig indtastning i l
    */
   it('lader den ugyldige celle vinde, når begge arter er i tabellen samtidig', () => {
     const invalidFirst = withCompletePeriodWithoutAmount(
-      withInvalidCell(withValidStamdata(empty()), 'r1'), 'r2', '11'
+      withInvalidCell(withValidStamdata(privat()), 'r1'), 'r2', '11'
     );
     const missingFirst = withInvalidCell(
-      withCompletePeriodWithoutAmount(withValidStamdata(empty()), 'r1', '11'), 'r2'
+      withCompletePeriodWithoutAmount(withValidStamdata(privat()), 'r1', '11'), 'r2'
     );
 
     for (const input of [invalidFirst, missingFirst]) {
@@ -464,19 +469,19 @@ describe('evaluateAarsloenDownloadGate – manglende vs. ugyldig indtastning i l
 
 describe('evaluateShDageDownloadGate', () => {
   it('lader SH-dage-gaten vælge sin egentlige beregningsblokering ved rød stamdata', () => {
-    const input = withBlockedStamdata(withOneValidMonthRow(empty()));
+    const input = withBlockedStamdata(withOneValidMonthRow(privat()));
     expectBlocked(evaluateShDageDownloadGate(project(input)), 'aarsloen:sh-no-count');
   });
 
   it('blokerer når SH-dage ikke beregnes uden omregning', () => {
     // Periode-data findes stadig, men uden aktiv omregning findes der intet SH-dage-antal.
-    const input = withOneValidMonthRow(withValidStamdata(empty()));
+    const input = withOneValidMonthRow(withValidStamdata(privat()));
     const gate = evaluateShDageDownloadGate(project(input));
     expectBlocked(gate, 'aarsloen:sh-no-count');
   });
 
   it('lader en rød sats, som SH-dage ikke bruger, stå uden at spærre SH-dage-dokumentet', () => {
-    let input = withOneValidMonthRow(withValidStamdata(empty()));
+    let input = withOneValidMonthRow(withValidStamdata(privat()));
     input = dispatch(input, settle(aarsloenOmregningTilFuldtAarField.bind(), 'true'));
     input = dispatch(input, settle(aarsloenLoenPaaHelligdageField.bind(), 'SH-udbetaling'));
     input = dispatch(input, settle(aarsloenFeriePctField.bind(), '150'));
@@ -489,7 +494,7 @@ describe('evaluateShDageDownloadGate', () => {
   });
 
   it('blokerer SH-dage-dokumentet med en særskilt forklaring ved nul faktiske SH-dage', () => {
-    let input = withOneValidAugustMonthRow(withValidStamdata(empty()));
+    let input = withOneValidAugustMonthRow(withValidStamdata(privat()));
     input = dispatch(input, settle(aarsloenOmregningTilFuldtAarField.bind(), 'true'));
     input = dispatch(input, settle(aarsloenLoenPaaHelligdageField.bind(), 'Ingen'));
     const projection = project(input);
@@ -499,7 +504,7 @@ describe('evaluateShDageDownloadGate', () => {
   });
 
   it('tillader SH-dage-dokumentet, når der findes faktiske SH-dage', () => {
-    let input = withOneValidMonthRow(withValidStamdata(empty()));
+    let input = withOneValidMonthRow(withValidStamdata(privat()));
     input = dispatch(input, settle(aarsloenOmregningTilFuldtAarField.bind(), 'true'));
     input = dispatch(input, settle(aarsloenLoenPaaHelligdageField.bind(), 'SH-udbetaling'));
     const projection = project(input);
@@ -509,7 +514,7 @@ describe('evaluateShDageDownloadGate', () => {
   });
 
   it('bærer altid en synlig grund ved blokering', () => {
-    const gate = evaluateShDageDownloadGate(project(empty()));
+    const gate = evaluateShDageDownloadGate(project(privat()));
     expect(gate.canDownload).toBe(false);
     if (!gate.canDownload) expect(gate.reasons[0]?.message.trim()).not.toBe('');
   });

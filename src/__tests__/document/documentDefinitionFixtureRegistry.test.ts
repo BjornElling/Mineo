@@ -197,6 +197,7 @@ const readyInput = (): SettledInput => catalog.validateSettledInput({
     satser: { aargang: 2024 },
     aarsloen: {
       ...AARSLOEN_INITIAL_VALUES,
+      arbejdsgiver: 'Privat',
       tableData: [{
         id: 'loen-1', col0_maaned: '1', col1_maaned: '2024', col0_uge: '', col1_uge: '',
         col0_dag: undefined, col1_dag: undefined, col2: asAmount(30_000), col3: undefined,
@@ -333,7 +334,7 @@ const readyTafInput = (): SettledInput => {
         loseFeriedage: 0,
       }],
       loenindkomstAnsaettelsesforhold: [{
-        ...createDefaultLoenindkomstAnsaettelsesforhold(),
+        ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
         id: 'af-1',
         harOverenskomst: false,
         feriePct: 12.5,

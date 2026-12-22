@@ -25,13 +25,18 @@ import type { InputReader } from '../../inputCore/inputReader';
 import type { EvaluationSourceToken } from '../../inputCore/evaluationSource';
 import { computeAarsloenBeregning, computeAarsloenPeriodeOgShDage, type AarsloenBeregningState } from './aarsloenBeregning';
 import { getStandardLoenPeriodKeys } from '../standardLoen/standardLoenTableValidation';
+import { resolveAarsloenFeltadvarsler, type AarsloenFeltadvarsel } from './aarsloenAdvarsler';
+import { resolveOffentligSatsvisning, type OffentligSatsvisning } from '../loen/loenpakkeOversigt';
 import { resolveAarsloenLoenregler, type AarsloenLoenregler } from './aarsloenLoenregler';
-import { beskrivSatsmangler } from '../loen/offentligeYdelserForSag';
+import { beskrivSatsmangler, erManglendeSatsvalg } from '../loen/offentligeYdelserForSag';
+import { erFeriesatsBrugerens, resolveGaeldendeLoenregler } from '../loen/loenpakkeregler';
+import { manglendeLoenregelsvarBesked } from '../loen/loenregelsvar';
 import {
   resolveAarsloenFeriedageOverskriderPeriodenIssue,
   resolveAarsloenOmregningGate,
   type AarsloenOmregningGate,
 } from './aarsloenValidationPolicies';
+import { hasIndtastetLoenoplysninger } from '../standardLoen/loenoplysningerInput';
 import { type StandardLoenTableValidationResult } from '../standardLoen/standardLoenTableValidation';
 import {
   readStandardLoenTableRows,
@@ -49,9 +54,9 @@ import { getToday } from '../../config/dateRanges';
 import { erFeriePctPaakraevet, feriePctManglerBesked } from '../loen/feriePctKrav';
 import { ferieYdelseNavn, resolveFerieYdelse } from '../loen/feriePctYdelse';
 import { formatPercent } from '../../utils/formatUtils';
-import { erAarsloenLoenforholdValgRelevante, erAarsloenSatsFelterRelevante } from '../policies/aarsloenPolicy';
+import { erAarsloenLoenforholdValgRelevante, erAarsloenSatsFelterRelevante, resolveAarsloenFuldLoenUnderFerie } from '../policies/aarsloenPolicy';
 import { aarsloenOverenskomstIdField, aarsloenOverenskomstLoenmodtagerField, aarsloenOverenskomstArbejdsgiverField, aarsloenReguleringsdatoField, aarsloenBeregnStoreBededagstillaegField } from '../../inputCore/catalog/aarsloenDescriptors';
-import { applyAarsloenOverenskomstSatser, erAarsloenOverenskomstSatserUkendte, resolveAarsloenTillaegsMode } from './aarsloenTillaeg';
+import { applyAarsloenOverenskomstSatser, erAarsloenOverenskomstSatserUkendte, resolveAarsloenOverenskomstValg, resolveAarsloenTillaegsMode } from './aarsloenTillaeg';
 
 // Årsløn-projektionen samler afsluttet input, afledte satser, validering og beregning fra samme revision.
 // Consumerne læser udelukkende denne projektion; overenskomstens satser skrives aldrig tilbage i inputtet.
@@ -118,7 +123,7 @@ export const readAarsloenTableRows = (reader: InputReader): StandardLoenTableRow
 export const readAarsloenValues = (reader: InputReader): AarsloenValues => {
   const tableData = readAarsloenTableRows(reader);
 
-  return applyAarsloenOverenskomstSatser({
+  const laest: AarsloenValues = {
     arbejdsgiver: readOrEmpty(reader, scalarRefs.arbejdsgiver, undefined),
     offentligtOmraade: readOrEmpty(reader, scalarRefs.offentligtOmraade, undefined),
     ansaettelsesform: readOrEmpty(reader, scalarRefs.ansaettelsesform, undefined),
@@ -144,7 +149,9 @@ export const readAarsloenValues = (reader: InputReader): AarsloenValues => {
     retTilSjetteFerieuge: readOrEmpty(reader, scalarRefs.retTilSjetteFerieuge, aarsloenRetTilSjetteFerieugeField.emptyValue),
     antalFeriedage: readOrEmpty(reader, scalarRefs.antalFeriedage, aarsloenAntalFeriedageField.emptyValue),
     tableData,
-  });
+  };
+  // Et skjult «Fuld løn under ferie» må ikke bestemme ferieydelsen.
+  return applyAarsloenOverenskomstSatser({ ...laest, fuldLoenUnderFerie: resolveAarsloenFuldLoenUnderFerie(laest) });
 };
 
 /**
@@ -160,11 +167,10 @@ export const resolveAarsloenFeriePctManglerIssue = (
   values: AarsloenValues,
   options: Readonly<{ omregningAktiveret: boolean }>
 ): ConsumerIssue | null => {
-  const fuldLoenUnderFerie = erAarsloenLoenforholdValgRelevante({
-    tillaegAngivesSom: values.tillaegAngivesSom,
-    omregningAktiveret: options.omregningAktiveret,
-  }) ? values.fuldLoenUnderFerie : aarsloenFuldLoenUnderFerieField.emptyValue;
-  const loenregler = resolveAarsloenLoenregler(values, options);
+  const fuldLoenUnderFerie = erAarsloenLoenforholdValgRelevante(values, options.omregningAktiveret)
+    ? values.fuldLoenUnderFerie
+    : aarsloenFuldLoenUnderFerieField.emptyValue;
+  const loenregler = resolveAarsloenLoenregler(values);
   if (!erFeriePctPaakraevet({
     satserErIBrug: erAarsloenSatsFelterRelevante(values.tillaegAngivesSom),
     loenraekker: values.tableData,
@@ -174,7 +180,26 @@ export const resolveAarsloenFeriePctManglerIssue = (
   const result = reader.read(scalarRefs.feriePct);
   if (result.status !== 'usable' || result.value !== undefined) return null;
   const label = reader.labelOf(scalarRefs.feriePct);
+  if (loenregler.erOffentlig && !erFeriesatsBrugerens(values)) {
+    // En offentligt ansat vælger satsen fra listen.
+    return { kind: 'consumer', consumerId: 'aarsloen', severity: 'error', reason: 'missing', code: `${scalarRefs.ferietillaegSatsvalg.descriptor.id}.missing`, field: toAnyFieldRefWithLabel(scalarRefs.ferietillaegSatsvalg, label), message: `${label} er ikke valgt` };
+  }
   return { kind: 'consumer', consumerId: 'aarsloen', severity: 'error', reason: 'missing', code: `${scalarRefs.feriePct.descriptor.id}.missing`, field: toAnyFieldRefWithLabel(scalarRefs.feriePct, label), message: feriePctManglerBesked(label) };
+};
+
+/**
+ * «Arbejdsgiver» eller «Offentligt område» mangler. Uden svaret er det ukendt, om tillæggene lægges oven på hinanden. I
+ * Overenskomst bestemmer overenskomsten det, og den har sin egen mangel.
+ */
+const resolveManglendeLoenregelsvarIssues = (values: AarsloenValues): readonly ConsumerIssue[] => {
+  if (values.tillaegAngivesSom !== 'procent' || !hasIndtastetLoenoplysninger(values.tableData)) return [];
+  const regler = resolveGaeldendeLoenregler(resolveAarsloenOverenskomstValg(values));
+  if (regler.slags !== 'mangler') return [];
+  const ref = regler.felt === 'arbejdsgiver' ? toAnyFieldRef(scalarRefs.arbejdsgiver) : toAnyFieldRef(scalarRefs.offentligtOmraade);
+  return [{
+    kind: 'consumer', consumerId: 'aarsloen', severity: 'error', reason: 'missing',
+    code: `${ref.descriptor.id}.missing`, field: ref, message: manglendeLoenregelsvarBesked(regler.felt),
+  }];
 };
 
 /** De offentlige satser, rækkerne har brug for, men som ingen kender. De spærrer; en ukendt sats regnes aldrig som 0 %. */
@@ -182,18 +207,18 @@ const resolveSatsmangelIssues = (
   reader: InputReader,
   values: AarsloenValues,
   loenregler: AarsloenLoenregler,
-): readonly ConsumerIssue[] => beskrivSatsmangler(loenregler.mangler)
+): readonly ConsumerIssue[] => beskrivSatsmangler(loenregler.ansaettelse, loenregler.mangler)
   // Den tomme feriesats har allerede sin egen linje.
-  .filter(({ felt, aarsag }) => !(felt === 'feriePct' && aarsag === 'ikkeValgt' && loenregler.kraeverFeriesats))
+  .filter((mangel) => !((mangel.felt === 'feriePct' || mangel.felt === 'ferietillaegSatsvalg') && erManglendeSatsvalg(mangel)))
   .map(({ felt, aarsag, kode, besked }) => {
     const ref = felt !== 'regler'
-      ? toAnyFieldRefWithLabel(scalarRefs[felt], reader.labelOf(scalarRefs[felt]))
+      ? toAnyFieldRef(scalarRefs[felt] as FieldRef<unknown>)
       : values.tillaegAngivesSom === 'overenskomst'
         ? toAnyFieldRef(scalarRefs.overenskomstId)
         : toAnyFieldRef(scalarRefs.arbejdsgiver);
     return {
       kind: 'consumer', consumerId: 'aarsloen', severity: 'error',
-      reason: aarsag === 'ikkeValgt' ? 'missing' : 'rule',
+      reason: erManglendeSatsvalg({ aarsag }) ? 'missing' : 'rule',
       code: `aarsloen.${kode}`, field: ref, message: besked,
     };
   });
@@ -214,10 +239,7 @@ export const resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue = (
   options: Readonly<{ omregningAktiveret: boolean }>
 ): FieldIssue | null => {
   if (!erAarsloenSatsFelterRelevante(values.tillaegAngivesSom)) return null;
-  if (!erAarsloenLoenforholdValgRelevante({
-    tillaegAngivesSom: values.tillaegAngivesSom,
-    omregningAktiveret: options.omregningAktiveret,
-  }) || !values.fuldLoenUnderFerie) return null;
+  if (!erAarsloenLoenforholdValgRelevante(values, options.omregningAktiveret) || !values.fuldLoenUnderFerie) return null;
   if (values.feriePct === undefined || resolveFerieYdelse(values.feriePct) !== 'feriegodtgoerelse') return null;
   return Object.freeze({
     kind: 'field' as const,
@@ -267,9 +289,10 @@ export const resolveAarsloenFieldErrorGate = (
     checkRequired(scalarRefs.reguleringsdato, 'Reguleringsdato mangler');
   }
 
+  issues.push(...resolveManglendeLoenregelsvarIssues(values));
   const feriePctMangler = resolveAarsloenFeriePctManglerIssue(reader, values, options);
   if (feriePctMangler !== null) issues.push(feriePctMangler);
-  issues.push(...resolveSatsmangelIssues(reader, values, resolveAarsloenLoenregler(values, options)));
+  issues.push(...resolveSatsmangelIssues(reader, values, resolveAarsloenLoenregler(values)));
   const feriegodtgoerelseVedFuldLoen = resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue(reader, values, options);
   if (feriegodtgoerelseVedFuldLoen !== null) issues.push(feriegodtgoerelseVedFuldLoen);
 
@@ -357,6 +380,11 @@ export type AarsloenReaderProjection = Readonly<{
   feriedageFieldIssues: readonly FieldIssue[];
   /** De ugyldige tabelcellers feltissues (`rowId:colKey`), så «Fejl og advarsler» kan sige årsagen. */
   tableCellIssues: ReadonlyMap<string, FieldIssue>;
+  /** Satslisterne og oversigten for en offentligt ansat. `undefined`, når de private regler gælder. */
+  offentligSatsvisning: OffentligSatsvisning | undefined;
+  /** Gule advarsler på et bestemt felt (`aarsloenAdvarsler.ts`): linjerne og felternes ringe. */
+  feltadvarsler: readonly AarsloenFeltadvarsel[];
+  feltringe: ReadonlyMap<SerializedFieldAddress, FieldWarning>;
   sourceToken: EvaluationSourceToken;
 }>;
 
@@ -378,9 +406,11 @@ export const buildAarsloenReaderProjection = (reader: InputReader): AarsloenRead
   const feriePctRuleIssue = resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue(reader, values, {
     omregningAktiveret: omregningGate.effectiveEnabled,
   }) ?? undefined;
-  const loenregler = resolveAarsloenLoenregler(values, { omregningAktiveret: omregningGate.effectiveEnabled });
+  const loenregler = resolveAarsloenLoenregler(values);
+  const manglerLoenregelsvar = resolveManglendeLoenregelsvarIssues(values).length > 0;
   const tabelSatserUkendte = erAarsloenOverenskomstSatserUkendte(values)
     || loenregler.satserUkendte
+    || manglerLoenregelsvar
     || resolveAarsloenFeriePctManglerIssue(reader, values, { omregningAktiveret: omregningGate.effectiveEnabled }) !== null
     || feriePctRuleIssue !== undefined;
   // Aggregatet afhænger af ALLE medregnede rækker, også de celler §1.10 isolerer.
@@ -462,7 +492,18 @@ export const buildAarsloenReaderProjection = (reader: InputReader): AarsloenRead
     message: feriedageIssue.message,
   })];
 
+  const feltadvarsler = resolveAarsloenFeltadvarsler(values, { omregningAktiveret: omregningGate.effectiveEnabled });
+
   return Object.freeze({
+    offentligSatsvisning: loenregler.erOffentlig
+      ? resolveOffentligSatsvisning(
+        { ...loenregler.ansaettelse, loenPaaHelligdage: values.loenPaaHelligdage },
+        { dato: loenregler.dage?.fra, til: loenregler.dage?.til, svar: loenregler.svar },
+      )
+      : undefined,
+    feltadvarsler,
+    feltringe: buildFieldWarningMap(feltadvarsler
+      .flatMap(({ felter }) => felter.map(({ felt, besked }) => ({ cells: [felt], cellMessage: besked })))),
     values,
     loenregler,
     tableValidation,

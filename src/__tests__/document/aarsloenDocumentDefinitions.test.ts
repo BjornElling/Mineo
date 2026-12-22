@@ -34,6 +34,7 @@ const empty = (): SettledInput => catalog.validateSettledInput({
     satser: null,
     aarsloen: {
       ...AARSLOEN_INITIAL_VALUES,
+      arbejdsgiver: 'Privat',
       tableData: [{
         id: 'r1',
         col0_maaned: '1',

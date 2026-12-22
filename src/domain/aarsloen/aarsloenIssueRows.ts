@@ -82,8 +82,8 @@ export const buildAarsloenIssueRows = (input: Readonly<{
   tableCellIssues?: ReadonlyMap<string, FieldIssue>;
   tableRowIds: readonly string[];
   downloadError: string | null;
-  /** En advarsel om en bestemt lønrække bærer cellens adresse, så linjen fører dertil som EO's. */
-  warnings: readonly Readonly<{ message: string; address?: FieldAddress }>[];
+  /** En advarsel om et felt eller en lønrække bærer adressen, så linjen fører dertil som EO's. `fieldId` siger feltets boks. */
+  warnings: readonly Readonly<{ message: string; address?: FieldAddress; fieldId?: string }>[];
 }>): readonly AarsloenIssueRow[] => {
   const rows: AarsloenIssueRow[] = [];
   const seen = new Set<string>();
@@ -125,11 +125,13 @@ export const buildAarsloenIssueRows = (input: Readonly<{
   if (input.downloadError !== null && input.downloadError.trim() !== '') {
     push({ id: 'download', severity: 'error', message: input.downloadError });
   }
-  input.warnings.forEach(({ message, address }, index) => push({
+  input.warnings.forEach(({ message, address, fieldId }, index) => push({
     id: `warning:${index}:${message}`,
     severity: 'warning',
     message,
-    ...(address === undefined ? {} : { target: { kind: 'field', address, sectionName: INDTAEGTSOPLYSNINGER } }),
+    ...(address === undefined ? {} : { target: {
+      kind: 'field', address, sectionName: SECTION_BY_FIELD[fieldId ?? ''] ?? INDTAEGTSOPLYSNINGER,
+    } }),
   }));
   return rows;
 };

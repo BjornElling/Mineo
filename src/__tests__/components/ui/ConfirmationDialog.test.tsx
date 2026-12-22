@@ -94,48 +94,39 @@ describe('ConfirmationDialog', () => {
   it('gendanner fokus til et aktivt felt efter annullering', async () => {
     const user = userEvent.setup();
     const onCancel = vi.fn();
-    const view = renderDialog({
-      open: false,
-      title: 'Bekræft handling',
-      message: 'Besked',
-      onCancel,
-      onConfirm: vi.fn(),
-    });
+    let aabn = (): void => undefined;
+    // Værten lukker dialogen i selve annulleringen som i programmet. Stod den åben, ville tilbage-trinnets
+    // `popstate` ramme den annullerede dialog og kalde `onCancel` igen, afhængigt af hvornår det nåede frem.
+    const Host = () => {
+      const [open, setOpen] = React.useState(false);
+      aabn = () => setOpen(true);
+      return (
+        <ConfirmationDialog
+          open={open}
+          title="Bekræft handling"
+          message="Besked"
+          onCancel={() => {
+            onCancel();
+            setOpen(false);
+          }}
+          onConfirm={vi.fn()}
+        />
+      );
+    };
+    const view = render(<ThemeProvider theme={createTheme()}><Host /></ThemeProvider>);
     const field = document.createElement('input');
     field.setAttribute('aria-label', 'Aktivt felt');
     view.container.append(field);
     field.focus();
 
-    view.rerender(
-      <ThemeProvider theme={createTheme()}>
-        <ConfirmationDialog
-          open
-          title="Bekræft handling"
-          message="Besked"
-          onCancel={onCancel}
-          onConfirm={vi.fn()}
-        />
-      </ThemeProvider>
-    );
+    React.act(() => aabn());
 
     const dialog = screen.getByRole('dialog');
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Annuller' })).toHaveFocus());
     await user.click(within(dialog).getByRole('button', { name: 'Annuller' }));
-    expect(onCancel).toHaveBeenCalledTimes(1);
-
-    view.rerender(
-      <ThemeProvider theme={createTheme()}>
-        <ConfirmationDialog
-          open={false}
-          title="Bekræft handling"
-          message="Besked"
-          onCancel={onCancel}
-          onConfirm={vi.fn()}
-        />
-      </ThemeProvider>
-    );
 
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Aktivt felt' })).toHaveFocus());
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('gendanner fokus til restoreFocusTo, når intet element var aktivt ved åbningen', async () => {

@@ -55,16 +55,15 @@ const LAASTE_UDEN_OPSLAG: OverenskomstSatsBindings = {
 /**
  * Årslønnens satsbindinger – ét sted for felternes låsning, descriptorernes relevans og projektionen.
  *
- * I Overenskomst står de tre tillæg låste og tomme, indtil både overenskomst og en gyldig dato kendes. Først
+ * I Overenskomst står en privat overenskomsts tre tillæg låste og tomme, indtil både den og en gyldig dato kendes. Først
  * da åbnes de felter, overenskomsten ikke har en sats for. Ellers kunne brugeren taste et tal, som datoen et
  * øjeblik senere ville erstatte uden besked.
  */
 export const resolveAarsloenSatsBindings = (values: AarsloenSatsValg): OverenskomstSatsBindings => {
-  const dato = resolveAarsloenSatsdato(values.reguleringsdato);
-  if (values.tillaegAngivesSom === 'overenskomst' && (!harValgtOverenskomst(values) || dato === undefined)) {
-    return LAASTE_UDEN_OPSLAG;
-  }
-  return resolveOverenskomstSatsBindings(resolveAarsloenOverenskomstValg(values), dato);
+  if (values.tillaegAngivesSom === 'overenskomst' && !harValgtOverenskomst(values)) return LAASTE_UDEN_OPSLAG;
+  // Uden en dato låser en privat overenskomst sine satser. En offentlig har satslister, og de satser, brugeren selv
+  // skriver, erstattes aldrig af datoen.
+  return resolveOverenskomstSatsBindings(resolveAarsloenOverenskomstValg(values), resolveAarsloenSatsdato(values.reguleringsdato));
 };
 
 /**

@@ -9,7 +9,9 @@ import {
   resolveHoejFeriePctAdvarsel,
 } from '../../loen/feriePctYdelse';
 export { FERIE_PCT_ADVARSELSGRAENSE } from '../../loen/feriePctYdelse';
-import { harOverenskomstensFerieydelse, type OffentligLoenejer } from '../../loen/offentligeYdelserForSag';
+import { harOverenskomstensFerieydelse, resolveOffentligtRegelsaet, type OffentligLoenejer } from '../../loen/offentligeYdelserForSag';
+import { erFeriesatsBrugerens } from '../../loen/loenpakkeregler';
+import { resolveTimeloennetFeriesatsAdvarsel } from '../../loen/satsvalg';
 import { erFeriePctPaakraevet, feriePctManglerBesked } from '../../loen/feriePctKrav';
 import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 import { formatPercent } from '../../../utils/formatUtils';
@@ -40,8 +42,8 @@ import { isLoenindkomstSatsRowEmpty } from '../helpers/rowEmpty';
  * overenskomst-/lovsats, før UI, beregning og dokumenter læser modellen.
  */
 
-/** Det ene satsfelt, vurderingen kan udpege. Feltnavnet er nøglen under ansættelsesforholdet. */
-export type SatsField = 'feriePct';
+/** Satsfelterne, vurderingen kan udpege: procenten eller for en offentligt ansat listen, der skal vælges fra. */
+export type SatsField = 'feriePct' | 'ferietillaegSatsvalg';
 
 /**
  * Ét satsfund.
@@ -51,18 +53,19 @@ export type SatsField = 'feriePct';
  * - `unusual`: en usædvanlig sats, der kan være rigtig. Gul ring; blokerer ikke.
  */
 export type SatsFinding = Readonly<{
-  field: SatsField;
   /** Feltets navn, som brugeren ser det. */
   label: string;
   message: string;
-  kind: 'missing' | 'deviation' | 'unusual';
   severity: 'error' | 'warning';
   /**
    * Satstabellens række ved angivet løn (`loenindkomstSatsTabel.ts`). Uden id gælder fundet ansættelsesforholdets
    * faste satsfelt.
    */
   satsRaekkeId?: string;
-}>;
+}> & (
+  | Readonly<{ kind: 'missing'; field: SatsField }>
+  | Readonly<{ kind: 'deviation' | 'unusual'; field: 'feriePct' }>
+);
 
 type FeriePctRequirementInput = Pick<
   LoenindkomstAnsaettelsesforhold,
@@ -161,7 +164,11 @@ export const assessLoenindkomstSatser = (
 
   const svar = resolveFeriesatsSvar(options, af);
   const label = ferieSatsFeltnavn(svar);
-  const finding = (message: string, kind: SatsFinding['kind'], satsRaekkeId: string | undefined): SatsFinding =>
+  const finding = (
+    message: string,
+    kind: SatsFinding['kind'],
+    satsRaekkeId: string | undefined,
+  ): SatsFinding =>
     Object.freeze({
       field: 'feriePct' as const,
       label,
@@ -173,10 +180,18 @@ export const assessLoenindkomstSatser = (
   const vurder = (feriePct: number | undefined, satsRaekkeId: string | undefined): SatsFinding | undefined => {
     if (feriePct === undefined) {
       if (options.feriePctHarFeltfejl?.(satsRaekkeId) === true) return undefined;
-      return isFeriePctPaakraevet(af, options.beregnesUdFra) ? finding(feriePctManglerBesked(label), 'missing', satsRaekkeId) : undefined;
+      if (!isFeriePctPaakraevet(af, options.beregnesUdFra)) return undefined;
+      const vaelgesFraListen = satsRaekkeId === undefined && resolveOffentligtRegelsaet(af) !== undefined && !erFeriesatsBrugerens(af);
+      return vaelgesFraListen
+        ? Object.freeze({
+          field: 'ferietillaegSatsvalg' as const, label, message: `${label} er ikke valgt`, kind: 'missing' as const, severity: 'error' as const,
+        })
+        : finding(feriePctManglerBesked(label), 'missing', satsRaekkeId);
     }
     const fund = vurderEoFeriesats(feriePct, svar);
-    return fund === undefined ? undefined : finding(fund.message, fund.kind, satsRaekkeId);
+    if (fund !== undefined) return finding(fund.message, fund.kind, satsRaekkeId);
+    const advarsel = resolveTimeloennetFeriesatsAdvarsel(af, feriePct);
+    return advarsel === undefined ? undefined : finding(advarsel, 'unusual', satsRaekkeId);
   };
 
   // Ved angivet løn står feriesatsen i hver satsrække; hver række er et komplet sæt, så hver række vurderes. En helt

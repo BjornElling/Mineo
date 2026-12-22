@@ -3,6 +3,8 @@ import type { Beregningsmetode } from '../../../schemas/formSchemas/enumSchemas'
 import type { ISODateString } from '../../../types/branded';
 import type { IsoRange } from '../../../utils/isoDateHelpers';
 import { resolveFerieydelse, type Loenpakke } from '../../loen/ferieydelse';
+import { erFeriesatsBrugerens } from '../../loen/loenpakkeregler';
+import { offentligeSatserFraOpslag, resolveYdelserForSag } from '../../loen/offentligeYdelserForSag';
 import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
 import { mergeTafRanges } from '../engines/tafRanges';
 import { buildClampedTafRanges, resolveTafEoPeriodeBounds } from '../validation/tafPeriodConstraints';
@@ -25,6 +27,13 @@ export const omregnesFeriesats = (
   beregnesUdFra: Beregningsmetode | undefined,
 ): boolean =>
   resolveFeriesatsSvar({ beregnesUdFra }, af) === 'Ja';
+
+/** Kortets feriesats på datoen: den skrevne eller for en offentligt ansat den valgte gruppes. */
+export const resolveKortetsFeriePct = (af: LoenindkomstAnsaettelsesforhold, dato: ISODateString | undefined): number | undefined => {
+  if (dato === undefined || erFeriesatsBrugerens(af)) return af.feriePct;
+  const opslag = resolveYdelserForSag(af, dato, 'ferietillaeg', af.fuldLoenUnderFerie);
+  return opslag === null ? af.feriePct : offentligeSatserFraOpslag(opslag)?.feriePct;
+};
 
 /**
  * ENESTE vej fra en indtastet feriesats på et ansættelsesforhold – det faste felt eller en række i den manuelle

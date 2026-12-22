@@ -1,6 +1,6 @@
 import { type Locator } from '@playwright/test';
 
-import { expect, login, openPage, setFieldValueAndSettle, setVerbatimFieldValueAndSettle, test } from './support/mineoTest';
+import { expect, login, openPage, setFieldValueAndSettle, setVerbatimFieldValueAndSettle, test, vaelgArbejdsgiver } from './support/mineoTest';
 
 /**
  * Download-knappens tooltip: de tre brugerrettede klasser (bevidst valg).
@@ -155,6 +155,8 @@ test.describe('Download-tooltip – de tre klasser', () => {
     const maaned = firstRow.locator('input').nth(0);
     const aar = firstRow.locator('input').nth(1);
     const loen = firstRow.locator('input').nth(2);
+
+    await vaelgArbejdsgiver(page);
 
     // Tom tabel → intet at hente, og der mangler indtastning.
     await expectDisabledDownloadTooltip(download, MISSING_INPUT);

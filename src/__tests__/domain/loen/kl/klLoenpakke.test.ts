@@ -277,7 +277,7 @@ describe('invarianter', () => {
     expect(tekster(SYG, '2024-04-15')).toEqual({
       pension: 'Pensionsgivende løn',
       fritvalgstillaeg: 'Pensionsgivende løn',
-      feriegodtgoerelse: 'Al løn undtagen løn under ferie, udbetalt fritvalg og en tredjedel af pensionen',
+      feriegodtgoerelse: 'Al løn (uden løn under ferie), udbetalt fritvalg og en tredjedel af pensionen',
       saerligFeriegodtgoerelse: 'Al løn',
       storeBededag: 'Al løn, udbetalt fritvalg og hele pensionen',
     });

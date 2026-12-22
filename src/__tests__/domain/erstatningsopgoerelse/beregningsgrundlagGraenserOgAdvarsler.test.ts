@@ -81,7 +81,7 @@ const loenRaekker = (fra = { maaned: 6, aar: 2017 }, antal = 12) => Array.from({
 
 /** «Fuld løn under ferie»: Ja giver måneder, Nej giver arbejdsdage. */
 const ansaettelse = (fuldLoenUnderFerie: 'Ja' | 'Nej', patch: Partial<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number]> = {}) => ({
-  ...createDefaultLoenindkomstAnsaettelsesforhold(),
+  ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat' as const,
   id: 'af-1',
   navnPaaArbejdssted: 'Arbejdsplads',
   // Begge svar regnes med 12,5 % feriegodtgørelse.

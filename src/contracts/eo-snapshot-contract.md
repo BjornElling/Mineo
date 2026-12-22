@@ -116,6 +116,13 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
   overenskomsten ikke giver det. Før satsens første kendte dag bruges dens første sats.
 - **Satstabellen** er brugerens egne satser. De omregnes ikke efter tilstand; fra 12 % er feriesatsen en feriegodtgørelse, og en tom celle
   er 0 %.
+- **Et manglende svar på «Arbejdsgiver» eller «Offentligt område»** er en manglende indtastning uden rød ring
+  (`helpers/manglendeLoenregelsvar.ts`). Den spærrer kun, når svaret ændrer et beløb: et kort uden løn, et kort med tillæg i «Beløb» uden manuel
+  lønudvikling og en opgørelse uden krav på tabt arbejdsfortjeneste spærres ikke. En tom pension er på samme måde en manglende indtastning; 0 % er et svar.
+- **Advarsler om arbejdsgiveren** (`domain/loen/arbejdsgiverAdvarsler.ts`) spærrer ikke. Alt, der strider på et ansættelsesforhold, står i én
+  linje, som springer til det første felt, og hvert felt har sin gule ring. Kun synlige felter, som beregningen bruger, holdes op mod svaret. En offentlig
+  arbejdsgiver med privat overenskomst eller en anden reguleringsform er almindelig og giver ingen advarsel. Kendetegn for navne står samlet i
+  `domain/loen/arbejdsgiverNavn.ts`; en selskabsform går forud for de øvrige.
 
 ---
 
@@ -856,7 +863,8 @@ kan læse en forældet skjult værdi (fail-closed). Committed form-state mutater
 - «Månedslønnen ved delvis uarbejdsdygtighed udgør» er kun relevant ved «Angivet månedsløn», når mindst én TAF-række er
   «Delvist uarbejdsdygtig» (`erMaanedsloenVedDelvisRelevant`). «Ret til 6. ferieuge» er kun relevant, når «Fuld løn under
   ferie» vises og er Ja (`erRetTilSjetteFerieugeRelevant`); kun brugerens eget valg gemmes, og uden et valg følger svaret
-  «Overenskomst» (`resolveRetTilSjetteFerieuge` ejer det ene opslag). `resolveFeriesatsSvar` afgør, om satsen er et
+  «Overenskomst» (`resolveRetTilSjetteFerieuge` ejer det ene opslag). Hos statsligt timelønnede stilles spørgsmålet uden «Fuld løn
+  under ferie», og svaret er Nej uden et valg. `resolveFeriesatsSvar` afgør, om satsen er et
   ferietillæg, en feriegodtgørelse eller brugerens egen sats, som ikke omregnes.
 - TAF- og ferieperioder (`tafPerioder`, `ferieperioder`), `tidligereModtagetTaf` og øvrige-krav-rækker
   (`oevrigeKravPerioder`) neutraliseres når den respektive sektion ikke er aktiv.

@@ -28,7 +28,7 @@ const asAmountValue = (value: number): AmountValue => ({ kind: 'number', value }
 // Baseline for test-ansættelsesforhold: kanonisk factory med bevidst testspecifikke overrides.
 // Værdier som feriePct: 0, harOverenskomst: false m.fl. er testvalg, ikke system-defaults.
 const makeTestAnsaettelsesforholdBase = (): ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number] => ({
-  ...createDefaultLoenindkomstAnsaettelsesforhold(),
+  ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
   navnPaaArbejdssted: 'Arbejdssted',
   harOverenskomst: false,
   feriePct: 0,
@@ -90,6 +90,7 @@ const makeValues = (patch: Partial<ErstatningsopgoerelseValues>): Erstatningsopg
     if (first) {
       merged.eoAngivetLoenLoenudvikling = {
         ...merged.eoAngivetLoenLoenudvikling,
+        arbejdsgiver: merged.eoAngivetLoenLoenudvikling.arbejdsgiver ?? first.arbejdsgiver,
         overenskomstId: merged.eoAngivetLoenLoenudvikling.overenskomstId ?? first.overenskomstId,
         // `feriePct` spejles ikke: angivet løn har intet feriesatsfelt, og motoren læser det ikke.
         loenPaaHelligdage: merged.eoAngivetLoenLoenudvikling.loenPaaHelligdage ?? first.loenPaaHelligdage,
@@ -195,8 +196,8 @@ describe('eoPdfModel', () => {
     const values = makeValues({
       beregnesUdFra: 'Beregningsperiode',
       loenindkomstAnsaettelsesforhold: [
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'a1' },
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'a2' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', id: 'a1' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', id: 'a2' },
       ],
     });
     const rows = resolveLoenudviklingRows(values);
@@ -207,8 +208,8 @@ describe('eoPdfModel', () => {
     const values = makeValues({
       beregnesUdFra: 'Angivet månedsløn',
       loenindkomstAnsaettelsesforhold: [
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'a1' },
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'a2' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', id: 'a1' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', id: 'a2' },
       ],
     });
     const rows = resolveLoenudviklingRows(values);
@@ -258,7 +259,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -379,7 +380,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -404,7 +405,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -438,7 +439,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -588,7 +589,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -623,7 +624,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -660,7 +661,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -829,7 +830,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: 'ASL-årslønsmaksimum',
         },
@@ -853,7 +854,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 12.5,
           navnPaaArbejdssted: 'Ansættelse A',
           // Tilvalgt, så indtægten fortsat bærer Store Bededagstillægget (0,45 %) som før
@@ -929,7 +930,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -966,7 +967,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: undefined,
         },
       ],
@@ -997,7 +998,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           feriePct: 12.5,
           loenudviklingManuelNavn: 'Manuel test',
@@ -1031,7 +1032,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           feriePct: undefined,
           loenudviklingManuelNavn: 'Manuel test',
@@ -1067,7 +1068,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'bygge-anlaeg',
           feriePct: undefined,
@@ -1102,7 +1103,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           id: 'a1',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'bygge-anlaeg',
@@ -1151,7 +1152,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: loenudviklingStatistikModelEnum.enum['ASL-årslønsmaksimum'],
         },
@@ -1188,7 +1189,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'bygge-anlaeg',
           feriePct: 12.5,
@@ -1226,7 +1227,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'laerer-overenskomsten',
           offentligLoenType: 'Månedsløn',
@@ -1260,7 +1261,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'laerer-overenskomsten',
           offentligLoenType: 'Månedsløn',
@@ -1359,7 +1360,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           feriePct: 12.5,
           loenudviklingManuelNavn: 'Manuel test',
@@ -1403,7 +1404,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           feriePct: 12.5,
           loenudviklingManuelNavn: 'Manuel test',
@@ -1444,7 +1445,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           feriePct: 12.5,
           loenudviklingManuelNavn: 'Manuel test',
@@ -1485,7 +1486,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           feriePct: 12.5,
           loenudviklingManuelNavn: 'Manuel test',
@@ -1523,7 +1524,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           feriePct: 12.5,
           loenudviklingManuelNavn: 'Manuel test',
@@ -1562,7 +1563,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           feriePct: 15,
           loenudviklingManuelNavn: 'Manuel test',
@@ -1602,7 +1603,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a1',
           loenudviklingBeregningsgrundlag: 'Statistik',
@@ -1624,7 +1625,7 @@ describe('eoPdfModel', () => {
           ],
         },
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a2',
           loenudviklingBeregningsgrundlag: 'Statistik',
@@ -1680,7 +1681,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           id: 'a1',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'bygge-anlaeg',
@@ -1703,7 +1704,7 @@ describe('eoPdfModel', () => {
           ],
         },
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a2',
           loenudviklingBeregningsgrundlag: 'Statistik',
@@ -1758,7 +1759,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a1',
           loenudviklingBeregningsgrundlag: 'Statistik',
@@ -1780,7 +1781,7 @@ describe('eoPdfModel', () => {
           ],
         },
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           id: 'a2',
           loenudviklingBeregningsgrundlag: 'Statistik',
@@ -1841,7 +1842,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -1865,7 +1866,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -1985,7 +1986,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -2015,7 +2016,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -2043,7 +2044,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -2069,7 +2070,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -2095,7 +2096,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -2123,7 +2124,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -2167,7 +2168,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -2203,7 +2204,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Ingen',
           fuldLoenUnderFerie: 'Ja',
@@ -2246,7 +2247,7 @@ describe('eoPdfModel', () => {
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Ingen',
           fuldLoenUnderFerie: 'Ja',
@@ -2305,7 +2306,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Ingen',
           fuldLoenUnderFerie: 'Ja',
@@ -2359,7 +2360,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Ingen',
           fuldLoenUnderFerie: 'Ja',
@@ -2420,7 +2421,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 12.5,
           loenudviklingBeregningsgrundlag: 'Ingen',
           fuldLoenUnderFerie: 'Nej',
@@ -2471,7 +2472,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
           indtaegtsoplysningerTableData: [],
         },
@@ -2510,7 +2511,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           saerligFraDatoRegulering: iso('2024-02-01'),
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
@@ -2588,7 +2589,7 @@ describe('eoPdfModel', () => {
         ],
         loenindkomstAnsaettelsesforhold: [
           {
-            ...createDefaultLoenindkomstAnsaettelsesforhold(),
+            ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
             harOverenskomst: false,
             overenskomstId: undefined,
             loenPaaHelligdage: loenPaaHelligdageEnum.enum['Almindelig løn'],
@@ -2658,7 +2659,7 @@ describe('eoPdfModel', () => {
         ],
         loenindkomstAnsaettelsesforhold: [
           {
-            ...createDefaultLoenindkomstAnsaettelsesforhold(),
+            ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
             harOverenskomst: false,
             overenskomstId: undefined,
             loenPaaHelligdage: loenPaaHelligdageEnum.enum['Almindelig løn'],
@@ -2703,7 +2704,7 @@ describe('eoPdfModel', () => {
     ['Angivet dagsløn'],
   ] as const)('blokerer manglende statistikdækning ved %s', (beregningsmetode) => {
     const baseAf = {
-      ...createDefaultLoenindkomstAnsaettelsesforhold(),
+      ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat' as const,
       feriePct: 12.5,
       loenudviklingBeregningsgrundlag: 'Statistik' as const,
       loenudviklingStatistikModel: loenudviklingStatistikModelEnum.enum['SBLON2 (Danmarks Statistik)'],
@@ -2773,7 +2774,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: 'SBLON2 (Danmarks Statistik)',
@@ -2815,7 +2816,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Statistik',
           loenudviklingStatistikModel: loenudviklingStatistikModelEnum.enum['ASL-årslønsmaksimum'],
         },
@@ -2836,7 +2837,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'KRL satstabel',
           loenudviklingKRLSatstabel: 'KTO (kommuner)',
         },
@@ -2859,7 +2860,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'bygge-anlaeg',
           feriePct: 12.5,
@@ -2886,7 +2887,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'laerer-overenskomsten',
           offentligLoenType: 'Månedsløn',
@@ -2916,7 +2917,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           overenskomstId: 'kl-overenskomst',
           offentligLoenType: 'Timeløn',
@@ -2943,7 +2944,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           // Maskinhandler-overenskomsten har historiske satser før 2024 og Store Bededag fra 01-01-2024.
           overenskomstId: 'maskinhandler-overenskomsten',
@@ -2981,7 +2982,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Overenskomst',
           // Maskinhandler-overenskomsten har historiske satser, så reguleringen bruger faktisk dækning.
           overenskomstId: 'maskinhandler-overenskomsten',
@@ -3026,7 +3027,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           loenudviklingManuelNavn: 'overenskomst Tandlægeforening/HK',
           loenPaaHelligdage: loenPaaHelligdageEnum.enum['Almindelig løn'],
@@ -3081,7 +3082,7 @@ describe('eoPdfModel', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Manuelt angivet',
           loenudviklingManuelNavn: 'Manuelt angivet',
           saerligFraDatoRegulering: iso('2023-12-31'),
@@ -3143,7 +3144,7 @@ describe('eoPdfModel', () => {
         tafPerioder: [{ id: 'taf-1', fra: iso('2006-01-01'), til: iso('2006-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
-            ...createDefaultLoenindkomstAnsaettelsesforhold(),
+            ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
             loenudviklingBeregningsgrundlag: 'Statistik',
             loenudviklingStatistikModel: 'ILON12 (Danmarks Statistik)',
           },
@@ -3171,7 +3172,7 @@ describe('eoPdfModel', () => {
         tafPerioder: [{ id: 'taf-1', fra: iso('2005-01-01'), til: iso('2006-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
-            ...createDefaultLoenindkomstAnsaettelsesforhold(),
+            ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
             loenudviklingBeregningsgrundlag: 'Statistik',
             loenudviklingStatistikModel: loenudviklingStatistikModelEnum.enum['ASL-årslønsmaksimum'],
           },
@@ -3203,7 +3204,7 @@ describe('eoPdfModel', () => {
         tafPerioder: [{ id: 'taf-1', fra: iso('2005-04-01'), til: iso('2006-01-01'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
-            ...createDefaultLoenindkomstAnsaettelsesforhold(),
+            ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
             loenudviklingBeregningsgrundlag: 'KRL satstabel',
             loenudviklingKRLSatstabel: 'KTO (kommuner)',
           },
@@ -3239,7 +3240,7 @@ describe('eoPdfModel', () => {
         tafPerioder: [{ id: 'taf-1', fra: iso('2011-03-01'), til: iso('2011-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
-            ...createDefaultLoenindkomstAnsaettelsesforhold(),
+            ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
             loenudviklingBeregningsgrundlag: 'Overenskomst',
             overenskomstId: 'bygge-anlaeg',
             feriePct: 12.5,
@@ -3273,7 +3274,7 @@ describe('eoPdfModel', () => {
         tafPerioder: [{ id: 'taf-1', fra: iso('2012-01-01'), til: iso('2012-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
         loenindkomstAnsaettelsesforhold: [
           {
-            ...createDefaultLoenindkomstAnsaettelsesforhold(),
+            ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
             loenudviklingBeregningsgrundlag: 'Overenskomst',
             overenskomstId: 'laerer-overenskomsten',
             offentligLoenType: 'Månedsløn',

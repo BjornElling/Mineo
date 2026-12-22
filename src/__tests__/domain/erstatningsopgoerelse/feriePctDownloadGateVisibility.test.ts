@@ -36,10 +36,10 @@ const buildScenario = (overrides: Readonly<{
   values.beregnesUdFra = overrides.beregnesUdFra ?? 'Beregningsperiode';
   values.loenindkomstAnsaettelsesforhold = [
     {
-      ...createDefaultLoenindkomstAnsaettelsesforhold(),
+      ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
       id: 'af-1',
       loenudviklingBeregningsgrundlag: overrides.grundlag,
-      overenskomstId: 'kl-overenskomst',
+      overenskomstId: 'industri-og-vvs-overenskomsten',
       tillaegAngivesSom: overrides.tillaegAngivesSom ?? TILLAEG_ANGIVES_SOM.PROCENT,
       feriePct: overrides.feriePct,
       fuldLoenUnderFerie: overrides.fuldLoenUnderFerie ?? 'Ja',

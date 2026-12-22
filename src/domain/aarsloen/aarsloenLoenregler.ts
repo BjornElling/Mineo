@@ -22,7 +22,7 @@ import {
 } from '../loen/offentligeYdelserForSag';
 import { hasIndtastetLoenoplysninger } from '../standardLoen/loenoplysningerInput';
 import { parseAarsloenRowInterval } from './aarsloenRowInterval';
-import { erAarsloenLoenforholdValgRelevante } from '../policies/aarsloenPolicy';
+import { erAarsloenSjetteFerieugeISatsen, resolveAarsloenFuldLoenUnderFerie } from '../policies/aarsloenPolicy';
 import { resolveAarsloenOverenskomstValg, resolveAarsloenSatsdato, resolveAarsloenTillaegsMode } from './aarsloenTillaeg';
 import {
   calculateStandardLoenRowDerived,
@@ -38,47 +38,45 @@ export type AarsloenLoenregler = Readonly<{
   /** Satserne til visning. Tom, når rækkerne ikke er regnet med de samme satser. */
   satser: AarsloenSatser;
   erOffentlig: boolean;
-  /**
-   * Skal feriesatsen skrives, fordi hverken et valg eller overenskomsten giver den? Uden løn under ferie skal den altid:
-   * Spørgsmålet kan være skjult, og så er feriegodtgørelsen programmets antagelse og ikke noget, brugeren har svaret.
-   */
+  /** Skal feriesatsen angives, fordi hverken et valg eller overenskomsten giver den? */
   kraeverFeriesats: boolean;
+  /** Ansættelsen, som satsopslaget ser den, og de dage, rækkerne dækker. Uden løn i tabellen kendes dagene ikke. */
+  ansaettelse: OffentligLoenejer;
+  svar: 'Ja' | 'Nej';
+  dage: Readonly<{ fra: ISODateString; til: ISODateString }> | undefined;
   mangler: readonly SatsmangelIPeriode[];
   /** Kan rækkernes tillæg ikke regnes ud, fordi en sats mangler, eller ingen dato siger, hvilke satser der gælder? */
   satserUkendte: boolean;
 }>;
 
-type Omregning = Readonly<{ omregningAktiveret: boolean }>;
 type DateretSegment = Readonly<{ fra: ISODateString; til: ISODateString; opslag: Ydelsesopslag }>;
 
 /**
  * Ejeren og svaret på, om satsen er et ferietillæg. Årsløn regner med den faktiske ydelse og omregner aldrig: en skrevet
  * sats på mindst 12 % er feriegodtgørelsen, en lavere er ferietillægget.
  */
-const resolveEjer = (values: AarsloenValues, { omregningAktiveret }: Omregning): Readonly<{ ejer: OffentligLoenejer; svar: 'Ja' | 'Nej' }> => {
-  const harLoenUnderFerie = erAarsloenLoenforholdValgRelevante({ tillaegAngivesSom: values.tillaegAngivesSom, omregningAktiveret })
-    && values.fuldLoenUnderFerie;
+const resolveEjer = (values: AarsloenValues): Readonly<{ ejer: OffentligLoenejer; svar: 'Ja' | 'Nej' }> => {
   const ejer: OffentligLoenejer = {
     ...resolveAarsloenOverenskomstValg(values),
     feriePct: values.feriePct,
     fritvalgPct: values.fritvalgPct,
     shSoPct: values.shSoPct,
     pensionPct: values.pensionPct,
-    // Alle offentligt ansatte har som udgangspunkt ret til 6. ferieuge.
-    retTilSjetteFerieuge: 'Ja',
+    // Alle andre offentligt ansatte end statens timelønnede har som udgangspunkt ret til 6. ferieuge.
+    retTilSjetteFerieuge: erAarsloenSjetteFerieugeISatsen(values) && !values.retTilSjetteFerieuge ? 'Nej' : 'Ja',
   };
   const erSkrevet = values.feriePct !== undefined
     && (values.ferietillaegSatsvalg === undefined || values.ferietillaegSatsvalg === ANDEN_SATS);
-  if (!erSkrevet) return { ejer, svar: harLoenUnderFerie ? 'Ja' : 'Nej' };
+  if (!erSkrevet) return { ejer, svar: resolveAarsloenFuldLoenUnderFerie(values) ? 'Ja' : 'Nej' };
   return { ejer, svar: resolveFerieYdelse(values.feriePct ?? 0) === 'feriegodtgoerelse' ? 'Nej' : 'Ja' };
 };
 
 const sammeSatser = (a: AarsloenSatser, b: AarsloenSatser): boolean =>
   JSON.stringify(a.offentligeYdelser) === JSON.stringify(b.offentligeYdelser);
 
-export const resolveAarsloenLoenregler = (values: AarsloenValues, omregning: Omregning): AarsloenLoenregler => {
+export const resolveAarsloenLoenregler = (values: AarsloenValues): AarsloenLoenregler => {
   const mode = resolveAarsloenTillaegsMode(values.tillaegAngivesSom);
-  const { ejer, svar } = resolveEjer(values, omregning);
+  const { ejer, svar } = resolveEjer(values);
   if (mode === 'beloeb' || resolveOffentligtRegelsaet(ejer) === undefined) {
     const satser: AarsloenSatser = {
       feriePct: values.feriePct,
@@ -92,6 +90,9 @@ export const resolveAarsloenLoenregler = (values: AarsloenValues, omregning: Omr
       satser,
       erOffentlig: false,
       kraeverFeriesats: false,
+      ansaettelse: ejer,
+      svar,
+      dage: undefined,
       mangler: [],
       satserUkendte: false,
     };
@@ -123,6 +124,7 @@ export const resolveAarsloenLoenregler = (values: AarsloenValues, omregning: Omr
   const faelles = satsdato ?? (values.tillaegAngivesSom === 'overenskomst'
     ? undefined
     : intervaller.map(({ til }) => til).sort().at(-1));
+  const foersteDag = intervaller.map(({ fra }) => fra).sort()[0];
   const segmenter = satsdato !== undefined
     ? [{ fra: satsdato, til: satsdato, opslag: opslagPaa(satsdato) }]
     : values.tillaegAngivesSom === 'overenskomst' ? [] : intervaller.flatMap(({ fra, til }) => segmenterFor(fra, til));
@@ -147,9 +149,12 @@ export const resolveAarsloenLoenregler = (values: AarsloenValues, omregning: Omr
       ? foerste
       : {},
     erOffentlig: true,
-    kraeverFeriesats: values.feriePct === undefined && (
-      (svar === 'Nej' && values.ferietillaegSatsvalg === undefined) || !harOverenskomstensFerieydelse(ejer, svar)
-    ),
+    kraeverFeriesats: values.feriePct === undefined && !harOverenskomstensFerieydelse(ejer, svar),
+    ansaettelse: ejer,
+    svar,
+    dage: satsdato !== undefined
+      ? { fra: satsdato, til: satsdato }
+      : foersteDag === undefined || faelles === undefined ? undefined : { fra: foersteDag, til: faelles },
     mangler: harLoen ? samlSatsmangler(segmenter) : [],
     satserUkendte: harLoen && (faellesSatser === null || anvendte.length < segmenter.length),
   };

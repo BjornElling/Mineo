@@ -37,7 +37,7 @@ const vis = (
         beregnesUdFra: 'Beregningsperiode',
         ...eoPatch,
         loenindkomstAnsaettelsesforhold: [{
-          ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'af-1', tillaegAngivesSom: 'procent', ...patch,
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', id: 'af-1', tillaegAngivesSom: 'procent', ...patch,
         }],
       },
     },

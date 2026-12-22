@@ -22,6 +22,7 @@ import {
   konstantLoenpakke,
   loenpakkePaaDato,
   omregnesFeriesats,
+  resolveKortetsFeriePct,
   type LoenpakkeFordeling,
 } from './loenpakke';
 import type { Loenpakke } from '../../loen/ferieydelse';
@@ -501,8 +502,13 @@ const formatManualBaseRowPercent = (value: number | undefined): number | undefin
  *
  * Domænelogik (ikke præsentation): flyttet fra LoenindkomstTab, så den kan genbruges og
  * testes uafhængigt af UI-laget.
+ *
+ * `reguleringsdato` bruges kun til en offentligt ansats ferieydelse ({@link resolveKortetsFeriePct}).
  */
-export const syncManualBaseRowSatser = (af: LoenindkomstAnsaettelsesforhold): LoenindkomstAnsaettelsesforhold => {
+export const syncManualBaseRowSatser = (
+  af: LoenindkomstAnsaettelsesforhold,
+  reguleringsdato?: ISODateString | undefined,
+): LoenindkomstAnsaettelsesforhold => {
   if (af.loenudviklingBeregningsgrundlag !== 'Manuelt angivet') return af;
   // Beløb-tilstand: basisrækkens tillægsprocenter er brugerindtastede og erstatter
   // satsfelterne ovenfor, som er skjulte. De må derfor aldrig overskrives af skjulte satsværdier.
@@ -514,7 +520,7 @@ export const syncManualBaseRowSatser = (af: LoenindkomstAnsaettelsesforhold): Lo
 
   const nextBaseRow = {
     ...currentBaseRow,
-    feriepenge: formatManualBaseRowPercent(af.feriePct),
+    feriepenge: formatManualBaseRowPercent(resolveKortetsFeriePct(af, reguleringsdato)),
     shSoSats: formatManualBaseRowPercent(af.shSoPct),
     fritvalg: formatManualBaseRowPercent(af.fritvalgPct),
     agPension: formatManualBaseRowPercent(af.pensionPct),

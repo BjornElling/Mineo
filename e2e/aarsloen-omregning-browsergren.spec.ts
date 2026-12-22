@@ -7,6 +7,7 @@ import {
   openPage,
   setFieldValueAndSettle,
   test,
+  vaelgArbejdsgiver,
 } from './support/mineoTest';
 
 test.describe('Årsløn med aktiv helårsomregning', () => {
@@ -17,6 +18,7 @@ test.describe('Årsløn med aktiv helårsomregning', () => {
   }) => {
     await login(page);
     await openPage(page, 'Årslønsberegning');
+    await vaelgArbejdsgiver(page);
 
     // Nulstillede tillæg gør browserfacitets eneste beregningsgrundlag til den ene månedsløn.
     for (const fieldName of ['feriePct', 'fritvalgPct', 'shSoPct', 'storeBededagPct', 'pensionPct']) {

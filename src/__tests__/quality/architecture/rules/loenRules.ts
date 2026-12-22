@@ -39,9 +39,10 @@ const INPUTLAG = [
   `${ROD}eoStandardLoenFieldSet.ts`,
   `${ROD}manualRegulationIssues.ts`,
   `${ROD}helpers/rowEmpty.ts`,
+  // Sammenligner kortets egne satser med arbejdsgiveren og læser det skrevne ferietillæg, ikke den anvendte sats.
+  `${ROD}helpers/arbejdsgiverkontrol.ts`,
   `${ROD}validation/loenindkomstSatsAssessment.ts`,
   `${ROD}validation/loenudviklingManuelBaseRowValidation.ts`,
-  `${ROD}viewModel/loenindkomstDerivations.ts`,
   'src/domain/eoRowEvaluation/eoManualRegulationIssue.ts',
   'src/domain/eoRowEvaluation/eoRowIndkomstModel.ts',
   'src/domain/eoRowEvaluation/eoRowIndkomstRows.ts',
@@ -51,6 +52,8 @@ const INPUTLAG = [
 /** Omregningen selv og den manuelle form, hvis rækker er omregnet, før de læses (`anvendteRaekker`). */
 const OMREGNET_I_FILEN: ReadonlyMap<string, FeriesatsFelt> = new Map([
   [`${ROD}helpers/loenpakke.ts`, 'feriePct'],
+  // Bygger et kort af felterne ved angivet løn; kortet omregnes som alle andre.
+  [`${ROD}helpers/angivetLoenHelpers.ts`, 'feriePct'],
   [`${ROD}engines/regulering/forms/manuelForm.ts`, 'feriepenge'],
 ]);
 

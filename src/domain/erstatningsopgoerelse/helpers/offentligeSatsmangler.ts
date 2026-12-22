@@ -14,13 +14,13 @@ import type { ISODateString } from '../../../types/branded';
 import type { Loenpakke } from '../../loen/ferieydelse';
 import {
   beskrivSatsmangler,
+  erManglendeSatsvalg,
   resolveOffentligtRegelsaet,
   type SatsmangelIPeriode,
-  type Satsmangelbesked,
+  type Satsindtastning,
 } from '../../loen/offentligeYdelserForSag';
 import { resolveSfggSource, sfggKildeUsesReferenceperiode } from '../engines/sfggKilde';
 import type { TafCalculationValues } from '../engines/tafCalculationInput';
-import { isFeriePctPaakraevet } from '../validation/loenindkomstSatsAssessment';
 import { getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde, type LoenudviklingSource } from './angivetLoenHelpers';
 import { erTabtArbejdsfortjenesteSektionAktiv } from './eoInputRelevance';
 import { resolveAnvendtReguleringsdato } from './eoSharedUtils';
@@ -109,6 +109,25 @@ export const manglerLoenraekkerneSatser = (
   intervaller: resolveLoenraekkernesSatsbehov(af),
 }).length > 0;
 
+export type ManglendePensionssats = Readonly<{ ansaettelsesforholdId: string; felt: 'pensionPct' | 'pensionSatsvalg'; besked: string }>;
+
+/**
+ * Pensionen, brugeren endnu ikke har angivet. Den er en manglende indtastning: en blokerende linje uden rød ring, som den
+ * tomme feriesats (`loenindkomstSatsAssessment.ts`).
+ */
+export const findManglendePensionssatser = (
+  values: TafCalculationValues,
+  stamdata: SagensStamdata,
+): readonly ManglendePensionssats[] => {
+  const mangler = findSagensSatsmangler(values, stamdata);
+  return (values.loenindkomstAnsaettelsesforhold ?? []).flatMap((af) => beskrivSatsmangler(
+    af,
+    (mangler.get(af.id) ?? []).filter((mangel) => mangel.felt === 'pension' && erManglendeSatsvalg(mangel)),
+  ).flatMap(({ felt, besked }) => felt === 'pensionPct' || felt === 'pensionSatsvalg'
+    ? [{ ansaettelsesforholdId: af.id, felt, besked }]
+    : []));
+};
+
 /**
  * Manglerne som røde feltfejl: ved satsens eget felt, når brugeren kan skrive den dér, ellers ved overenskomsten eller
  * arbejdsgiveren, som bestemmer satserne.
@@ -124,21 +143,20 @@ export const collectOffentligeSatsmangelIssues = (
   return [...mangler].flatMap(([id, poster]) => {
     const af = values.loenindkomstAnsaettelsesforhold.find((employment) => employment.id === id);
     const harSatsfelter = erBeregningsperiode && af?.tillaegAngivesSom !== 'beloeb';
-    const feltFor = (felt: Satsmangelbesked['felt']): FieldIssue['field'] => {
+    const feltFor = (felt: Satsindtastning): FieldIssue['field'] => {
       if (af === undefined) {
         return values.eoAngivetLoenLoenudvikling.loenudviklingBeregningsgrundlag === 'Overenskomst'
           ? refTil(eoAngivetLoenFields.overenskomstId.bind())
           : refTil(eoAngivetLoenFields.arbejdsgiver.bind());
       }
-      if (felt !== 'regler' && harSatsfelter) return refTil(eoEmploymentFields[felt].bind(id));
+      if (felt !== 'regler' && harSatsfelter) return refTil(eoEmploymentFields[felt].bind(id) as FieldRef<unknown>);
       return af.harOverenskomst
         ? refTil(eoEmploymentFields.overenskomstId.bind(id))
         : refTil(eoEmploymentFields.arbejdsgiver.bind(id));
     };
-    return beskrivSatsmangler(poster)
-      // Den tomme, påkrævede feriesats har allerede sin egen linje.
-      .filter(({ felt, aarsag }) => !(felt === 'feriePct' && aarsag === 'ikkeValgt' && af !== undefined
-        && isFeriePctPaakraevet(af, values.beregnesUdFra)))
+    return beskrivSatsmangler(af ?? values.eoAngivetLoenLoenudvikling, poster)
+      // En sats, brugeren mangler at angive, har sin egen linje og ingen ring.
+      .filter((besked) => af === undefined || !erManglendeSatsvalg(besked))
       .map(({ felt, kode, besked }): FieldIssue => {
         const field = feltFor(felt);
         return Object.freeze({

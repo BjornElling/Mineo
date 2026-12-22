@@ -108,7 +108,7 @@ describe('skæringsdatoerne', () => {
 describe('beskeden om en manglende sats', () => {
   it('samler perioder, der hænger sammen, og nævner de øvrige hver for sig', () => {
     const mangel = { felt: 'pension', aarsag: 'ikkeValgt', forklaring: 'Pensionssatsen er ikke angivet.' } as const;
-    expect(beskrivSatsmangler([
+    expect(beskrivSatsmangler({ harOverenskomst: false, arbejdsgiver: 'Offentlig', offentligtOmraade: 'Region' }, [
       { ...mangel, fra: iso('2024-03-01'), til: iso('2024-03-31') },
       { ...mangel, fra: iso('2024-01-01'), til: iso('2024-01-31') },
       { ...mangel, fra: iso('2024-02-01'), til: iso('2024-02-10') },

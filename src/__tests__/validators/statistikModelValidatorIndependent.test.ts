@@ -103,6 +103,7 @@ const INDEPENDENT_STATISTIK_MODEL_VALUES: ErstatningsopgoerelseValues = {
     id: 'af-statistik-model',
     navnPaaArbejdssted: undefined,
     harOverenskomst: false,
+    arbejdsgiver: 'Privat',
     overenskomstId: undefined,
     ansatPaaSkadestidspunktet: true,
     ansaettelsesforholdOphoert: false,

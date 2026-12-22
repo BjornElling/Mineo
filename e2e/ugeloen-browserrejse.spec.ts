@@ -7,6 +7,7 @@ import {
   setFieldValueAndSettle,
   setVerbatimFieldValueAndSettle,
   test,
+  vaelgArbejdsgiver,
 } from './support/mineoTest';
 
 test.describe('uge-løn fra tabel til helårsomregning', () => {
@@ -18,6 +19,7 @@ test.describe('uge-løn fra tabel til helårsomregning', () => {
   }) => {
     await login(page);
     await openPage(page, 'Årslønsberegning');
+    await vaelgArbejdsgiver(page);
 
     await page.getByRole('radio', { name: 'Uge', exact: true }).check();
 

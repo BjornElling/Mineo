@@ -15,6 +15,7 @@ import {
 import { getProductionInputCatalog } from '../../../inputCore/catalog/productionCatalog';
 import {
   aarsloenAntalFeriedageField,
+  aarsloenArbejdsgiverField,
   aarsloenFeriePctField,
   aarsloenFuldLoenUnderFerieField,
   aarsloenOmregningTilFuldtAarField,
@@ -71,6 +72,9 @@ const dispatch = (input: SettledInput, command: AnyInputCommand): SettledInput =
   return result.changed ? result.input : input;
 };
 
+/** En sag, hvor «Arbejdsgiver» er besvaret; svaret afgør, hvordan tillæggene beregnes. */
+const privat = (): SettledInput => dispatch(empty(), setImmediateField(aarsloenArbejdsgiverField.bind(), 'Privat') as AnyInputCommand);
+
 const settle = <T>(field: FieldRef<T>, raw: string): AnyInputCommand => settleField(field, raw) as AnyInputCommand;
 const insert = (row: StandardLoenTableRow): AnyInputCommand =>
   insertRow(tableDataCollection, row) as AnyInputCommand;
@@ -92,12 +96,12 @@ describe('readAarsloenValues (reader-rekonstruktion)', () => {
   });
 
   it('gyldig sats-commit reflekteres i values.feriePct', () => {
-    const input = dispatch(empty(), settle(feriePctRef, '12,5'));
+    const input = dispatch(privat(), settle(feriePctRef, '12,5'));
     expect(readAarsloenValues(reader(input)).feriePct).toBe(12.5);
   });
 
   it('rekonstruerer rækker med stabile id\'er og cellernes canonical værdier', () => {
-    let input = dispatch(empty(), insert(emptyRow('r1')));
+    let input = dispatch(privat(), insert(emptyRow('r1')));
     input = dispatch(input, insert(emptyRow('r2')));
     input = dispatch(input, settle(col2Ref('r1'), '1000'));
 
@@ -108,7 +112,7 @@ describe('readAarsloenValues (reader-rekonstruktion)', () => {
   });
 
   it('en rød cellefejl blokerer IKKE rekonstruktionen (§1.10): cellen falder tilbage til tomværdi', () => {
-    let input = dispatch(empty(), insert(emptyRow('r1')));
+    let input = dispatch(privat(), insert(emptyRow('r1')));
     input = dispatch(input, settle(col2Ref('r1'), 'abc')); // rejected råtekst
     const { tableData } = readAarsloenValues(reader(input));
     expect(tableData).toHaveLength(1);
@@ -119,7 +123,7 @@ describe('readAarsloenValues (reader-rekonstruktion)', () => {
 describe('resolveAarsloenFieldErrorGate (spejler resolveAarsloenCanonicalRangeIssues)', () => {
   it('rød satsprocent i procent-tilstand → fatal gate', () => {
     // Procent-codec afviser >100 → rejected råtekst → rødt feltissue.
-    const input = dispatch(empty(), settle(feriePctRef, '150'));
+    const input = dispatch(privat(), settle(feriePctRef, '150'));
     const values = readAarsloenValues(reader(input));
     expect(values.tillaegAngivesSom).toBe('procent');
     const gate = resolveAarsloenFieldErrorGate(reader(input), values, { omregningAktiveret: false });
@@ -127,7 +131,7 @@ describe('resolveAarsloenFieldErrorGate (spejler resolveAarsloenCanonicalRangeIs
   });
 
   it('samme røde satsprocent i beløb-tilstand → IKKE fatal (§1.9 skjult felt overblokerer ikke)', () => {
-    let input = dispatch(empty(), settle(feriePctRef, '150'));
+    let input = dispatch(privat(), settle(feriePctRef, '150'));
     input = dispatch(input, setImmediateField(tillaegAngivesSomRef, 'beloeb') as AnyInputCommand);
     const values = readAarsloenValues(reader(input));
     expect(values.tillaegAngivesSom).toBe('beloeb');
@@ -137,13 +141,13 @@ describe('resolveAarsloenFieldErrorGate (spejler resolveAarsloenCanonicalRangeIs
 
   it('ingen røde felter → tom gate', () => {
     // 1 % er et ferietillæg og forenelig med standardens fuld løn under ferie; 12 % ville være rødt (§2c).
-    const input = dispatch(empty(), settle(feriePctRef, '1'));
+    const input = dispatch(privat(), settle(feriePctRef, '1'));
     const values = readAarsloenValues(reader(input));
     expect(resolveAarsloenFieldErrorGate(reader(input), values, { omregningAktiveret: true })).toHaveLength(0);
   });
 
   it('rød feriedage-fejl blokerer, når omregning er aktiv og fuld løn under ferie er slået fra', () => {
-    let input = dispatch(empty(), setImmediateField(aarsloenOmregningTilFuldtAarField.bind(), true) as AnyInputCommand);
+    let input = dispatch(privat(), setImmediateField(aarsloenOmregningTilFuldtAarField.bind(), true) as AnyInputCommand);
     input = dispatch(input, setImmediateField(aarsloenFuldLoenUnderFerieField.bind(), false) as AnyInputCommand);
     input = dispatch(input, settle(aarsloenAntalFeriedageField.bind(), 'abc'));
     const values = readAarsloenValues(reader(input));
@@ -174,7 +178,7 @@ describe('Feriegodtgørelsen er påkrævet uden fuld løn under ferie', () => {
   };
 
   it('tom sats uden fuld løn under ferie → blokerende mangel med EO\'s ordlyd og intet resultat', () => {
-    const projection = buildAarsloenReaderProjection(reader(udenFuldLoen(medLoenraekke(empty()))));
+    const projection = buildAarsloenReaderProjection(reader(udenFuldLoen(medLoenraekke(privat()))));
 
     expect(projection.fieldIssues).toEqual([
       expect.objectContaining({ kind: 'consumer', reason: 'missing', message: 'Feriegodtgørelse er ikke udfyldt' }),
@@ -183,24 +187,24 @@ describe('Feriegodtgørelsen er påkrævet uden fuld løn under ferie', () => {
   });
 
   it('udfyldt sats uden fuld løn under ferie → ingen mangel', () => {
-    const projection = buildAarsloenReaderProjection(reader(dispatch(udenFuldLoen(medLoenraekke(empty())), settle(feriePctRef, '12,5'))));
+    const projection = buildAarsloenReaderProjection(reader(dispatch(udenFuldLoen(medLoenraekke(privat())), settle(feriePctRef, '12,5'))));
     expect(projection.fieldIssues).toHaveLength(0);
   });
 
   it('bevidst 0 % uden fuld løn under ferie er en udfyldt værdi, ikke en mangel', () => {
-    const projection = buildAarsloenReaderProjection(reader(dispatch(udenFuldLoen(medLoenraekke(empty())), settle(feriePctRef, '0'))));
+    const projection = buildAarsloenReaderProjection(reader(dispatch(udenFuldLoen(medLoenraekke(privat())), settle(feriePctRef, '0'))));
     expect(projection.fieldIssues).toHaveLength(0);
   });
 
   it('fuld løn under ferie → feltet må stå tomt (satsen er ferietillægget)', () => {
-    const projection = buildAarsloenReaderProjection(reader(medLoenraekke(empty())));
+    const projection = buildAarsloenReaderProjection(reader(medLoenraekke(privat())));
     expect(projection.values.fuldLoenUnderFerie).toBe(true);
     expect(projection.fieldIssues).toHaveLength(0);
   });
 
   it('skjult «Fuld løn under ferie» tæller som sin tomværdi, også hvis den er gemt som fra', () => {
     // Omregningen slås fra igen: i Procent er valget nu skjult, så det gemte «fra» må ikke kræve feltet.
-    let input = udenFuldLoen(medLoenraekke(empty()));
+    let input = udenFuldLoen(medLoenraekke(privat()));
     input = dispatch(input, setImmediateField(aarsloenOmregningTilFuldtAarField.bind(), false) as AnyInputCommand);
     const projection = buildAarsloenReaderProjection(reader(input));
     expect(projection.values.fuldLoenUnderFerie).toBe(false);
@@ -208,20 +212,20 @@ describe('Feriegodtgørelsen er påkrævet uden fuld løn under ferie', () => {
   });
 
   it('beløb-tilstand → satsen læses ikke og kræves ikke', () => {
-    let input = udenFuldLoen(medLoenraekke(empty()));
+    let input = udenFuldLoen(medLoenraekke(privat()));
     input = dispatch(input, setImmediateField(tillaegAngivesSomRef, 'beloeb') as AnyInputCommand);
     expect(buildAarsloenReaderProjection(reader(input)).fieldIssues).toHaveLength(0);
   });
 
   it('ingen lønoplysninger → ingen mangel', () => {
-    const projection = buildAarsloenReaderProjection(reader(udenFuldLoen(empty())));
+    const projection = buildAarsloenReaderProjection(reader(udenFuldLoen(privat())));
     expect(projection.fieldIssues).toHaveLength(0);
   });
 });
 
 describe('buildAarsloenReaderProjection', () => {
   it('samler tabelvalidering fra samme reader-revision', () => {
-    const input = dispatch(empty(), settle(feriePctRef, '12'));
+    const input = dispatch(privat(), settle(feriePctRef, '12'));
     const inputReader = reader(input);
 
     const projection = buildAarsloenReaderProjection(inputReader);
@@ -233,7 +237,7 @@ describe('buildAarsloenReaderProjection', () => {
   // §2.9: motoren kaldes KUN i ready-grenen. En rød feltfejl på et beregningskritisk input skjuler værdien i
   // readeren; et resultat beregnet på den skjulte tomværdi ville være misvisende – derfor findes der INTET.
   it('blokeret gate → ingen beregning (motoren kaldes ikke)', () => {
-    const input = dispatch(empty(), settle(feriePctRef, '150'));
+    const input = dispatch(privat(), settle(feriePctRef, '150'));
     const projection = buildAarsloenReaderProjection(reader(input));
 
     expect(projection.values.feriePct).toBeUndefined();
@@ -242,7 +246,7 @@ describe('buildAarsloenReaderProjection', () => {
   });
 
   it('ready gate → beregning foreligger', () => {
-    const input = dispatch(empty(), settle(feriePctRef, '12'));
+    const input = dispatch(privat(), settle(feriePctRef, '12'));
     const projection = buildAarsloenReaderProjection(reader(input));
 
     expect(projection.fieldIssues).toHaveLength(0);
@@ -253,7 +257,7 @@ describe('buildAarsloenReaderProjection', () => {
   // §1.9: et SKJULT felt må ikke overblokere. Samme røde procentværdi i beløb-tilstand er irrelevant, så
   // projektionen er ready og motoren kører.
   it('rød værdi på skjult felt blokerer ikke beregningen', () => {
-    let input = dispatch(empty(), settle(feriePctRef, '150'));
+    let input = dispatch(privat(), settle(feriePctRef, '150'));
     input = dispatch(input, setImmediateField(tillaegAngivesSomRef, 'beloeb') as AnyInputCommand);
     const projection = buildAarsloenReaderProjection(reader(input));
 
@@ -262,7 +266,7 @@ describe('buildAarsloenReaderProjection', () => {
   });
 
   it('afleder konkret feriedagsgrænse fra periodens hverdage', () => {
-    let input = dispatch(empty(), setImmediateField(aarsloenOmregningTilFuldtAarField.bind(), true) as AnyInputCommand);
+    let input = dispatch(privat(), setImmediateField(aarsloenOmregningTilFuldtAarField.bind(), true) as AnyInputCommand);
     input = dispatch(input, setImmediateField(aarsloenFuldLoenUnderFerieField.bind(), false) as AnyInputCommand);
     input = dispatch(input, insert(emptyRow('r1')));
     input = dispatch(input, settle(aarsloenTableCol0MaanedField.bind('r1'), '1'));
@@ -287,7 +291,7 @@ describe('buildAarsloenReaderProjection', () => {
    * årsløn – en deltotal, der stille udelader række 2.
    */
   it('ugyldig celle i en medregnet række blokerer det samlede resultat', () => {
-    let input = dispatch(empty(), settle(feriePctRef, '12'));
+    let input = dispatch(privat(), settle(feriePctRef, '12'));
     input = dispatch(input, insert(emptyRow('r1')));
     input = dispatch(input, insert(emptyRow('r2')));
     input = dispatch(input, settle(col2Ref('r1'), '1000'));
@@ -310,7 +314,7 @@ describe('buildAarsloenReaderProjection', () => {
    * cellen er ugyldig, så projektionen fører cellens eget issue med; en ren formfejl siger fortsat «ugyldig værdi».
    */
   it('division med 0 i en celle forklares i tooltip og i «Fejl og advarsler»', () => {
-    let input = dispatch(empty(), settle(feriePctRef, '12'));
+    let input = dispatch(privat(), settle(feriePctRef, '12'));
     input = dispatch(input, insert(emptyRow('r1')));
     input = dispatch(input, insert(emptyRow('r2')));
     input = dispatch(input, settle(col2Ref('r1'), '1/0'));
@@ -339,7 +343,7 @@ describe('buildAarsloenReaderProjection', () => {
 
   it('gyldige rækker giver fortsat et resultat, når ingen celle er ugyldig', () => {
     // Ankeret der viser, at testen ovenfor ikke er tom: samme opsætning uden den ugyldige celle beregner.
-    let input = dispatch(empty(), settle(feriePctRef, '12'));
+    let input = dispatch(privat(), settle(feriePctRef, '12'));
     input = dispatch(input, insert(emptyRow('r1')));
     input = dispatch(input, settle(col2Ref('r1'), '1000'));
 
@@ -357,7 +361,7 @@ describe('buildAarsloenReaderProjection', () => {
    * bredere adfærdsændring end den godkendte, som handler om en RØD celle med ukendt værdi.
    */
   it('ufuldstændig periode blokerer ikke det samlede resultat', () => {
-    let input = dispatch(empty(), settle(feriePctRef, '12'));
+    let input = dispatch(privat(), settle(feriePctRef, '12'));
     input = dispatch(input, insert(emptyRow('r1')));
     input = dispatch(input, settle(col2Ref('r1'), '1000'));
 

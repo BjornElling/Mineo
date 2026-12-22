@@ -105,7 +105,9 @@ angivet»), som er satsen fra en senere dato (`src/domain/erstatningsopgoerelse/
 4. **Skiftes svaret, ændres den indtastede sats ikke.** Strider den mod det nye svar, bliver den rød. En tavs omregning
    kunne ændre et tal, brugeren har aflæst på en lønseddel.
 5. **«Ret til 6. ferieuge»** vises under «Fuld løn under ferie», når svaret er Ja. Uden et eget valg følger svaret
-   «Overenskomst» (`resolveRetTilSjetteFerieuge`). Er ugen indeholdt i overenskomstens fritvalgs- eller SH/SO-sats, vises
+   «Overenskomst» (`resolveRetTilSjetteFerieuge`). For offentligt ansatte er udgangspunktet Ja. Statens timelønnede har kun ugen med
+   ret til fuld løn under sygdom; her er udgangspunktet Nej, og spørgsmålet stilles uden «Fuld løn under ferie». Kortet viser altid det
+   svar, der regnes med. Er ugen indeholdt i overenskomstens fritvalgs- eller SH/SO-sats, vises
    forklaringen i §2e i stedet for spørgsmålet.
 6. **Brugerens egne satser omregnes aldrig.** Det gælder satstabellen ved angivet løn og den manuelle lønudviklingstabel, når
    tillæggene angives i beløb. Kun ansættelsesforholdets satsfelt og den manuelle tabels rækker i procent omregnes, og de

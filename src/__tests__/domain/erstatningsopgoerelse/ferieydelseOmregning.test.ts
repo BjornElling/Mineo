@@ -11,6 +11,7 @@ import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } fro
 const linje = (
   patch: Partial<LoenindkomstAnsaettelsesforhold>,
   eoPatch: Partial<ErstatningsopgoerelseValues> = {},
+  dato?: string,
 ): string | undefined => {
   const af: LoenindkomstAnsaettelsesforhold = {
     ...createDefaultLoenindkomstAnsaettelsesforhold(),
@@ -20,6 +21,7 @@ const linje = (
   return resolveFerieydelseOmregningTekst(
     { ...createErstatningsopgoerelseInitialValues(), beregnesUdFra: 'Beregningsperiode', loenindkomstAnsaettelsesforhold: [af], ...eoPatch },
     af,
+    dato === undefined ? undefined : toISODateString(dato),
   );
 };
 
@@ -60,5 +62,16 @@ describe('linjen under «Ferietillæg»', () => {
 
   it('vises ikke ved angivet løn, hvor satsen er brugerens egen', () => {
     expect(linje({}, { beregnesUdFra: 'Angivet månedsløn' })).toBeUndefined();
+  });
+
+  it('viser en offentligt ansats satser på datoen, selv om brugeren ikke har skrevet nogen', () => {
+    const hk = { feriePct: undefined, harOverenskomst: true, overenskomstId: 'hk-kl-administration-it' } as const;
+    expect(linje(hk, {}, '2026-12-01'))
+      .toBe('Uarbejdsdygtig: 15,00 % + 1,48 % = 16,48 % feriegodtgørelse. Delvist uarbejdsdygtig: 2,48 % ferietillæg.');
+    // Fra 2027 afløser det årlige bidrag på 2,35 % 6. ferieuge. Det står for sig i oversigten: 12,50 + 1,48.
+    expect(linje(hk, {}, '2027-01-01'))
+      .toBe('Uarbejdsdygtig: 13,98 % feriegodtgørelse. Delvist uarbejdsdygtig: 2,48 % ferietillæg.');
+    // Uden en dato kendes satsen ikke.
+    expect(linje(hk)).toBeUndefined();
   });
 });

@@ -61,7 +61,7 @@ const loenRaekker = (fra = { maaned: 6, aar: 2017 }, antal = 12) => Array.from({
 });
 
 const ansaettelse = (patch: Partial<Ansaettelse> = {}): Ansaettelse => ({
-  ...createDefaultLoenindkomstAnsaettelsesforhold(),
+  ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
   id: 'af-1',
   navnPaaArbejdssted: 'Firma A',
   feriePct: 1,

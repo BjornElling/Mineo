@@ -3,6 +3,7 @@ import type { TafCalculationValues } from '../engines/tafCalculationInput';
 import type { ISODateString } from '../../../types/branded';
 import { amountValueToNumber } from '../../../utils/expressionAmount';
 import type { Loenpakke } from '../../loen/ferieydelse';
+import { ANDEN_SATS } from '../../loen/kl/klRegelsaetOpslag';
 import { LOENPERIODE, TILLAEG_ANGIVES_SOM } from '../../../types/loen';
 
 export const EO_ANGIVET_LOEN_ID = 'eo-angivet-loen';
@@ -97,14 +98,14 @@ export const resolveLoenudviklingKilde = (
     // (`persistedLoadAdapter.ts`), så her udledes intet af et andet felt.
     anciennitetstillaegSatsAngivesPer: eo.anciennitetstillaegSatsAngivesPer,
     anciennitetstillaegSats: eo.anciennitetstillaegSats,
-    // Angivet løn har ingen satsfelter; under «Manuelt angivet» er basisrækkens celle brugerens feriesats, og en
-    // tom celle er 0 %. Den persisterede `feriePct` (fælles shape med ansættelsesforholdet) læses derfor ikke, så en
-    // værdi i filen aldrig kan indgå usynligt.
-    feriePct: undefined,
-    fritvalgPct: undefined,
+    // Kun de offentlige regler har satsfelter ved angivet løn, og de vises ved «Overenskomst». Under «Manuelt angivet» er
+    // basisrækkens celle brugerens feriesats, og en tom celle er 0 %. Den persisterede `feriePct` (fælles shape med
+    // ansættelsesforholdet) læses kun ved et udtrykkeligt «Anden sats», så en ældre værdi i filen ikke kan indgå usynligt.
+    feriePct: loenudviklingErOverenskomst && eo.ferietillaegSatsvalg === ANDEN_SATS ? eo.feriePct : undefined,
+    fritvalgPct: loenudviklingErOverenskomst ? eo.fritvalgPct : undefined,
     shSoPct: undefined,
     storeBededagPct: undefined,
-    pensionPct: undefined,
+    pensionPct: loenudviklingErOverenskomst ? eo.pensionPct : undefined,
     // Angivet løn bruger ikke lønindkomst-tabellen; Beløb-tilstand er irrelevant her.
     tillaegAngivesSom: TILLAEG_ANGIVES_SOM.PROCENT,
     loenperiode: LOENPERIODE.MAANED,

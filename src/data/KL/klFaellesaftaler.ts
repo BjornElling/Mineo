@@ -71,7 +71,7 @@ export const KL_FAELLESAFTALER: Omraaderegler = {
     loenUnderFerie: [
       {
         id: 'ferietillaeg-standard',
-        betegnelse: 'De fleste, bl.a. HK, pædagoger og social- og sundhedspersonale',
+        betegnelse: 'De fleste, bl.a. HK, pædagoger og SOSU-personale',
         serie: ferietillaeg(1.95, aftale0512('§ 28, s. 19'), 2.48, aftale0511('§ 32, s. 19')),
       },
       {

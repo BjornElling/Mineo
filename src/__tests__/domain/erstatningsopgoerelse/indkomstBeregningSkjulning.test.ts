@@ -74,7 +74,7 @@ const loenRaekker = (): Ansaettelse['indtaegtsoplysningerTableData'] => Array.fr
 });
 
 const ansaettelse = (): Ansaettelse => ({
-  ...createDefaultLoenindkomstAnsaettelsesforhold(),
+  ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
   id: 'af-1',
   navnPaaArbejdssted: 'Firma A',
   feriePct: 1,

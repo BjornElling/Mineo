@@ -89,7 +89,7 @@ test.describe('Årsløn med overenskomstens satser på én dato', () => {
     expect(externalRequests).toEqual([]);
   });
 
-  test('låser offentlige satser ved en dato uden for grænserne og åbner kun dem uden sats', async ({ page, runtimeErrors }) => {
+  test('viser en offentlig overenskomsts satser i listerne, når datoen kendes, og låser resten', async ({ page, runtimeErrors }) => {
     await login(page);
     await openPage(page, 'Årslønsberegning');
     await setFieldValueAndSettle(page.locator('input[name="pensionPct"]'), '7');
@@ -99,14 +99,15 @@ test.describe('Årsløn med overenskomstens satser på én dato', () => {
     await page.getByRole('option', { name: /Læreroverenskomsten/ }).click();
     const dato = page.locator('input[name="reguleringsdato"]');
     await setVerbatimFieldValueAndSettle(dato, '01-01-2100');
-    const pension = page.locator('input[name="pensionPct"]');
+    // Uden en gyldig dato kendes gruppen, men ikke satsen. Det tal, brugeren selv skrev før, bruges ikke.
+    const pension = page.getByRole('combobox', { name: 'Pensionssats', exact: true });
     await expect(dato).toHaveAttribute('aria-invalid', 'true');
-    await expect(pension).toBeDisabled();
-    await expect(pension).toHaveValue('');
+    await expect(pension).toHaveValue('Lærere m.fl.');
+    await expect(page.locator('input[name="pensionPct"]')).toHaveCount(0);
     await setVerbatimFieldValueAndSettle(dato, '01-03-2024');
-    await expect(pension).toBeDisabled();
-    await expect(pension).not.toHaveValue('');
-    await expect(page.locator('input[name="shSoPct"]')).toBeEnabled();
+    await expect(pension).toHaveValue('17,30 % – lærere m.fl.');
+    await expect(page.locator('input[name="shSoPct"]')).toBeDisabled();
+    await expect(page.locator('input[name="shSoPct"]')).toHaveValue('0,00');
     expect(runtimeErrors).toEqual([]);
   });
 

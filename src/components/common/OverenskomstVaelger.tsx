@@ -1,8 +1,13 @@
 import { Box, MenuItem, Typography } from '@mui/material';
-import ChoiceField from '../../inputCore/react/fields/ChoiceField';
+import ChoiceField, { ChoiceDivider } from '../../inputCore/react/fields/ChoiceField';
 import type { FieldRef } from '../../inputCore/fieldDescriptor';
 import type { EditorLocation } from '../../inputCore/editor/fieldEditorState';
 import type { FieldIssue } from '../../inputCore/inputIssue';
+import type { FieldWarning } from '../../inputCore/fieldWarning';
+import type { ImmediateCommitOverride } from '../../inputCore/react/useFieldEditor';
+import { foelgerOffentligeRegler, type Arbejdsgivervalg } from '../../domain/loen/loenpakkeregler';
+import { offentligOverenskomstHjaelp } from '../../domain/loen/offentligeLoentekster';
+import { delOverenskomster } from '../../domain/loen/overenskomstliste';
 import {
   formatOverenskomstMetaDisplay,
   getAlleArbejdsgiverOrg,
@@ -11,6 +16,7 @@ import {
   resolveOverenskomstDisplay,
   withGemtOrganisation,
 } from '../../data/overenskomstRates';
+import InfoTooltipIcon from './InfoTooltipIcon';
 import OverenskomstFilterLabel from './OverenskomstFilterLabel';
 
 type ChoiceBinding = Readonly<{
@@ -23,7 +29,10 @@ type FilterBinding = ChoiceBinding & Readonly<{ value: string | undefined }>;
 type Props = Readonly<{
   /** Skelner flere vælgere på samme side (fx ét pr. ansættelsesforhold); udelades, hvor fladen kun har én. */
   namePrefix?: string;
-  overenskomst: ChoiceBinding;
+  overenskomst: ChoiceBinding & Readonly<{ commit: ImmediateCommitOverride<string | undefined>; warning?: FieldWarning }>;
+  /** Svarene, der afgør, hvilke overenskomster der passer. De står øverst. */
+  valg: Arbejdsgivervalg;
+  flade: Parameters<typeof offentligOverenskomstHjaelp>[0];
   loenmodtager: FilterBinding;
   arbejdsgiver: FilterBinding;
   overenskomstIssue?: FieldIssue;
@@ -51,18 +60,24 @@ const INGEN_MATCH_VALUE = '__ingen-overenskomst-match__';
 /** Fælles overenskomstvalg med samme organisationsfiltre, tooltips og feltmotor på alle tre lønflader
  * (Lønindkomst, Årslønsberegning og «Angivet dagsløn/månedsløn» med lønudvikling efter overenskomst). */
 export default function OverenskomstVaelger({
-  namePrefix, overenskomst, loenmodtager, arbejdsgiver, overenskomstIssue,
+  namePrefix, overenskomst, valg, flade, loenmodtager, arbejdsgiver, overenskomstIssue,
 }: Props) {
   const filters = [
     { part: 'loenmodtager', binding: loenmodtager, organisations: getAlleLoenmodtagerOrg() },
     { part: 'arbejdsgiver', binding: arbejdsgiver, organisations: getAlleArbejdsgiverOrg() },
   ] as const;
-  const overenskomster = getOverenskomsterByOrg(loenmodtager.value, arbejdsgiver.value);
+  const { passende, oevrige } = delOverenskomster(getOverenskomsterByOrg(loenmodtager.value, arbejdsgiver.value), valg);
+  const somValgmuligheder = (overenskomster: typeof passende) => overenskomster.map((meta) => (
+    <MenuItem key={meta.id} value={meta.id}>{formatOverenskomstMetaDisplay(meta)}</MenuItem>
+  ));
   const controlName = (suffix: string) => (namePrefix === undefined ? suffix : `${namePrefix}:${suffix}`);
 
   return (
     <Box className="row--label-right-hover">
-      <Typography className="row--text">Vælg overenskomst</Typography>
+      <Typography className="row--text">
+        Vælg overenskomst
+        {foelgerOffentligeRegler(valg) ? <InfoTooltipIcon title={offentligOverenskomstHjaelp(flade)} /> : null}
+      </Typography>
       <Box className="row--label-right-hover__content">
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {filters.map(({ part, binding, organisations }) => (
@@ -94,16 +109,20 @@ export default function OverenskomstVaelger({
             placeholder="Vælg overenskomst..."
             allowEmpty={true}
             getOptionLabel={(id) => resolveOverenskomstDisplay(typeof id === 'string' ? id : String(id))}
+            immediateCommitOverride={overenskomst.commit}
             {...(overenskomstIssue === undefined ? {} : { crossFieldIssue: overenskomstIssue })}
+            {...(overenskomst.warning === undefined ? {} : { warning: overenskomst.warning })}
           >
-            {overenskomster.length === 0
+            {passende.length + oevrige.length === 0
               // Filtrene udelukker hinanden (fx RLTN + Dansk Metal): listen siger det i stedet for kun at vise
               // placeholderen. Linjen er deaktiveret, så hverken klik, piletaster, typeahead eller paste kan vælge
               // den, og et allerede valgt id bevares urørt.
               ? <MenuItem key={INGEN_MATCH_VALUE} value={INGEN_MATCH_VALUE} disabled>{INGEN_MATCH_TEXT}</MenuItem>
-              : overenskomster.map((meta) => (
-                <MenuItem key={meta.id} value={meta.id}>{formatOverenskomstMetaDisplay(meta)}</MenuItem>
-              ))}
+              : [
+                ...somValgmuligheder(passende),
+                ...(passende.length === 0 || oevrige.length === 0 ? [] : [<ChoiceDivider key="skel" />]),
+                ...somValgmuligheder(oevrige),
+              ]}
           </ChoiceField>
         </Box>
       </Box>

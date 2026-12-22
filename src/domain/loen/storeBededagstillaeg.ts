@@ -76,7 +76,10 @@ export const erStoreBededagstillaegRelevant = (valg: Readonly<{
   reguleringsdato: ISODateString | undefined;
   tillaegAngivesSom?: string | undefined;
   ansaettelsesforholdVedAngivetLoen?: Readonly<{ harLoenFraStart: boolean }> | undefined;
+  /** Offentligt ansattes tillæg følger af deres overenskomster, så der er intet valg (`foelgerOffentligeRegler`). */
+  offentligeRegler: boolean;
 }>): boolean => {
+  if (valg.offentligeRegler) return false;
   if (valg.loenPaaHelligdage !== LOEN_PAA_HELLIGDAGE.ALMINDELIG) return false;
   if (valg.ansaettelsesforholdVedAngivetLoen !== undefined) {
     return valg.tillaegAngivesSom !== 'beloeb' && valg.ansaettelsesforholdVedAngivetLoen.harLoenFraStart;

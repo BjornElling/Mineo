@@ -6,6 +6,7 @@ import {
   resolveAnciennitetstillaegOverTrinloenAdvarsler,
 } from './anciennitetstillaegRules';
 import { resolveForhoejetGrundloenAdvarsler } from './forhoejetGrundloenRules';
+import { resolveArbejdsgiveradvarsler } from './helpers/arbejdsgiverkontrol';
 import { resolveTafBoundaryDatesInSkadetPeriode } from './helpers/indtaegtPerioder';
 import { resolveManualRegulationWarnings } from './manualRegulationIssues';
 import { toAnyFieldRef } from '../../inputCore/fieldDescriptor';
@@ -21,7 +22,8 @@ import {
  * Lønudviklingens gule ringe på begge flader: de manuelle tabellers celler, en anciennitetsdato
  * efter erstatningsperioden, en forhøjet grundløn eller et anciennitetstillæg over løntrinnets løn,
  * en manuel dagssats for sygeferiegodtgørelse over en dags løn og en referenceperiode for
- * sygeferiegodtgørelsen, der slutter mere end 12 måneder før reguleringsdatoen ved de manuelle former.
+ * sygeferiegodtgørelsen, der slutter mere end 12 måneder før reguleringsdatoen ved de manuelle former. Desuden de felter, der
+ * strider mod «Arbejdsgiver».
  * Samme domæneregler giver linjerne i «Fejl og advarsler»; adresserne er fuldt bundne, så ét opslag dækker alle kort
  * og den angivne løn.
  *
@@ -38,6 +40,8 @@ export const resolveLoenudviklingFieldWarnings = (
     ...resolveAnciennitetstillaegEfterTafAdvarsler(values, tafSlut),
     ...resolveForhoejetGrundloenAdvarsler(values, stamdata),
     ...resolveAnciennitetstillaegOverTrinloenAdvarsler(values, stamdata),
+    ...resolveArbejdsgiveradvarsler(values, stamdata)
+      .flatMap(({ fund }) => fund.map(({ felt, besked }) => ({ cells: [felt], cellMessage: besked }))),
     ...resolveSfggGamleReferenceperiodeAdvarsler({ values, stamdata }).map((advarsel) => ({
       cells: [toAnyFieldRef(eoSfggReferenceperiodeTilField.bind(advarsel.employmentId))],
       cellMessage: buildSfggGammelReferenceperiodeBesked(advarsel.reguleringsdato),

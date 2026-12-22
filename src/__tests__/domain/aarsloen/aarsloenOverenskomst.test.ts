@@ -50,6 +50,7 @@ const inputFor = (patch: Partial<AarsloenValues> = {}): SettledInput => catalog.
     varigemen: null, forsoergertab: null, erstatningsopgoerelse: null, erhvervsevnetab: null,
     aarsloen: {
       ...createAarsloenInitialValues(),
+      arbejdsgiver: 'Privat',
       tillaegAngivesSom: 'overenskomst',
       overenskomstId: 'bygge-anlaeg',
       reguleringsdato: iso('2024-03-01'),
@@ -174,7 +175,7 @@ describe('årslønnens overenskomstgrundlag', () => {
     expect(readerFor(inputFor(patch)).labelOf(aarsloenFeriePctField.bind())).toBe(navn);
   });
 
-  it('låser de offentlige satsfelter uden gyldig dato, bevarer brugerens tal og spærrer resultatet', () => {
+  it('låser ikke de offentlige satsfelter uden gyldig dato, men spærrer resultatet', () => {
     const input = inputFor({
       overenskomstId: 'laerer-overenskomsten', reguleringsdato: iso('2100-01-01'),
       fritvalgPct: 3, shSoPct: 4, pensionPct: 5,
@@ -185,17 +186,15 @@ describe('årslønnens overenskomstgrundlag', () => {
     expect(result.values.reguleringsdato).toBeUndefined();
     expect(result.fieldIssues).toEqual(expect.arrayContaining([expect.objectContaining({ reason: 'bounds' })]));
 
-    // UI'ens låsning læser den vurderede dato; descriptoren læser den rå dato. Begge låser: felterne står tomme,
-    // indtil datoen er gyldig, så intet tastet tal kan erstattes tavst. Brugerens tal bevares i inputtet.
+    // Satserne i de offentlige regler er brugerens og låses ikke. SH/SO findes ikke for en offentligt ansat.
     const uiBindings = resolveAarsloenSatsBindings(result.values);
     for (const [key, descriptor] of [
       ['fritvalgPct', aarsloenFritvalgPctField],
       ['shSoPct', aarsloenShSoPctField],
       ['pensionPct', aarsloenPensionPctField],
     ] as const) {
-      expect(uiBindings[key].kind).toBe('utilgaengelig');
-      expect(reader.read(descriptor.bind())).toMatchObject({ status: 'usable', value: undefined });
-      expect(result.values[key]).toBeUndefined();
+      expect(uiBindings[key].kind).toBe('bruger');
+      expect(reader.read(descriptor.bind())).toMatchObject({ status: 'usable', value: result.values[key] });
       expect(input.sections.aarsloen).toMatchObject({ [key]: expect.any(Number) });
     }
     expect(result.values.storeBededagPct).toBeUndefined();
@@ -343,11 +342,15 @@ describe('årslønnens overenskomst – låste satser, manglende dato og kilde',
     expect(result.calculation?.fejlmeddelelser.some((tekst) => tekst.startsWith('En SH/SO-sats'))).toBe(false);
   });
 
-  it('vurderer fortsat en manuel SH/SO-sats ved en offentlig overenskomst uden SH/SO-sats', () => {
-    const result = project({ overenskomstId: 'laerer-overenskomsten', loenPaaHelligdage: 'Ingen', shSoPct: 4 });
-    expect(result.calculation?.fejlmeddelelser).toContain(
-      'En SH/SO-sats på 4 % gør det usandsynligt, at der ikke er ret til SH-betaling på helligdage.'
-    );
+  it('melder en SH/SO-sats hos en offentlig arbejdsgiver som strid med arbejdsgiveren, ikke med helligdagsvalget', () => {
+    const offentlig = { arbejdsgiver: 'Offentlig', overenskomstId: 'laerer-overenskomsten', loenPaaHelligdage: 'Almindelig løn', fuldLoenUnderFerie: true, feriePct: undefined } as const;
+    const shSats = project({ ...offentlig, shSoPct: 4 });
+    expect(shSats.calculation?.fejlmeddelelser.some((tekst) => tekst.startsWith('En SH/SO-sats'))).toBe(false);
+    expect(shSats.feltadvarsler).toHaveLength(1);
+    expect(shSats.feltadvarsler[0]?.felter.map(({ felt }) => felt.descriptor.id)).toEqual([aarsloenShSoPctField.id]);
+
+    const uden = project({ ...offentlig, shSoPct: 0 });
+    expect(uden.feltadvarsler).toEqual([]);
   });
 
   it('forklarer en manglende dato som manglende dato og viser ikke Store Bededag som 0 %', () => {
@@ -371,9 +374,11 @@ describe('årslønnens overenskomst – låste satser, manglende dato og kilde',
     )).toContain('har ingen satser før 01-03-2011');
   });
 
-  it('låser også offentlige satsfelter, indtil overenskomst og dato er valgt', () => {
+  it('låser satsfelterne uden overenskomst, men ikke en offentlig overenskomsts satser uden dato', () => {
     const udenDato = resolveAarsloenSatsBindings(project({ overenskomstId: 'laerer-overenskomsten', reguleringsdato: undefined }).values);
-    expect(udenDato.pensionPct.kind).toBe('utilgaengelig');
+    expect(udenDato.pensionPct.kind).toBe('bruger');
+    const privatUdenDato = resolveAarsloenSatsBindings(project({ reguleringsdato: undefined }).values);
+    expect(privatUdenDato.pensionPct.kind).toBe('utilgaengelig');
     const udenValg = resolveAarsloenSatsBindings(project({ overenskomstId: undefined }).values);
     expect(udenValg.fritvalgPct.kind).toBe('utilgaengelig');
     const medDato = resolveAarsloenSatsBindings(project({ overenskomstId: 'laerer-overenskomsten' }).values);

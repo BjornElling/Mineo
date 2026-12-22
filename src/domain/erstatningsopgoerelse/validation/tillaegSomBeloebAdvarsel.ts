@@ -2,7 +2,7 @@ import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
 import type { ISODateString } from '../../../types/branded';
 import { TILLAEG_ANGIVES_SOM } from '../../../types/loen';
 import { hasIndtastetLoenoplysninger } from '../../standardLoen/loenoplysningerInput';
-import { erFuldLoenUnderFerieRelevant, erTabtArbejdsfortjenesteSektionAktiv } from '../helpers/eoInputRelevance';
+import { erBeregningsperiodeValgt, erTabtArbejdsfortjenesteSektionAktiv, resolveFuldLoenUnderFerie } from '../helpers/eoInputRelevance';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from '../helpers/tafBeregningsenhed';
 import { clampTafRow, resolveTafConstraintBounds, type TafConstraintSource } from './tafPeriodConstraints';
 
@@ -23,14 +23,14 @@ export const resolveTillaegSomBeloebVedDelvis = (
   >,
   context: Readonly<{ skadedatoISO: ISODateString | undefined }>,
 ): ReadonlySet<string> => {
-  if (!erTabtArbejdsfortjenesteSektionAktiv(values) || !erFuldLoenUnderFerieRelevant(values)
+  if (!erTabtArbejdsfortjenesteSektionAktiv(values) || !erBeregningsperiodeValgt(values)
     || computeTafBeregningsenhed(values) !== TAF_BEREGNES_SOM.MAANEDER) return new Set();
   const bounds = resolveTafConstraintBounds(values, context);
   const harDelvisPeriode = values.tafPerioder.some((row) =>
     row.tilstand === 'delvist-uarbejdsdygtig' && clampTafRow(row, bounds) !== null);
   if (!harDelvisPeriode) return new Set();
   return new Set(values.loenindkomstAnsaettelsesforhold
-    .filter((af) => af.tillaegAngivesSom === TILLAEG_ANGIVES_SOM.BELOEB && af.fuldLoenUnderFerie === 'Ja'
+    .filter((af) => af.tillaegAngivesSom === TILLAEG_ANGIVES_SOM.BELOEB && resolveFuldLoenUnderFerie(af) === 'Ja'
       && hasIndtastetLoenoplysninger(af.indtaegtsoplysningerTableData ?? []))
     .map((af) => af.id));
 };

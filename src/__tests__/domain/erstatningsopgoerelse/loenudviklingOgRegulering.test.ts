@@ -69,7 +69,7 @@ const sag = (loen: Partial<AngivetLoen> = {}, patch: Partial<Erstatningsopgoerel
     opgørelseLavetDen: iso('2025-02-01'),
     beregnesUdFra: 'Angivet månedsløn',
     maanedsloenenUdgoer: amount(30000),
-    eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, feriePct: 12.5, ...loen },
+    eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, arbejdsgiver: 'Privat', feriePct: 12.5, ...loen },
     tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
     loenindkomstAnsaettelsesforhold: [],
     sfggAnsaettelsesforhold: [],

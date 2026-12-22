@@ -173,7 +173,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -203,7 +203,7 @@ describe('buildTafPerYearResult', () => {
         { id: 'y1', fraDato: toISODateString('2024-12-01'), tilDato: toISODateString('2024-12-31'), ydelse: asAmountValue(40000), tillaeg: undefined, ydelsestype: 'dagpenge' },
       ],
       loenindkomstAnsaettelsesforhold: [
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), loenudviklingBeregningsgrundlag: 'Ingen' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', loenudviklingBeregningsgrundlag: 'Ingen' },
       ],
     });
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2024-11-01') });
@@ -238,7 +238,7 @@ describe('buildTafPerYearResult', () => {
         { id: 'y2', fraDato: toISODateString('2024-01-01'), tilDato: toISODateString('2024-01-31'), ydelse: asAmountValue(negativ), tillaeg: undefined, ydelsestype: 'dagpenge' },
       ],
       loenindkomstAnsaettelsesforhold: [
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), loenudviklingBeregningsgrundlag: 'Ingen' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', loenudviklingBeregningsgrundlag: 'Ingen' },
       ],
     });
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2023-11-01') });
@@ -293,7 +293,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 1, retTilSjetteFerieuge: 'Nej',
           loenperiode: 'dag',
           loenPaaHelligdage: 'SH-udbetaling',
@@ -340,7 +340,7 @@ describe('buildTafPerYearResult', () => {
       ],
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), loenudviklingBeregningsgrundlag: 'Ingen' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', loenudviklingBeregningsgrundlag: 'Ingen' },
       ],
     });
     const stamdata = makeStamdata({ skadestype: 'Arbejdsulykke', skadedato: iso('2024-11-01') });
@@ -371,7 +371,7 @@ describe('buildTafPerYearResult', () => {
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -418,7 +418,7 @@ describe('buildTafPerYearResult', () => {
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -458,7 +458,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -510,7 +510,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -542,7 +542,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           id: 'af-1',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
@@ -588,7 +588,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           id: 'af-1',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
@@ -629,7 +629,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           id: 'af-1',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
@@ -671,7 +671,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           id: 'af-1',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
@@ -714,7 +714,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           id: 'af-1',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
@@ -806,7 +806,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -836,7 +836,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -869,7 +869,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -905,7 +905,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -935,7 +935,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -964,7 +964,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -995,7 +995,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -1024,7 +1024,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -1052,7 +1052,7 @@ describe('buildTafPerYearResult', () => {
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           feriePct: 12.5,
           navnPaaArbejdssted: 'Arbejdssted A',
           loenperiode: 'dag',
@@ -1125,7 +1125,7 @@ describe('buildTafPerYearResult', () => {
     const eoValues = makeValues({
       tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-10'), til: iso('2024-01-10'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }],
       loenindkomstAnsaettelsesforhold: [
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), loenudviklingBeregningsgrundlag: 'Ingen' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', loenudviklingBeregningsgrundlag: 'Ingen' },
       ],
       offentligeYdelserRows: [],
     });
@@ -1153,7 +1153,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -1188,7 +1188,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -1227,7 +1227,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -1257,7 +1257,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -1406,7 +1406,7 @@ describe('buildTafPerYearResult', () => {
         { id: 'taf-1', fra: toISODateString('2024-01-02'), til: toISODateString('2024-01-05'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), loenudviklingBeregningsgrundlag: 'Ingen' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', loenudviklingBeregningsgrundlag: 'Ingen' },
       ],
     });
     // Alle segmenter springes over (tafArbejdsdageSet er null) → alle år har 0 segmenter
@@ -1439,7 +1439,7 @@ describe('buildTafPerYearResult', () => {
       ],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -1492,7 +1492,7 @@ describe('buildTafPerYearResult', () => {
         { id: 'taf-1', fra: toISODateString('2024-01-06'), til: toISODateString('2024-01-07'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined },
       ],
       loenindkomstAnsaettelsesforhold: [
-        { ...createDefaultLoenindkomstAnsaettelsesforhold(), loenudviklingBeregningsgrundlag: 'Ingen' },
+        { ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat', loenudviklingBeregningsgrundlag: 'Ingen' },
       ],
     });
     const outcome = buildTafPerYearBuildOutcome(source, eoValues, { tafRanges: tafRangesFromValues(eoValues) });
@@ -1517,7 +1517,7 @@ describe('buildTafPerYearResult', () => {
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],
@@ -1548,7 +1548,7 @@ describe('buildTafPerYearResult', () => {
       offentligeYdelserRows: [],
       loenindkomstAnsaettelsesforhold: [
         {
-          ...createDefaultLoenindkomstAnsaettelsesforhold(),
+          ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
           loenudviklingBeregningsgrundlag: 'Ingen',
         },
       ],

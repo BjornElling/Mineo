@@ -20,6 +20,7 @@ export const createSfggEmployment = (
 ): LoenindkomstAnsaettelsesforhold => ({
   id: patch.id ?? 'af-1',
   navnPaaArbejdssted: patch.navnPaaArbejdssted ?? 'Arbejdssted 1',
+  arbejdsgiver: patch.arbejdsgiver ?? 'Privat',
   harOverenskomst: patch.harOverenskomst ?? false,
   overenskomstId: patch.overenskomstId,
   overenskomstFilter: patch.overenskomstFilter ?? { loenmodtager: undefined, arbejdsgiver: undefined },

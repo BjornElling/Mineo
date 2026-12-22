@@ -20,6 +20,7 @@ const createEmployment = (
 ): ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number] => ({
   id: patch.id ?? 'af-1',
   navnPaaArbejdssted: patch.navnPaaArbejdssted,
+  arbejdsgiver: patch.arbejdsgiver ?? 'Privat',
   harOverenskomst: patch.harOverenskomst ?? true,
   overenskomstId: patch.overenskomstId,
   ansatPaaSkadestidspunktet: patch.ansatPaaSkadestidspunktet ?? true,

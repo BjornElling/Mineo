@@ -20,7 +20,7 @@ Kontrakten gælder de private lønregler. Satserne i de offentlige regelsæt (ko
 `src/data/KL`, `src/data/RLTN` og `src/data/Stat` og samles i `offentligeLoenreglerRegister.ts`. De beregnes af
 `src/domain/loen/kl`, og lønfladerne når dem kun gennem `src/domain/loen/offentligeYdelserForSag.ts`. Reglerne gælder, når
 overenskomsten på listen er offentlig, eller når arbejdsgiveren er offentlig, området er valgt, og der ikke er valgt overenskomst
-(`loenpakkeregler.ts`).
+(`loenpakkeregler.ts`). Fladerne viser da områdets tillæg som en låst sats med forklaring i stedet for tilvalget.
 
 ## 2. Normative Regler
 

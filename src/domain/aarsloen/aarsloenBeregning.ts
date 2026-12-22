@@ -130,7 +130,7 @@ export const computeAarsloenBeregning = ({
   const periodeData = valueOrNull(periodeDataResult);
   const shDageAntal = valueOrNull(shDageAntalResult);
 
-  const loenregler = resolveAarsloenLoenregler(values, { omregningAktiveret });
+  const loenregler = resolveAarsloenLoenregler(values);
   const beregnetAarsloenResult = tableData.length === 0
     ? null
     : safeCompute(
@@ -168,13 +168,14 @@ export const computeAarsloenBeregning = ({
   // Ferie-/SH-advarslerne holder satserne op mod «Fuld løn under ferie» og «Løn på helligdage» og følger derfor
   // samme relevans som de to valgs synlighed – ens i Procent og Overenskomst. Skjulte
   // ferieugevalg må ikke advare. En SH/SO-sats, overenskomsten selv har fastsat og låst, kan brugeren ikke rette;
-  // den er overenskomstens egen og vurderes ikke.
+  // den er overenskomstens egen og vurderes ikke. En offentligt ansats helligdage og 6. ferieuge vurderes med
+  // «Arbejdsgiver» (`arbejdsgiverAdvarsler.ts`).
   const shSoErLaast = tillaegAngivesSom === 'overenskomst' && resolveAarsloenSatsBindings(values).shSoPct.kind !== 'bruger';
-  const fejlmeddelelser = satserErIBrug && erAarsloenLoenforholdValgRelevante({ tillaegAngivesSom, omregningAktiveret }) && periodeData !== null
-    ? beregnFejlmeddelelser(feriePct, shSoErLaast ? undefined : shSoPct, fuldLoenUnderFerie, retTilSjetteFerieuge, loenPaaHelligdage, {
+  const fejlmeddelelser = satserErIBrug && erAarsloenLoenforholdValgRelevante(values, omregningAktiveret) && periodeData !== null
+    ? beregnFejlmeddelelser(feriePct, shSoErLaast || loenregler.erOffentlig ? undefined : shSoPct, fuldLoenUnderFerie, retTilSjetteFerieuge, loenPaaHelligdage, {
       medtagFerieuge: omregningAktiveret,
-      sjetteFerieugeIndeholdtISats: tillaegAngivesSom === 'overenskomst'
-        && resolveSatsMedSjetteFerieuge({ harOverenskomst: true, overenskomstId: values.overenskomstId, loenPaaHelligdage }) !== undefined,
+      sjetteFerieugeIndeholdtISats: loenregler.erOffentlig || (tillaegAngivesSom === 'overenskomst'
+        && resolveSatsMedSjetteFerieuge({ harOverenskomst: true, overenskomstId: values.overenskomstId, loenPaaHelligdage }) !== undefined),
     })
     : [];
 

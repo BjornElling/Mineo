@@ -1,9 +1,17 @@
-import type { ErstatningsopgoerelseValues, TafPeriodeRow } from '../../../schemas/formSchemas';
+import type { ErstatningsopgoerelseValues, JaNej, TafPeriodeRow } from '../../../schemas/formSchemas';
 import type { Beregningsmetode } from '../../../schemas/formSchemas/enumSchemas';
 import { erDetteFoersteErstatningsopgoerelse } from '../validation/eoNummerValidering';
 import { isFerieRowEmpty, isOevrigeKravRowEmpty, isSvieSmerteRowEmpty, isTafRowEmpty } from './rowEmpty';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM, type TafBeregningsenhedInput } from './tafBeregningsenhed';
-import { neutraliserLoenregelvalg } from '../../loen/loenpakkeregler';
+import { resolveFerieform, resolveOffentligSjetteFerieuge } from '../../loen/kl/klRegelsaetOpslag';
+import {
+  erOffentligtTimeloennet,
+  neutraliserLoenregelvalg,
+  resolveRelevanteLoenregelfelter,
+  type Ansaettelsesvalg,
+  type RelevanteLoenregelfelter,
+} from '../../loen/loenpakkeregler';
+import { resolveOffentligtRegelsaet } from '../../loen/offentligeYdelserForSag';
 import { resolveSatsMedSjetteFerieuge, type SjetteFerieugeValg } from '../../loen/sjetteFerieuge';
 import { isOffentligOverenskomstId } from '../../../data/overenskomstRates';
 
@@ -118,7 +126,7 @@ export const erTafLoseFeriedageRelevant = (
 // uden TAF ville en skjult, rød dato ellers spærre hele opgørelsen.
 
 /** Grundlaget er en beregningsperiode (lønudviklingsblokken på ansættelsesforholdene vises). */
-export const erBeregningsperiodeValgt = (values: Pick<ErstatningsopgoerelseValues, 'beregnesUdFra'>): boolean =>
+export const erBeregningsperiodeValgt = (values: Readonly<{ beregnesUdFra: Beregningsmetode | undefined }>): boolean =>
   values.beregnesUdFra === 'Beregningsperiode';
 
 /**
@@ -243,6 +251,31 @@ export const erLoenudviklingFeltRelevant = (felt: LoenudviklingFelt, input: Loen
   }
 };
 
+type AngivetLoenRegelvalg = Omit<Ansaettelsesvalg, 'harOverenskomst'> & Readonly<{ loenudviklingBeregningsgrundlag?: string | undefined }>;
+
+/** Den angivne løns valg af lønregler. Overenskomsten gælder kun, når lønudviklingen beregnes ud fra den. */
+export const resolveLoenregelvalgVedAngivetLoen = <T extends AngivetLoenRegelvalg>(
+  loenudvikling: T,
+): T & Readonly<{ harOverenskomst: boolean }> => ({
+  ...loenudvikling,
+  harOverenskomst: loenudvikling.loenudviklingBeregningsgrundlag === 'Overenskomst',
+});
+
+/** Hvilke valg kan ændre den angivne løns udvikling eller siger, hvilke satser der er offentlige? */
+export const resolveRelevanteLoenregelfelterVedAngivetLoen = (loenudvikling: AngivetLoenRegelvalg): RelevanteLoenregelfelter => {
+  const valg = resolveLoenregelvalgVedAngivetLoen(loenudvikling);
+  const relevante = resolveRelevanteLoenregelfelter(valg);
+  return {
+    // Ved «Overenskomst» følger området af overenskomsten.
+    offentligtOmraade: relevante.offentligtOmraade && !valg.harOverenskomst,
+    ansaettelsesform: relevante.ansaettelsesform && (valg.harOverenskomst || valg.loenudviklingBeregningsgrundlag === 'Manuelt angivet'),
+    // «Manuelt angivet» har sine satser i tabellen.
+    pensionSatsvalg: relevante.pensionSatsvalg && valg.harOverenskomst,
+    fritvalgSatsvalg: relevante.fritvalgSatsvalg && valg.harOverenskomst,
+    ferietillaegSatsvalg: relevante.ferietillaegSatsvalg && valg.harOverenskomst,
+  };
+};
+
 /** Øvrige erstatningskrav-sektionen er aktiv (krav medregnes). */
 export const erOevrigeKravSektionAktiv = (values: Pick<ErstatningsopgoerelseValues, 'kravPaaOevrigeErstatningskrav'>): boolean =>
   values.kravPaaOevrigeErstatningskrav === 'Ja';
@@ -289,22 +322,35 @@ export const erSidsteArbejdsdagRelevant = (
  * feriedage ud af indkomsten i arbejdsdage (`udgaarLoenUnderFerie`) og til ferieadvarslen – alle kun ved
  * «Beregningsperiode». Ved angivet måneds- eller dagsløn er enheden fastlagt af valget, og feltet
  * ændrer intet tal, ingen gate og intet dokument. Det skjules derfor;
- * værdien bevares og gælder igen, når beregningsperioden vælges.
+ * værdien bevares og gælder igen, når beregningsperioden vælges. Offentligt timelønnede har aldrig løn under ferie, så
+ * dér er svaret givet.
  */
 export const erFuldLoenUnderFerieRelevant = (
   values: Readonly<{ beregnesUdFra: Beregningsmetode | undefined }>,
-): boolean => values.beregnesUdFra === 'Beregningsperiode';
+  employment: Ansaettelsesvalg,
+): boolean => values.beregnesUdFra === 'Beregningsperiode' && !erOffentligtTimeloennet(employment);
+
+/** Svaret på «Fuld løn under ferie», som det gælder for ansættelsen. */
+export const resolveFuldLoenUnderFerie = (employment: Ansaettelsesvalg & Readonly<{ fuldLoenUnderFerie: JaNej }>): JaNej =>
+  erOffentligtTimeloennet(employment) ? 'Nej' : employment.fuldLoenUnderFerie;
 
 /**
  * «Ret til 6. ferieuge» stilles kun ved løn under ferie: uden den indtaster brugeren selv feriegodtgørelsen med
  * den rigtige sats. Er spørgsmålet om løn under ferie skjult, er dette det også. Er ugen allerede indeholdt i overenskomstens
  * fritvalgs- eller SH/SO-sats, ændrer svaret intet; så vises forklaringen i stedet for feltet, og valget bevares.
+ * Offentligt ansatte følger {@link resolveOffentligSjetteFerieuge}.
  */
 export const erRetTilSjetteFerieugeRelevant = (
   values: Pick<ErstatningsopgoerelseValues, 'beregnesUdFra'>,
-  employment: Pick<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number], 'fuldLoenUnderFerie'> & SjetteFerieugeValg,
-): boolean => erFuldLoenUnderFerieRelevant(values) && employment.fuldLoenUnderFerie === 'Ja'
-  && resolveSatsMedSjetteFerieuge(employment) === undefined;
+  employment: Pick<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number], 'fuldLoenUnderFerie'>
+    & SjetteFerieugeValg & Ansaettelsesvalg,
+): boolean => {
+  if (!erBeregningsperiodeValgt(values)) return false;
+  const regelsaet = resolveOffentligtRegelsaet(employment);
+  return regelsaet === undefined
+    ? resolveFuldLoenUnderFerie(employment) === 'Ja' && resolveSatsMedSjetteFerieuge(employment) === undefined
+    : resolveOffentligSjetteFerieuge(regelsaet.omraade, resolveFerieform(employment), undefined).spoerges;
+};
 
 /**
  * Hvad ansættelsesforholdets feriesats er – i det faste felt og i den manuelle lønudviklings kolonne: `'Ja'` = et
@@ -316,11 +362,12 @@ export const erRetTilSjetteFerieugeRelevant = (
  */
 export const resolveFeriesatsSvar = (
   values: Readonly<{ beregnesUdFra: Beregningsmetode | undefined }>,
-  employment: Pick<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number], 'fuldLoenUnderFerie' | 'tillaegAngivesSom'>,
+  employment: Pick<ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number], 'fuldLoenUnderFerie' | 'tillaegAngivesSom'>
+    & Ansaettelsesvalg,
 ): 'Ja' | 'Nej' | undefined => {
-  if (!erFuldLoenUnderFerieRelevant(values)) return undefined;
-  if (employment.fuldLoenUnderFerie === 'Ja' && employment.tillaegAngivesSom === 'beloeb') return undefined;
-  return employment.fuldLoenUnderFerie;
+  if (!erBeregningsperiodeValgt(values)) return undefined;
+  const svar = resolveFuldLoenUnderFerie(employment);
+  return svar === 'Ja' && employment.tillaegAngivesSom === 'beloeb' ? undefined : svar;
 };
 
 /* ----------------------------------------------------------------------------------------
@@ -366,7 +413,11 @@ export const neutralizeIrrelevantEoInputs = (
   const patch: Partial<ErstatningsopgoerelseValues> = {};
 
   const effectiveEmployments = values.loenindkomstAnsaettelsesforhold.map((indtastet) => {
-    const medRelevanteLoenregler = neutraliserLoenregelvalg(indtastet, indtastet);
+    const medLoenregler = neutraliserLoenregelvalg(indtastet, indtastet);
+    const fuldLoenUnderFerie = resolveFuldLoenUnderFerie(medLoenregler);
+    const medRelevanteLoenregler = fuldLoenUnderFerie === medLoenregler.fuldLoenUnderFerie
+      ? medLoenregler
+      : { ...medLoenregler, fuldLoenUnderFerie };
     const employment = indtastet.retTilSjetteFerieuge !== undefined && !erRetTilSjetteFerieugeRelevant(values, indtastet)
       ? { ...medRelevanteLoenregler, retTilSjetteFerieuge: undefined }
       : medRelevanteLoenregler;

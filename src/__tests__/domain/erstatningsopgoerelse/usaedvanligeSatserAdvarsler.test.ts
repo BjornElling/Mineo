@@ -2,6 +2,7 @@ import {
   createDefaultLoenindkomstAnsaettelsesforhold,
   createErstatningsopgoerelseInitialValues,
 } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
+import { buildEoIndkomstRows } from '../../../domain/eoRowEvaluation/eoRowIndkomstRows';
 import { serializeFieldAddress } from '../../../inputCore/fieldAddress';
 import {
   buildAnciennitetstillaegOverTrinloenBesked,
@@ -52,6 +53,14 @@ const buildAnciennitetCase = (
 };
 
 describe('resolveAnciennitetstillaegOverTrinloenAdvarsler', () => {
+  it('står i «Fejl og advarsler», også når den manuelle lønudvikling ikke har fejl', () => {
+    const linjer = (sats: number) => buildEoIndkomstRows(buildAnciennitetCase(sats, 'Måned'), STAMDATA.skadedato)
+      .filter(({ id }) => id.endsWith('.anciennitetstillaegOverTrinloen'))
+      .map(({ status, employmentId }) => [status, employmentId]);
+    expect(linjer(KL_TRIN_1_MAANEDSLOEN + 1)).toEqual([['warning', 'af-kl']]);
+    expect(linjer(KL_TRIN_1_MAANEDSLOEN)).toEqual([]);
+  });
+
   it('sammenligner med overenskomsttabellens trinløn på reguleringsdatoen', () => {
     const values = buildAnciennitetCase(1, 'Måned');
     expect(resolveLoentrinetsLoen(values, resolveLoenudviklingKilde(values)[0]!, STAMDATA.skadedato))

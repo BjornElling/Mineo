@@ -156,7 +156,7 @@ describe('erstatningsopgørelse → Word-indhold', () => {
     eo.tafPerioder = [{ id: 'taf-1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: undefined }];
     eo.loenindkomstAnsaettelsesforhold = [
       {
-        ...createDefaultLoenindkomstAnsaettelsesforhold(),
+        ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
         id: 'af-1',
         navnPaaArbejdssted: 'AAB',
         feriePct: 12.5,

@@ -45,7 +45,7 @@ const grundlagstekst = (ydelse: GaeldendeYdelse, beloeb: Readonly<Record<Loendel
     : 'Ikke-pensionsgivende løn';
   const udenFerie = !erGrundydelse(ydelse) && ydelse.udenLoenUnderFerie;
   return joinMedOg([
-    udenFerie ? `${loen} undtagen løn under ferie` : loen,
+    udenFerie ? `${loen} (uden løn under ferie)` : loen,
     ...(har('udbetaltFritvalg') && beloeb.udbetaltFritvalg !== 0 ? ['udbetalt fritvalg'] : []),
     ...(har('arbejdsgiverbidrag') ? ['hele pensionen'] : har('egetbidrag') ? ['en tredjedel af pensionen'] : []),
   ]);

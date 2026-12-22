@@ -8,10 +8,10 @@
 import { OFFENTLIGE_LOENREGLER } from '../../data/offentligeLoenreglerRegister';
 import type { OffentligtOmraade, Regelsaet } from '../../data/offentligeLoenregler';
 import { getOverenskomstMetaById, isOffentligOverenskomstId, resolveOverenskomstRef } from '../../data/overenskomstRates';
-import type { Arbejdsgiver } from '../../schemas/formSchemas';
+import type { Ansaettelsesform, Arbejdsgiver } from '../../schemas/formSchemas';
 import { resolveAktivOverenskomst, type OverenskomstValg } from './aktivOverenskomst';
 import { beregnKlLoenpakke, beregnOffentligeTillaeg, type OffentligeLoendele, type OffentligLoenpakke } from './kl/klLoenpakke';
-import { gaeldendeYdelserSchema, type GaeldendeYdelse } from './kl/klRegelsaetOpslag';
+import { ANDEN_SATS, gaeldendeYdelserSchema, type GaeldendeYdelse } from './kl/klRegelsaetOpslag';
 import { computeFormulaValue, formulaComponentsSchema, type FormulaComponents } from './privatLoenpakke';
 
 export type Arbejdsgivervalg = OverenskomstValg & Readonly<{
@@ -53,6 +53,12 @@ export const resolveGaeldendeLoenregler = (valg: Arbejdsgivervalg): GaeldendeLoe
   return { slags: 'offentlig', regelsaet: OFFENTLIGE_LOENREGLER.udenOverenskomst[valg.offentligtOmraade] };
 };
 
+/** Det svar, feltet «Arbejdsgiver» viser: brugerens eget eller det, der følger af en overenskomst på listen. */
+export const resolveVistArbejdsgiver = (valg: Arbejdsgivervalg): Arbejdsgiver | undefined => {
+  if (valg.arbejdsgiver !== undefined || !harOverenskomstPaaListen(valg)) return valg.arbejdsgiver;
+  return resolveGaeldendeLoenregler(valg).slags === 'offentlig' ? 'Offentlig' : 'Privat';
+};
+
 /**
  * Hvilke af felterne har betydning for ansættelsen? De øvrige bevares i sagen, men må ikke påvirke beregningen.
  * «Arbejdsgiver» er ikke med: Svaret er altid relevant, for det skal kunne holdes op mod en valgt overenskomst.
@@ -77,6 +83,44 @@ export const resolveRelevanteLoenregelfelter = (valg: Arbejdsgivervalg): Relevan
     fritvalgSatsvalg: regelsaet?.fritvalg !== undefined && regelsaet.fritvalg.slags !== 'egenSats',
     ferietillaegSatsvalg: regelsaet !== undefined,
   };
+};
+
+/** Følger ansættelsen de offentlige regler – også mens «Offentligt område» endnu ikke er valgt? */
+export const foelgerOffentligeRegler = (valg: Arbejdsgivervalg): boolean => resolveRelevanteLoenregelfelter(valg).ansaettelsesform;
+
+export type Ansaettelsesvalg = Arbejdsgivervalg & Readonly<{ ansaettelsesform?: Ansaettelsesform | undefined }>;
+
+/** Det svar, feltet viser og beregningen bruger. Kun et udtrykkeligt valg gemmes. */
+export const resolveVistAnsaettelsesform = ({ ansaettelsesform }: Pick<Ansaettelsesvalg, 'ansaettelsesform'>): Ansaettelsesform =>
+  ansaettelsesform ?? 'Månedslønnet';
+
+/** Timelønnede har aldrig løn under ferie efter de offentlige regler. Der spørges derfor ikke om det. */
+export const erOffentligtTimeloennet = (valg: Ansaettelsesvalg): boolean =>
+  valg.ansaettelsesform === 'Timelønnet' && foelgerOffentligeRegler(valg);
+
+/** Skriver brugeren selv ferieydelsens sats? En gemt sats uden et valg er brugerens egen. */
+export const erFeriesatsBrugerens = (ejer: Readonly<{ ferietillaegSatsvalg?: string | undefined; feriePct?: number | undefined }>): boolean =>
+  ejer.ferietillaegSatsvalg === ANDEN_SATS || (ejer.ferietillaegSatsvalg === undefined && ejer.feriePct !== undefined);
+
+/**
+ * Læses det procentfelt, der hører til satslisten? Med en gruppe fra listen er feltet skjult, og en sats fra tidligere bevares
+ * uden virkning. Private satsfelter har ingen liste.
+ */
+export const erProcentfeltRelevant = (
+  felt: 'feriePct' | 'pensionPct' | 'fritvalgPct',
+  ejer: Arbejdsgivervalg & Readonly<{
+    pensionSatsvalg?: string | undefined;
+    fritvalgSatsvalg?: string | undefined;
+    ferietillaegSatsvalg?: string | undefined;
+    feriePct?: number | undefined;
+  }>,
+): boolean => {
+  const relevante = resolveRelevanteLoenregelfelter(ejer);
+  switch (felt) {
+    case 'feriePct': return !relevante.ferietillaegSatsvalg || erFeriesatsBrugerens(ejer);
+    case 'pensionPct': return !relevante.pensionSatsvalg || ejer.pensionSatsvalg === undefined || ejer.pensionSatsvalg === ANDEN_SATS;
+    case 'fritvalgPct': return !relevante.fritvalgSatsvalg || ejer.fritvalgSatsvalg === undefined;
+  }
 };
 
 /**

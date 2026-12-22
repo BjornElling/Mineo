@@ -61,7 +61,7 @@ const sag = (tafPerioder: TafPeriodeRow[], patch: Partial<Values> = {}, jobPatch
     vedroererPeriodeTil: tafPerioder.at(-1)?.til,
     tafPerioder,
     loenindkomstAnsaettelsesforhold: [{
-      ...createDefaultLoenindkomstAnsaettelsesforhold(),
+      ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
       id: 'A', navnPaaArbejdssted: 'Birkedal', harOverenskomst: false, fuldLoenUnderFerie: 'Ja', retTilSjetteFerieuge: 'Ja',
       loenPaaHelligdage: 'Almindelig løn', feriePct: 1, pensionPct: 0, loenudviklingBeregningsgrundlag: 'Ingen',
       beregnStoreBededagstillaeg: false, indtaegtsoplysningerTableData: FOER,

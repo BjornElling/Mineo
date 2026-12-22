@@ -173,7 +173,7 @@ const EET_KLAGE_REGULERINGSLINJE =
   'Hvis der som følge af den verserende klagesag over erhvervsevnetab sker ændringer i ydelse eller virkningstidspunkt, vil kravet blive reguleret tilsvarende.';
 
 const createEmployment = (overrides: Record<string, unknown> = {}) => ({
-  ...createDefaultLoenindkomstAnsaettelsesforhold(),
+  ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat' as const,
   id: 'af-base',
   // Procent-tilstand med lønrækker kræver feriegodtgørelsen.
   feriePct: 1, retTilSjetteFerieuge: 'Nej' as const,
@@ -1623,7 +1623,9 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
       id: 'af-1',
       navnPaaArbejdssted: 'KL-arbejdssted',
       harOverenskomst: true,
+      arbejdsgiver: undefined,
       overenskomstId: 'kl-overenskomst',
+      pensionPct: 0,
       loenudviklingBeregningsgrundlag: 'Ingen',
       indtaegtsoplysningerTableData: [
         {

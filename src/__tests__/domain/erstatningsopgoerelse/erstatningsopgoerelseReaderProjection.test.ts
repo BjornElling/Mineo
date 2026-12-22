@@ -79,7 +79,7 @@ const buildValidEo = (): ErstatningsopgoerelseValues => {
     ],
     loenindkomstAnsaettelsesforhold: [
       {
-        ...createDefaultLoenindkomstAnsaettelsesforhold(),
+        ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
         id: 'af-1',
         navnPaaArbejdssted: 'Arbejdsplads',
         harOverenskomst: true,

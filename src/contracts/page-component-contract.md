@@ -2,7 +2,7 @@
 
 **Status:** Normativ og gældende
 **Prioritet:** Underordnet samtlige tværgående kontrakter jf. `contract-topology.json` (`subordinateContracts`), som alle går forud ved konflikt. App-entry/-shell-laget (§3.1) er specifikt underordnet `app-shell-contract.md`.
-**Senest verificeret mod kode:** 2026-12-19
+**Senest verificeret mod kode:** 2026-12-22
 
 Dette dokument er **normativt**.
 Kode, der afviger fra denne kontrakt, betragtes som **arkitektonisk fejl**.
@@ -494,7 +494,9 @@ bruger `lockedOn` (altid markeret), ikke `disabled` (altid umarkeret).
    dets overskrift.
 7. **Overenskomstvælgeren** (`OverenskomstVaelger`) er fælles for Lønindkomst, Årsløn og angivet løn med
    lønudvikling. Giver organisationsfiltrene ingen match, viser listen den ikke-valgbare linje «Ingen overenskomster
-   matcher de valgte filtre» og bevarer valget. Filtrene har tooltippene «Lønmodtagerorganisation» og
+   matcher de valgte filtre» og bevarer valget. Overenskomster, der passer til «Arbejdsgiver» og «Offentligt område», står øverst; ingen
+   skjules, for ellers kunne en modstrid ikke opdages (`domain/loen/overenskomstliste.ts`). Valg af en offentlig overenskomst nulstiller
+   satsvalgene og feriesatsen i samme fortryd-trin. Filtrene har tooltippene «Lønmodtagerorganisation» og
    «Arbejdsgiverorganisation», og en låst sats har tooltippen «Fastsat af overenskomsten på <dato>». Låste satser
    skal være læsbare i begge temaer.
 

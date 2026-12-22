@@ -39,7 +39,7 @@ import {
   TILSTAND_IKKE_ANGIVET_MESSAGE,
 } from '../domain/erstatningsopgoerelse/validation/tafRowRules';
 import { assessTafPeriodeRows } from '../domain/erstatningsopgoerelse/validation/tafPeriodeValidation';
-import { getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde, LoenudviklingKildeError } from '../domain/erstatningsopgoerelse/helpers/angivetLoenHelpers';
+import { EO_ANGIVET_LOEN_ID, getAngivetLoenOpreguleresFraDato, resolveLoenudviklingKilde, LoenudviklingKildeError } from '../domain/erstatningsopgoerelse/helpers/angivetLoenHelpers';
 import { isAslStatistikModel, resolveStatistikModelId } from '../domain/erstatningsopgoerelse/helpers/eoSharedUtils';
 import {
   hasFinitePct,
@@ -52,9 +52,9 @@ import { resolveAnvendtReguleringsdato } from '../domain/erstatningsopgoerelse/h
 import { resolveAnvendtReguleringsdatoReferenceText } from '../domain/erstatningsopgoerelse/helpers/eoDateReferenceText';
 import {
   assessLoenindkomstSatser,
-  isFeriePctPaakraevet,
 } from '../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
-import { erLoenindkomstSatsTabelAktiv } from '../domain/erstatningsopgoerelse/helpers/loenindkomstSatsTabel';
+import { findManglendeLoenregelsvar } from '../domain/erstatningsopgoerelse/helpers/manglendeLoenregelsvar';
+import { findManglendePensionssatser } from '../domain/erstatningsopgoerelse/helpers/offentligeSatsmangler';
 import { erReguleringsdatoUdenOverenskomstSatserMeldt } from '../domain/erstatningsopgoerelse/helpers/loenindkomstSatser';
 import {
   erDatoUdenOverenskomstSatser,
@@ -62,9 +62,7 @@ import {
   resolvePrivatOverenskomstDaekning,
 } from '../domain/loen/overenskomstSatser';
 import { shouldRequireSygeferiegodtgoerelseInput } from '../domain/erstatningsopgoerelse/helpers/sygeferiegodtgoerelseEligibility';
-import { erOevrigeKravSektionAktiv, resolveFeriesatsSvar } from '../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
-import { feriePctManglerBesked } from '../domain/loen/feriePctKrav';
-import { ferieSatsFeltnavn } from '../domain/loen/feriePctYdelse';
+import { erOevrigeKravSektionAktiv } from '../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
 import {
   OEVRIGE_KRAV_BELOEB_MANGLER_MESSAGE,
   OEVRIGE_KRAV_UDGIFT_TIL_MANGLER_MESSAGE,
@@ -561,9 +559,11 @@ function validateTAF(
   errors.push(...validateBeregnesUdFra(values));
 
   // Validér lønudvikling konsistens
-  errors.push(...validateLoenudviklingKonsistens(values));
+  const kildefejl = validateLoenudviklingKonsistens(values);
+  errors.push(...kildefejl);
   errors.push(...validateLoenudviklingsKravForAktivKilde(values, options));
-  errors.push(...validateLoenindkomstSatsKrav(values, options));
+  // Satskravene afhænger af beregningsmåden og kan ikke vurderes, når den er ukendt.
+  if (kildefejl.length === 0) errors.push(...validateLoenindkomstSatsKrav(values, options));
   errors.push(...validateOffentligeYdelserReguleringssatser(values, options));
   // En kilde med samlet negativ indtægt i en periode standser motoren. Linjen i «Fejl og advarsler» er
   // rækkens (`eoRowIndkomstRows.ts`); stien er bevidst ikke et top-level felt, så sikkerhedsnettet ikke gentager den.
@@ -898,7 +898,8 @@ const UKENDT_OVERENSKOMST_BESKED = 'Den valgte overenskomst findes ikke i Mineo 
  * Satskravene på hvert ansættelsesforhold, uafhængigt af reguleringsform og beregningsmåde.
  *
  * - Feriegodtgørelsen skal være udfyldt, når kortet har lønoplysninger i procent-tilstand. Samme
- *   prædikat (`isFeriePctPaakraevet`) driver den synlige satslinje i «Fejl og advarsler».
+ *   prædikat (`isFeriePctPaakraevet`) driver den synlige satslinje i «Fejl og advarsler». En offentligt ansats pension og
+ *   svarene på «Arbejdsgiver» og «Offentligt område» kræves på samme måde.
  * - Ligger datoen, en privat overenskomsts satser slås op på, før overenskomstens første satsperiode, kan
  *   beregningsgrundlaget ikke regnes. Den synlige linje er satslinjen eller den særlige fra-datos ring.
  */
@@ -906,24 +907,30 @@ function validateLoenindkomstSatsKrav(
   values: ErstatningsopgoerelseValues,
   options?: ErstatningsopgoerelseValidationOptions
 ): ValidationError[] {
-  const errors: ValidationError[] = [];
+  // «Arbejdsgiver» og «Offentligt område» afgør, hvordan tillæggene beregnes. Samme svar som linjen.
+  const errors: ValidationError[] = findManglendeLoenregelsvar(values).map(({ ejerId, felt, besked }) => ({
+    path: ejerId === EO_ANGIVET_LOEN_ID
+      ? `eoAngivetLoenLoenudvikling.${felt}`
+      : `loenindkomstAnsaettelsesforhold[${values.loenindkomstAnsaettelsesforhold.findIndex(({ id }) => id === ejerId)}].${felt}`,
+    message: besked,
+    severity: 'error' as const,
+  }));
+  const manglendePension = findManglendePensionssatser(values, { skadedato: options?.skadedatoISO });
   (values.loenindkomstAnsaettelsesforhold ?? []).forEach((af, index) => {
     const path = (field: string): string => `loenindkomstAnsaettelsesforhold[${index}].${field}`;
-    // Ved angivet løn står feriesatsen i hver satsrække (`loenindkomstSatsTabel.ts`); samme vurdering som linjen.
-    if (erLoenindkomstSatsTabelAktiv(values.beregnesUdFra)) {
-      assessLoenindkomstSatser(af, { beregnesUdFra: values.beregnesUdFra })
-        .filter((finding) => finding.kind === 'missing' && finding.satsRaekkeId !== undefined)
-        .forEach((finding) => {
-          const rowIndex = af.loenindkomstSatsTableData.findIndex((row) => row.id === finding.satsRaekkeId);
-          errors.push({
-            path: path(`loenindkomstSatsTableData[${rowIndex}].feriePct`),
-            message: finding.message,
-            severity: 'error',
-          });
+    // Samme vurdering som linjen. Ved angivet løn står feriesatsen i hver satsrække (`loenindkomstSatsTabel.ts`).
+    assessLoenindkomstSatser(af, { beregnesUdFra: values.beregnesUdFra })
+      .filter((finding) => finding.kind === 'missing')
+      .forEach((finding) => {
+        const rowIndex = af.loenindkomstSatsTableData?.findIndex((row) => row.id === finding.satsRaekkeId);
+        errors.push({
+          path: path(finding.satsRaekkeId === undefined ? finding.field : `loenindkomstSatsTableData[${rowIndex}].${finding.field}`),
+          message: finding.message,
+          severity: 'error',
         });
-    } else if (isFeriePctPaakraevet(af, values.beregnesUdFra) && !Number.isFinite(af.feriePct)) {
-      errors.push({ path: path('feriePct'), message: feriePctManglerBesked(ferieSatsFeltnavn(resolveFeriesatsSvar(values, af))), severity: 'error' });
-    }
+      });
+    manglendePension.filter(({ ansaettelsesforholdId }) => ansaettelsesforholdId === af.id)
+      .forEach(({ felt, besked }) => errors.push({ path: path(felt), message: besked, severity: 'error' }));
     if (
       values.beregnesUdFra !== 'Beregningsperiode'
       || af.tillaegAngivesSom === 'beloeb'

@@ -6,6 +6,7 @@ import type {
 } from '../../../schemas/formSchemas';
 import { sortDateredeSatsRaekker, type LoenindkomstSatsTillaegKolonne } from '../helpers/loenindkomstSatsTabel';
 import { erRaekkeCelleLaast, erSatsKolonneAltidLaast } from '../helpers/loenindkomstSatser';
+import { resolveKortetsFeriePct } from '../helpers/loenpakke';
 import { resolveSatserHeadingForAnsaettelsesforhold } from '../helpers/satserHeading';
 import type { ISODateString } from '../../../types/branded';
 import { parseISODate } from '../../../types/branded';
@@ -184,23 +185,6 @@ export function deriveLoenindkomstVm(input: LoenindkomstDerivationInput): Loenin
     );
   }
 
-  const manualBaseRowErrorsByAfId: Record<string, ManualBaseRowCellErrors> = {};
-  for (const af of loenindkomstAnsaettelsesforhold) {
-    if (af.loenudviklingBeregningsgrundlag !== 'Manuelt angivet') continue;
-    // Beløb-tilstand: basisrækkens tillægsprocenter er brugerindtastede i tabellen og skal ikke
-    // spejle de skjulte satsfelter ovenfor.
-    if (af.tillaegAngivesSom === 'beloeb') continue;
-    manualBaseRowErrorsByAfId[af.id] = validateLoenudviklingManualBaseRowSatser(
-      af.loenudviklingManuelTableData?.[0],
-      {
-        feriePct: af.feriePct,
-        fritvalgPct: af.fritvalgPct,
-        shSoPct: af.shSoPct,
-        pensionPct: af.pensionPct,
-      }
-    );
-  }
-
   const getAnvendtReguleringsdatoForAnsaettelsesforhold = (
     af: Pick<Ansaettelsesforhold, 'saerligFraDatoRegulering'>
   ): ISODateString | undefined =>
@@ -211,6 +195,23 @@ export function deriveLoenindkomstVm(input: LoenindkomstDerivationInput): Loenin
       beregningsperiodeTil: tafBeregningsperiodeTil,
       skadedato,
     });
+
+  const manualBaseRowErrorsByAfId: Record<string, ManualBaseRowCellErrors> = {};
+  for (const af of loenindkomstAnsaettelsesforhold) {
+    if (af.loenudviklingBeregningsgrundlag !== 'Manuelt angivet') continue;
+    // Beløb-tilstand: basisrækkens tillægsprocenter er brugerindtastede i tabellen og skal ikke
+    // spejle de skjulte satsfelter ovenfor.
+    if (af.tillaegAngivesSom === 'beloeb') continue;
+    manualBaseRowErrorsByAfId[af.id] = validateLoenudviklingManualBaseRowSatser(
+      af.loenudviklingManuelTableData?.[0],
+      {
+        feriePct: resolveKortetsFeriePct(af, getAnvendtReguleringsdatoForAnsaettelsesforhold(af)),
+        fritvalgPct: af.fritvalgPct,
+        shSoPct: af.shSoPct,
+        pensionPct: af.pensionPct,
+      }
+    );
+  }
 
   const getLoenudviklingBaseDate = (af: Ansaettelsesforhold): LoenudviklingBaseDate => {
     const iso = getAnvendtReguleringsdatoForAnsaettelsesforhold(af);

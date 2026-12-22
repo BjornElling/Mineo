@@ -314,6 +314,7 @@ describe('Store Bededagstillæg følger satsperioderne (R2)', () => {
       reguleringsform: 'Overenskomst',
       reguleringsdato: undefined,
       tillaegAngivesSom: 'procent',
+      offentligeRegler: false,
     };
     expect(erStoreBededagstillaegRelevant({ ...valg, ansaettelsesforholdVedAngivetLoen: { harLoenFraStart: false } })).toBe(false);
     expect(erStoreBededagstillaegRelevant({ ...valg, reguleringsform: undefined, ansaettelsesforholdVedAngivetLoen: { harLoenFraStart: true } })).toBe(true);

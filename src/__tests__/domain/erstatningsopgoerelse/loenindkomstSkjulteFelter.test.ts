@@ -68,7 +68,7 @@ const sfggRow = (patch: Partial<SygeferiegodtgoerelseAnsaettelsesforholdRow>): S
 });
 
 const employment = (patch: Partial<LoenindkomstAnsaettelsesforhold> = {}): LoenindkomstAnsaettelsesforhold => ({
-  ...createDefaultLoenindkomstAnsaettelsesforhold(),
+  ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
   id: AF,
   navnPaaArbejdssted: 'Arbejdssted 1',
   ansatPaaSkadestidspunktet: true,

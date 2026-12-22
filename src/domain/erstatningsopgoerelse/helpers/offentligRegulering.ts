@@ -55,8 +55,8 @@ const medNulForTomme = (satser: ManuelleSatser): ManuelleSatser => ({
 /**
  * Hvad lønpakken består af i reguleringen af `af`. `undefined`, når de private regler gælder.
  *
- * Med tillæg i procent er satserne ansættelsesforholdets egne. Ved angivet løn og med tillæg i beløb har satserne ingen
- * felter; se `medReguleringssatser`.
+ * Med tillæg i procent er satserne ansættelsesforholdets egne. Med tillæg i beløb har satserne ingen felter. Der, og ved
+ * angivet løn, måler satserne kun lønnens stigning, så en sats, der ikke er oplyst, spærrer ikke; se `medReguleringssatser`.
  */
 export const resolveOffentligReguleringskilde = (
   af: LoenudviklingSource,
@@ -79,7 +79,8 @@ export const resolveOffentligReguleringskilde = (
     return { ejer: harSatsfelter ? af : udenSatser(af), loenpakke, svar, raekker };
   }
   return {
-    ejer: harSatsfelter ? af : medReguleringssatser(udenSatser(af), af.fuldLoenUnderFerie),
+    ejer: harSatsfelter ? af
+      : medReguleringssatser(af.tillaegAngivesSom === 'beloeb' ? udenSatser(af) : af, af.fuldLoenUnderFerie),
     loenpakke,
     svar: af.fuldLoenUnderFerie,
     raekker: [],

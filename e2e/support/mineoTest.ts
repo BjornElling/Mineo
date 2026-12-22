@@ -213,6 +213,14 @@ export const vaelgTafTilstand = async (
   await expect(celle).toHaveValue(tilstand);
 };
 
+/** Svarer på «Arbejdsgiver» på den viste side. Uden svaret regnes ingen løntillæg ud. */
+export const vaelgArbejdsgiver = async (page: Page, arbejdsgiver: 'Privat' | 'Offentlig' = 'Privat'): Promise<void> => {
+  const felt = page.getByRole('combobox', { name: 'Arbejdsgiver', exact: true });
+  await felt.click();
+  await page.getByRole('option', { name: arbejdsgiver, exact: true }).click();
+  await expect(felt).toHaveValue(arbejdsgiver);
+};
+
 /**
  * Det mindste TAF-grundlag, der gør en Erstatningsopgørelse hentbar: krav på TAF, én TAF-periode, angivet
  * månedsløn uden lønudvikling og arbejdssituationen. Står på EO oplysninger-fanen.

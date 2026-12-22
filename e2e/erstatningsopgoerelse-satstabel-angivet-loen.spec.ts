@@ -9,6 +9,7 @@ import {
   setFieldValueAndSettle,
   setVerbatimFieldValueAndSettle,
   test,
+  vaelgArbejdsgiver,
   vaelgTafTilstand,
 } from './support/mineoTest';
 
@@ -80,6 +81,8 @@ test.describe('Erstatningsopgørelse – satser for faktisk lønindkomst ved ang
     await fillSag(page);
     await page.getByRole('tab', { name: 'Lønindkomst', exact: true }).click();
     await page.getByRole('button', { name: 'Tilføj nyt ansættelsesforhold', exact: true }).last().click();
+
+    await vaelgArbejdsgiver(page);
 
     // De faste satsfelter er erstattet af tabellen ved angivet løn.
     await expect(page.locator('input[name$=":feriePct"]')).toHaveCount(0);

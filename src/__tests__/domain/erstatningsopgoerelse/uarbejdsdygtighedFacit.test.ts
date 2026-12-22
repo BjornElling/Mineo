@@ -47,7 +47,7 @@ const dage = (fra: string, til: string, loen: number): StandardLoenTableRow => (
 
 /** Løn under ferie, ferietillæg 1 % og – medmindre andet er angivet – ret til 6. ferieuge. */
 const job = (raekker: readonly StandardLoenTableRow[], patch: Partial<Employment> = {}): Employment => ({
-  ...createDefaultLoenindkomstAnsaettelsesforhold(),
+  ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
   id: 'A',
   navnPaaArbejdssted: 'A',
   harOverenskomst: false,

@@ -10,10 +10,10 @@ import {
 import type { StandardLoenTableRow } from '../../schemas/formSchemas/sections/aarsloenSchemas';
 import { aarsloenTillaegsgrundlagEnum, type AarsloenTillaegsgrundlag } from '../../schemas/formSchemas/sections/aarsloenSchemas';
 import { resolvePrivatOverenskomstDaekning, erDatoUdenOverenskomstSatser, formatReguleringsdatoUdenOverenskomstSatserBesked } from '../../domain/loen/overenskomstSatser';
-import { resolveAarsloenSatsBindings } from '../../domain/aarsloen/aarsloenTillaeg';
+import { resolveAarsloenOverenskomstValg, resolveAarsloenSatsBindings } from '../../domain/aarsloen/aarsloenTillaeg';
 import { FERIE_PCT_MAKS, FERIE_PCT_OVER_MAKS_BESKED, FERIE_SATS_FELTNAVN, ferieSatsFeltnavn } from '../../domain/loen/feriePctYdelse';
-import { resolveRelevanteLoenregelfelter, type RelevanteLoenregelfelter } from '../../domain/loen/loenpakkeregler';
-import { erAarsloenLoenforholdValgRelevante } from '../../domain/policies/aarsloenPolicy';
+import { erProcentfeltRelevant, type RelevanteLoenregelfelter } from '../../domain/loen/loenpakkeregler';
+import { erAarsloenFuldLoenUnderFerieRelevant, erAarsloenLoenregelfeltRelevant, foelgerAarsloenOffentligeRegler, resolveAarsloenFuldLoenUnderFerie } from '../../domain/policies/aarsloenPolicy';
 import type { ISODateString } from '../../types/branded';
 import { getCurrentYear, dateRanges_aarsloen, dateRange_systemramme, MIN_YEAR } from '../../config/dateRanges';
 import { STATIC_DATE_BOUNDS } from '../../utils/dateRangeErrorMessages';
@@ -82,6 +82,19 @@ const periodIs = <T>(period: Loenperiode): RelevanceRule<T> =>
 const rowIdOf = <T>(field: FieldRef<T>): string =>
   entityIdForCollection(field.address, 'tableData', field.descriptor.id);
 
+/** Valgene, der afgør, om de private eller de offentlige regler gælder, og om de spørgsmål, der følger af dem, stilles. */
+const laesLoenforhold = (view: CanonicalView): Parameters<typeof resolveAarsloenOverenskomstValg>[0] => ({
+  tillaegAngivesSom: view.readCanonical(aarsloenTillaegAngivesSomField.bind()),
+  overenskomstId: view.readCanonical(aarsloenOverenskomstIdField.bind()),
+  loenPaaHelligdage: view.readCanonical(aarsloenLoenPaaHelligdageField.bind()),
+  arbejdsgiver: view.readCanonical(aarsloenArbejdsgiverField.bind()),
+  offentligtOmraade: view.readCanonical(aarsloenOffentligtOmraadeField.bind()),
+  ansaettelsesform: view.readCanonical(aarsloenAnsaettelsesformField.bind()),
+  pensionSatsvalg: view.readCanonical(aarsloenPensionSatsvalgField.bind()),
+  fritvalgSatsvalg: view.readCanonical(aarsloenFritvalgSatsvalgField.bind()),
+  ferietillaegSatsvalg: view.readCanonical(aarsloenFerietillaegSatsvalgField.bind()),
+});
+
 const percentField = (field: string, label: string, contextualLabel?: ContextualLabelRule): FieldDescriptor<number | undefined> =>
   defineStructuralField<number | undefined>({
     id: `aarsloen.${field}`,
@@ -95,13 +108,21 @@ const percentField = (field: string, label: string, contextualLabel?: Contextual
     createEmptySection: createEmptyAarsloenSection,
     relevance: (ref, view) => {
       if (!isPercentMode(ref, view)) return false;
-      if (view.readCanonical(aarsloenTillaegAngivesSomField.bind()) !== 'overenskomst' || field === 'feriePct') return true;
+      const loenforhold = laesLoenforhold(view);
+      if (field === 'feriePct' || field === 'pensionPct' || field === 'fritvalgPct') {
+        const procentfeltet = erProcentfeltRelevant(field, {
+          ...resolveAarsloenOverenskomstValg(loenforhold),
+          feriePct: view.readCanonical(aarsloenFeriePctField.bind()),
+        });
+        if (!procentfeltet) return false;
+      }
+      // Offentligt ansattes Store Bededagstillæg følger områdets aftale.
+      if (field === 'storeBededagPct' && foelgerAarsloenOffentligeRegler(loenforhold)) return false;
+      if (loenforhold.tillaegAngivesSom !== 'overenskomst' || field === 'feriePct') return true;
       if (field === 'storeBededagPct') return false;
       if (field !== 'fritvalgPct' && field !== 'shSoPct' && field !== 'pensionPct') return false;
       return resolveAarsloenSatsBindings({
-        tillaegAngivesSom: 'overenskomst',
-        overenskomstId: view.readCanonical(aarsloenOverenskomstIdField.bind()),
-        loenPaaHelligdage: view.readCanonical(aarsloenLoenPaaHelligdageField.bind()),
+        ...loenforhold,
         reguleringsdato: view.readCanonical(aarsloenReguleringsdatoField.bind()),
       })[field].kind === 'bruger';
     },
@@ -117,12 +138,13 @@ const percentField = (field: string, label: string, contextualLabel?: Contextual
  * spærrer omregningen, ændrer ikke navnet.
  */
 export const aarsloenFeriePctField = percentField('feriePct', FERIE_SATS_FELTNAVN, (view) => {
-  const svaretBruges = erAarsloenLoenforholdValgRelevante({
-    tillaegAngivesSom: view.readCanonical(aarsloenTillaegAngivesSomField.bind()),
-    omregningAktiveret: view.readCanonical(aarsloenOmregningTilFuldtAarField.bind()),
-  });
+  const loenforhold = laesLoenforhold(view);
+  const svaretBruges = foelgerAarsloenOffentligeRegler(loenforhold)
+    || erAarsloenFuldLoenUnderFerieRelevant(loenforhold, view.readCanonical(aarsloenOmregningTilFuldtAarField.bind()));
   if (!svaretBruges) return FERIE_SATS_FELTNAVN;
-  return ferieSatsFeltnavn(view.readCanonical(aarsloenFuldLoenUnderFerieField.bind()) ? 'Ja' : 'Nej');
+  return ferieSatsFeltnavn(resolveAarsloenFuldLoenUnderFerie({
+    ...loenforhold, fuldLoenUnderFerie: view.readCanonical(aarsloenFuldLoenUnderFerieField.bind()),
+  }) ? 'Ja' : 'Nej');
 });
 export const aarsloenFritvalgPctField = percentField('fritvalgPct', 'Fritvalg');
 export const aarsloenShSoPctField = percentField('shSoPct', 'SH/SO-sats');
@@ -219,18 +241,15 @@ export const aarsloenBeregnStoreBededagstillaegField = defineStructuralField<boo
   codec: booleanFieldCodec, emptyValue: false, isEmpty: () => false,
   label: 'Beregn Store Bededagstillæg fra 1. januar 2024', controlKind: 'toggle',
   createEmptySection: createEmptyAarsloenSection,
-  relevance: (field, view) => isOverenskomstMode(field, view) && view.readCanonical(aarsloenLoenPaaHelligdageField.bind()) === 'Almindelig løn',
+  relevance: (field, view) => isOverenskomstMode(field, view)
+    && view.readCanonical(aarsloenLoenPaaHelligdageField.bind()) === 'Almindelig løn'
+    && !foelgerAarsloenOffentligeRegler(laesLoenforhold(view)),
 });
 
 // ── Private eller offentlige lønregler (`domain/loen/loenpakkeregler.ts`) ──
 
 const loenregelfeltRelevant = <T>(felt: keyof RelevanteLoenregelfelter): RelevanceRule<T> => (_field, view) =>
-  resolveRelevanteLoenregelfelter({
-    harOverenskomst: view.readCanonical(aarsloenTillaegAngivesSomField.bind()) === 'overenskomst',
-    overenskomstId: view.readCanonical(aarsloenOverenskomstIdField.bind()),
-    arbejdsgiver: view.readCanonical(aarsloenArbejdsgiverField.bind()),
-    offentligtOmraade: view.readCanonical(aarsloenOffentligtOmraadeField.bind()),
-  })[felt];
+  erAarsloenLoenregelfeltRelevant(felt, laesLoenforhold(view));
 
 const loenregelvalg = <T extends string>(
   field: string,
@@ -250,18 +269,14 @@ const loenregelvalg = <T extends string>(
     ...(relevance === undefined ? {} : { relevance }),
   });
 
-/** Satsvalgene gælder procentsatserne og er uden virkning, når tillæggene er angivet som beløb. */
-const satsvalgRelevant = <T>(felt: keyof RelevanteLoenregelfelter): RelevanceRule<T> => (field, view) =>
-  isPercentMode(field, view) && loenregelfeltRelevant<T>(felt)(field, view);
-
 const satsgruppeCodec = createOptionalTextFieldCodec({ maxLength: SHORT_TEXT_MAX_LENGTH });
 
 export const aarsloenArbejdsgiverField = loenregelvalg('arbejdsgiver', 'Arbejdsgiver', createChoiceFieldCodec(arbejdsgiverEnum.options));
 export const aarsloenOffentligtOmraadeField = loenregelvalg('offentligtOmraade', 'Offentligt område', createChoiceFieldCodec(offentligtOmraadeEnum.options), loenregelfeltRelevant('offentligtOmraade'));
 export const aarsloenAnsaettelsesformField = loenregelvalg('ansaettelsesform', 'Månedslønnet eller timelønnet', createChoiceFieldCodec(ansaettelsesformEnum.options), loenregelfeltRelevant('ansaettelsesform'));
-export const aarsloenPensionSatsvalgField = loenregelvalg('pensionSatsvalg', 'Pensionssats', satsgruppeCodec, satsvalgRelevant('pensionSatsvalg'));
-export const aarsloenFritvalgSatsvalgField = loenregelvalg('fritvalgSatsvalg', 'Fritvalg som løn eller pension', createChoiceFieldCodec(fritvalgSatsvalgEnum.options), satsvalgRelevant('fritvalgSatsvalg'));
-export const aarsloenFerietillaegSatsvalgField = loenregelvalg('ferietillaegSatsvalg', 'Sats for ferietillæg eller feriegodtgørelse', satsgruppeCodec, satsvalgRelevant('ferietillaegSatsvalg'));
+export const aarsloenPensionSatsvalgField = loenregelvalg('pensionSatsvalg', 'Pensionssats', satsgruppeCodec, loenregelfeltRelevant('pensionSatsvalg'));
+export const aarsloenFritvalgSatsvalgField = loenregelvalg('fritvalgSatsvalg', 'Fritvalg som løn eller pension', createChoiceFieldCodec(fritvalgSatsvalgEnum.options), loenregelfeltRelevant('fritvalgSatsvalg'));
+export const aarsloenFerietillaegSatsvalgField = loenregelvalg('ferietillaegSatsvalg', 'Sats for ferietillæg eller feriegodtgørelse', satsgruppeCodec, loenregelfeltRelevant('ferietillaegSatsvalg'));
 
 // Cifferloftet UDLEDES af maksimum, så indtastningsgrænsen og talværdigrænsen ikke kan komme fra hinanden.
 const ANTAL_FERIEDAGE_MIN = 0;
@@ -286,7 +301,9 @@ export const aarsloenAntalFeriedageField = defineStructuralField<number | undefi
   createEmptySection: createEmptyAarsloenSection,
   relevance: (_field, view) => {
     const omregning = view.readCanonical(aarsloenOmregningTilFuldtAarField.bind());
-    const fuldLoen = view.readCanonical(aarsloenFuldLoenUnderFerieField.bind());
+    const fuldLoen = resolveAarsloenFuldLoenUnderFerie({
+      ...laesLoenforhold(view), fuldLoenUnderFerie: view.readCanonical(aarsloenFuldLoenUnderFerieField.bind()),
+    });
     return omregning === true && fuldLoen !== true;
   },
   validators: [

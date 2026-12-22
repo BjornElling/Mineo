@@ -140,7 +140,7 @@ test.describe('Erstatningsopgørelse – advarsler ud fra «Tilstand»', () => {
       ],
       loenindkomstAnsaettelsesforhold: [{
         ...createDefaultLoenindkomstAnsaettelsesforhold(),
-        id: 'job', navnPaaArbejdssted: 'Arbejdsplads', loenperiode: 'maaned', fuldLoenUnderFerie: 'Ja', retTilSjetteFerieuge: 'Ja',
+        id: 'job', navnPaaArbejdssted: 'Arbejdsplads', arbejdsgiver: 'Privat', loenperiode: 'maaned', fuldLoenUnderFerie: 'Ja', retTilSjetteFerieuge: 'Ja',
         loenPaaHelligdage: 'Almindelig løn', tillaegAngivesSom: 'procent', feriePct: 1.95, loenudviklingBeregningsgrundlag: 'Ingen',
         indtaegtsoplysningerTableData: [
           { ...createEmptyStandardLoenRow('r1'), col0_maaned: '4', col1_maaned: '2023', col2: kr(30_000) },

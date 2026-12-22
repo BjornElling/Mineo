@@ -51,7 +51,7 @@ const maaneder = (aar: number, fra: number, til: number, loen: number, patch: Pa
   }));
 
 const buildEmployment = (id: string, rows: readonly StandardLoenTableRow[], patch: Partial<Employment>): Employment => ({
-  ...createDefaultLoenindkomstAnsaettelsesforhold(),
+  ...createDefaultLoenindkomstAnsaettelsesforhold(), arbejdsgiver: 'Privat',
   id,
   navnPaaArbejdssted: id,
   harOverenskomst: false,

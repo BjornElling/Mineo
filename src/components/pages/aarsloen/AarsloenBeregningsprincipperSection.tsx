@@ -7,7 +7,7 @@ import DocumentDownloadButton from '../../inputs/DocumentDownloadButton';
 import IntegerField from '../../../inputCore/react/fields/IntegerField';
 import ToggleField from '../../../inputCore/react/fields/ToggleField';
 import { useAarsloenVm } from './aarsloenContext';
-import { AarsloenFuldLoenUnderFerieRow, AarsloenLoenPaaHelligdageRow } from './AarsloenLoenforholdSection';
+import { AarsloenFuldLoenUnderFerieRow, AarsloenLoenPaaHelligdageRow, AarsloenSjetteFerieugeRow } from './AarsloenLoenforholdSection';
 
 /**
  * Beregningsprincipper: omregning til fuldt år og de felter, den låser op – uden overenskomst også «Fuld løn under
@@ -57,20 +57,12 @@ const AarsloenBeregningsprincipperSection = React.memo(() => {
             det styrer – ikke i Lønforhold, hvor det ville dukke op ovenfor ved aktivering. */}
         {vm.loenforholdValgPlacering === 'beregningsprincipper' && <AarsloenFuldLoenUnderFerieRow />}
 
-        {/* Ret til 6. ferieuge – kun synlig hvis IKKE fuld løn under ferie */}
-        <Box sx={{ display: vm.shouldShowFerieFields ? 'block' : 'none' }}>
-          <LabeledControlRow label="Ret til 6. ferieuge:">
-            {({ labelledBy, controlId }) => (
-              <ToggleField
-                name="retTilSjetteFerieuge"
-                field={fields.retTilSjetteFerieuge}
-                location={locations.retTilSjetteFerieuge}
-                id={controlId}
-                labelledBy={labelledBy}
-              />
-            )}
-          </LabeledControlRow>
-        </Box>
+        {/* Ret til 6. ferieuge – kun synlig hvis IKKE fuld løn under ferie. Ændrer svaret satsen, står det i Lønforhold. */}
+        {vm.visSjetteFerieugeILoenforhold ? null : (
+          <Box sx={{ display: vm.shouldShowFerieFields ? 'block' : 'none' }}>
+            <AarsloenSjetteFerieugeRow />
+          </Box>
+        )}
 
         {/* Antal feriedage – kun synlig hvis IKKE fuld løn under ferie */}
         <Box sx={{ display: vm.shouldShowFerieFields ? 'block' : 'none' }}>

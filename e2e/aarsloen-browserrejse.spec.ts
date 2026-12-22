@@ -6,6 +6,7 @@ import {
   openPage,
   setFieldValueAndSettle,
   test,
+  vaelgArbejdsgiver,
 } from './support/mineoTest';
 
 test.describe('gyldig Årsløn-rejse fra tabel til download', () => {
@@ -16,6 +17,7 @@ test.describe('gyldig Årsløn-rejse fra tabel til download', () => {
   }) => {
     await login(page);
     await openPage(page, 'Årslønsberegning');
+    await vaelgArbejdsgiver(page);
 
     // Satsen sættes eksplicit til nul, så facit kun afhænger af den ene indtastede lønpost.
     for (const fieldName of ['feriePct', 'fritvalgPct', 'shSoPct', 'storeBededagPct', 'pensionPct']) {

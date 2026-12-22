@@ -1,4 +1,4 @@
-import { aarsloenOverenskomstIdField, aarsloenOverenskomstLoenmodtagerField, aarsloenOverenskomstArbejdsgiverField, aarsloenReguleringsdatoField, aarsloenBeregnStoreBededagstillaegField } from '../../../inputCore/catalog/aarsloenDescriptors';
+import { aarsloenAnsaettelsesformField, aarsloenArbejdsgiverField, aarsloenFerietillaegSatsvalgField, aarsloenFritvalgSatsvalgField, aarsloenOffentligtOmraadeField, aarsloenPensionSatsvalgField, aarsloenOverenskomstIdField, aarsloenOverenskomstLoenmodtagerField, aarsloenOverenskomstArbejdsgiverField, aarsloenReguleringsdatoField, aarsloenBeregnStoreBededagstillaegField } from '../../../inputCore/catalog/aarsloenDescriptors';
 import type { AarsloenTillaegsgrundlag } from '../../../schemas/formSchemas/sections/aarsloenSchemas';
 import * as React from 'react';
 
@@ -32,8 +32,16 @@ import { AARSLOEN_BEREGNING_INGEN } from '../../../types/calculation';
 import type { FieldRef } from '../../../inputCore/fieldDescriptor';
 import type { EditorLocation } from '../../../inputCore/editor/fieldEditorState';
 import { resolveAarsloenIndtastetEnhedSummary } from '../../../domain/aarsloen/aarsloenPeriodDisplay';
+import { createAarsloenLoenforholdCommit } from '../../../domain/aarsloen/aarsloenLoenforholdCommit';
+import { resolveAarsloenOverenskomstValg } from '../../../domain/aarsloen/aarsloenTillaeg';
+import { createOverenskomstskiftCommit } from '../../../domain/loen/overenskomstskiftCommit';
+import { serializeFieldAddress } from '../../../inputCore/fieldAddress';
 import {
+  erAarsloenFuldLoenUnderFerieRelevant,
   erAarsloenLoenforholdValgRelevante,
+  erAarsloenLoenregelfeltRelevant,
+  erAarsloenSjetteFerieugeISatsen,
+  foelgerAarsloenOffentligeRegler,
   shouldShowAarsloenFerieFields,
   shouldShowAarsloenShDageFields,
 } from '../../../domain/policies/aarsloenPolicy';
@@ -74,6 +82,12 @@ const loc = (field: string): EditorLocation =>
   ({ locationId: `aarsloen:${field}`, route: APP_ROUTES.aarsloen, tabKey: null });
 
 const FIELDS = Object.freeze({
+  arbejdsgiver: aarsloenArbejdsgiverField.bind(),
+  offentligtOmraade: aarsloenOffentligtOmraadeField.bind(),
+  ansaettelsesform: aarsloenAnsaettelsesformField.bind(),
+  pensionSatsvalg: aarsloenPensionSatsvalgField.bind(),
+  fritvalgSatsvalg: aarsloenFritvalgSatsvalgField.bind(),
+  ferietillaegSatsvalg: aarsloenFerietillaegSatsvalgField.bind(),
   overenskomstId: aarsloenOverenskomstIdField.bind(),
   overenskomstLoenmodtager: aarsloenOverenskomstLoenmodtagerField.bind(),
   overenskomstArbejdsgiver: aarsloenOverenskomstArbejdsgiverField.bind(),
@@ -94,6 +108,12 @@ const FIELDS = Object.freeze({
 });
 
 const LOCATIONS = Object.freeze({
+  arbejdsgiver: loc('arbejdsgiver'),
+  offentligtOmraade: loc('offentligtOmraade'),
+  ansaettelsesform: loc('ansaettelsesform'),
+  pensionSatsvalg: loc('pensionSatsvalg'),
+  fritvalgSatsvalg: loc('fritvalgSatsvalg'),
+  ferietillaegSatsvalg: loc('ferietillaegSatsvalg'),
   overenskomstId: loc('overenskomstId'),
   overenskomstLoenmodtager: loc('overenskomstLoenmodtager'),
   overenskomstArbejdsgiver: loc('overenskomstArbejdsgiver'),
@@ -124,7 +144,7 @@ export function useAarsloenViewModel() {
     () => buildAarsloenReaderProjection(evaluation.reader),
     [evaluation]
   );
-  const { values, tableValidation, omregningGate, tableRowWarnings, tableCellWarnings, feriedageFieldIssues, tabelSatserUkendte, feriePctRuleIssue } = readerProjection;
+  const { values, tableValidation, omregningGate, tableRowWarnings, tableCellWarnings, feriedageFieldIssues, tabelSatserUkendte, feriePctRuleIssue, feltadvarsler, feltringe } = readerProjection;
 
   const tabelRef = React.useRef<StandardLoenTableHandle | null>(null);
 
@@ -162,9 +182,14 @@ export function useAarsloenViewModel() {
         message: warning.summaryMessage,
         ...(warning.cells[0] === undefined ? {} : { address: warning.cells[0].address }),
       })),
+      // Advarslerne på et bestemt felt fører til det første af felterne.
+      ...feltadvarsler.map(({ tekst, felter }) => ({
+        message: tekst,
+        ...(felter[0] === undefined ? {} : { address: felter[0].felt.address, fieldId: felter[0].felt.descriptor.id }),
+      })),
       ...(calculation?.fejlmeddelelser ?? []).map((message) => ({ message })),
     ],
-    [calculation, tableRowWarnings]
+    [calculation, feltadvarsler, tableRowWarnings]
   );
   // Den kritiske beregningsfejl som `PageMessage`, ikke som rå streng: rækken må ikke kunne vises uden indhold.
   // Her stod tidligere `?? []` på et `string | null`-felt – et tomt array er truthy, så "Kritisk Fejl"-boksen
@@ -206,15 +231,51 @@ export function useAarsloenViewModel() {
   // og feltgaten (`resolveAarsloenFeriePctManglerIssue`): omregningens EFFEKTIVE tilstand, ikke om der findes et
   // resultat. Hang synligheden på resultatet, ville en blokerende mangel, som valget selv udløser (tom feriesats ved
   // «Fuld løn under ferie» fra), skjule netop det valg – en blindgyde, hvor fejlen ikke kan rettes.
-  const visLoenforholdValg = erAarsloenLoenforholdValgRelevante({
-    tillaegAngivesSom: values.tillaegAngivesSom,
-    omregningAktiveret,
-  });
-  // …og dér, hvor de læses: placeringen afgøres alene af tillægsgrundlaget øverst på siden, så omregningen
+  const visLoenforholdValg = erAarsloenLoenforholdValgRelevante(values, omregningAktiveret);
+  const foelgerOffentligeRegler = foelgerAarsloenOffentligeRegler(values);
+  // …og dér, hvor de læses: placeringen afgøres alene af tillægsgrundlaget og arbejdsgiveren øverst på siden, så omregningen
   // længere nede aldrig får valgene til at dukke op i Lønforhold ovenfor (siden udfyldes oppefra og ned).
   const loenforholdValgPlacering: 'loenforhold' | 'beregningsprincipper' | null = !visLoenforholdValg
     ? null
-    : values.tillaegAngivesSom === 'overenskomst' ? 'loenforhold' : 'beregningsprincipper';
+    : values.tillaegAngivesSom === 'overenskomst' || foelgerOffentligeRegler ? 'loenforhold' : 'beregningsprincipper';
+  const loenregelvalg = resolveAarsloenOverenskomstValg(values);
+  const visSjetteFerieugeILoenforhold = erAarsloenSjetteFerieugeISatsen(values);
+
+  // Valgene, der kan ændre udgangspunktet for «Ret til 6. ferieuge», i ét fortryd-trin.
+  const commits = {
+    arbejdsgiver: createAarsloenLoenforholdCommit({
+      values, field: FIELDS.arbejdsgiver, location: LOCATIONS.arbejdsgiver, efter: (arbejdsgiver) => ({ arbejdsgiver }),
+    }),
+    offentligtOmraade: createAarsloenLoenforholdCommit({
+      values, field: FIELDS.offentligtOmraade, location: LOCATIONS.offentligtOmraade, efter: (offentligtOmraade) => ({ offentligtOmraade }),
+    }),
+    ansaettelsesform: createAarsloenLoenforholdCommit({
+      values, field: FIELDS.ansaettelsesform, location: LOCATIONS.ansaettelsesform, efter: (ansaettelsesform) => ({ ansaettelsesform }),
+    }),
+    tillaegAngivesSom: createAarsloenLoenforholdCommit({
+      values,
+      field: FIELDS.tillaegAngivesSom,
+      location: LOCATIONS.tillaegAngivesSom,
+      efter: (tillaegAngivesSom) => tillaegAngivesSom === undefined ? {} : { tillaegAngivesSom },
+    }),
+    overenskomstId: createAarsloenLoenforholdCommit({
+      values,
+      field: FIELDS.overenskomstId,
+      location: LOCATIONS.overenskomstId,
+      efter: (overenskomstId) => ({ overenskomstId }),
+      base: createOverenskomstskiftCommit({
+        field: FIELDS.overenskomstId,
+        location: LOCATIONS.overenskomstId,
+        nuvaerende: values.overenskomstId,
+        satsfelter: FIELDS,
+      }),
+    }),
+  };
+  /** Den gule ring ved et felt, som «Fejl og advarsler» har en linje om. */
+  const warningFor = <T,>(field: FieldRef<T>) => {
+    const warning = feltringe.get(serializeFieldAddress(field.address));
+    return warning === undefined ? {} : { warning };
+  };
 
   // «Fejl og advarsler» samler alle blokerende fejl og mangler samt advarslerne.
   const issueRows = React.useMemo(() => buildAarsloenIssueRows({
@@ -229,7 +290,7 @@ export function useAarsloenViewModel() {
   }), [advarsler, beregningsFejl, downloadErrorMessage, feriedageFieldIssues, readerProjection.fieldIssues, readerProjection.tableCellIssues, tableValidation.errors, values.tableData]);
   // Ved aktiv omregning – også for et helt år – står knappen på den afsluttende «Beregnet årsløn»-række.
   const visDownloadVedSammentaelling = !omregningAktiveret;
-  const shouldShowFerieFields = React.useMemo(() => shouldShowAarsloenFerieFields(values), [values]);
+  const shouldShowFerieFields = shouldShowAarsloenFerieFields(values);
   const shouldShowShDageFields = React.useMemo(() => shouldShowAarsloenShDageFields(values), [values]);
   const indtastetEnhedSummary = React.useMemo(
     () => resolveAarsloenIndtastetEnhedSummary({
@@ -266,6 +327,16 @@ export function useAarsloenViewModel() {
     decideOmregningToggle,
     canShowOmregning,
     loenforholdValgPlacering,
+    visFuldLoenUnderFerie: erAarsloenFuldLoenUnderFerieRelevant(values, omregningAktiveret),
+    // Private eller offentlige lønregler
+    loenregelvalg,
+    foelgerOffentligeRegler,
+    visOffentligtOmraade: erAarsloenLoenregelfeltRelevant('offentligtOmraade', values),
+    visAnsaettelsesform: erAarsloenLoenregelfeltRelevant('ansaettelsesform', values),
+    visSjetteFerieugeILoenforhold,
+    offentligSatsvisning: readerProjection.offentligSatsvisning,
+    commits,
+    warningFor,
     // Beregning
     harFatalBeregningsFejl,
     beregnetAarsloen,

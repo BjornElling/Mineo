@@ -5,7 +5,7 @@
  * ikke komme til at følge hver sin regel.
  */
 
-import type { Regelsaet } from '../../data/offentligeLoenregler';
+import type { Regelsaet, Satsgruppe } from '../../data/offentligeLoenregler';
 import { OFFENTLIGE_LOENREGLER } from '../../data/offentligeLoenreglerRegister';
 import type { Ansaettelsesform, JaNej } from '../../schemas/formSchemas';
 import { isoToDanish, type ISODateString } from '../../types/branded';
@@ -23,7 +23,7 @@ import {
   type Ydelsesforhold,
   type Ydelsesopslag,
 } from './kl/klRegelsaetOpslag';
-import { resolveGaeldendeLoenregler, type Arbejdsgivervalg } from './loenpakkeregler';
+import { erFeriesatsBrugerens, erProcentfeltRelevant, resolveGaeldendeLoenregler, type Arbejdsgivervalg } from './loenpakkeregler';
 import type { FormulaComponents } from './privatLoenpakke';
 
 /** De af sagens felter, som de offentlige regler læser. */
@@ -168,9 +168,15 @@ export const resolveOffentligeSkaeringsdatoer = (
 /** Kender overenskomsten ferieydelsen, uden at brugeren skriver en sats? */
 export const harOverenskomstensFerieydelse = (ejer: OffentligLoenejer, svar: Feriesatssvar): boolean => {
   const regelsaet = resolveOffentligtRegelsaet(ejer);
-  if (regelsaet === undefined || svar === undefined || ejer.ferietillaegSatsvalg === ANDEN_SATS) return false;
+  if (regelsaet === undefined || svar === undefined || erFeriesatsBrugerens(ejer)) return false;
   const ferieform = resolveFerieform({ ansaettelsesform: ejer.ansaettelsesform, fuldLoenUnderFerie: svar });
-  return ejer.ferietillaegSatsvalg !== undefined || regelsaet.forhaandsvalgtFerieydelsesgruppe?.[ferieform] !== undefined;
+  if (regelsaet.forhaandsvalgtFerieydelsesgruppe?.[ferieform] !== undefined) return true;
+  const valgt = ejer.ferietillaegSatsvalg;
+  if (valgt === undefined) return false;
+  const { ferieydelsesgrupper } = OFFENTLIGE_LOENREGLER.omraader[regelsaet.omraade];
+  const indeholderValget = (grupper: readonly Satsgruppe[]): boolean => grupper.some(({ id }) => id === valgt);
+  // Et valg fra en anden ansættelsesform tæller ikke. Et helt ukendt valg er ikke tomt og har sin egen fejl.
+  return indeholderValget(ferieydelsesgrupper[ferieform]) || !Object.values(ferieydelsesgrupper).some(indeholderValget);
 };
 
 /** Det, beløbet afhænger af. Kilder og betegnelser kan skifte, uden at lønpakken gør det. */
@@ -227,7 +233,7 @@ export type Satskolonner = Omit<FormulaComponents, 'baseValue'>;
  * Ydelsernes satser lagt i de fem kolonner, tabellerne har. De er kun til visning: Ydelserne har hver sit grundlag, så
  * beløbene kan ikke regnes ud fra kolonnerne.
  */
-export const satskolonnerFraYdelser = (ydelser: readonly GaeldendeYdelse[]): Satskolonner => ({
+const satskolonnerFraYdelser = (ydelser: readonly GaeldendeYdelse[]): Satskolonner => ({
   feriePct: samletPct(ydelser, FERIE),
   fritvalgPct: roundByMethod(fritvalgPctFraYdelser(ydelser) + samletPct(ydelser, AARLIGT), 6, 'halfAwayFromZero'),
   shSoPct: samletPct(ydelser, ['shSo']),
@@ -284,9 +290,31 @@ export const samlSatsmangler = (
   return fundne;
 };
 
-/** En mangel som besked ved det felt, der skal rettes. `regler` er valget af overenskomst eller arbejdsgiver. */
+/** Feltet, brugeren skal rette. `regler` er valget af overenskomst eller arbejdsgiver. */
+export type Satsindtastning = 'pensionPct' | 'pensionSatsvalg' | 'fritvalgPct' | 'fritvalgSatsvalg' | 'feriePct' | 'ferietillaegSatsvalg' | 'regler';
+
+/** Procentfeltet, når brugeren selv skriver satsen, ellers listen. En ukendt sats uden begge dele rettes ved reglerne. */
+const resolveSatsindtastning = (ejer: OffentligLoenejer, { felt, aarsag }: Pick<Satsmangel, 'felt' | 'aarsag'>): Satsindtastning => {
+  const regelsaet = resolveOffentligtRegelsaet(ejer);
+  // En uafklaret eller ophørt sats kan ikke rettes ved at vælge en anden.
+  if (regelsaet === undefined || felt === 'regler' || aarsag === 'uafklaret' || aarsag === 'ophoert') return 'regler';
+  if (felt === 'ferieydelse') return erFeriesatsBrugerens(ejer) ? 'feriePct' : 'ferietillaegSatsvalg';
+  if (felt === 'fritvalg') {
+    return regelsaet.fritvalg?.slags === 'tillaeg' && erProcentfeltRelevant('fritvalgPct', ejer) ? 'fritvalgPct' : 'fritvalgSatsvalg';
+  }
+  // Uden et forvalg skal brugeren først vælge fra listen.
+  const harForvalg = regelsaet.pension.slags === 'satsgrupper' && regelsaet.pension.forvalgt !== undefined;
+  return regelsaet.pension.slags === 'egenSats' || ejer.pensionSatsvalg === ANDEN_SATS || (ejer.pensionSatsvalg === undefined && harForvalg)
+    ? 'pensionPct'
+    : 'pensionSatsvalg';
+};
+
+/** Har brugeren ikke svaret? Så er det en manglende indtastning og ikke en forkert. */
+export const erManglendeSatsvalg = ({ aarsag }: Pick<Satsmangel, 'aarsag'>): boolean => aarsag === 'ikkeValgt';
+
+/** En mangel som besked ved det felt, der skal rettes. */
 export type Satsmangelbesked = Readonly<{
-  felt: 'pensionPct' | 'feriePct' | 'regler';
+  felt: Satsindtastning;
   aarsag: Satsmangel['aarsag'];
   kode: string;
   besked: string;
@@ -306,7 +334,7 @@ const formatPerioder = (perioder: readonly Readonly<{ fra: ISODateString; til: I
 };
 
 /** Én besked for hver mangel med alle de perioder, den gælder. */
-export const beskrivSatsmangler = (mangler: readonly SatsmangelIPeriode[]): readonly Satsmangelbesked[] => {
+export const beskrivSatsmangler = (ejer: OffentligLoenejer, mangler: readonly SatsmangelIPeriode[]): readonly Satsmangelbesked[] => {
   const grupper = new Map<string, SatsmangelIPeriode[]>();
   for (const mangel of mangler) {
     const noegle = `${mangel.felt}|${mangel.aarsag}|${mangel.forklaring}`;
@@ -314,11 +342,14 @@ export const beskrivSatsmangler = (mangler: readonly SatsmangelIPeriode[]): read
   }
   return [...grupper.values()].map((gruppe, index) => {
     const [{ felt, aarsag, forklaring }] = gruppe;
+    const indtastning = resolveSatsindtastning(ejer, { felt, aarsag });
     const tekst = felt === 'pension' && aarsag === 'ikkeValgt'
-      ? 'Angiv arbejdsgivers pensionsbidrag – skriv 0 %, hvis der ikke er pension.'
+      ? indtastning === 'pensionSatsvalg'
+        ? 'Vælg arbejdsgivers pensionsbidrag.'
+        : 'Angiv arbejdsgivers pensionsbidrag – skriv 0 %, hvis der ikke er pension.'
       : forklaring;
     return {
-      felt: felt === 'pension' && aarsag === 'ikkeValgt' ? 'pensionPct' : felt === 'ferieydelse' ? 'feriePct' : 'regler',
+      felt: indtastning,
       aarsag,
       kode: `satsmangel.${felt}.${aarsag}.${String(index)}`,
       besked: `${tekst} Det gælder ${formatPerioder(gruppe)}`,

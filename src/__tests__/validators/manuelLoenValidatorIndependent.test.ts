@@ -82,6 +82,7 @@ const INDEPENDENT_MANUEL_LOEN_VALUES: ErstatningsopgoerelseValues = {
   sfggAnsaettelsesforhold: [],
   loenindkomstAnsaettelsesforhold: [],
   eoAngivetLoenLoenudvikling: {
+    arbejdsgiver: 'Privat',
     overenskomstId: undefined,
     harAnciennitetstillaegEfterSkadedatoen: false,
     anciennitetstillaegDato: undefined,

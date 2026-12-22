@@ -20,17 +20,19 @@ import {
   eoEmploymentFields,
   eoLoenindkomstSatsFields,
 } from '../../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
-import { createFieldWarning } from '../../../../inputCore/fieldWarning';
-import { serializeFieldAddress } from '../../../../inputCore/fieldAddress';
 import { eoSfggAnsaettelsesforholdCollection } from '../../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import { createDefaultLoenindkomstAnsaettelsesforhold } from '../../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { assessLoenindkomstSatser } from '../../../../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
 import { resolveTillaegSomBeloebVedDelvis } from '../../../../domain/erstatningsopgoerelse/validation/tillaegSomBeloebAdvarsel';
 import { resolveFerieydelseOmregningTekst } from '../../../../domain/erstatningsopgoerelse/helpers/ferieydelseOmregning';
+import { resolveArbejdsgiveradvarsler } from '../../../../domain/erstatningsopgoerelse/helpers/arbejdsgiverkontrol';
+import { findManglendeLoenregelsvarFor } from '../../../../domain/erstatningsopgoerelse/helpers/manglendeLoenregelsvar';
+import { resolveOffentligSatsvisningForKort } from '../../../../domain/erstatningsopgoerelse/helpers/offentligSatsvisning';
+import type { OffentligSatsvisning } from '../../../../domain/loen/loenpakkeOversigt';
 import { manglerLoenraekkerneSatser } from '../../../../domain/erstatningsopgoerelse/helpers/offentligeSatsmangler';
 import { selectLoenindkomstSatsTabelFieldIssues } from '../../../../domain/erstatningsopgoerelse/eoInputIssues';
 import { buildFieldIssueSet, type FieldIssue, type FieldIssueSet } from '../../../../inputCore/inputIssue';
-import { toAnyFieldRefWithLabel } from '../../../../inputCore/fieldDescriptor';
+import { toAnyFieldRef, toAnyFieldRefWithLabel, type AnyFieldRef } from '../../../../inputCore/fieldDescriptor';
 import { deriveLoenindkomstVm } from '../../../../domain/erstatningsopgoerelse/viewModel/loenindkomstDerivations';
 import { scrollTargetIntoView } from '../../../../utils/scrollTargetIntoView';
 import { useLoentrinFinder } from '../shared/useLoentrinFinder';
@@ -88,14 +90,17 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
   }), [employments, eoValues, stamdataValues.skadedato, stamdataValues.skadestype]);
 
   // Én vurdering pr. ansættelsesforhold giver både feltmarkeringer og afgørelsen om at skjule afledte beløb.
-  const { satsIssues, ukendteSatserByAfId, feriePctAdvarselByAfId, satsTabelWarnings } = React.useMemo(() => {
+  const { satsIssues, ukendteSatserByAfId, satsWarnings } = React.useMemo(() => {
     const issues: FieldIssue[] = [];
     // Både cellens egne fejl og dækningsfejl gør tillæggene ukendte.
     const mangler = new Set(Object.keys(selectLoenindkomstSatsTabelFieldIssues(eoErrors)));
-    const advarsler = new Map<string, string>();
-    const celleAdvarsler = new Map<SerializedFieldAddress, FieldWarning>();
+    // Feriesatsens advarsler og de satser, der strider mod «Arbejdsgiver», deler felt og dermed ring.
+    const advarsler: { cells: readonly AnyFieldRef[]; cellMessage: string }[] = resolveArbejdsgiveradvarsler(eoValues, stamdataValues)
+      .flatMap(({ fund }) => fund.map(({ felt, besked }) => ({ cells: [felt], cellMessage: besked })));
     for (const employment of employments) {
-      if (manglerLoenraekkerneSatser(eoValues, employment)) mangler.add(employment.id);
+      if (manglerLoenraekkerneSatser(eoValues, employment) || findManglendeLoenregelsvarFor(eoValues, employment) !== undefined) {
+        mangler.add(employment.id);
+      }
       const fund = assessLoenindkomstSatser(employment, { beregnesUdFra: eoValues.beregnesUdFra });
       for (const finding of fund) {
         if (finding.kind === 'missing') {
@@ -104,13 +109,10 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
           continue;
         }
         if (finding.kind === 'unusual') {
-          if (finding.satsRaekkeId === undefined) {
-            advarsler.set(employment.id, finding.message);
-          } else {
-            const warning = createFieldWarning(finding.message);
-            const field = eoLoenindkomstSatsFields.feriePct.bind(employment.id, finding.satsRaekkeId);
-            if (warning !== undefined) celleAdvarsler.set(serializeFieldAddress(field.address), warning);
-          }
+          const field = finding.satsRaekkeId === undefined
+            ? eoEmploymentFields.feriePct.bind(employment.id)
+            : eoLoenindkomstSatsFields.feriePct.bind(employment.id, finding.satsRaekkeId);
+          advarsler.push({ cells: [toAnyFieldRef(field)], cellMessage: finding.message });
           continue;
         }
         // En rød sats er ukendt som alle andre røde satser: tabellens afledte kolonner viser «—» og ikke beløb regnet
@@ -130,10 +132,9 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
     return {
       satsIssues: buildFieldIssueSet(issues),
       ukendteSatserByAfId: mangler,
-      feriePctAdvarselByAfId: Object.fromEntries(advarsler),
-      satsTabelWarnings: celleAdvarsler,
+      satsWarnings: buildFieldWarningMap(advarsler),
     };
-  }, [employments, eoValues, eoErrors]);
+  }, [employments, eoValues, eoErrors, stamdataValues]);
 
   /**
    * Indtægtstabellens gule ring pr. ansættelsesforhold: identisk række, periode efter dags dato og negativ
@@ -153,12 +154,25 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
     () => resolveTillaegSomBeloebVedDelvis(eoValues, { skadedatoISO: stamdataValues.skadedato }),
     [eoValues, stamdataValues.skadedato]
   );
+  const { getAnvendtReguleringsdatoForAnsaettelsesforhold } = derived;
   const ferieydelseOmregningByAfId = React.useMemo<ReadonlyMap<string, string>>(
     () => new Map(employments.flatMap((employment) => {
-      const tekst = resolveFerieydelseOmregningTekst(eoValues, employment);
+      const tekst = resolveFerieydelseOmregningTekst(
+        eoValues, employment, getAnvendtReguleringsdatoForAnsaettelsesforhold(employment),
+      );
       return tekst === undefined ? [] : [[employment.id, tekst] as const];
     })),
-    [employments, eoValues]
+    [employments, eoValues, getAnvendtReguleringsdatoForAnsaettelsesforhold]
+  );
+  /** Satslisterne og «Sådan beregnes lønnen» på kortene, hvor de offentlige lønregler gælder. */
+  const offentligSatsvisningByAfId = React.useMemo<ReadonlyMap<string, OffentligSatsvisning>>(
+    () => new Map(employments.flatMap((employment) => {
+      const visning = resolveOffentligSatsvisningForKort(
+        eoValues, stamdataValues, employment, getAnvendtReguleringsdatoForAnsaettelsesforhold(employment),
+      );
+      return visning === undefined ? [] : [[employment.id, visning] as const];
+    })),
+    [employments, eoValues, stamdataValues, getAnvendtReguleringsdatoForAnsaettelsesforhold]
   );
 
   /**
@@ -244,10 +258,10 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
     skadedato: stamdataValues.skadedato,
     skadestype: stamdataValues.skadestype,
     satsIssues,
-    feriePctAdvarselByAfId,
+    satsWarnings,
     ferieydelseOmregningByAfId,
+    offentligSatsvisningByAfId,
     tillaegSomBeloebAdvarselByAfId,
-    satsTabelWarnings,
     tableCellWarningsByAfId,
     ukendteSatserByAfId,
     loenudviklingWarnings,

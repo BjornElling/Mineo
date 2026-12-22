@@ -1,4 +1,11 @@
-import { resolveAarsloenTillaegsMode } from '../aarsloen/aarsloenTillaeg';
+import { resolveAarsloenOverenskomstValg, resolveAarsloenTillaegsMode } from '../aarsloen/aarsloenTillaeg';
+import {
+  erOffentligtTimeloennet,
+  foelgerOffentligeRegler,
+  resolveGaeldendeLoenregler,
+  resolveRelevanteLoenregelfelter,
+  type RelevanteLoenregelfelter,
+} from '../loen/loenpakkeregler';
 import type { PersistedSectionMap } from '../../config/persistenceRegistry';
 import { LOEN_PAA_HELLIGDAGE, LOENPERIODE, type Loenperiode } from '../../types/loen';
 import { isStandardLoenRowEffectivelyEmpty } from '../aarsloen/standardLoenRowCalculations';
@@ -55,12 +62,42 @@ export const shouldShowAarsloenShDageFields = (aarsloen: AarsloenValues | null):
 };
 
 
+type Loenforhold = Parameters<typeof resolveAarsloenOverenskomstValg>[0];
+
+/** Følger rækkernes tillæg de offentlige regler? Tillæg i beløb regnes ikke, så dér er svaret uden betydning. */
+export const foelgerAarsloenOffentligeRegler = (values: Loenforhold): boolean =>
+  erAarsloenSatsFelterRelevante(values.tillaegAngivesSom) && foelgerOffentligeRegler(resolveAarsloenOverenskomstValg(values));
+
+/** Valgene mellem lønreglerne. De afgør procentsatserne og er uden virkning, når tillæggene er angivet som beløb. */
+export const erAarsloenLoenregelfeltRelevant = (felt: keyof RelevanteLoenregelfelter, values: Loenforhold): boolean =>
+  erAarsloenSatsFelterRelevante(values.tillaegAngivesSom)
+  && resolveRelevanteLoenregelfelter(resolveAarsloenOverenskomstValg(values))[felt];
+
 /**
- * Relevans for «Fuld løn under ferie» og «Løn på helligdage» – og dermed for de satsadvarsler, der holder
- * satserne op mod dem. Overenskomstens satsopslag læser dem altid; ellers læses de kun af
- * helårsomregningen. Synligheden og advarslerne spørger begge her, så et skjult valg aldrig kan advares om.
+ * Relevans for «Løn på helligdage» – og dermed for de satsadvarsler, der holder satserne op mod det. Overenskomstens
+ * satsopslag og de offentlige regler læser valget altid; ellers læses det kun af helårsomregningen. Synligheden og
+ * advarslerne spørger begge her, så et skjult valg aldrig kan advares om.
  */
-export const erAarsloenLoenforholdValgRelevante = (valg: Readonly<{
-  tillaegAngivesSom: AarsloenValues['tillaegAngivesSom'];
-  omregningAktiveret: boolean;
-}>): boolean => valg.tillaegAngivesSom === 'overenskomst' || valg.omregningAktiveret;
+export const erAarsloenLoenforholdValgRelevante = (values: Loenforhold, omregningAktiveret: boolean): boolean =>
+  values.tillaegAngivesSom === 'overenskomst' || omregningAktiveret || foelgerAarsloenOffentligeRegler(values);
+
+const erAarsloenOffentligtTimeloennet = (values: Loenforhold): boolean =>
+  erAarsloenSatsFelterRelevante(values.tillaegAngivesSom) && erOffentligtTimeloennet(resolveAarsloenOverenskomstValg(values));
+
+/** Som {@link erAarsloenLoenforholdValgRelevante}. En offentligt timelønnet har aldrig løn under ferie og spørges ikke. */
+export const erAarsloenFuldLoenUnderFerieRelevant = (values: Loenforhold, omregningAktiveret: boolean): boolean =>
+  erAarsloenLoenforholdValgRelevante(values, omregningAktiveret) && !erAarsloenOffentligtTimeloennet(values);
+
+/** Det svar, årslønnen beregnes med. */
+export const resolveAarsloenFuldLoenUnderFerie = (values: Loenforhold & Pick<AarsloenValues, 'fuldLoenUnderFerie'>): boolean =>
+  values.fuldLoenUnderFerie && !erAarsloenOffentligtTimeloennet(values);
+
+/**
+ * Statens timelønnede har kun 6. ferieuge med ret til fuld løn under sygdom, og svaret ændrer feriegodtgørelsen. De spørges
+ * derfor også uden omregning til fuldt år.
+ */
+export const erAarsloenSjetteFerieugeISatsen = (values: Loenforhold): boolean => {
+  if (!erAarsloenOffentligtTimeloennet(values)) return false;
+  const regler = resolveGaeldendeLoenregler(resolveAarsloenOverenskomstValg(values));
+  return regler.slags === 'offentlig' && regler.regelsaet.omraade === 'Stat';
+};

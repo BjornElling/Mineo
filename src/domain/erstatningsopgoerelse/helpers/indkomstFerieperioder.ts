@@ -1,7 +1,8 @@
 import type { ErstatningsopgoerelseValues, FerieperiodeRow, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
 import { isISODateString, type ISODateString } from '../../../types/branded';
 import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
-import { erFuldLoenUnderFerieRelevant } from './eoInputRelevance';
+import type { Ansaettelsesvalg } from '../../loen/loenpakkeregler';
+import { erBeregningsperiodeValgt, resolveFuldLoenUnderFerie } from './eoInputRelevance';
 
 export type IndkomstFerieperioderInput = Pick<
   ErstatningsopgoerelseValues,
@@ -48,6 +49,8 @@ export const resolveIndkomstFerieperioder = (values: IndkomstFerieperioderInput)
   return [...clipTo(values.fravaerPerioder ?? [], [beregningsperiode]), ...tafFerie];
 };
 
+type Ferieloensvalg = Pick<LoenindkomstAnsaettelsesforhold, 'fuldLoenUnderFerie'> & Ansaettelsesvalg;
+
 /**
  * Udgår lønnen for feriedagene af dette ansættelsesforholds indkomst, når TAF opgøres i arbejdsdage?
  *
@@ -57,8 +60,8 @@ export const resolveIndkomstFerieperioder = (values: IndkomstFerieperioderInput)
  */
 export const udgaarLoenUnderFerie = (
   values: Pick<ErstatningsopgoerelseValues, 'beregnesUdFra'>,
-  ansaettelsesforhold: Pick<LoenindkomstAnsaettelsesforhold, 'fuldLoenUnderFerie'>,
-): boolean => erFuldLoenUnderFerieRelevant(values) && ansaettelsesforhold.fuldLoenUnderFerie === 'Ja';
+  ansaettelsesforhold: Ferieloensvalg,
+): boolean => erBeregningsperiodeValgt(values) && resolveFuldLoenUnderFerie(ansaettelsesforhold) === 'Ja';
 
 /**
  * De ferieperioder, ansættelsesforholdets løn i arbejdsdage fordeles uden om. Med løn under ferie er det ingen:
@@ -66,6 +69,6 @@ export const udgaarLoenUnderFerie = (
  */
 export const resolveFordelingensFerieperioder = (
   values: IndkomstFerieperioderInput,
-  ansaettelsesforhold: Pick<LoenindkomstAnsaettelsesforhold, 'fuldLoenUnderFerie'>,
+  ansaettelsesforhold: Ferieloensvalg,
 ): readonly FerieperiodeRow[] =>
   udgaarLoenUnderFerie(values, ansaettelsesforhold) ? [] : resolveIndkomstFerieperioder(values);

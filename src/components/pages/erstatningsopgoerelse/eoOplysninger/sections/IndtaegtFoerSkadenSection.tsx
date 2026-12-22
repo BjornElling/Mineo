@@ -2,6 +2,12 @@ import { useRef } from 'react';
 import { erStoreBededagstillaegRelevant } from '../../../../../domain/loen/storeBededagstillaeg';
 import { Box, MenuItem, Typography } from '@mui/material';
 import OverenskomstVaelger from '../../../../common/OverenskomstVaelger';
+import { AnsaettelsesformRow, ArbejdsgiverRow, OffentligtOmraadeRow } from '../../../../common/loenregler/LoenregelRows';
+import OffentligeSatsfelter, { type OffentligeSatsbindinger } from '../../../../common/loenregler/OffentligeSatsfelter';
+import Loenoversigt from '../../../../common/loenregler/Loenoversigt';
+import { foelgerOffentligeRegler } from '../../../../../domain/loen/loenpakkeregler';
+import { createOverenskomstskiftCommit } from '../../../../../domain/loen/overenskomstskiftCommit';
+import { SATSER_VED_ANGIVET_LOEN_TEKST } from '../../../../../domain/erstatningsopgoerelse/helpers/offentligSatsvisning';
 import InfoTooltipIcon from '../../../../common/InfoTooltipIcon';
 import ContentBox from '../../../../layout/ContentBox';
 import LabeledControlRow from '../../../../layout/LabeledControlRow';
@@ -87,6 +93,9 @@ export default function IndtaegtFoerSkadenSection() {
     reguleringDocument,
     showEoAnciennitetstillaegSection,
     visLoenPaaHelligdage,
+    loenregelfelter,
+    loenregelvalg,
+    offentligSatsvisning,
     loenudviklingWarnings,
     eoAnciennitetSatsPerTekst,
     loentrinFinder,
@@ -189,6 +198,34 @@ export default function IndtaegtFoerSkadenSection() {
       location: eoOplyLocation('erstatningsopgoerelse.eoAngivetLoenLoenudvikling.offentligLoenEkstraGrundloenAngivesPer'),
     },
   };
+
+  const angivetLoenBinding = <T,>(descriptor: { bind: () => FieldRef<T> }, name: string) => ({
+    field: descriptor.bind(),
+    location: eoOplyLocation(`erstatningsopgoerelse.eoAngivetLoenLoenudvikling.${name}`),
+    name,
+  });
+  const arbejdsgiverBinding = angivetLoenBinding(eoAngivetLoenFields.arbejdsgiver, 'arbejdsgiver');
+  const omraadeBinding = angivetLoenBinding(eoAngivetLoenFields.offentligtOmraade, 'offentligtOmraade');
+  const ansaettelsesformBinding = angivetLoenBinding(eoAngivetLoenFields.ansaettelsesform, 'ansaettelsesform');
+  const satsbindinger: OffentligeSatsbindinger = {
+    pensionSatsvalg: angivetLoenBinding(eoAngivetLoenFields.pensionSatsvalg, 'pensionSatsvalg'),
+    pensionPct: angivetLoenBinding(eoAngivetLoenFields.pensionPct, 'pensionPct'),
+    fritvalgSatsvalg: angivetLoenBinding(eoAngivetLoenFields.fritvalgSatsvalg, 'fritvalgSatsvalg'),
+    fritvalgPct: angivetLoenBinding(eoAngivetLoenFields.fritvalgPct, 'fritvalgPct'),
+    ferietillaegSatsvalg: angivetLoenBinding(eoAngivetLoenFields.ferietillaegSatsvalg, 'ferietillaegSatsvalg'),
+    feriePct: angivetLoenBinding(eoAngivetLoenFields.feriePct, 'feriePct'),
+  };
+  const overenskomstBinding = angivetLoenBinding(eoAngivetLoenFields.overenskomstId, 'overenskomstId');
+  const overenskomstCommit = createOverenskomstskiftCommit({
+    ...overenskomstBinding,
+    nuvaerende: eoLoenudvikling.overenskomstId,
+    satsfelter: {
+      pensionSatsvalg: satsbindinger.pensionSatsvalg.field,
+      fritvalgSatsvalg: satsbindinger.fritvalgSatsvalg.field,
+      ferietillaegSatsvalg: satsbindinger.ferietillaegSatsvalg.field,
+      feriePct: satsbindinger.feriePct.field,
+    },
+  });
 
   const openLoentrinFinder = () => {
     loentrinFinder.openFinder({
@@ -460,6 +497,10 @@ export default function IndtaegtFoerSkadenSection() {
 
             {visLoenudviklingFraEO && (
               <>
+                <ArbejdsgiverRow {...arbejdsgiverBinding} valg={loenregelvalg} {...loenudviklingFeedbackFor(arbejdsgiverBinding.field)} />
+                {loenregelfelter.offentligtOmraade ? (
+                  <OffentligtOmraadeRow {...omraadeBinding} {...loenudviklingFeedbackFor(omraadeBinding.field)} />
+                ) : null}
                 {visLoenPaaHelligdage ? <Box className="row--label-right-hover">
                   <Typography className="row--text">Løn på helligdage:</Typography>
                   <Box className="row--label-right-hover__content">
@@ -469,6 +510,7 @@ export default function IndtaegtFoerSkadenSection() {
                       name="loenPaaHelligdage"
                       width={185}
                       allowEmpty={false}
+                      {...loenudviklingFeedbackFor(eoAngivetLoenFields.loenPaaHelligdage.bind())}
                     >
                       <MenuItem value="Almindelig løn">Almindelig løn</MenuItem>
                       <MenuItem value="SH-udbetaling">SH-udbetaling</MenuItem>
@@ -481,6 +523,7 @@ export default function IndtaegtFoerSkadenSection() {
                 {erStoreBededagstillaegRelevant({
                   beregnesUdFra: values.beregnesUdFra, loenPaaHelligdage: eoLoenudvikling.loenPaaHelligdage,
                   reguleringsform: eoLoenudvikling.loenudviklingBeregningsgrundlag, reguleringsdato: undefined,
+                  offentligeRegler: foelgerOffentligeRegler(loenregelvalg),
                 }) ? (
                   <LabeledControlRow label="Beregn Store Bededagstillæg fra 1. januar 2024:">
                     {({ labelledBy, controlId }) => (
@@ -515,9 +558,13 @@ export default function IndtaegtFoerSkadenSection() {
                   // Samme fælles vælger som Lønindkomst og Årslønsberegning (filtre, tooltips, «ingen match»-linjen).
                   <OverenskomstVaelger
                     overenskomst={{
-                      field: eoAngivetLoenFields.overenskomstId.bind(),
-                      location: eoOplyLocation('erstatningsopgoerelse.eoAngivetLoenLoenudvikling.overenskomstId'),
+                      field: overenskomstBinding.field,
+                      location: overenskomstBinding.location,
+                      commit: overenskomstCommit,
+                      ...loenudviklingFeedbackFor(overenskomstBinding.field),
                     }}
+                    valg={loenregelvalg}
+                    flade="oevrige"
                     loenmodtager={{
                       field: eoAngivetLoenFilterFields.loenmodtager.bind(),
                       location: eoOplyLocation('erstatningsopgoerelse.eoAngivetLoenLoenudvikling.overenskomstFilter.loenmodtager'),
@@ -530,6 +577,23 @@ export default function IndtaegtFoerSkadenSection() {
                     }}
                   />
                 }
+                ansaettelsesformSlot={loenregelfelter.ansaettelsesform
+                  ? <AnsaettelsesformRow {...ansaettelsesformBinding} valg={loenregelvalg} />
+                  : null}
+                satserSlot={offentligSatsvisning === undefined ? null : (
+                  <>
+                    <Typography className="row--subheading">Satser til lønudviklingen</Typography>
+                    <Box className="row--label-right-hover">
+                      <Typography className="row--text">{SATSER_VED_ANGIVET_LOEN_TEKST}</Typography>
+                    </Box>
+                    <OffentligeSatsfelter
+                      visning={offentligSatsvisning}
+                      bindinger={satsbindinger}
+                      feedbackFor={loenudviklingFeedbackFor}
+                    />
+                    <Loenoversigt oversigt={offentligSatsvisning.oversigt} />
+                  </>
+                )}
                 onOpenLoentrinFinder={openLoentrinFinder}
                 loentrinFinderTriggerRef={loentrinFinderTriggerRef}
                 gruppeInputRef={gruppeInputRef}

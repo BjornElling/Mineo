@@ -63,7 +63,7 @@ export const projectLoenindkomstSatser = <T extends TafCalculationValues>(
       { ...af, storeBededagPct: 0 },
       anvendtReguleringsdato
     );
-    const next = syncManualBaseRowSatser(withAutoSatser);
+    const next = syncManualBaseRowSatser(withAutoSatser, anvendtReguleringsdato);
 
     // Basisrækken må kun spejles, når den findes med samme id. Helperens fallback opretter ellers en
     // tilfældig række, selv om brugeren ikke har oprettet den.

@@ -8,6 +8,7 @@ import {
   setFieldValueAndSettle,
   setVerbatimFieldValueAndSettle,
   test,
+  vaelgArbejdsgiver,
   vaelgTafTilstand,
 } from './support/mineoTest';
 
@@ -54,6 +55,7 @@ const udfyldStoreBededagssag = async (page: Page): Promise<void> => {
   });
   await loenudvikling.click();
   await page.getByRole('option', { name: 'Manuelt angivet', exact: true }).click();
+  await vaelgArbejdsgiver(page);
   const basis = page.locator('table').filter({ hasText: 'Grundløn' }).first().locator('tbody tr').first();
   await setFieldValueAndSettle(basis.getByRole('textbox', { name: 'Grundløn', exact: true }), '30000');
 };

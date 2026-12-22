@@ -59,7 +59,7 @@ export type LoenudviklingFieldsProps<
    * reguleringsgrundlagets dækning på «Lønudvikling beregnes ud fra».
    */
   loenudviklingIssues: FieldIssueSet;
-  /** Lønudviklingens gule ringe: de manuelle tabellers celler og den forhøjede grundløn. */
+  /** Lønudviklingens gule ringe: grundlaget, de manuelle tabellers celler og den forhøjede grundløn. */
   manualCellWarnings: ReadonlyMap<SerializedFieldAddress, FieldWarning>;
   manualLocationPrefix: string;
   manualPercentLocationPrefix: string;
@@ -73,6 +73,9 @@ export type LoenudviklingFieldsProps<
 
   /** Indholdet af «Overenskomst»-rækken – se komponentens doc. */
   overenskomstSlot: ReactNode;
+  /** «Månedslønnet eller timelønnet» og satserne. Kun ved den angivne løn; på Lønindkomst står de på kortet. */
+  ansaettelsesformSlot?: ReactNode;
+  satserSlot?: ReactNode;
 
   onOpenLoentrinFinder: () => void;
   /**
@@ -134,6 +137,8 @@ export default function LoenudviklingFields<
   statistikModel,
   erOffentligOverenskomst,
   overenskomstSlot,
+  ansaettelsesformSlot,
+  satserSlot,
   onOpenLoentrinFinder,
   loentrinFinderTriggerRef,
   gruppeInputRef,
@@ -153,6 +158,7 @@ export default function LoenudviklingFields<
 }: LoenudviklingFieldsProps<TGrundlag, TStatistikModel, TKrlSatstabel, TOffentligLoenType>) {
   const name = (fieldName: string): string => `${fieldNamePrefix}${fieldName}`;
   const grundlag = binding.loenudviklingBeregningsgrundlag;
+  const grundlagWarning = manualCellWarnings.get(serializeFieldAddress(grundlag.field.address));
   const grundlagIssue = activeFieldIssue(loenudviklingIssues, serializeFieldAddress(grundlag.field.address));
   // Gul ring, når den forhøjede grundløn er større end trinlønnen.
   const ekstraGrundloenWarning = manualCellWarnings.get(serializeFieldAddress(binding.offentligLoenEkstraGrundloen.field.address));
@@ -178,6 +184,7 @@ export default function LoenudviklingFields<
             })}
             name={name('loenudviklingBeregningsgrundlag')}
             {...(grundlagIssue === undefined ? {} : { crossFieldIssue: grundlagIssue })}
+            {...(grundlagWarning === undefined ? {} : { warning: grundlagWarning })}
             width={220}
             allowEmpty={true}
             placeholder="Vælg..."
@@ -196,6 +203,7 @@ export default function LoenudviklingFields<
       </Box>
 
       {loenudviklingBasis === 'Overenskomst' ? overenskomstSlot : null}
+      {ansaettelsesformSlot}
 
       {loenudviklingBasis === 'Overenskomst' && erOffentligOverenskomst ? (
         <>
@@ -432,6 +440,8 @@ export default function LoenudviklingFields<
           <DocumentOutcomeMessage message={reguleringDocument.errorMessage} />
         </>
       ) : null}
+
+      {satserSlot}
     </>
   );
 }

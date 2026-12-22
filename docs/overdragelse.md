@@ -40,7 +40,8 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | K1 | KL-satser aflæst i kilderne og kontrolleret uafhængigt | Gennemført; `kl-satser.md`, `kl-satser-kontrol.md` og `offentlige-arbejdsgivere.md` i hovedsessionens scratchpad |
 | K2 | Datamodel, regelsæt og beregning uden tilslutning | Gennemført |
 | K3 | Tilslutning på alle flader (K §7.5) | Gennemført |
-| K4 | Brugerflade og dokumenter (K §8) | Ikke begyndt |
+| K4a | Brugerflade: arbejdsgiver, satslister, advarsler og oversigt (K §8.1–8.5) | Gennemført |
+| K4b | Dokumenter (K §8.3) | Ikke begyndt |
 | K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Ikke begyndt |
 | K6 | Dokumentation; KL-planen slettes | Ikke begyndt |
 | R | Uafhængigt review, fuld testkørsel og e2e | Ikke begyndt |
@@ -98,7 +99,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   dens tal. K2 kan bruge samme opdeling, fordi de to dele har hvert sit grundlag for KL-ansatte.
 - `GridChoiceCell` har fået `warning` som de øvrige celler, og et valgfelts tooltip skjules, mens listen er åben.
 - `joinMedOg` (`utils/formatUtils.ts`) er programmets danske opremsning («a, b og c»).
-- **K4:** Feltet «Ferietillæg»/«Feriegodtgørelse» i Årsløn har et navn, der afhænger af sagen. Byg derfor en `AnyFieldRef` med
+- Feltet «Ferietillæg»/«Feriegodtgørelse» i Årsløn har et navn, der afhænger af sagen. Byg derfor en `AnyFieldRef` med
   `toAnyFieldRefWithLabel(ref, reader.labelOf(ref))`; `toAnyFieldRef(ref)` kaster. Årsløns dokument navngiver efter satsen og er uændret.
 - E2e: `erstatningsopgoerelse-tilstand-advarsler.spec.ts` indlæser en fiktiv `.eo`-fil med valgfri filversion og kan bruges som mønster.
 
@@ -107,7 +108,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - `helpers/tafTilstandTekst.ts` ejer alle dokumenttekster om tilstanden: forklaringen under perioderne (`tilstandLinjer` i modellen),
   tilstanden efter en periode og satsernes perioder i bilaget. Reglerne står i `document-output-contract.md` §A12.
 - `tafTilstandDokumenter.test.ts` læser teksterne i rigtige PDF- og Word-filer og kan udvides med KL-sager.
-- **K4:** Lønnen kan forekomme to gange i beregningsgrundlaget (fuld og delvis). Linjerne pr. ydelse skal derfor bygges inde i
+- **K4b:** Lønnen kan forekomme to gange i beregningsgrundlaget (fuld og delvis). Linjerne pr. ydelse skal derfor bygges inde i
   `renderArbejdssteder` og `renderMaanedsindkomst` i `tafBeregningsgrundlagSection.ts`, så begge får dem.
 - **K2:** Navnet `loenpakke.ts` og typen `Loenpakke` betyder allerede «feriegodtgørelse eller ferietillæg». KL-planens §7.4 bruger derfor
   `loenpakkeregler.ts`. Grundsatserne må kun stå i `domain/loen/ferieydelse.ts`; en arkitekturregel håndhæver det, også for K.
@@ -129,9 +130,6 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   ved «Beløb».
 - **Omlægning.** Filversionen er 3.20. `omlaegSag` (`persistence/eoOmlaegning.ts`) er eneste indgang for både fil og session og
   omlægger også Årsløn. Læg ikke noget, der bruger overenskomstlisten, i `persistedLoadAdapter.ts`; den følger med i minProcesrente.
-- **K4:** De nye felter har feltnavne og fejltekster i kataloget, men vises ingen steder. «Arbejdsgiver» er altid relevant, så den kan holdes
-  op mod en valgt overenskomst. Statsligt timelønnede skal kunne svare på «Ret til 6. ferieuge». Vælges en gruppe, må listen kun vise
-  satser fra ansættelsesformen (`ferieydelsesgrupper[ferieform]`).
 - **K5:** Et nyt regelsæt er én fil i `data/KL/regelsaet/` og én linje i registeret under overenskomstens id. Pension af
   arbejdstidstillæg bæres af `pensionAfArbejdstidstillaeg` og er prøvet med et opdigtet regelsæt. Fingerprintet i
   `calculationDataCatalog.test.ts` skal opdateres.
@@ -146,13 +144,10 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - **Tests:** `helpers/offentligEoSag.ts` bygger og regner en hel opgørelse med én offentligt ansat.
   `offentligLoenIndependentOracle.test.ts` regner efter uden programmets kode og har alle facit i §11.1 undtagen nr. 10, som er en
   delberegning og ligger i `klLoenpakke.test.ts`. `privatLoenKarakterisering.test.ts` låser private beløb fra før tilslutningen.
-- **K4 – visninger, der er neutrale nu:** Opgørelsen nævner ydelserne med navn og sats, og reguleringens formel viser lønpakkens beløb
+- **K4b – visninger, der er neutrale nu:** Opgørelsen nævner ydelserne med navn og sats, og reguleringens formel viser lønpakkens beløb
   uden at gange satser sammen. Linjerne pr. ydelse med grundlag mangler. Sygeferiegodtgørelsen viser «+ 0,00 %» pension.
-- **K4 – uden «Arbejdsgiver» og område** regnes en sag uden overenskomst på listen som privat. Når felterne vises, skal et tomt svar meldes som en mangel.
-- **K4 – forvalg:** Læreroverenskomsten, HK og staten må have et tomt feriefelt i opgørelsen; feltet skal vise forvalget. I Årsløn kræves satsen fortsat, når
+- **Forvalg:** Læreroverenskomsten, HK og staten må have et tomt feriefelt i opgørelsen; feltet viser forvalget. I Årsløn kræves satsen fortsat, når
   der ikke er løn under ferie, eller svaret er skjult. Årsløns ferieform følger «Fuld løn under ferie».
-- **K4 – «Ret til 6. ferieuge»** for statsligt timelønnede: Kortet viser Ja som udgangspunkt, men beregningen kræver et udtrykkeligt Ja. Gør de to ens.
-- **K4 – angivet løn** har brug for felter til pension og ferietillæg, se punkt 5 nedenfor.
 - **R:** En sag med både «Uarbejdsdygtig» og «Delvist uarbejdsdygtig» spærres fra 2028, også når kun den delvise periode ligger dér.
 
 **6. ferieuge i private overenskomsters satser**
@@ -162,7 +157,23 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - **To svar:** `resolveRetTilSjetteFerieuge` er feltets svar. Den private beregning læser kun `laeggesSjetteFerieugeTil`, som er Nej, når
   satsen dækker ugen.
 - **Offentligt ansatte er ikke berørt.** Opslaget kender kun private overenskomster, og Ja er fortsat udgangspunktet for offentligt ansatte.
-- **K4:** Er ugen dækket af satsen, viser kortet forklaringen i stedet for spørgsmålet. Det skal det blive ved med.
+
+**Fra K4a – brugerfladen til de offentlige regler**
+
+- **Hvem ejer hvad (`domain/loen`):** `loenpakkeregler.ts` afgør, hvilke felter der vises og læses. `loenregelsvar.ts` har teksten om et
+  manglende svar, `satsvalg.ts` satslisterne, `loenpakkeOversigt.ts` oversigten, `arbejdsgiverAdvarsler.ts` advarslerne, `arbejdsgiverNavn.ts`
+  kendetegn i navne, `overenskomstliste.ts` rækkefølgen i listen og `offentligeLoentekster.ts` fælles formuleringer. Komponenterne i
+  `components/common/loenregler` viser kun resultatet og er fælles for Lønindkomst, Årsløn og angivet løn.
+- **K4b – brug oversigten.** `resolveLoenoversigt` giver ydelser, satser, grundlag og noter på en dato fra beregningens eget opslag.
+  Dokumenternes linjer og «Således beregnes lønpakken» skal dannes af den eller af de samme ydelser, så skærm og dokument ikke kan blive uenige.
+- **K4b – det, dokumentet skriver i dag:** Lærersagen skriver «Fritvalgstillæg (1,64 %) + Feriegodtgørelse (15,00 %) + Forhøjelse af ferietillæg
+  (1,68 %)» i én linje og bilaget «Feriegodtgørelse: 16,68 %». Beløbene er rigtige; formen skal ændres til én linje pr. ydelse.
+- **K4b – angivet løn** har nu pension og ferietillæg, og de indgår i reguleringen. Bilaget «Regulering» bør vise dem.
+- **Feltnavne:** Feriefeltets navn afhænger af sagen. En fejl eller advarsel om det bygges med `ferieSatsFeltnavn` og `toAnyFieldRefWithLabel`;
+  `toAnyFieldRef` kaster.
+- **Flere felter i ét fortryd-trin:** Tekstfelter, også procentfelter, ryddes med `clearField`. `setImmediateField` er kun til valg og toggles og kaster ellers.
+- **Tests:** `erstatningsopgoerelse-offentlige-loenregler.spec.ts` har ti hele forløb. Specs, der selv taster løn ind, skal svare på «Arbejdsgiver»
+  med `vaelgArbejdsgiver`. En testsag uden svar er spærret, når den har løn.
 
 ## Til udvikleren
 
@@ -313,14 +324,37 @@ beløb, når de åbnes, og programmet siger det ikke. Det følger planen.
 3. **Timelønnede i kommuner og regioner får det årlige bidrag på 2,35 % fra 2027.** Aftalen nævner det ikke tydeligt for timelønnede. Satsen
    er mærket som ikke entydigt belagt.
 4. **Et ferietillæg, brugeren selv har skrevet, følger ikke med op 1. maj 2024.** Samme dag ophører Store Bededagstillægget. I en ældre sag med
-   1,95 % falder lønnen derfor ca. 0,45 % den dag, til brugeren retter satsen eller vælger den på listen, som kommer i næste fase.
-5. **Ved angivet løn og ved tillæg i «Beløb»** kender programmet ikke pension og ferietillæg. Reguleringen bruger da områdets
-   almindelige ferietillæg og ingen pension. Den 1. maj 2024 giver det en stigning på ca. 0,07 %.
+   1,95 % falder lønnen derfor ca. 0,45 % den dag, til brugeren retter satsen eller vælger den på listen.
+5. **Ved tillæg i «Beløb», og når felterne ved angivet løn står tomme,** kender programmet ikke pension og ferietillæg. Reguleringen bruger
+   da områdets almindelige ferietillæg og ingen pension. Den 1. maj 2024 giver det en stigning på ca. 0,07 %.
 6. **Skriver brugeren en sats for søgnehelligdage i en offentlig sag,** lægges den oven i og beregnes af al løn, men ikke af pensionen.
-7. **Statens og kommunernes regler vælges endnu ikke på skærmen.** Uden overenskomst på listen regnes sagen som privat, til feltet
-   «Arbejdsgiver» vises.
-8. **En sjælden fejl i private sager er rettet.** Med reguleringsformen «KL-lønaftaler» kunne en halv måned give et beløb, der endte på en
+7. **En sjælden fejl i private sager er rettet.** Med reguleringsformen «KL-lønaftaler» kunne en halv måned give et beløb, der endte på en
    halv øre. Så stoppede programmet med «intern beregningsfejl», og ingen dokumenter kunne hentes. Alle andre beløb er uændrede.
+
+### Fra K4a – de nye felter på skærmen
+
+Private beløb er uændrede. Punkterne er valg, hvor planen var tavs.
+
+1. **Nye sager skal svare på «Arbejdsgiver».** Så snart et kort eller Årsløn har løn, og der ikke er valgt en overenskomst på listen, spærrer et
+   tomt svar, og løntabellen viser «—» i stedet for tillæggene. Linjen fortæller, hvad arbejdsstedets navn tyder på. Ældre sager bliver stille til
+   «Privat» og spærres ikke.
+2. **Vælges en offentlig overenskomst på et job, der står som «Privat»,** ændrer programmet ikke svaret. Lønnen beregnes efter overenskomsten, og der
+   kommer en gul linje. Har brugeren ikke svaret, viser feltet «Offentlig» af sig selv.
+3. **Skiftes til en offentlig overenskomst, ryddes feriesatsen.** Ellers ville fx 1 % fra en privat ansættelse følge med. Ctrl+Z giver både
+   overenskomst og sats tilbage. Skiftes «Arbejdsgiver», bevares alle satser.
+4. **Mens «Offentligt område» mangler,** vises de almindelige satsfelter. Listerne kommer, når området er valgt.
+5. **Årslønssiden:** «Arbejdsgiver» står øverst, men «Offentligt område» og «Månedslønnet eller timelønnet» står under overenskomsten, fordi det afhænger
+   af den, om de skal vises. Statens timelønnede får «Ret til 6. ferieuge» sat til Nej i samme øjeblik, de vælges, for dér kan feltet ikke stå uden svar.
+6. **Timelønnede bliver ikke spurgt om løn under ferie.** De har det aldrig efter de offentlige aftaler. Et tidligere svar bevares.
+7. **SH/SO-satsen er låst på 0 % ved almindelig løn på helligdage,** når de offentlige regler gælder. Store Bededagstillægget er også låst, fordi det
+   følger områdets aftale. Begge felter forklarer hvorfor.
+8. **Tomme satser ved angivet løn spærrer ikke.** De bruges kun til at beregne, hvor meget lønnen stiger, og feltets tekst siger, at de kan stå tomme.
+9. **En pension mellem 0 og 12 % giver en advarsel** om, at den ligner kun en del af bidraget. 6 % er undtaget, fordi elever har den sats.
+10. **Et privat navn på et job med en offentlig overenskomst giver en advarsel,** fx «Hansen ApS» med HK-overenskomsten for kommuner.
+11. **Oversigten «Sådan beregnes lønnen»** skriver «Særlig feriegodtgørelse (ferietillæg)», så begge navne er med. Ved løn under ferie viser den ferietillægget.
+    Hvad det bliver til ved sygemelding, står i linjen under satserne på Lønindkomst.
+12. **Nye advarsler i ældre sager.** En ældre sag, der stille er blevet «Privat», men har fx pension på 18 % eller navnet «Aarhus Kommune», viser en gul
+    linje, når den åbnes. Den spærrer ikke, og det er meningen: Det er de sager, hvor svaret bør rettes.
 
 ### 6. ferieuge i private overenskomster
 
