@@ -16,7 +16,7 @@ import { withSfggIngenForEmployments } from '../../utils/sfggTestSupport';
 const asAmountValue = (value: number): AmountValue => ({ kind: 'number', value });
 const iso = (value: string) => toISODateString(value);
 
-const TAF_RANGES = [{ fra: iso('2024-01-01'), til: iso('2024-06-30') }];
+const TAF_RANGES = [{ fra: iso('2024-01-01'), til: iso('2024-06-30'), tilstand: 'uarbejdsdygtig' as const }];
 
 const buildValues = (patch: Partial<ErstatningsopgoerelseValues>): ErstatningsopgoerelseValues => {
   const initial = createErstatningsopgoerelseInitialValues();

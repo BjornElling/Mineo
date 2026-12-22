@@ -16,6 +16,8 @@ import { calculateLoenindkomstRowDerived } from '../../../../domain/erstatningso
 import { FERIE_SATS_FELTNAVN, ferieYdelseNavn } from '../../../../domain/loen/feriePctYdelse';
 import { erLoenindkomstSatsTabelAktiv, resolveLoenraekkernesSatsbehov } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatsTabel';
 import { omregnesFeriesats, resolveAnvendtFeriesats, resolveLoenpakkeFordeling } from '../../../../domain/erstatningsopgoerelse/helpers/loenpakke';
+import { buildFeriesatsPerioder } from '../../../../domain/erstatningsopgoerelse/helpers/tafTilstandTekst';
+import type { TafRangeMedTilstand } from '../../../../domain/erstatningsopgoerelse/engines/tafRanges';
 import { resolveAnvendteSatsperioder } from '../../../../domain/erstatningsopgoerelse/helpers/loenindkomstSatser';
 import { formatISOToDanish as formatDateShort } from '../../../../utils/dateFormatting';
 import type { DocumentComposer } from '../../../model/documentModel';
@@ -51,6 +53,8 @@ type LoenSectionContext = Readonly<{
   eoBilagIndkomstYdelserRanges: readonly IsoRange[];
   /** Perioderne, en delvist medregnet lønseddel forklares for under tabellen. */
   delvisePerioder?: readonly EoBilagDelvisPeriode[];
+  /** Beregningens egne TAF-perioder. De daterer feriesatserne, når opgørelsen bruger to. */
+  tafRanges: readonly TafRangeMedTilstand[];
   writer: Pick<DocumentComposer, 'addSectionSpacer' | 'addTable'>;
 }>;
 
@@ -73,6 +77,7 @@ export const renderLoenindkomstSection = (ctx: LoenSectionContext): void => {
     eoBilagIndkomstYdelserMode,
     eoBilagIndkomstYdelserRanges,
     delvisePerioder = [],
+    tafRanges,
     writer,
   } = ctx;
 
@@ -293,16 +298,18 @@ export const renderLoenindkomstSection = (ctx: LoenSectionContext): void => {
       if (selectedElements.okSatser && ansaettelsesforhold.tillaegAngivesSom !== 'beloeb'
         && !erLoenindkomstSatsTabelAktiv(eoValues.beregnesUdFra)) {
         // Den anvendte sats, ikke den indtastede: et ferietillæg står som den feriegodtgørelse, det er omregnet til.
-        // Bruger opgørelsen begge lønpakker, står begge satser her.
-        const anvendteFeriesatser = [
-          loenpakker.standard,
-          ...(loenpakker.ferietillaegPerioder.length > 0 && omregnesFeriesats(ansaettelsesforhold, eoValues.beregnesUdFra)
-            ? ['ferietillaeg' as const]
-            : []),
-        ].map((loenpakke) => resolveAnvendtFeriesats(ansaettelsesforhold, eoValues.beregnesUdFra, loenpakke));
+        // Bruger opgørelsen begge lønpakker, står begge satser her med hver sine perioder.
+        const satsperioder = omregnesFeriesats(ansaettelsesforhold, eoValues.beregnesUdFra)
+          ? buildFeriesatsPerioder(loenpakker, tafRanges)
+          : undefined;
+        const ferieLinjer = (satsperioder ? (['feriegodtgoerelse', 'ferietillaeg'] as const) : [loenpakker.standard])
+          .map((loenpakke) => {
+            const sats = resolveAnvendtFeriesats(ansaettelsesforhold, eoValues.beregnesUdFra, loenpakke);
+            return [`${ferieYdelseNavn(sats)}${satsperioder ? ` ${satsperioder[loenpakke]}` : ''}:`, sats] as const;
+          });
         const satsLinjer: ReadonlyArray<readonly [string, number | undefined]> = [
           // Satsen navngives med den ydelse, den er (`feriepenge-begreber-contract.md` §2d).
-          ...anvendteFeriesatser.map((sats) => [`${ferieYdelseNavn(sats)}:`, sats] as const),
+          ...ferieLinjer,
           ['Fritvalg:', ansaettelsesforhold.fritvalgPct],
           ['SH/SO-sats:', ansaettelsesforhold.shSoPct],
           ['Store Bededagstillæg:', ansaettelsesforhold.storeBededagPct],

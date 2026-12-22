@@ -69,7 +69,8 @@ Al **anden** brugervendt tekst om en indtastet sats – advarsler, fejl, rækket
 dokumenter – navngiver ydelsen efter satsen (§2d): «Ferietillæg på 1 %», «Feriegodtgørelse: 12,5 %». Kun hvor der
 ingen sats er at navngive efter, bruges feltets eget navn («Ferietillæg er ikke udfyldt»), og hvor en kolonne rummer satser
 af begge slags, det generiske. Et dokument viser den **anvendte** sats: et ferietillæg, der er omregnet, står som den
-feriegodtgørelse, der er regnet med.
+feriegodtgørelse, der er regnet med. Bruger opgørelsen begge, viser den begge med deres perioder
+(`document-output-contract.md` §A12).
 
 Ordene **«feriepengesats»** og **«feriegodtgørelsessats»** må ikke bruges om dette felts sats.
 
@@ -92,6 +93,8 @@ angivet»), som er satsen fra en senere dato (`src/domain/erstatningsopgoerelse/
    | Nej (feriegodtgørelse) | Under 12 %; over 25 % | Over 20 % |
    | Intet svar | Over 25 % | Under 12 %; over 20 % |
 
+   Et ferietillæg over 6 % svarer med ret til 6. ferieuge til en feriegodtgørelse over 20 %. Den røde grænse på 0,5 % er den laveste
+   værdi, en tidligere gemt sats på 12 % kan blive til (`schema-evolution.md` §3.1b).
    En feriegodtgørelse i feltet «Ferietillæg» er rød, fordi omregningen ellers ville regne den med to gange. Det gælder også
    over 25 %, hvor beskeden er den samme.
 4. **Skiftes svaret, ændres den indtastede sats ikke.** Strider den mod det nye svar, bliver den rød. En tavs omregning

@@ -28,7 +28,7 @@ import {
   resolveLoenReguleringsTillaeg,
   resolveSkadeEllerAnmeldelsesdatoReference,
 } from '../../../../domain/erstatningsopgoerelse/helpers/eoDateReferenceText';
-import type { DocumentLabelValueOptions } from '../../../model/documentModel';
+import type { DocumentComposer, DocumentLabelValueOptions } from '../../../model/documentModel';
 import { formatDanishList } from '../../../../utils/danishListFormatting';
 import {
   formatCountWithUnit,
@@ -80,6 +80,16 @@ export type TafBeregningsgrundlagDeps = Readonly<{
   }>;
 }>;
 
+/** Forklaringen af tilstanden, adskilt fra periodelisten med den kanoniske afstand. */
+export const renderTilstandLinjer = (
+  writer: Pick<DocumentComposer, 'addSectionSpacer' | 'writeWrappedText'>,
+  linjer: readonly string[]
+): void => {
+  if (linjer.length === 0) return;
+  writer.addSectionSpacer();
+  linjer.forEach((linje) => writer.writeWrappedText(linje));
+};
+
 const VED_UARBEJDSDYGTIGHED = ' ved uarbejdsdygtighed';
 const VED_DELVIS_UARBEJDSDYGTIGHED = ' ved delvis uarbejdsdygtighed';
 
@@ -121,6 +131,17 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
       ? renderMoneyWithKr(indkomst.dagsloen)
       : renderMoneyWithKr(indkomst.maanedsloen);
     const delvis = indkomst.vedDelvisUarbejdsdygtighed;
+    // Programmet kan ikke vide, om lønnen ved delvis uarbejdsdygtighed er brugt i en tidligere opgørelse eller er ny.
+    // Den står derfor som et resultat uden den påstand, også når den er opgørelsens eneste løn.
+    if (indkomst.kunMedFerietillaeg) {
+      safeAddLeftRightText(
+        `${loenLabel}${VED_DELVIS_UARBEJDSDYGTIGHED} udgør`,
+        beloebDisplay,
+        rightMaxWidth,
+        { rightFontStyle: 'normal' }
+      );
+      return;
+    }
     safeAddLeftRightText(
       `${loenLabel}${delvis ? VED_UARBEJDSDYGTIGHED : ''} er i tidligere erstatningsopgørelse beregnet til`,
       beloebDisplay,
@@ -294,8 +315,8 @@ export const renderTafBeregningsgrundlag = (deps: TafBeregningsgrundlagDeps): vo
         renderMaanedsindkomst(indkomst, delvis ? VED_UARBEJDSDYGTIGHED : '');
         if (delvis) {
           // Samme løn med ferietillæg i stedet for feriegodtgørelse. Udregningen vises helt, så beløbet kan
-          // efterprøves; de offentlige ydelser er de samme og står allerede ovenfor.
-          writer.addSectionSpacer();
+          // efterprøves; de offentlige ydelser er de samme og står allerede ovenfor. Underoverskriften bærer selv
+          // sin øvre afstand.
           renderArbejdssteder(delvis.arbejdssteder, VED_DELVIS_UARBEJDSDYGTIGHED);
           writer.addSectionSpacer();
           renderMaanedsindkomst(delvis, VED_DELVIS_UARBEJDSDYGTIGHED);

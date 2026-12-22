@@ -18,11 +18,13 @@ import {
   formatCurrencyFromOre,
   formatMaanederTrimmed,
   formatMoneyOreWithKr,
-  formatReguleringFactorText,
+  formatReguleringFactorTextSamlet,
   isSingularCount,
   resolveDocumentArtifactFileName,
 } from '../../layout/documentFormatUtils';
 import type { TafPerYearDocument } from '../../../domain/erstatningsopgoerelse/snapshot/eoSnapshotToTafPerYearDocument';
+import { formatTilstandSuffiks } from '../../../domain/erstatningsopgoerelse/helpers/tafTilstandTekst';
+import { renderTilstandLinjer } from '../eo/sections/tafBeregningsgrundlagSection';
 import { addMoneyOre, subtractMoneyOre, zeroMoneyOre } from '../../../domain/money/money';
 import type { DocumentGenerationSession } from '../../documentGenerationSession';
 
@@ -132,6 +134,7 @@ export const generateTafFordeltPaaAarDocument = (
     for (const line of model.tabtArbejdsfortjeneste.tafPerioderLinjer) {
       writer.writeWrappedText(line);
     }
+    renderTilstandLinjer(writer, model.tabtArbejdsfortjeneste.tilstandLinjer);
   }
   if (model.forlig.erIndgaaet) {
     writer.writeBoldSubheader('Forlig');
@@ -158,14 +161,14 @@ export const generateTafFordeltPaaAarDocument = (
       // KL-lønaftaler: enhedsløn vises som den allerede regulerede løn uden faktor-tekst.
       // Se docs/domain/taf/kl-loenaftaler-regulering.md.
       const erReguleretLoen = segment.reguleretLoenOre !== undefined;
-      const factorText = erReguleretLoen ? '' : formatReguleringFactorText(segment.deltaPct);
+      const factorText = erReguleretLoen ? '' : formatReguleringFactorTextSamlet(segment.deltaPct, segment.tilstand);
       let leftText: string;
       if (segment.kind === 'arbejdsdage') {
         const arbejdsdageText = formatCountWithUnit(segment.quantity, 'arbejdsdag', 'arbejdsdage');
         const dagsloenText = formatCurrencyFromOre(segment.reguleretLoenOre ?? segment.unitAmountOre);
         leftText = `${arbejdsdageText} á ${dagsloenText}${NBSP}kr.${factorText} =`;
       } else {
-        const maanederText = `${formatMaanederTrimmed(segment.quantity)} ${isSingularCount(segment.quantity) ? 'måned' : 'måneder'}`;
+        const maanederText = `${formatMaanederTrimmed(segment.quantity)} ${isSingularCount(segment.quantity) ? 'måned' : 'måneder'}${formatTilstandSuffiks(segment.tilstand)}`;
         const maanedsloenText = formatCurrencyFromOre(segment.reguleretLoenOre ?? segment.unitAmountOre);
         leftText = `${maanederText} á ${maanedsloenText}${NBSP}kr.${factorText} =`;
       }

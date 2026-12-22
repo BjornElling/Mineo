@@ -257,7 +257,10 @@ invarianter** for rækkefølgen; pipeline-doc'en må aldrig modsige dem:
    lægges perioderne sammen på datoerne alene.
    I måneder følger ferieydelsen tilstanden (`periodisering-contract.md` §6A). Er lønnen forskellig i de to, bærer
    `IndkomstSkadestidspunktModel` begge månedslønninger (`vedDelvisUarbejdsdygtighed`), og hvert lønudviklingssegment har
-   sin `tilstand`. Er den ens, eller findes kun én tilstand, er der én løn og ingen deling.
+   sin `tilstand`. Er den ens, eller findes kun én tilstand, er der én løn og ingen deling. `kunMedFerietillaeg` siger, at den
+   ene løn er lønnen med ferietillæg, og at den ville være en anden med feriegodtgørelse.
+   Årsfordelingen (`TafYearSegment.tilstand`) og grafens niveauer følger de samme grænser. `tilstandLinjer` bærer dokumenternes
+   forklaring; hvornår og hvordan tilstanden nævnes, står i `document-output-contract.md` §A12.
 
 4. **Merge er centraliseret.** Overlappende og tilstødende ranges slås sammen via den
    kanoniske `mergeIsoDateRanges(...)` / `mergeDateRanges(...)` i
@@ -326,6 +329,11 @@ får højst én linje pr. emne i «Fejl og advarsler» med link til «Tilstand»
 - Kun de dage, beregningen bruger, tæller (§2.1–2.2). En række uden gyldige datoer eller tilstand og en indkomstrække med fejl
   vurderes ikke; de har deres egen linje.
 - Sammenhængende rækker med samme tilstand er én periode. Manglende ferie meldes på dens første række.
+- **Der advares ikke ved al løn under fuld uarbejdsdygtighed.** Sygeløn er normal, og en advarsel i næsten alle sager ville blive
+  ignoreret. En række med negativt beløb tæller ikke; en restudbetaling eller efterregulering kan udløse advarslen.
+- **Der advares ikke ved delvis uarbejdsdygtighed uden løn.** Det er almindeligt, fx ved opsigelse eller sygedagpenge.
+- Listen over ydelser udvides ikke (udviklerens afgørelse): uddannelseshjælp, revalideringsydelse, SU og efterløn er ikke udtryk for, at
+  arbejdet er genoptaget, og ressourceforløbsydelse og førtidspension kan forenes med fuld uarbejdsdygtighed.
 - Advarslerne afhænger kun af de gemte oplysninger. En tidligere gemt sag får dem ved åbning, uden preflight og uden ændret sagsdata.
 - **Tillæg som beløb:** Et job med løn under ferie og tillæg i beløb får en gul advarsel på «Tillæg angives som», når der opgøres i
   måneder, og en delvis periode beregnes (`resolveTillaegSomBeloebVedDelvis`). Feriegodtgørelsen kan da ikke skilles ud.

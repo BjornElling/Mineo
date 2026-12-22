@@ -678,6 +678,19 @@ describe('createDocxWriter', () => {
     expect(sumBorders.length).toBe(1);
   });
 
+  // `gapMm` er PDF'ens afstand fra stregen til grundlinjen. Som celleafstand stod beløbet under sin egen etiket.
+  it('holder sumlinjens beløb på linje med etiketten, også når PDF-afstanden er angivet', async () => {
+    const build = async (separatorAboveValue: { widthMm: number; gapMm?: number }) => {
+      const writer = createDocxWriter();
+      writer.writeLeftRightText('I alt', '1.000 kr.', { separatorAboveValue });
+      const zip = await JSZip.loadAsync(await writer.build());
+      return (await zip.file('word/document.xml')?.async('string')) ?? '';
+    };
+    const xml = await build({ widthMm: 30, gapMm: 4 });
+    expect(xml).toBe(await build({ widthMm: 30 }));
+    expect(xml).toContain('<w:top w:type="dxa" w:w="0"/>');
+  });
+
   it('tegner ingen summeringsstreg uden en semantisk totalmarkering', async () => {
     const capture = captureDownload();
 

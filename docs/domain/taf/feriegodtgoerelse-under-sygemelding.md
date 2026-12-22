@@ -48,7 +48,17 @@ ellers gives feriegodtgørelse (`src/contracts/feriepenge-begreber-contract.md` 
 | Fleksjob | Ferietillæg |
 
 Får skadelidte ikke løn under ferie, er feriegodtgørelsen den almindelige ydelse. Den fortsætter efter raskmeldingen og er
-ikke overkompensation.
+ikke overkompensation. Overkompensationen ligger dér i stedet i dagene: En delvist uarbejdsdygtig får erstatning for de uger,
+hvor der ellers ville være arbejdet, men ikke for ferien. Det er i praksis ca. 46 uger plus feriegodtgørelse.
+
+**Afgrænsningen af fuld uarbejdsdygtighed** (udviklerens afgørelse):
+
+- Den afgøres af helbredet, ikke af om ansættelsen består. En opsagt skadelidt, der fortsat ikke kan arbejde, er omfattet.
+- Den gælder personen og derfor alle ansættelsesforhold på samme tid.
+- Bliver skadelidte igen fuldt uarbejdsdygtig, gælder reglen igen fra den dato.
+- Er skadelidte fuldt arbejdsdygtig, er der ikke hjemmel til et krav, heller ikke når et job er mistet.
+- **Fuld sygeløn giver 0 kr. i tab.** Ferieydelsen regnes ens i den forventede og den faktiske løn. Med 15 % på den ene side og
+  1 % på den anden ville en skadelidt med fuld sygeløn på 35.000 kr. få et krav på 4.900 kr. om måneden.
 
 ## Betydning i Mineo
 

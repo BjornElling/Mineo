@@ -89,6 +89,8 @@ export type TafYearSegment = Readonly<{
   // LoenudviklingSegment.reguleretLoenOre og docs/domain/taf/kl-loenaftaler-regulering.md).
   // Vises i stedet for unitAmountOre × faktor.
   reguleretLoenOre?: MoneyOre;
+  /** Følger `LoenudviklingSegment.tilstand`: kun sat, når lønnen er forskellig i opgørelsens to tilstande. */
+  tilstand?: LoenudviklingSegment['tilstand'];
 }>;
 
 export type TafYearDeduction = Readonly<{
@@ -183,6 +185,7 @@ const buildSubSegment = (
       deltaPct: original.deltaPct,
       amountOre,
       ...(original.reguleretLoenOre !== undefined ? { reguleretLoenOre: original.reguleretLoenOre } : {}),
+      ...(original.tilstand !== undefined ? { tilstand: original.tilstand } : {}),
     };
   }
 
@@ -202,6 +205,7 @@ const buildSubSegment = (
     deltaPct: original.deltaPct,
     amountOre,
     ...(original.reguleretLoenOre !== undefined ? { reguleretLoenOre: original.reguleretLoenOre } : {}),
+    ...(original.tilstand !== undefined ? { tilstand: original.tilstand } : {}),
   };
 };
 

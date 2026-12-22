@@ -29,6 +29,7 @@ const FAKE_MODEL = {
     ferieFravaerLinje: null,
     harTafPerioder: true,
     tafPerioderLinjer: ['01-01-2024 - 31-12-2025'],
+    tilstandLinjer: [],
     tafBeregningsenhed: 'Arbejdsdage',
     skalKomprimereIndkomstBeregning: false,
     indkomstSkadestidspunkt: null,

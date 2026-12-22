@@ -53,6 +53,7 @@ const FAKE_MODEL = {
     differencekravLinje: null,
     harTafPerioder: true,
     tafPerioderLinjer: ['01-01-2024 - 31-12-2024'],
+    tilstandLinjer: [],
   },
 };
 
@@ -142,6 +143,7 @@ describe('tafFordeltPaaAarPdf wiring', () => {
             differencekravLinje: null,
             harTafPerioder: false,
             tafPerioderLinjer: [],
+            tilstandLinjer: [],
           },
         } as never,
         presentation: null,

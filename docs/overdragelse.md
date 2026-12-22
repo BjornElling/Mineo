@@ -3,7 +3,10 @@
 Midlertidigt arbejdsdokument for branchen `kl-loen-og-uarbejdsdygtighed`. Slettes, når arbejdet er afsluttet, og punkterne under
 «Til udvikleren» er forelagt.
 
-Planer: `docs/implementation/uarbejdsdygtighed-i-taf-perioden.md` (U) og `docs/implementation/kl-loenberegning.md` (K).
+Plan: `docs/implementation/kl-loenberegning.md` (K). Planen for uarbejdsdygtighed (U) er gennemført og slettet. Dens regler står i
+`docs/domain/taf/tabt-arbejdsfortjeneste.md` (§Fuld og delvis uarbejdsdygtighed), `docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`,
+`periodisering-contract.md` §6–6A, `feriepenge-begreber-contract.md` §2, `eo-snapshot-contract.md` §2.5 og
+`document-output-contract.md` §A12.
 
 ## Mandat
 
@@ -29,17 +32,17 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 
 | Fase | Indhold | Status |
 |---|---|---|
-| U0 | Ét beregningsgrundlag i dagsløn (U §4.4a) | Gennemført |
+| U0 | Ét beregningsgrundlag i dagsløn | Gennemført |
 | U1 | Felterne i data: «Tilstand», «Ret til 6. ferieuge», månedsløn ved delvis uarbejdsdygtighed, tilstandsbevidst sammenlægning | Gennemført |
 | U2 | Omregning af ferietillæg, to lønpakker i måneder og omlægning af gemte satser | Gennemført |
-| U3 | Brugerflade og advarsler (U §4.1–4.3, §4.6–4.7, §5) | Gennemført |
-| U4 | Dokumenter (U §6) og dokumentation (U §12, fase 5) | Ikke begyndt |
+| U3 | Brugerflade og advarsler | Gennemført |
+| U4 | Dokumenter og dokumentation; KL-planen rettet, U-planen slettet | Gennemført |
 | K1 | KL-satser aflæst i kilderne og kontrolleret uafhængigt | Gennemført; `kl-satser.md`, `kl-satser-kontrol.md` og `offentlige-arbejdsgivere.md` i hovedsessionens scratchpad |
 | K2 | Datamodel, regelsæt og beregning uden tilslutning | Ikke begyndt |
 | K3 | Tilslutning på alle flader (K §7.5) | Ikke begyndt |
 | K4 | Brugerflade og dokumenter (K §8) | Ikke begyndt |
 | K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Ikke begyndt |
-| K6 | Dokumentation; begge planer slettes | Ikke begyndt |
+| K6 | Dokumentation; KL-planen slettes | Ikke begyndt |
 | R | Uafhængigt review, fuld testkørsel og e2e | Ikke begyndt |
 
 ## Noter til næste fase
@@ -57,7 +60,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   indfører tilstandsbevidst sammenlægning, skal både dagtællingen og `buildTafFeriedageSet` have de samme perioder ind; ellers udgår
   lønnen for andre dage end dem, der tælles fra.
 - Dokumentlinjen kommer fra `arbejdssteder[].loenUnderFerie` i `IndkomstSkadestidspunktModel`. De viste linjer summerer til «I alt» i øre.
-- Facit fra planens §4.4a er låst i `fradragAfFerieVedLoenUnderFerie.test.ts` med ferietillæg på 1 % uden ret til 6. ferieuge.
+- Facit for to job i samme opgørelse (tabellen i `tabt-arbejdsfortjeneste.md`) er låst i `fradragAfFerieVedLoenUnderFerie.test.ts` med ferietillæg på 1 % uden ret til 6. ferieuge.
 
 **Fra U1 – felterne i data og perioder med tilstand**
 
@@ -83,22 +86,33 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   brugerens egen sats. Feltets navn, grænserne og omregningen læser alle dette ene svar.
 - Et feltnavn må afhænge af rækken: `ContextualLabelRule` får feltets adresse med. `MappedToggleField` har `shownValue` til et
   svar, der vises, men ikke er gemt.
-- **U4:** Modellen har `indkomstSkadestidspunkt.vedDelvisUarbejdsdygtighed` og `tilstand` på hvert segment, men kun når lønnen er
-  forskellig i de to tilstande. Dokumentet skriver begge lønninger og begge satser med rigtige tal. Ordene er foreløbige
-  («ved uarbejdsdygtighed», «ved delvis uarbejdsdygtighed»), og segmenterne under «Forventet indkomst» nævner ikke tilstanden.
-- Planens §4.8 er opfyldt: sygeferiegodtgørelsen er ens i begge tilstande, og noten om 12,5 % sammenligner med den omregnede sats.
+- Modellen har `indkomstSkadestidspunkt.vedDelvisUarbejdsdygtighed` og `tilstand` på hvert segment, men kun når lønnen er forskellig i
+  de to tilstande.
+- Sygeferiegodtgørelsen er ens i begge tilstande, og noten om 12,5 % sammenligner med den omregnede sats.
 
 **Fra U3 – brugerflade og advarsler**
 
 - `validation/tafTilstandAdvarsler.ts` ejer alle advarsler om «Tilstand» (`eo-snapshot-contract.md` §2.5). Ringen og linjen i
   «Fejl og advarsler» læser samme resultat; rækkernes id er `taf.tilstand.<emne>.<rækkens id>`.
 - `helpers/ferieydelseOmregning.ts` skriver linjen under «Ferietillæg», og `opdelFeriegodtgoerelse` (`domain/loen/ferieydelse.ts`) giver
-  dens tal. **U4** kan bruge samme opdeling, hvis dokumentet skal vise omregningen.
+  dens tal. K2 kan bruge samme opdeling, fordi de to dele har hvert sit grundlag for KL-ansatte.
 - `GridChoiceCell` har fået `warning` som de øvrige celler, og et valgfelts tooltip skjules, mens listen er åben.
 - `joinMedOg` (`utils/formatUtils.ts`) er programmets danske opremsning («a, b og c»).
-- **U4 og K4:** Feltet «Ferietillæg»/«Feriegodtgørelse» i Årsløn har et navn, der afhænger af sagen. Byg derfor en `AnyFieldRef` med
+- **K4:** Feltet «Ferietillæg»/«Feriegodtgørelse» i Årsløn har et navn, der afhænger af sagen. Byg derfor en `AnyFieldRef` med
   `toAnyFieldRefWithLabel(ref, reader.labelOf(ref))`; `toAnyFieldRef(ref)` kaster. Årsløns dokument navngiver efter satsen og er uændret.
 - E2e: `erstatningsopgoerelse-tilstand-advarsler.spec.ts` indlæser en fiktiv `.eo`-fil med valgfri filversion og kan bruges som mønster.
+
+**Fra U4 – dokumenter**
+
+- `helpers/tafTilstandTekst.ts` ejer alle dokumenttekster om tilstanden: forklaringen under perioderne (`tilstandLinjer` i modellen),
+  tilstanden efter en periode og satsernes perioder i bilaget. Reglerne står i `document-output-contract.md` §A12.
+- `tafTilstandDokumenter.test.ts` læser teksterne i rigtige PDF- og Word-filer og kan udvides med KL-sager.
+- **K4:** Lønnen kan forekomme to gange i beregningsgrundlaget (fuld og delvis). Linjerne pr. ydelse skal derfor bygges inde i
+  `renderArbejdssteder` og `renderMaanedsindkomst` i `tafBeregningsgrundlagSection.ts`, så begge får dem.
+- **K2:** Navnet `loenpakke.ts` og typen `Loenpakke` betyder allerede «feriegodtgørelse eller ferietillæg». KL-planens §7.4 bruger derfor
+  `loenpakkeregler.ts`. Grundsatserne må kun stå i `domain/loen/ferieydelse.ts`; en arkitekturregel håndhæver det, også for K.
+- **K2–K4:** KL-planens §2.7, §6, §8.1, §9, §10 nr. 2 og §11 er rettet til ét felt, «Ferietillæg». Timelønnede og ansatte, der har valgt
+  feriegodtgørelse, har samme felt under navnet «Feriegodtgørelse», og listen viser dér de samlede satser i §2.6.
 
 ## Til udvikleren
 
@@ -181,3 +195,22 @@ planen var tavs.
    ferie.
 8. **En fejl eller advarsel på et valgfelt skjules nu, mens listen er åben.** Den lagde sig oven på de muligheder, brugeren skulle vælge
    mellem. Det gælder alle valgfelter i programmet.
+
+### Fra U4 – tilstanden i dokumenterne
+
+Ingen beløb er ændret. Er hele opgørelsen «Uarbejdsdygtig», har dokumentet samme indhold som før. Punkterne er valg, hvor planen var tavs.
+
+1. **Ingen påstand om ferietillæg, når beløbet ikke ændrer sig.** Er tillæggene fx angivet i kroner, eller er der kun offentlige ydelser,
+   skriver dokumentet, hvornår skadelidte var delvist uarbejdsdygtig, men ikke, at indkomsten er beregnet anderledes.
+2. **Fra 2. opgørelse** står lønnen ved delvis uarbejdsdygtighed som «Månedsindkomst ved delvis uarbejdsdygtighed udgør …», også når
+   hele opgørelsen er delvis. Programmet ved ikke, om den løn også stod i en tidligere opgørelse, og hævder det derfor ikke.
+3. **Ophold mellem perioderne.** Var skadelidte ikke syg i en mellemliggende periode, skriver dokumentet «… og delvist uarbejdsdygtig fra
+   den …» i stedet for «herefter», og «i alle perioderne» i stedet for «i hele perioden».
+4. **Bilaget «Lønindkomst»** skriver «Feriegodtgørelse til og med 31-08-2025: 15 %» uden startdato, fordi satsen også er brugt på
+   lønnen før erstatningsperioden.
+5. **«TAF fordelt på kalenderår» har fået de samme tekster,** selv om planen kun nævner de to andre dokumenter. Ellers ville to
+   månedslønninger i samme år stå uden forklaring.
+6. **Grafen** har ingen tekst om tilstanden. Kurven falder på selve skiftedagen; før begyndte faldet først ved månedens grænse.
+7. **Beløbet på «I alt»-linjer i Word stod ca. 4 mm lavere end teksten «I alt».** Det er rettet i alle Word-dokumenter, også uden for
+   erstatningsopgørelsen. PDF er uændret.
+8. **I Word kan «I alt» stadig stå alene øverst på en side,** fordi Word selv bestemmer sidebruddet. Det var også sådan før.

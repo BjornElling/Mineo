@@ -156,7 +156,7 @@ describe('eoPresentationSectionBuilders – direkte partitioner', () => {
     };
     const ferie = buildTabtArbejdsfortjenesteModel(ferieValues, {
       tafNetto: { ...data.engines.tafNetto, tafBeregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE },
-      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }],
+      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' }],
     });
     expect(ferie.ferieFravaerLinje).toContain('I perioden blev der afholdt');
     expect(ferie.tafPerioderLinjer).toEqual([
@@ -168,7 +168,7 @@ describe('eoPresentationSectionBuilders – direkte partitioner', () => {
       tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     }, {
       tafNetto: { ...data.engines.tafNetto, tafBeregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE },
-      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }],
+      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' }],
     });
     expect(ferieOgIngenLoese.ferieFravaerLinje).toBe('I perioden blev der afholdt ferie 08-01-2024 - 10-01-2024.');
 
@@ -177,7 +177,7 @@ describe('eoPresentationSectionBuilders – direkte partitioner', () => {
       ferieperioder: [],
     }, {
       tafNetto: { ...data.engines.tafNetto, tafBeregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE },
-      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }],
+      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' }],
     });
     expect(kunLoese.ferieFravaerLinje).toContain('løse ferie-/feriefridage');
 
@@ -187,7 +187,7 @@ describe('eoPresentationSectionBuilders – direkte partitioner', () => {
       tafPerioder: [{ id: 'taf-1', fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig', loseFeriedage: 0 }],
     }, {
       tafNetto: { ...data.engines.tafNetto, tafBeregningsenhed: TAF_BEREGNES_SOM.ARBEJDSDAGE },
-      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31') }],
+      tafRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-31'), tilstand: 'uarbejdsdygtig' }],
     });
     expect(ingenFerie.ferieFravaerLinje).toBeNull();
     expect(tafRanges).toHaveLength(1);

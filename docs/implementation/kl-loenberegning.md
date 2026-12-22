@@ -3,8 +3,9 @@
 Status: **PLANLAGT** – udviklerens afgørelser står i §10. Klar til implementering, som først må
 begynde efter udviklerens besked.
 
-**Gennemføres efter** `uarbejdsdygtighed-i-taf-perioden.md`, som ændrer §2.7, §8.1, §9 og §10, nr. 2 (se dens §10). Ret de
-afsnit, før arbejdet her begynder.
+**Bygger på** «Tilstand» i TAF-perioden og feltet «Ferietillæg», som programmet selv omregner
+(`src/contracts/periodisering-contract.md` §6A og `src/contracts/feriepenge-begreber-contract.md` §2). Brugeren indtaster aldrig en
+grundsats.
 
 Planen fastlægger beregningsprincipperne for KL-ansattes løn og den struktur, der skal bære dem i Mineo.
 Rækkefølgen er: reglerne (§2–5), afvigelserne i dag (§6), strukturen (§7), brugeroplevelsen (§8), særtilfælde (§9),
@@ -29,7 +30,7 @@ Lærer med løn under ferie, 40.000 kr. pensionsgivende månedsløn, december 20
 Mineos formel giver med samme satser 48.946,94 kr., fordi pensionen også regnes af fritvalg og ferietillæg.
 Forskellen er 298,94 kr. pr. måned.
 
-Eksemplet viser den løn, den ansatte optjener. **Er skadelidte sygemeldt, gælder en særlig juridisk regel om
+Eksemplet viser den løn, den ansatte optjener. **Er skadelidte fuldt uarbejdsdygtig, gælder en særlig juridisk regel om
 feriegodtgørelse i stedet for ferietillægget (§2.7).**
 
 **Arbejdsgiverens karakter – privat eller offentlig – afgør, hvilke regler der gælder,** når ansættelsesforholdet ikke har en
@@ -40,7 +41,7 @@ overenskomst, som programmet kender. Den angives tidligt på hvert ansættelsesf
 1. **Overenskomsten** giver satserne. Har den flere, vælger brugeren på en liste (§8.1).
 2. **Datoen** afgør, hvilke satser og hvilken ordning der gælder.
 3. **Ferieformen** – løn under ferie eller feriegodtgørelse – afgør ferieydelsen og dens grundlag.
-4. **Sygemelding.** Mens skadelidte er sygemeldt, beregnes feriegodtgørelse også ved løn under ferie.
+4. **«Tilstand» i TAF-perioden.** Mens skadelidte er «Uarbejdsdygtig», beregnes feriegodtgørelse også ved løn under ferie.
 
 Resten følger af overenskomsten og skal ikke afgøres af brugeren.
 
@@ -138,7 +139,7 @@ grundlaget. Pension og udbetalt fritvalg gør ikke.
 Den almindelige sats er **1,95 %** til og med 30. april 2024 og **2,48 %** fra 1. maj 2024. Nogle grupper har en højere
 sats (§4.2).
 
-**Satsen vælges som en satsgruppe.** Brugeren vælger på en liste den sats, der gælder på beregningstidspunktet, og programmet
+**Satsen vælges som en satsgruppe i feltet «Ferietillæg».** Brugeren vælger på en liste den sats, der gælder på beregningstidspunktet, og programmet
 følger selv gruppens senere og tidligere ændringer (§4.2). På specialoverenskomster med kun én sats er den udfyldt på
 forhånd (§10, nr. 11).
 
@@ -164,18 +165,21 @@ For timelønnede på 70.01 og 70.21 er forhøjelsen 0,80 % i begge perioder.
 HK-ansat på timeløn, 35.000 kr., 17 % pension: Grundlaget er `35.000 + 5.950/3 = 36.983,33`. Feriegodtgørelsen med
 6. ferieuge er 5.713,93 kr. (15,45 %).
 
-### 2.7 Sygemelding afgør ferieydelsen
+### 2.7 Tilstanden afgør ferieydelsen
 
-Mens skadelidte er sygemeldt, medfører samspillet mellem ferieloven og erstatningsansvarsloven, at der beregnes
-feriegodtgørelse oven i fuld løn. Satsen er 12,5 %, eller 15 % ved ret til 6. ferieuge. Reglen ophører ved hel eller delvis
+«Sygemeldt» betyder i denne plan tilstanden «Uarbejdsdygtig» i TAF-perioden. Mens skadelidte er sygemeldt, medfører
+samspillet mellem ferieloven og erstatningsansvarsloven, at der beregnes feriegodtgørelse oven i fuld løn. Satsen er 12,5 %, eller 15 % ved ret til 6. ferieuge. Reglen ophører ved hel eller delvis
 raskmelding, herunder fleksjob (`docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`).
 
-| Den indtastede løn | Sygemeldt | Helt eller delvist raskmeldt, fleksjob |
+| Den indtastede løn | «Uarbejdsdygtig» | «Delvist uarbejdsdygtig», herunder fleksjob |
 |---|---|---|
 | Omfatter løn under ferie (månedsløn, «Fuld løn under ferie» = Ja) | Feriegodtgørelse, 12,5 % eller 15 % | Særlig feriegodtgørelse, §2.5 |
 | Omfatter ikke ferie (timeløn, «Fuld løn under ferie» = Nej) | Feriegodtgørelse og evt. 6. ferieuge, §2.6 | Det samme |
 
 At månedslønnen allerede dækker ferien, er altså ikke en fejl under sygemelding. Årsløn er ikke omfattet af reglen.
+
+**Opgøres sagen i arbejdsdage,** gælder kolonnen «Uarbejdsdygtig» i begge tilstande. Dér udgår både feriedagene og lønnen for dem
+(`periodisering-contract.md` §6 og §6A).
 
 **Sats for KL-ansatte under sygemelding.** Den ene procent i ferietillægget er omregnet til de 12,5 % eller 15 %. Kun
 forhøjelsen (`t − 1 %`) lægges til. KL-ansatte har ret til 6. ferieuge. For satsgruppen «standard»
@@ -187,10 +191,10 @@ bliver den samlede sats:
 | 1. maj 2024 – 31. december 2026 | 15,00 + 1,48 | 16,48 % |
 | 1. januar – 31. december 2027 (§10, B) | 12,50 + 2,35 + 1,48 | 16,33 % |
 
-De to dele har hvert sit grundlag: `B × 15 % + (Lp + Li) × (t − 1 %)`. De angives i hvert sit felt:
-grundsatsen (15 %, 12,5 % eller 1 %) og satsgruppen. Programmet lægger selv forhøjelsen til, så brugeren ikke skal regne
-16,48 % ud og ikke kan tælle den første procent to gange. For en timelønnet beregnes begge dele af det brede grundlag
-(§2.6).
+De to dele har hvert sit grundlag: `B × 15 % + (Lp + Li) × (t − 1 %)`. Brugeren vælger kun `t` i feltet «Ferietillæg».
+Grundsatsen følger af «Tilstand» og «Ret til 6. ferieuge», og programmet lægger selv forhøjelsen til. Brugeren skal derfor ikke regne
+16,48 % ud og kan ikke tælle den første procent to gange. `opdelFeriegodtgoerelse` (`src/domain/loen/ferieydelse.ts`) giver de to dele
+hver for sig. For en timelønnet beregnes begge dele af det brede grundlag (§2.6).
 
 **Skiftet 1. maj 2024** sker automatisk: Har brugeren valgt 1,95 % på et tidspunkt før datoen, regnes der med 2,48 % fra
 datoen, og omvendt. Dermed videreføres kompensationen for Store Bededag, når det tillæg stopper 30. april 2024.
@@ -200,15 +204,14 @@ bliver lønpakken 47.015,50 kr. Mineo giver med 16,95 % 47.891,03 kr.
 
 **Fra 1. januar 2027** optjenes 6. ferieuge ikke længere. Af de 15 % er 2,5 procentpoint netop 6. ferieuge, så de erstattes
 af det årlige bidrag på 2,35 %. De må ikke lægges oven i hinanden; det ville give en sygemeldt HK-ansat med 35.000 kr. ca.
-937 kr. for meget pr. måned. Programmet foretager selv skiftet; brugerens grundsats på 15 % ændres ikke.
+937 kr. for meget pr. måned. Programmet foretager selv skiftet; svaret Ja på «Ret til 6. ferieuge» ændres ikke.
 
 **Fra 1. januar 2028** bliver satsen 12,5 % plus fritvalgsbidragene, og den valgte satsgruppe ophører. Ferietillægget på 1 % er udtrykkeligt indregnet i det månedlige bidrag på 2,42 %, så efter samme princip lægges 1,42 % til sammen med
 overenskomstens supplement og det årlige bidrag på 2,35 %. Om fritvalgsbidraget selv indgår i feriegodtgørelsens grundlag,
 skal afklares i den ajourførte ferieaftale, før 2028-reglerne tages i brug.
 
-**Programmet stopper ikke selv ved raskmelding.** Vedrører en opgørelse tiden efter raskmeldingen, skriver brugeren 1 % som
-grundsats. Med satsgruppen lagt til bliver det den samlede særlige feriegodtgørelse, fx `1,00 + 1,48 = 2,48 %`. Under 12 %
-beregnes satsen efter §2.5 og fra 12 % som feriegodtgørelse. Det er den skillelinje, Mineo allerede bruger.
+**Raskmelding sker i samme opgørelse.** Fra den dag, perioden er «Delvist uarbejdsdygtig», regnes ferietillægget efter §2.5, fx
+2,48 % af `Lp + Li`. Brugeren ændrer ikke satsen.
 
 ### 2.8 Arbejdstidstillæg
 
@@ -496,18 +499,16 @@ mangler. Det svarer til den eksisterende tre-tilstands-binding.
 | # | Afvigelse | Virkning |
 |---|---|---|
 | 1 | Pension beregnes også af ferieydelse, fritvalg og Store Bededag | Lærer, 40.000 kr.: 298,94 kr. for meget pr. måned |
-| 2 | Feriegodtgørelsen oven i fuld løn ophører ikke ved hel eller delvis raskmelding eller fleksjob | HK, 35.000 kr.: ca. 6.000 kr. for meget pr. måned efter raskmeldingen (47.891,03 mod 41.818,00 kr., inkl. virkningen af nr. 1). **Rettes ikke nu** |
+| 2 | Ingen afvigelse længere: Feriegodtgørelsen oven i fuld løn ophører, når perioden er «Delvist uarbejdsdygtig» | Resten af forskellen for perioden skyldes nr. 1 |
 | 3 | Store Bededagstillægget fortsætter efter 30.4.2024 | Kompensationen medregnes to gange |
 | 4 | Fritvalg beregnes også af ikke-pensionsgivende løn | Forkert før 2028, rigtigt fra 2028 |
 | 5 | Egetbidraget indgår ikke i feriegodtgørelsens grundlag | For lav feriegodtgørelse til timelønnede |
 | 6 | Feriesatsen er konstant i reguleringen | Stigningen 1.5.2024 og ophøret 31.12.2027 mangler |
 | 7 | OK26-satser for lærere mangler | 17,45 % fra 1.4.2027 og 2028-ordningen |
-| 8 | Vejledningen har ført til 16,95 % for kommunalt ansatte; det almindelige ferietillæg tælles to gange | HK, 35.000 kr. under sygemelding: 47.891,03 mod 47.015,50 kr. (inkl. nr. 1 og 5) |
+| 8 | Ældre sager med 16,95 % er omlagt til et ferietillæg på 2,95 % (`schema-evolution.md` §3.1b) og beregnes uændret med 16,95 %. Det almindelige ferietillæg er dermed talt med to gange | HK, 35.000 kr. under sygemelding: 47.891,03 mod 47.015,50 kr. (inkl. nr. 1 og 5) |
 | 9 | Sygeferiegodtgørelse tillægges fuld pension | Der er ikke fundet hjemmel hertil for KL-ansatte (05.12 § 44) |
 
-Afvigelse 2 gælder kun tiden **efter** raskmeldingen; under sygemelding er feriegodtgørelsen korrekt (§2.7). Den rammer
-også private sager. Mineo har én feriesats pr. ansættelsesforhold, og statusfelterne på siden påvirker den ikke. Beløbet
-skal eftervises med en gennemregnet sag i fase 0.
+Afvigelse 8 rettes ikke tavst. Satsen er brugerens og læses som «Anden sats» (§9), hvor 2,95 % er lettere at opdage end 16,95 %.
 
 `docs/domain/taf/tabt-arbejdsfortjeneste.md` angiver desuden særligt ferietillæg til 0,96 %. Aftalen siger 0,95 %.
 
@@ -609,8 +610,9 @@ type KlSatsvalg =
 `beløb`, `grundlagstekst`) og den samlede sum. Rækkefølgen er fast: pension → egetbidrag → fritvalg → øvrige. Ingen ydelse
 kan være sit eget grundlag.
 
-`ferieydelse` er en udtrykkelig type. Den udledes ét sted af grundsatsen (§2.7), og beregningen selv ser aldrig på
-satsens størrelse. Skillelinjen på 12 % er Mineos eksisterende regel og kræver intet nyt felt.
+`ferieydelse` er den eksisterende type fra `resolveFerieydelse` (`src/domain/loen/ferieydelse.ts`), som er det eneste sted, der kender
+grundsatserne. Hvilken dag der har hvilken ydelse, afgøres af `resolveLoenpakkeFordeling`. Beregningen selv ser aldrig på satsens
+størrelse.
 
 **Den private formel bevares uændret.** En fælles indgang vælger mellem `privat` og `kl`:
 
@@ -631,7 +633,7 @@ en gevinst for brugeren.
 | Regelsæt pr. overenskomst | `src/data/KL/regelsaet/<nummer>.ts` (ny) |
 | Opslag og validering | `src/domain/loen/kl/klRegelsaetOpslag.ts` (ny) |
 | Beregning | `src/domain/loen/kl/klLoenpakke.ts` (ny) |
-| Fælles indgang | `src/domain/loen/loenpakke.ts` (ny) |
+| Fælles indgang | `src/domain/loen/loenpakkeregler.ts` (ny). Navnet `loenpakke.ts` er optaget af erstatningsopgørelsens to lønpakker |
 
 De nuværende satser for lærere og HK flyttes fra `overenskomstRates.ts`, så der kun er ét sted at rette.
 
@@ -666,12 +668,13 @@ reguleringsdatoen følger dog stadig KL-reglerne, når ansættelsesforholdet har
 | **Overenskomst** | Altid. Søgbar på navn og nummer |
 | **Månedslønnet / timelønnet** | Kun når de offentlige regler gælder (§8.4). Forvalgt: Månedslønnet |
 | **Fuld løn under ferie** | Som i dag. Ved timelønnet er svaret Nej og vises ikke |
-| **Feriegodtgørelse/-tillæg** | Altid. Grundsatsen: 15 %, 12,5 % eller, efter raskmelding, 1 % |
+| **Ret til 6. ferieuge** | Som i dag, når «Fuld løn under ferie» er Ja. Udgangspunktet er Ja for offentligt ansatte |
+| **Ferietillæg** | Ved løn under ferie. Når de offentlige regler gælder (§8.4), er feltet en liste over de samlede satser |
+| **Feriegodtgørelse** | Uden løn under ferie, samme felt under sit andet navn. Listen viser da de samlede satser i §2.6 |
 | **Pension** | Som i dag. Liste, når overenskomsten har flere satser; låst felt, når den har én |
 | **Fritvalg** | Som i dag. Liste, når den ansatte kan vælge mellem løn og pension; ellers låst |
-| **Forhøjet ferietillæg** | Kun når de offentlige regler gælder (§8.4). Liste over de samlede satser |
 
-**Satsfelter med liste.** Pension, fritvalg og forhøjet ferietillæg virker ens:
+**Satsfelter med liste.** Pension, fritvalg og ferietillæg virker ens:
 
 - **Brugeren vælger den sats, der gælder på beregningstidspunktet.** Programmet beregner selv satserne i de øvrige perioder.
 - **Listen viser sats og gruppe**, fx «17,00 % – grundløn trin 14–42» og «17,00 % – UU-vejleder». Betegnelsen er nødvendig, for
@@ -697,7 +700,7 @@ af pensionsgruppen:
 Skiftes det ene valg, opdateres det andet felts tal, men ikke dets valg. En delvis fordeling mellem løn og pension understøttes ikke;
 det nærmeste valg bruges. Ved «Anden sats» i pension kan fritvalg fortsat vælges.
 
-**Listen «Forhøjet ferietillæg»** viser samlet sats og eksempler, fx «2,48 % – de fleste, bl.a. HK, pædagoger og SOSU» og
+**Listen «Ferietillæg»** viser samlet sats og eksempler, fx «2,48 % – de fleste, bl.a. HK, pædagoger og SOSU» og
 «2,68 % – lærere».
 
 - Lærere og HK er udfyldt på forhånd. Valget er ikke låst.
@@ -705,7 +708,8 @@ det nærmeste valg bruges. Ved «Anden sats» i pension kan fritvalg fortsat væ
   linje i «Fejl og advarsler».
 - Skiftes overenskomst, udfyldes feltet på ny, hvis den nye har en forhåndsudfyldt sats. Ellers ryddes det.
 
-Under feltet vises resultatet: «15,00 % + 1,48 % = 16,48 %. Den første procent er allerede indeholdt i de 15 %.»
+Under feltet står som i dag, hvad ferietillægget bliver til: «Uarbejdsdygtig: 15,00 % + 1,48 % = 16,48 % feriegodtgørelse. Delvist
+uarbejdsdygtig: 2,48 % ferietillæg.»
 
 Brugeren bliver **ikke** spurgt om egetbidrag, Store Bededag, SH-sats eller
 2028-ordningen. Felter for disse vises låst med værdi og forklaring.
@@ -755,6 +759,8 @@ tillæg» bruges fortsat kun ved private overenskomster. Indekset vises som forh
 henvisning til opstillingen; den private produktformel må ikke vises for KL. Overenskomstens nummer og paragraf nævnes
 under tabellen. Den særskilte HK-note om fritvalg via pension afløses af de fælles tekster.
 
+Har opgørelsen begge tilstande, opstilles lønpakken for hver af dem, og navne og perioder følger `document-output-contract.md` §A12.
+
 ### 8.4 Arbejdsgiver: Privat eller Offentlig
 
 **Formål.** Mange offentligt ansatte har en overenskomst, som ikke ligger i programmet. De skal have de samme felter og den samme
@@ -782,7 +788,7 @@ overenskomst, er almindelig og giver ingen advarsel.
 
 **Offentlig uden overenskomst på listen:**
 
-- «Månedslønnet / timelønnet» og listen «Forhøjet ferietillæg» vises. Listen følger området. For kommuner er den uden forvalg, som ved
+- «Månedslønnet / timelønnet» vises, og «Ferietillæg» er en liste. Listen følger området. For kommuner er den uden forvalg, som ved
   den generelle «KL-overenskomst». For regioner har den standardsatsen, uden forvalg. For staten er den eneste sats udfyldt på
   forhånd. Alle har «Anden sats».
 - Pension og fritvalg er åbne procentfelter. Pensionen er det samlede bidrag; det står ved feltet.
@@ -864,10 +870,8 @@ må ikke have advarsler, så hver regel testes også på den nærmeste rigtige s
 | Situation | Håndtering |
 |---|---|
 | Lønrække krydser en skæringsdato | Rækken deles ved datoen, som i dag |
-| Raskmelding, delvis raskmelding eller fleksjob midt i perioden | Ingen automatik (§10, nr. 2). Tiden efter opgøres særskilt med ferietillægget som sats |
-| Gemt KL-sag | Beregningsmåden ændres tavst. Den indtastede feriesats bevares, og filen har intet valg af satsgruppe. Det læses som «Indgår i satsen ovenfor», så intet lægges til to gange, og sagen ikke blokeres. Pension og fritvalg får overenskomstens forvalg, som er de satser, sagen allerede bruger |
-| Grundsatsen er over 15 %, og en satsgruppe er valgt | Gul, ikke-blokerende forklaring: Forhøjelsen lægges til automatisk, så grundsatsen skal være 15 % |
-| Grundsatsen er 16,95 % uden valgt satsgruppe | Gul, ikke-blokerende forklaring: Det almindelige ferietillæg på 1 % er allerede omregnet |
+| Delvis raskmelding eller fleksjob midt i perioden | Samme opgørelse. Rækken «Delvist uarbejdsdygtig» regnes med ferietillægget (§2.7) |
+| Gemt KL-sag | Beregningsmåden ændres tavst. Filen har intet valg af satsgruppe. Ferietillægget, som ældre filer får ved omlægningen (`schema-evolution.md` §3.1b), læses som «Anden sats», så sagen ikke blokeres. Det samme gælder en feriegodtgørelse uden løn under ferie. Pension og fritvalg får overenskomstens forvalg, som er de satser, sagen allerede bruger |
 | Beregningsperioden ligger før satserne begynder | Brugeren indtaster; perioden nævnes. Aldrig 0 % |
 | Sagens periode rækker ud over de kendte satser | Seneste sats føres frem. Ydelser med ophørsdato føres aldrig frem |
 | Offentlig uden overenskomst på listen, og opgørelsen går ud over 31.12.2027 | Spærres med en forklaring, fordi supplementet ikke kendes |
@@ -882,7 +886,7 @@ må ikke have advarsler, så hver regel testes også på den nærmeste rigtige s
 | Senioransat fra 2028 | Seniorbidrag indgår ikke |
 | Arbejdstidstillæg med særskilt pension | Tillægget indtastes som ikke-pensionsgivende løn. På overenskomster med særskilt pension beregnes den automatisk af kolonnen (§10, C). Indtil de overenskomster er tilføjet, bruges den generelle «KL-overenskomst» eller «Beløb» |
 | Rådighedsvagt, deltidsansattes merarbejde og dispositionsvederlag i større omfang (12,5 % + 2,5 % i stedet for ferietillæg) | «Beløb». Hjælpetekst; ingen egen lønkolonne |
-| Timelønnet, og grundsatsen er 12,5 % | Gul, ikke-blokerende forklaring: Kommunalt timelønnede får også 2,5 % for 6. ferieuge, så satsen skal være 15 % |
+| Timelønnet, og feriegodtgørelsen er 12,5 % under «Anden sats» | Gul, ikke-blokerende forklaring: Kommunalt timelønnede får også 2,5 % for 6. ferieuge og en forhøjelse (§2.6) |
 | Fratrædelse | Feriegodtgørelsen ved fratræden er optjent løn og ændrer ikke lønpakken |
 | Afrunding | Uændret (`amount-contract.md` §5): Hver ydelse beregnes uden mellemafrunding og afrundes til øre; totalen er summen af de viste beløb |
 
@@ -893,7 +897,7 @@ må ikke have advarsler, så hver regel testes også på den nærmeste rigtige s
 | # | Emne | Afgørelse |
 |---|---|---|
 | 1 | Ferieydelse under sygemelding | Feriegodtgørelse oven i fuld løn, 12,5 % eller 15 %. Reglen fastholdes |
-| 2 | Ophør ved raskmelding | Programmet skal **ikke** selv stoppe tillægget. Muligt emne for en senere, større rettelse |
+| 2 | Ophør ved raskmelding | Afløst af en senere afgørelse: «Tilstand» på hver TAF-periode afgør det, og programmet skifter selv fra feriegodtgørelse til ferietillæg |
 | 3 | Kommunalt forhøjet ferietillæg | Kun forhøjelsen ud over 1 % lægges til: 15,95 % og fra 1. maj 2024 16,48 %. Undersøgt og bekræftet i 05.12 § 25 og 05.11 § 32 |
 | 4 | Pension, fritvalg og ferie | Beregnes hver for sig for KL-ansatte |
 | 5 | Store Bededagstillæg | Stopper automatisk 30. april 2024 for KL-ansatte |
@@ -930,7 +934,7 @@ feltet er tomt i nye ansættelsesforhold, underspørgsmålet «Offentligt områd
 - **Et særskilt felt for stilling:** Satslisterne viser gruppen og gør feltet overflødigt.
 - **At gemme det valgte tal i stedet for gruppen:** To grupper kan have samme sats i dag og forskellig sats senere.
 - **At udlede gruppen automatisk af tallet:** Samme grund; et gæt ville kunne give en forkert regulering uden varsel.
-- **Perioder med feriehindring, gemt metodeversion for ældre sager og seniorbidrag:** Afgjort i nr. 1, 2, 6 og 9.
+- **Gemt metodeversion for ældre sager og seniorbidrag:** Afgjort i nr. 6 og 9.
 
 ### Hvorfor satsen vælges og ikke er låst
 
@@ -953,7 +957,7 @@ Hver fase afsluttes med grønne kvalitetstjek og et samlet commit efter udvikler
 
 ### Fase 0 – Fastlås udgangspunktet
 - Karakteriseringstest af private og offentlige lønpakker, regulering, SFGG og dokumenter.
-- Gennemregn en HK-sag og en lærersag i måneder og arbejdsdage, og bekræft afvigelse 2 i §6.
+- Gennemregn en HK-sag og en lærersag i måneder og arbejdsdage, med og uden en delvis periode, og bekræft afvigelserne i §6.
 - *Færdig når:* de nuværende tal er låst, og afvigelserne er påvist i programmet.
 
 ### Fase 1 – Regler og beregning uden tilslutning
@@ -975,7 +979,7 @@ Hver fase afsluttes med grønne kvalitetstjek og et samlet commit efter udvikler
 ### Fase 4 – Brugerflade og dokumenter
 - Feltet «Arbejdsgiver» på Lønindkomst, Årsløn og angivet løn (§8.4) og de gule advarsler (§8.5).
 - Satslister, låste felter, forklaring, PDF og Word. Teksterne kommer fra samme resultat som beregningen.
-- Feriesatsens gule advarsel om 12,5/15 % bevares og nævner, at et ferietillæg er rigtigt efter raskmelding.
+- Feriesatsens grænser og linjen under feltet er uændrede (`feriepenge-begreber-contract.md` §2b). «Ferietillæg» bliver til en liste.
 - Skærmbilleder forelægges udvikleren.
 
 ### Fase 5 – Flere overenskomster
@@ -992,7 +996,8 @@ Hver fase afsluttes med grønne kvalitetstjek og et samlet commit efter udvikler
 
 ### 11.1 Facit til test
 
-Tallene er regnet uden for programmet. Løn under ferie og ikke sygemeldt, medmindre andet er angivet. Facit 4, 5, 8, 9
+Tallene er regnet uden for programmet. Løn under ferie og ferietillæg («Delvist uarbejdsdygtig»), medmindre andet er angivet.
+«Sygemeldt» er «Uarbejdsdygtig» med ret til 6. ferieuge. Facit 4, 5, 8, 9
 og 16 er med det årlige bidrag (§10, A og B). Pension og fritvalg er forvalget, medmindre andet er angivet.
 Ferietillæggets satsgruppe er valgt i testen.
 

@@ -399,6 +399,7 @@ export const renderEoBilagSections = (ctx: RenderEoBilagSectionsContext): void =
       eoBilagIndkomstYdelserMode,
       eoBilagIndkomstYdelserRanges,
       delvisePerioder,
+      tafRanges: model.tafRanges,
       writer,
     });
   }

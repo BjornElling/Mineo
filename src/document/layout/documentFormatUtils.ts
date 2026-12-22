@@ -106,6 +106,15 @@ export const formatReguleringFactorText = (deltaPct: number, decimals: number = 
 };
 
 /**
+ * Faktoren i en indkomstlinje. Tilstanden gør linjen så lang, at den kan ombrydes; i PDF flytter faktoren da samlet
+ * ned på næste linje i stedet for at blive delt inde i parentesen. Word har egne mellemrum og ombryder selv.
+ */
+export const formatReguleringFactorTextSamlet = (deltaPct: number, tilstand: string | undefined): string => {
+  const faktor = formatReguleringFactorText(deltaPct);
+  return tilstand === undefined ? faktor : faktor.replace(/(?!^) /gu, NBSP);
+};
+
+/**
  * Formaterer måneder med dokumentets fælles månedspræcision (ingen trimming af trailing zeros).
  * Trailing zeros bevares for visuel rækkekonsistens i tabeller, fx i EET-periodetabellen,
  * hvor "1,00000" og "2,50000" skal flugte i samme kolonne.

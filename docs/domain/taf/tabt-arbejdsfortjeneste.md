@@ -55,6 +55,21 @@ regnet med to gange. Regler og undtagelser: `periodisering-contract.md` §6.
 - **Jobskifte i beregningsperioden:** dagtallet er fælles, selv om ferien kun lå i det ene job. Det giver en lille forskel:
   35.000 kr. om måneden med løn under ferie i 1. halvår og uden i 2. halvår, med ferien i 1. halvår, giver 469.395,96 kr. på et
   år. Løn under ferie hele året giver 470.640,72 kr.
+- **Tillæg angivet som beløb** kan ikke skilles fra ferielønnen og nedsættes derfor med samme brøk.
+
+**Hvorfor ét fælles beregningsgrundlag?** Udvikleren har accepteret det som udgangspunkt, også at helligdagslønnen bliver i
+indkomsten. Alternativet, hvert job regnet for sig, ville give flere dagtal og flere dagslønninger i samme opgørelse. Forskellen er
+lille (job A 35.000 kr. med løn under ferie, job B uden, 25 feriedage, 12,5 %, et helt år):
+
+| Situation | Hvert job for sig | Mineo |
+|---|---:|---:|
+| A og B på 5.000 kr., fuldt uarbejdsdygtig | 547.074 | 545.215 |
+| A og B på 5.000 kr., delvist, 25 feriedage i TAF-perioden | 491.700 | 491.340 |
+| A og et bijob på 1 kr., fuldt uarbejdsdygtig | 472.515 | 470.656 |
+| Skift 1. juli fra job med til job uden løn under ferie | 470.641 | 469.396 |
+
+**Enheden afgøres kun af beregningsperioden.** Et nyt job i TAF-perioden ændrer den ikke; dets løn omregnes til den. Ellers kunne
+lønnen før skaden skifte metode og beløb fra én opgørelse til den næste.
 
 **Skjult i måneder, men ikke ferieperioderne.** Kolonnen «Løse ferie-/feriefridage» skjules i måneder, fordi hverken
 TAF-kravet eller sygeferiegodtgørelsen læser den. Skjult er ikke udfyldt – descriptorens relevans
@@ -120,10 +135,57 @@ Overlappende TAF-perioder merges til sammenhængende intervaller inden beregning
 **Hver TAF-række har en tilstand:** «Uarbejdsdygtig» eller «Delvist uarbejdsdygtig». Den er uden forvalg, og en udfyldt
 række uden tilstand spærrer opgørelsen med linjen «Tilstand er ikke angivet». Rækker lægges kun sammen, når tilstanden er
 ens, og den gule advarsel om en sammenhængende periode i to rækker gives kun da – et skift skal netop stå i to rækker.
-Tilstanden ændrer ikke i sig selv beløbet.
+Virkningen på beløbet står i §Fuld og delvis uarbejdsdygtighed.
 
 **Huller mellem TAF-rækker advares ikke.** Et sygeforløb med afbrydelser er forventeligt, og en advarsel ville
 næsten altid være falsk. Ønsket om en hul-advarsel er afvist og må ikke genforeslås.
+
+### Fuld og delvis uarbejdsdygtighed
+
+Mens skadelidte er fuldt uarbejdsdygtig, svarer erstatningen til 12 måneders løn plus feriegodtgørelse. Er skadelidte det ikke
+længere, bortfalder overkompensationen (`feriegodtgoerelse-under-sygemelding.md`). «Tilstand» på hver TAF-række styrer det, og
+beregningsenheden afgør hvordan:
+
+| | Måneder | Arbejdsdage |
+|---|---|---|
+| Uarbejdsdygtig | 12 måneders løn + 12,5 % eller 15 % feriegodtgørelse | Løn for alle arbejdsdage + feriegodtgørelse |
+| Delvist uarbejdsdygtig | 12 måneders løn + ferietillæg | Løn for arbejdsdage uden for ferien + feriegodtgørelse |
+| Hvad skifter? | **Satsen** | **Antallet af dage** |
+| Hvem gør det? | Programmet, ud fra «Tilstand» | Brugeren ved at registrere ferien; programmet minder om det |
+
+Eksempler på et år uden pension: 35.000 kr. om måneden, 1 % ferietillæg og ret til 6. ferieuge giver 483.000 kr. ved fuld,
+453.600 kr. ved et halvt år af hver og 424.200 kr. ved delvis uarbejdsdygtighed. 1.400 kr. pr. dag med 12,5 % og 250 arbejdsdage giver
+393.750 kr. i begge tilstande, når ingen ferie er registreret, og 354.375 kr. med 25 feriedage.
+
+De tekniske regler om lønpakker og regulering står i `periodisering-contract.md` §6A, advarslerne i `eo-snapshot-contract.md` §2.5 og
+dokumenternes tekster i `document-output-contract.md` §A12.
+
+**Bevidste valg:**
+
+- **«Tilstand» har intet forvalg.** Valget kan betyde ca. 14 % af kravet og skal træffes bevidst.
+- **Der er kun to valg.** En periode, hvor skadelidte er fuldt arbejdsdygtig, hører ikke til i tabellen.
+- **I arbejdsdage bygges der ikke et automatisk fradrag for ferie.** Hvor meget ferie der ligger i perioden, er et faktum, som kun
+  brugeren kender. Glemmes 25 feriedage, bliver kravet ca. 11 % for højt; derfor er advarslen om manglende ferie vigtig.
+- **«Ret til 6. ferieuge» er et spørgsmål til brugeren,** fordi et ferietillæg på 1 % intet siger om 6. ferieuge. Udgangspunktet
+  følger «Overenskomst», og kun et udtrykkeligt valg gemmes.
+- **Angivet månedsløn** er ét beløb, som programmet ikke kan skille ad. En delvis periode har derfor sit eget felt, «Månedslønnen ved
+  delvis uarbejdsdygtighed udgør». Begge beløb reguleres med samme procent. Angivet dagsløn har intet ekstra felt.
+- **Tillæg angivet som beløb** kan heller ikke skilles ad. Beregningen er den samme i begge tilstande, og der advares i måneder.
+- **Satstabellen ved angivet løn** indeholder brugerens egne satser og omregnes ikke. Skifter tilstanden, tilføjer brugeren en række.
+- **En tidligere opgørelse, der regnede forkert efter skiftet, rettes ikke.** Den nye opgørelse regner kun sin egen periode.
+- **Et nyt job i den delvise periode** er et eget ansættelsesforhold med egen ferieform. Får skadelidte feriegodtgørelse dér, er den
+  en reel indtægt og trækkes fra.
+
+**Afvist, må ikke genforeslås:**
+
+| Forslag | Hvorfor ikke |
+|---|---|
+| Udled tilstanden af svie/smerte-tabellen | Perioderne følges ikke altid ad, og svie/smerte kan være skjult eller ophørt |
+| Én dato, «Delvist uarbejdsdygtig fra» | Kan ikke rumme et tilbagefald |
+| Lad brugeren indtaste begge satser | Brugeren skal selv omregne og kan tælle den første procent to gange |
+| Udled ret til 6. ferieuge af satsen | 1 % siger intet om 6. ferieuge |
+| Fradrag af et standardantal feriedage | Programmet ville opfinde ferie, der måske ikke er holdt |
+| Et særligt ansættelsesforhold for tiden efter skiftet | Kræver dobbelt indtastning og passer ikke med reguleringen |
 
 ### Måneds-optælling
 
@@ -308,8 +370,8 @@ efter TAF-årene nedreguleres med den årlige satsregulering spejlet fra basiså
 ### Tillægssatser fra en overenskomst
 
 - **Sygemeldte får feriegodtgørelse oven i fuld løn.** Satsen er 12,5 %, eller 15 % ved ret til 6. ferieuge. Det svarer
-  til 12 måneders løn plus feriegodtgørelse og er juridisk korrekt, selv om lønnen dækker ferien. Reglen ophører ved hel
-  eller delvis raskmelding, herunder fleksjob; det gør programmet ikke selv (`feriegodtgoerelse-under-sygemelding.md`).
+  til 12 måneders løn plus feriegodtgørelse og er juridisk korrekt, selv om lønnen dækker ferien. Brugeren angiver det faktiske
+  ferietillæg, og programmet omregner det, så længe tilstanden er «Uarbejdsdygtig» (§Fuld og delvis uarbejdsdygtighed).
 - **En privat overenskomst dikterer tillæggene.** Fritvalg, SH/SO og arbejdsgivers pension er låste, når en privat
   overenskomst er valgt; et tillæg, overenskomsten ikke giver, er 0 % og stadig låst. Brugeren kan ikke tilføje
   tillæg ud over overenskomstens. Satsdata håndhæver det ved modul-load
@@ -379,6 +441,8 @@ tabt arbejdsfortjeneste til ophør.» (ved erhvervssygdom «skaden er anmeldt»)
 - `Fuldt arbejdsdygtig` → «Den [dato] blev skadelidte raskmeldt.», når opgørelsen er opgjort frem til periodens
   slutning; ellers «var skadelidte raskmeldt».
 
+**Tilstanden** nævnes kun, når opgørelsen har en delvis periode. Teksterne står i `document-output-contract.md` §A12.
+
 **Bilaget «SH-dage»** medtager beregningsperioden, når beregningsgrundlaget opgøres i arbejdsdage og derfor trækker
 beregningsperiodens SH-dage fra – også når sygeferiegodtgørelsen ikke regner i arbejdsdage (`shDageSection.ts`).
 
@@ -405,6 +469,10 @@ beregningsperiodens SH-dage fra – også når sygeferiegodtgørelsen ikke regne
 | `src/domain/erstatningsopgoerelse/helpers/indtaegtPerioder.ts` | Indtægter i perioder: `buildIncomeForRanges`, `buildIncomeForBeregningsperiode`, `buildTafRanges` |
 | `src/domain/erstatningsopgoerelse/helpers/indkomstFerieperioder.ts` | Ferieperioderne i hver sin periode og løn under ferie: `resolveIndkomstFerieperioder`, `udgaarLoenUnderFerie` |
 | `src/domain/erstatningsopgoerelse/validation/eoIncomeRowWarnings.ts` | Indtægtsrækkernes gule advarsler |
+| `src/domain/erstatningsopgoerelse/engines/tafRanges.ts` | TAF-perioderne med tilstand: `TafRange`, `mergeTafRanges`, `kraevTafTilstand` |
+| `src/domain/erstatningsopgoerelse/helpers/loenpakke.ts` | Feriegodtgørelse eller ferietillæg på hver dag: `resolveLoenpakkeFordeling`, `resolveAnvendtFeriesats` |
+| `src/domain/erstatningsopgoerelse/helpers/tafTilstandTekst.ts` | Dokumenternes tekster om tilstanden: `buildTilstandLinjer`, `buildFeriesatsPerioder` |
+| `src/domain/erstatningsopgoerelse/validation/tafTilstandAdvarsler.ts` | Gule advarsler om «Tilstand»: `resolveTafTilstandAdvarsler` |
 
 ### Konstanter og afrunding
 
@@ -433,6 +501,8 @@ SFGG-perioder uden eksplicit kontraktbegrundelse.
 | `src/__tests__/domain/erstatningsopgoerelse/tafCalculations.kalenderdage.test.ts` | Periodisering på kalenderdage |
 | `src/__tests__/domain/erstatningsopgoerelse/tafDaySets.test.ts` | Datosæt (ferie, SH, løse feriedage) |
 | `src/__tests__/domain/erstatningsopgoerelse/fradragAfFerieVedLoenUnderFerie.test.ts` | Løn under ferie i arbejdsdage: tab, dokumentlinje, årsfordeling, CSV, bilag og graf |
+| `src/__tests__/domain/erstatningsopgoerelse/tafTilstandTekst.test.ts` | Teksterne om tilstanden, ét udfald ad gangen |
+| `src/__tests__/document/tafTilstandDokumenter.test.ts` | Tilstanden i de tre TAF-dokumenter, PDF og Word, og i grafen |
 | `src/__tests__/domain/erstatningsopgoerelse/tafBeregningsEngine.test.ts` | Aggregeret engine, overlap-merging |
 | `src/__tests__/domain/erstatningsopgoerelse/tafRowDerived.test.ts` | Per-række UI-afledninger |
 | `src/__tests__/domain/erstatningsopgoerelse/tafPeriodConstraints.test.ts` | Clamping |

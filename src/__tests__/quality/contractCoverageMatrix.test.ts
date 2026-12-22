@@ -147,6 +147,8 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/utils/pdf/pdfWriter.test.ts',
       // Word-kanalens paritet mod det fælles writer-API (Afsnit B + §5):
       'src/__tests__/docx/docxWriter.test.ts',
+      // Teksterne om tilstanden, læst i de færdige PDF- og Word-filer (§A12):
+      'src/__tests__/document/tafTilstandDokumenter.test.ts',
       // Datoformat-værnet (§A8): rå ISO-dato må aldrig nå et dokument:
       'src/__tests__/quality/documentDateFormatGuard.test.ts',
       // Én fixture pr. output og artefaktpariteten mellem PDF og Word (§A2a, §C2):

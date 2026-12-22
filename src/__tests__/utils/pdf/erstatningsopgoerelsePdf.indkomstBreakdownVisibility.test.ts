@@ -375,7 +375,9 @@ describe('erstatningsopgoerelsePdf indkomst-breakdown synlighed', () => {
       'Månedsindkomst ved uarbejdsdygtighed: 11.250,00\u00A0kr. / 1 måned =',
       'Månedsindkomst ved delvis uarbejdsdygtighed: 10.100,00\u00A0kr. / 1 måned =',
     ]);
-    expect(texts.filter((text) => /^Ferie(godtgørelse|tillæg):$/.test(text))).toEqual(['Feriegodtgørelse:', 'Ferietillæg:']);
+    expect(texts.filter((text) => /^Ferie(godtgørelse|tillæg) .*:$/.test(text))).toEqual([
+      'Feriegodtgørelse til og med 31-01-2024:', 'Ferietillæg 01-02-2024 - 29-02-2024:',
+    ]);
     expect(texts).toContain('12,5 %');
     expect(texts).toContain('1 %');
   });

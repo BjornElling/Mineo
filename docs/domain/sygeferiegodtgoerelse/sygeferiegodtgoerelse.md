@@ -51,7 +51,13 @@ Konkret betyder det:
 - Princippet gælder de spor, hvor SFGG beregnes som en procentdel af lønnen: ferielovens model og overenskomstmodellen, når overenskomsten beregnes efter ferieloven (eventuelt med en alternativ referenceperiode).
 - Princippet er **ikke** relevant for direkte overenskomstsatser eller manuelt angivne satser, fordi disse satser ikke afledes som en procentdel af lønnen.
 
-Som dokumentation i selve beregningsdokumentet (PDF/Word) gælder desuden: når brugeren har indtastet en feriepengesats for lønindkomsten, der afviger fra 12,5 %, **og** sygeferiegodtgørelse beregnes som en procentdel af lønnen, skal der fremgå en note om, at sygeferiegodtgørelse beregnes med 12,5 % af den ferieberettigede løn (jf. afsnit 9.2).
+Som dokumentation i selve beregningsdokumentet (PDF/Word) gælder desuden: når lønindkomsten regnes med en feriegodtgørelse, der afviger fra 12,5 %, **og** sygeferiegodtgørelse beregnes som en procentdel af lønnen, skal der fremgå en note om, at sygeferiegodtgørelse beregnes med 12,5 % af den ferieberettigede løn (jf. afsnit 9.2).
+
+**Sygeferiegodtgørelsen er den samme, uanset om skadelidte er fuldt eller delvist uarbejdsdygtig,** og trækkes fra i begge
+tilstande (udviklerens afgørelse). Ved delvis uarbejdsdygtighed og løn under ferie indeholder den forventede løn kun
+ferietillægget, mens fradraget fortsat er 12,5 %. Det ligner en fejl, men er tilsigtet og må ikke «rettes». Eksempel: 35.000 kr. i
+løn og halv løn efter en delvis raskmelding giver et fradrag på 12,5 % af 17.500 kr., ca. 2.188 kr. om måneden. Reguleringen bruger
+altid lønnen med feriegodtgørelse.
 
 #### 2.1. Ferielovens model
 
@@ -539,7 +545,7 @@ PDF'en skal kunne oplyse:
 - at SFGG ophørte på en bestemt dato på grund af ansættelsesophør
 - at SFGG ophørte på en bestemt dato, fordi 4-månedersgrænsen blev nået
 - at bestemte perioder er undtaget på grund af arbejdsgiverbetalt sygeløn efter overenskomsten
-- at sygeferiegodtgørelse beregnes med 12,5 % af den ferieberettigede løn, når SFGG beregnes som en procentdel af lønnen, og den indtastede feriepengesats for lønindkomsten afviger fra 12,5 % (jf. afsnit 2.0). Noten «Satsen udgør 12,5 % af den ferieberettigede løn.» vises i referencesats-blokken, umiddelbart efter linjen «Opgøres som den gennemsnitlige feriepengebetaling i referenceperioden.» og før referenceperioden.
+- at sygeferiegodtgørelse beregnes med 12,5 % af den ferieberettigede løn, når SFGG beregnes som en procentdel af lønnen, og den feriegodtgørelse, lønindkomsten regnes med, afviger fra 12,5 % (jf. afsnit 2.0). Et ferietillæg sammenlignes efter omregningen: 1 % uden ret til 6. ferieuge er 12,5 % og giver ingen note. Noten «Satsen udgør 12,5 % af den ferieberettigede løn.» vises i referencesats-blokken, umiddelbart efter linjen «Opgøres som den gennemsnitlige feriepengebetaling i referenceperioden.» og før referenceperioden.
 
 Kravets forklaring siger, hvorfra satsen reguleres (her ved arbejdsdage): «Kravet beregnes per arbejdsdag med referencesatsen reguleret
 efter lønudviklingen fra referenceperiodens slutdato.» – eller «… fra reguleringsdatoen (dd-mm-åååå).», når en

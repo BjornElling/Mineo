@@ -160,7 +160,8 @@ type IndkomstSkadestidspunktOptions = Readonly<{
 
 /**
  * Indkomsten før skaden med den lønpakke, opgørelsen bruger. Har opgørelsen både fuld og delvis uarbejdsdygtighed, og er
- * lønnen forskellig i de to, bærer modellen begge (`vedDelvisUarbejdsdygtighed`).
+ * lønnen forskellig i de to, bærer modellen begge (`vedDelvisUarbejdsdygtighed`). Er hele opgørelsen delvist
+ * uarbejdsdygtig, og ville lønnen være en anden med feriegodtgørelse, siger `kunMedFerietillaeg` det.
  */
 export const buildIndkomstSkadestidspunkt = (
   values: TafCalculationValues,
@@ -170,13 +171,16 @@ export const buildIndkomstSkadestidspunkt = (
 ): IndkomstSkadestidspunktModel => {
   const loenpakker = resolveLoenpakkeFordeling(values);
   const model = buildIndkomstForLoenpakke(values, stamdataValues, tafBeregningsenhed, loenpakker.standard, options);
-  if (loenpakker.ferietillaegPerioder.length === 0) return model;
-  const delvis = buildIndkomstForLoenpakke(values, stamdataValues, tafBeregningsenhed, 'ferietillaeg', {
-    incomeForBeregningsperiode: options?.incomeForBeregningsperiode,
-  });
-  const loenErForskellig = model.maanedsloen.status === 'ok' && delvis.maanedsloen.status === 'ok'
-    && model.maanedsloen.value !== delvis.maanedsloen.value;
-  return loenErForskellig ? { ...model, vedDelvisUarbejdsdygtighed: delvis } : model;
+  const harBegge = loenpakker.ferietillaegPerioder.length > 0;
+  if (!harBegge && loenpakker.standard === 'feriegodtgoerelse') return model;
+  const anden = buildIndkomstForLoenpakke(
+    values, stamdataValues, tafBeregningsenhed, harBegge ? 'ferietillaeg' : 'feriegodtgoerelse',
+    { incomeForBeregningsperiode: options?.incomeForBeregningsperiode }
+  );
+  const loenErForskellig = model.maanedsloen.status === 'ok' && anden.maanedsloen.status === 'ok'
+    && model.maanedsloen.value !== anden.maanedsloen.value;
+  if (!loenErForskellig) return model;
+  return harBegge ? { ...model, vedDelvisUarbejdsdygtighed: anden } : { ...model, kunMedFerietillaeg: true };
 };
 
 const buildIndkomstForLoenpakke = (

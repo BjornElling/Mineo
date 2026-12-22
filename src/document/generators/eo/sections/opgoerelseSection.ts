@@ -6,7 +6,7 @@ import {
   formatMaanederTrimmed,
   formatMoneyOreWithKr,
   formatMoneyOreWithKrTrimmed,
-  formatReguleringFactorText,
+  formatReguleringFactorTextSamlet,
   isSingularCount,
   NBSP,
 } from '../../../layout/documentFormatUtils';
@@ -15,13 +15,14 @@ import { formatISOToDanish as formatDateShort, formatIsoDateLong as formatDateLo
 import {
   getDayAfterIso,
 } from '../../../../domain/erstatningsopgoerelse/helpers/eoSharedUtils';
+import { formatTilstandSuffiks } from '../../../../domain/erstatningsopgoerelse/helpers/tafTilstandTekst';
 import { resolveBilagWarning } from '../../../../domain/erstatningsopgoerelse/helpers/bilagWarnings';
 import { buildForligIndgaaetSaetning } from '../../../../domain/erstatningsopgoerelse/engines/forligsgrad';
 import type { Calculable, LoenudviklingSegment, EoModel } from '../../../../domain/erstatningsopgoerelse/snapshot/eoPresentationModel';
 import { addMoneyOre, zeroMoneyOre, type MoneyOre } from '../../../../domain/money/money';
 import type { ErstatningsopgoerelseValues, StamdataValues } from '../../../../schemas/formSchemas';
 import type { DocumentComposer, DocumentLabelValueOptions } from '../../../model/documentModel';
-import { renderTafBeregningsgrundlag, resolveTafForventetIndkomstIntroText } from './tafBeregningsgrundlagSection';
+import { renderTafBeregningsgrundlag, renderTilstandLinjer, resolveTafForventetIndkomstIntroText } from './tafBeregningsgrundlagSection';
 
 /**
  * Ét sted for den sætning, der erstatter «Ingen», når rammen er udtømt.
@@ -69,7 +70,7 @@ const mergeLoenudviklingSegments = (segments: readonly LoenudviklingSegment[]): 
     const isSameKind = last.kind === segment.kind;
     const isSameDelta = Math.abs(last.deltaPct - segment.deltaPct) < 0.00001;
 
-    if (!isAdjacent || !isSameKind || !isSameDelta) {
+    if (!isAdjacent || !isSameKind || !isSameDelta || last.tilstand !== segment.tilstand) {
       merged.push(segment);
       continue;
     }
@@ -85,6 +86,7 @@ const mergeLoenudviklingSegments = (segments: readonly LoenudviklingSegment[]): 
         amountOre: addMoneyOre(last.amountOre, segment.amountOre),
         // Samme deltaPct og enhedsløn → samme regulerede løn (KL); bevar den.
         ...(last.reguleretLoenOre !== undefined ? { reguleretLoenOre: last.reguleretLoenOre } : {}),
+        ...(last.tilstand !== undefined ? { tilstand: last.tilstand } : {}),
       };
       continue;
     }
@@ -99,6 +101,7 @@ const mergeLoenudviklingSegments = (segments: readonly LoenudviklingSegment[]): 
         deltaPct: last.deltaPct,
         amountOre: addMoneyOre(last.amountOre, segment.amountOre),
         ...(last.reguleretLoenOre !== undefined ? { reguleretLoenOre: last.reguleretLoenOre } : {}),
+        ...(last.tilstand !== undefined ? { tilstand: last.tilstand } : {}),
       };
       continue;
     }
@@ -402,6 +405,7 @@ export const renderOpgorelseSection = (ctx: OpgorelseSectionContext): void => {
     for (const line of tafPerioderLines) {
       safeAddWrappedText(line);
     }
+    renderTilstandLinjer(writer, model.tabtArbejdsfortjeneste.tilstandLinjer);
 
     renderTafBeregningsgrundlag({
       model,
@@ -485,9 +489,9 @@ export const renderOpgorelseSection = (ctx: OpgorelseSectionContext): void => {
           // den allerede regulerede løn uden faktor-tekst. Øvrige modeller viser basisløn
           // × (100 % + delta %). Se docs/domain/taf/kl-loenaftaler-regulering.md.
           const erReguleretLoen = segment.reguleretLoenOre !== undefined;
-          const factorText = erReguleretLoen ? '' : formatReguleringFactorText(segment.deltaPct);
+          const factorText = erReguleretLoen ? '' : formatReguleringFactorTextSamlet(segment.deltaPct, segment.tilstand);
           const fraDisplay = formatDateShort(segment.fra);
-          const tilDisplay = formatDateShort(segment.til);
+          const tilDisplay = `${formatDateShort(segment.til)}${formatTilstandSuffiks(segment.tilstand)}`;
           let leftText: string;
           if (segment.kind === 'arbejdsdage') {
             const arbejdsdageText = formatCountWithUnit(segment.arbejdsdage, 'arbejdsdag', 'arbejdsdage');

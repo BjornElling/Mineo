@@ -105,6 +105,7 @@ const makeContext = (includeRangeFromDates: ReadonlySet<ReturnType<typeof toISOD
     }),
     eoBilagIndkomstYdelserMode: 'Perioden',
     eoBilagIndkomstYdelserRanges: [],
+    tafRanges: [],
     writer: {
       addSectionSpacer: vi.fn(),
       addTable: vi.fn((spec: TableSpec) => {

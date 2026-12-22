@@ -32,11 +32,13 @@ import {
   formatMaanederTrimmed,
   formatMoneyOreWithKr,
   formatReguleringFactorText,
+  formatReguleringFactorTextSamlet,
   isSingularCount,
   resolveDocumentArtifactFileName,
 } from '../../layout/documentFormatUtils';
 import { TAF_OPREGULERET_DELTA_PCT_DECIMALS } from '../../../domain/erstatningsopgoerelse/engines/tafPerYearOpreguleretDerived';
 import type { Calculable } from '../../../domain/erstatningsopgoerelse/snapshot/eoPresentationModel';
+import { formatTilstandSuffiks } from '../../../domain/erstatningsopgoerelse/helpers/tafTilstandTekst';
 import type { MoneyOre } from '../../../domain/money/money';
 import type { ErstatningsopgoerelseValues, StamdataValues } from '../../../schemas/formSchemas';
 import type { DocumentGenerationSession } from '../../documentGenerationSession';
@@ -45,6 +47,7 @@ import type { SelectedElements } from '../eo/types';
 import { renderEoBilagSections } from '../eo/sections/eoBilagSections';
 import {
   renderTafBeregningsgrundlag,
+  renderTilstandLinjer,
   resolveTafForventetIndkomstIntroText,
 } from '../eo/sections/tafBeregningsgrundlagSection';
 import type { TafPerYearOpreguleretDocument } from '../../../domain/erstatningsopgoerelse/snapshot/eoSnapshotToTafPerYearOpreguleretDocument';
@@ -187,6 +190,7 @@ export const generateTafOpreguleretPaaAarDocument = (
   for (const line of model.tabtArbejdsfortjeneste.tafPerioderLinjer) {
     writer.writeWrappedText(line);
   }
+  renderTilstandLinjer(writer, model.tabtArbejdsfortjeneste.tilstandLinjer);
 
   if (model.forlig.erIndgaaet) {
     writer.writeBoldSubheader('Forlig');
@@ -252,16 +256,17 @@ export const generateTafOpreguleretPaaAarDocument = (
       // KL-lønaftaler: enhedsløn vises som den allerede regulerede løn uden faktor-tekst.
       // Se docs/domain/taf/kl-loenaftaler-regulering.md.
       const erReguleretLoen = segment.reguleretLoenOre !== undefined;
-      const factorText = erReguleretLoen ? '' : formatReguleringFactorText(segment.deltaPct);
+      const factorText = erReguleretLoen ? '' : formatReguleringFactorTextSamlet(segment.deltaPct, segment.tilstand);
+      const periodeText = `${formatDateShort(segment.fra)} - ${formatDateShort(segment.til)}${formatTilstandSuffiks(segment.tilstand)}`;
       let leftText: string;
       if (segment.kind === 'arbejdsdage') {
         const arbejdsdageText = formatCountWithUnit(segment.quantity, 'arbejdsdag', 'arbejdsdage');
         const dagsloenText = formatCurrencyFromOre(segment.reguleretLoenOre ?? segment.unitAmountOre);
-        leftText = `${formatDateShort(segment.fra)} - ${formatDateShort(segment.til)}: ${arbejdsdageText} á ${dagsloenText}${NBSP}kr.${factorText} =`;
+        leftText = `${periodeText}: ${arbejdsdageText} á ${dagsloenText}${NBSP}kr.${factorText} =`;
       } else {
         const maanederText = `${formatMaanederTrimmed(segment.quantity)} ${isSingularCount(segment.quantity) ? 'måned' : 'måneder'}`;
         const maanedsloenText = formatCurrencyFromOre(segment.reguleretLoenOre ?? segment.unitAmountOre);
-        leftText = `${formatDateShort(segment.fra)} - ${formatDateShort(segment.til)}: ${maanederText} á ${maanedsloenText}${NBSP}kr.${factorText} =`;
+        leftText = `${periodeText}: ${maanederText} á ${maanedsloenText}${NBSP}kr.${factorText} =`;
       }
       const rightText = ensureNonBreakingKr(formatMoneyOreWithKr(segment.amountOre));
       safeAddLeftRightText(leftText, rightText, rightMaxWidth, { rightFontStyle: 'normal' });

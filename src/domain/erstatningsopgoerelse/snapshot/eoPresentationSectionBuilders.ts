@@ -1,3 +1,5 @@
+import type { TafRangeMedTilstand } from '../engines/tafRanges';
+import { buildTilstandLinjer, formatTilstandSuffiks, type TilstandVirkning } from '../helpers/tafTilstandTekst';
 import { EET_KLAGE_FORBEHOLD_LINJE, resolveTafYdelsesforbeholdLinje } from '../helpers/tafForbehold';
 import type { ErstatningsopgoerelseValues, StamdataValues } from '../../../schemas/formSchemas';
 import { resolveStamdataDatoReference } from '../../policies/stamdataCalculations';
@@ -216,7 +218,7 @@ export const buildSvieSmerteModel = (
 
 const buildTafPerioderLinjer = (
   values: ErstatningsopgoerelseValues,
-  tafRanges: readonly { fra: ISODateString; til: ISODateString }[]
+  tafRanges: readonly TafRangeMedTilstand[]
 ): string[] => {
   const rows = values.tafPerioder ?? [];
   const nonEmpty = rows.filter((row) => !isTafRowEmpty(row));
@@ -225,22 +227,32 @@ const buildTafPerioderLinjer = (
   // En periode uden én arbejdsdag indgår ikke i regnestykket i arbejdsdage; papiret siger det frem for at
   // liste den som krævet uden at regne på den.
   const visIngenArbejdsdage = computeTafBeregningsenhed(values) === TAF_BEREGNES_SOM.ARBEJDSDAGE;
+  // Er hele opgørelsen «Uarbejdsdygtig», nævnes tilstanden ikke.
+  const visTilstand = tafRanges.some((range) => range.tilstand === 'delvist-uarbejdsdygtig');
   const lines: string[] = [];
   for (const range of tafRanges) {
     const fraText = formatDateShort(range.fra);
     const tilText = formatDateShort(range.til);
     if (fraText && tilText) {
       const ingenArbejdsdage = visIngenArbejdsdage && harTafPeriodeIngenArbejdsdage(range);
-      lines.push(ingenArbejdsdage ? `${fraText} - ${tilText} (0 arbejdsdage)` : `${fraText} - ${tilText}`);
+      const tilstand = visTilstand ? formatTilstandSuffiks(range.tilstand) : '';
+      lines.push(`${fraText} - ${tilText}${tilstand}${ingenArbejdsdage ? ' (0 arbejdsdage)' : ''}`);
     }
   }
   return lines;
 };
+
+const resolveTilstandVirkning = (tafNetto: TafNettoBeregningResult): TilstandVirkning => {
+  if (tafNetto.tafBeregningsenhed === TAF_BEREGNES_SOM.ARBEJDSDAGE) return 'ferie';
+  const indkomst = tafNetto.indkomstSkadestidspunkt;
+  return indkomst?.vedDelvisUarbejdsdygtighed || indkomst?.kunMedFerietillaeg ? 'ferietillaeg' : 'ingen';
+};
+
 export const buildTabtArbejdsfortjenesteModel = (
   values: ErstatningsopgoerelseValues,
   options: Readonly<{
     tafNetto: TafNettoBeregningResult;
-    tafRanges: readonly { fra: ISODateString; til: ISODateString }[];
+    tafRanges: readonly TafRangeMedTilstand[];
     skadedatoISO?: ISODateString;
     skadestype?: StamdataValues['skadestype'];
   }>
@@ -257,6 +269,7 @@ export const buildTabtArbejdsfortjenesteModel = (
       differencekravLinje: null,
       ferieFravaerLinje: null,
       tafPerioderLinjer: [],
+      tilstandLinjer: [],
       harTafPerioder: false,
       tafBeregningsenhed: options.tafNetto.tafBeregningsenhed,
       skalKomprimereIndkomstBeregning: false,
@@ -449,6 +462,7 @@ export const buildTabtArbejdsfortjenesteModel = (
     differencekravLinje,
     ferieFravaerLinje,
     tafPerioderLinjer,
+    tilstandLinjer: buildTilstandLinjer(tafRanges, resolveTilstandVirkning(tafMonetary)),
     harTafPerioder,
     tafBeregningsenhed: tafMonetary.tafBeregningsenhed,
     skalKomprimereIndkomstBeregning,

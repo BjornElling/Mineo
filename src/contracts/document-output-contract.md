@@ -3,7 +3,7 @@
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
 **Prioritet:** Tværgående kontrakt. Begrænser øvrige kontrakter for sit emne (dokument-output). Domænespecifikke snapshot-/projektionskontrakter må specificere egne projektioner, men må ikke svække reglerne her. Underordnet `domain-boundary-contract.md` for domænegrænser; formatvalg mellem PDF og Word reguleres normativt af `document-format-contract.md`. `page-component-contract.md` er underordnet denne kontrakt.
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-22
 
 ## Omfang
 
@@ -419,6 +419,34 @@ Reglerne supplerer `eo-snapshot-contract.md`, som ejer projektionerne.
     begrænset til 4 måneder, som ophørte» – ved en erhvervssygdom «Skaden er anmeldt før 01-01-2015 …»
     (`formatSfggAfkortningPdfLine`, låst af `sfggEngine.test.ts`).
 
+## A12. Fuld og delvis uarbejdsdygtighed i dokumenterne
+
+Gælder erstatningsopgørelsen, «TAF opreguleret til beregningsåret» og «TAF fordelt på kalenderår», ens i PDF og Word.
+`helpers/tafTilstandTekst.ts` er eneste kilde til teksterne; `tafTilstandDokumenter.test.ts` læser dem i de færdige filer.
+
+1. **Er hele opgørelsen «Uarbejdsdygtig», nævnes tilstanden ingen steder.** Alt nedenfor kræver mindst én delvis periode.
+2. **Perioderne** får tilstanden efter datoerne: «01-09-2025 - 31-12-2025 (delvist uarbejdsdygtig)». En indtægtslinje under «Forventet
+   indkomst» får den kun, når lønnen er forskellig i de to tilstande, og linjer med hver sin tilstand lægges ikke sammen.
+3. **Forklaringen** står lige under perioderne med én sætning pr. skift. Den siger kun det, der faktisk gælder i opgørelsen:
+
+   | Opgørelsen | Virkning, forklaringen nævner |
+   |---|---|
+   | Måneder, og lønnen er forskellig i de to tilstande | Indkomsten beregnes med ferietillæg i stedet for feriegodtgørelse |
+   | Arbejdsdage | Ferie indgår ikke i den tabte arbejdsfortjeneste |
+   | Måneder med samme løn i begge (tillæg i beløb, kun ydelser, intet særskilt beløb ved angivet løn) | Ingen; kun tilstanden nævnes |
+
+4. **Kun opgørelsens egne dage beskrives.** Har den ene tilstand ingen dage i opgørelsen, nævnes skiftet ikke, og der står
+   «delvist uarbejdsdygtig i hele perioden». Om et ophold mellem to perioder siger teksten intet.
+5. **Beregningsgrundlaget** viser begge lønninger med hver sin udregning. Når grundlaget er skjult fra 2. opgørelse, står lønnen ved delvis
+   uarbejdsdygtighed som «… udgør» og ikke som «i tidligere erstatningsopgørelse beregnet til», fordi programmet ikke kan vide, om den er
+   ny. Lønnen ved uarbejdsdygtighed beholder den sidste ordlyd.
+6. **Lønindkomstbilaget** skriver begge satser med deres perioder: «Feriegodtgørelse til og med 31-08-2025: 15 %» og «Ferietillæg
+   01-09-2025 - 31-12-2025: 1 %». Feriegodtgørelsen står «til og med», fordi den også gælder lønnen før TAF-perioden.
+7. **Arbejdsdage med løn under ferie:** «Heraf udgår løn for N feriedage» står under det job, lønnen udgår af.
+8. **Grafen** har ingen tekst om tilstanden. Kurven skifter niveau på selve skiftedagen, ikke ved månedens grænse.
+9. **Ordene er «uarbejdsdygtig» og «delvist uarbejdsdygtig».** «Overkompensation» må aldrig stå i et dokument; det er et internt ord for
+   en juridisk regel (`docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`).
+
 ---
 
 # Afsnit B – Komposition og render-target-API
@@ -524,6 +552,8 @@ label/værdi-linje med `separatorAboveValue` («I alt», «Samlet …»). Modelr
 sektionsafstande og hele kæden af sumlinjer – også når posten er ombrudt over flere linjer eller er
 sidste række i en atomisk rækkeblok. En sumlinje kan derfor ikke stå
 alene øverst på en side. Generatorer udtrykker intet ekstra; markeringen er selve summeringsstregen.
+Garantien gælder PDF; Word styrer selv sidebruddet. `separatorAboveValue.gapMm` er PDF'ens afstand fra stregen til teksten. Word
+bruger den ikke, da den dér ville skubbe beløbet ned under sin egen etiket (`docxWriter.test.ts`).
 
 `writeUnderlinedSubheader()` bruger altid rendererens centralt definerede standard-X-position.
 Generator-API'et modtager ikke en X-koordinat; en reel afvigelse kræver derfor en navngiven
@@ -757,6 +787,7 @@ Kontrakten er koblet i `contractCoverageMatrix.test.ts` til:
 - `src/__tests__/utils/pdf/pdfTableRenderer.layout.test.ts`
 - `src/__tests__/utils/pdf/pdfWriter.test.ts`
 - `src/__tests__/docx/docxWriter.test.ts` (Word-kanalens paritet mod det fælles writer-API)
+- `src/__tests__/document/tafTilstandDokumenter.test.ts` (tilstanden i de færdige PDF- og Word-filer, §A12)
 - `src/__tests__/quality/documentDateFormatGuard.test.ts` (datoreglens test-sikkerhedsnet og ordret brugertekst, §A8)
 - `src/__tests__/document/documentDefinitionFixtureRegistry.test.ts` (én fixture pr. output, herunder artefaktpariteten mellem PDF og Word)
 

@@ -266,7 +266,6 @@ const createSeparatedValueTable = (
   valueParagraph: Paragraph,
   availableWidthDxa: number,
   widthMm = PDF_TABLE_TOTAL_VALUE_LINE_WIDTH_MM,
-  gapMm = 0,
 ): Table => {
   const widthDxa = Math.max(1, Math.min(availableWidthDxa, dxaFromMillimeters(widthMm)));
   return new Table({
@@ -284,7 +283,7 @@ const createSeparatedValueTable = (
               right: emptyBorder,
             },
             margins: {
-              top: dxaFromMillimeters(gapMm),
+              top: 0,
               bottom: 0,
               left: 0,
               right: 0,
@@ -479,8 +478,9 @@ const createLeftRightTable = (
                     alignment: AlignmentType.RIGHT,
                   }),
                   rightWidthDxa,
+                  // `gapMm` er PDF'ens afstand fra stregen til tekstens grundlinje. Som celleafstand ville den skubbe
+                  // beløbet ned under sin egen etiket.
                   options.separatorAboveValue.widthMm,
-                  options.separatorAboveValue.gapMm,
                 )]
               : [paragraph(rightText, {
               style: DOCX_STYLE.normal,

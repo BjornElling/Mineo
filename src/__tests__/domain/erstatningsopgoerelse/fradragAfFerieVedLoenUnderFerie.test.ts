@@ -249,7 +249,7 @@ describe('løn under ferie i arbejdsdage: beregningsgrundlagets linjer', () => {
   it('oplyser ferien i TAF-perioden i arbejdsdage, men ikke i måneder', () => {
     const linje = (patch: Partial<Employment>) => {
       const values = buildValues([jobA(patch)], ferieITaf);
-      return buildTabtArbejdsfortjenesteModel(values, { tafNetto: beregnNetto(values), tafRanges: [TAF_AAR] }).ferieFravaerLinje;
+      return buildTabtArbejdsfortjenesteModel(values, { tafNetto: beregnNetto(values), tafRanges: [{ ...TAF_AAR, tilstand: 'uarbejdsdygtig' }] }).ferieFravaerLinje;
     };
     expect(linje(loenUnderFerie)).toBe('I perioden blev der afholdt ferie 30-06-2025 - 01-08-2025.');
     expect(linje(loenUnderFerieIMaaneder)).toBeNull();

@@ -144,6 +144,11 @@ export type TabtArbejdsfortjenesteModel = Readonly<{
   differencekravLinje: string | null;
   ferieFravaerLinje: string | null;
   tafPerioderLinjer: readonly string[];
+  /**
+   * Forklaringen af tilstanden under perioderne, ét afsnit pr. linje (`helpers/tafTilstandTekst.ts`). Tom, når hele
+   * opgørelsen er «Uarbejdsdygtig».
+   */
+  tilstandLinjer: readonly string[];
   harTafPerioder: boolean;
   tafBeregningsenhed: TafBeregningsenhed;
   skalKomprimereIndkomstBeregning: boolean;
@@ -210,6 +215,11 @@ export type IndkomstSkadestidspunktModel = Readonly<{
    * tilstand i brug, bærer modellen selv dens løn.
    */
   vedDelvisUarbejdsdygtighed?: IndkomstSkadestidspunktModel;
+  /**
+   * Sat, når hele opgørelsen er delvist uarbejdsdygtig, og modellens løn derfor er en anden end lønnen med
+   * feriegodtgørelse.
+   */
+  kunMedFerietillaeg?: true;
 }>;
 
 // reguleretLoenOre: kun sat for KL-lønaftaler, hvor reguleringen sker trinvist på

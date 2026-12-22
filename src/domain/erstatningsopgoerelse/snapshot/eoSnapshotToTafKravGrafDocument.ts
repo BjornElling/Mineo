@@ -157,7 +157,8 @@ const splitRangeByCalendarMonths = (range: TafKravGrafTimeWindow): TafKravGrafTi
 
 const splitRangeByGraphSamples = (
   range: TafKravGrafTimeWindow,
-  incomeSourceRanges: readonly TafKravGrafTimeWindow[]
+  // Indtægternes egne perioder og perioderne med ferietillæg: niveauet skifter ved deres grænser, ikke ved månedens.
+  niveauRanges: readonly TafKravGrafTimeWindow[]
 ): TafKravGrafTimeWindow[] => {
   const boundaries = new Set<ISODateString>([range.fra]);
   const dayAfterRange = getDayAfterIso(range.til);
@@ -169,7 +170,7 @@ const splitRangeByGraphSamples = (
     if (afterMonth) boundaries.add(afterMonth);
   }
 
-  for (const source of incomeSourceRanges) {
+  for (const source of niveauRanges) {
     const fra = maxISO(source.fra, range.fra);
     const til = minISO(source.til, range.til);
     if (fra > til) continue;
@@ -485,10 +486,11 @@ export const eoSnapshotToTafKravGrafDocument = (
   const useWholeKronerForMidlertidigtEet = tafCalculationInput.values.midlertidigtEetFraEetSiden === 'Ja';
   // Navnet er kun visning: to ansættelser kan hedde det samme uden at være samme indtægtskilde.
   const seriesById = new Map<string, SeriesAccumulator>();
+  const niveauRanges = [...incomeSourceRanges, ...(incomeContext?.loenpakker.ferietillaegPerioder ?? [])];
   const benefitRankByType = new Map<string, number>();
 
   for (const sourceRange of sourceRanges) {
-    for (const sampleRange of splitRangeByGraphSamples(sourceRange, incomeSourceRanges)) {
+    for (const sampleRange of splitRangeByGraphSamples(sourceRange, niveauRanges)) {
       const divisor = resolveUnitDivisor(sampleRange, unit, incomeContext);
       if (divisor <= 0) continue;
       const income = buildIncomeForRanges(
