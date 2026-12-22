@@ -90,7 +90,7 @@ export const beregnAarsloenLoenpakke = (
     oevrigt += parseAmount(row.col5);
     if (pensionsgivende === 0 && ikkePensionsgivende === 0) continue;
     for (const { andel, dage, ydelser } of andeleFor(row)) {
-      const beskrevet = beskrivYdelser(ydelser);
+      const beskrevet = beskrivYdelser(ydelser, harIkkePensionsgivende);
       const noegle = JSON.stringify(beskrevet);
       const fundet = perioder.get(noegle);
       const periode: Periode = fundet ?? {
@@ -102,7 +102,7 @@ export const beregnAarsloenLoenpakke = (
       };
       if (fundet === undefined) {
         perioder.set(noegle, periode);
-        brugte.push(...ydelser);
+        brugte.push(...ydelser.filter(({ art }) => harIkkePensionsgivende || art !== 'pensionAfArbejdstidstillaeg'));
       } else if (dage !== undefined && fundet.dage !== undefined) {
         fundet.dage = {
           fra: dage.fra < fundet.dage.fra ? dage.fra : fundet.dage.fra,
@@ -112,7 +112,12 @@ export const beregnAarsloenLoenpakke = (
       periode.loen[0].beloeb += pensionsgivende * andel;
       if (harIkkePensionsgivende) periode.loen[1].beloeb += ikkePensionsgivende * andel;
       resolveYdelseslinjer({ pensionsgivende: pensionsgivende * andel, ikkePensionsgivende: ikkePensionsgivende * andel }, ydelser)
-        .forEach(({ uafrundet }, index) => { periode.ydelser[index].beloeb += uafrundet; });
+        // En række uden ikke-pensionsgivende løn har færre linjer end perioden, så linjerne findes på navnet.
+        .forEach(({ ydelse, uafrundet }) => {
+          const post = periode.ydelser.find(({ navn }) => navn === ydelse);
+          if (post === undefined) throw new Error(`Perioden mangler linjen «${ydelse}»`);
+          post.beloeb += uafrundet;
+        });
     }
   }
   if (perioder.size === 0) return undefined;

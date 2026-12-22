@@ -57,6 +57,39 @@ describe('«Sådan beregnes lønnen»', () => {
     expect(afsnit(HK, { ...BEGGE, svar: 'Nej' })?.map(([titel]) => titel)).toEqual([undefined]);
   });
 
+  it('viser pension af aften-/nattillæg som sin egen linje med tillæggene som grundlag og aftalen som kilde', () => {
+    const SOSU: OffentligLoenejer = { harOverenskomst: true, overenskomstId: 'sosu-overenskomsten' };
+    const SYGEPLEJERSKE: OffentligLoenejer = { harOverenskomst: true, overenskomstId: 'sygeplejerske-overenskomsten' };
+    expect(afsnit(SOSU, BEGGE)).toEqual([
+      ['Uarbejdsdygtig', [
+        ['Pension', '15,29 %', 'Pensionsgivende løn'],
+        ['Pension af arbejdstidstillæg', '8,15 %', 'Ikke-pensionsgivende løn'],
+        ['Feriegodtgørelse', '15,00 %', 'Al løn og en tredjedel af pensionen'],
+        ['Forhøjelse af ferietillæg', '1,48 %', 'Al løn'],
+      ]],
+      ['Delvist uarbejdsdygtig', [
+        ['Pension', '15,29 %', 'Pensionsgivende løn'],
+        ['Pension af arbejdstidstillæg', '8,15 %', 'Ikke-pensionsgivende løn'],
+        ['Særlig feriegodtgørelse (ferietillæg)', '2,48 %', 'Al løn'],
+      ]],
+    ]);
+    expect(raekker(SYGEPLEJERSKE)).toEqual([
+      ['Pension', '14,66 %', 'Pensionsgivende løn'],
+      ['Pension udbetalt som løn', '0,34 %', 'Pensionsgivende løn'],
+      ['Pension af arbejdstidstillæg', '8,15 %', 'Ikke-pensionsgivende løn'],
+      ['Særlig feriegodtgørelse (ferietillæg)', '2,83 %', 'Al løn'],
+    ]);
+    // Før 2026 er satsen den laveste af to, og det står i henvisningen.
+    expect(resolveLoenoversigt(SOSU, { ...DECEMBER_2026, dato: iso('2025-12-31') })?.kilder[0]).toContain(
+      '73.01 Overenskomst for social- og sundhedspersonale, OK24: § 11, stk. 1-2; § 11, stk. 8a (weekendtillæg, den laveste af to satser)',
+    );
+    // De øvrige faggrupper har ingen pension af tillæggene.
+    for (const navn of ['paedagog', 'paedagogmedhjaelper', 'akademiker']) {
+      expect(raekker({ harOverenskomst: true, overenskomstId: `${navn}-overenskomsten` })?.map(([ydelse]) => ydelse))
+        .not.toContain('Pension af arbejdstidstillæg');
+    }
+  });
+
   it('siger kun, at udbetaling af pension er uden betydning, når det er sandt', () => {
     const UDBETALES = 'Pension over 15,00 % kan udbetales som løn. ';
     expect(pensionsnote(HK, DECEMBER_2026)).toBe(`${UDBETALES}Det ændrer ikke den samlede løn.`);

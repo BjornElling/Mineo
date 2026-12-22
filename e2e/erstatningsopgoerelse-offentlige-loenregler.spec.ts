@@ -190,6 +190,109 @@ test.describe('Erstatningsopgørelse – offentlige lønregler', () => {
     expect(externalRequests).toEqual([]);
   });
 
+  test('de fem øvrige kommunale overenskomster findes på nummeret og viser hver deres satser', async ({
+    page, runtimeErrors, runtimeSignals, externalRequests,
+  }) => {
+    await hentSag(page, sag({ navnPaaArbejdssted: 'Aarhus Kommune', harOverenskomst: true, overenskomstId: 'hk-kl-administration-it' }));
+    await visFane(page, 'Lønindkomst');
+    // Lønnen er 35.000 kr. Hver ydelse er regnet for sig, og skadelidte er uarbejdsdygtig.
+    for (const [nummer, navn, pension, fritvalg, ferie, samlet, grupper] of [
+      ['60', 'Pædagogoverenskomsten, 60.01 (BUPL / KL)', '15,00 % – pædagoger m.fl.', null, '2,48 %', '46.280,50',
+        ['17,00 % – pædagoger med 15 års beskæftigelse']],
+      ['61', 'Pædagogmedhjælper- og assistentoverenskomsten, 61.01 (FOA / KL)', '14,16 % – pædagogmedhjælpere', '0,00 % – går til pension',
+        '2,48 %', '45.971,80', ['14,16 % – pædagogiske assistenter', '16,45 % – pædagogmedhjælpere fra 55 år, seniorordning som pension']],
+      ['73', 'SOSU-overenskomsten, 73.01 (FOA / KL)', '15,29 % – SOSU-hjælpere, SOSU-assistenter m.fl.', '0,00 % – går til pension',
+        '2,48 %', '46.387,08', ['14,29 % – hjemmehjælpere, sygehjælpere, plejere, plejehjemsassistenter og beskæftigelsesvejledere']],
+      ['70', 'Sygeplejerskeoverenskomsten m.fl., 70.01 (Dansk Sygeplejeråd / KL)', '14,66 % – syge- og sundhedsplejersker',
+        '0,34 % – udbetales som løn', '2,83 %', '46.414,90', ['17,66 % – farmakonomer', '21,00 % – kandidater (protokollat 5)']],
+      ['31', 'Akademikeroverenskomsten, 31.01 (Akademikerne / KL)', '21,00 % – akademikere', '0,00 % – går til pension', '2,48 %', '48.485,50', []],
+    ] as const) {
+      await valg(page, 'Vælg overenskomst').focus();
+      // Det første ciffer passer på flere eller én. Det andet afgør valget, uden at listen åbnes.
+      await page.keyboard.type(nummer);
+      await expect(valg(page, 'Vælg overenskomst')).toHaveValue(navn);
+      await expect(valg(page, 'Pensionssats')).toHaveValue(pension);
+      const fritvalgsliste = valg(page, 'Fritvalg som løn eller pension');
+      if (fritvalg === null) await expect(fritvalgsliste).toHaveCount(0);
+      else await expect(fritvalgsliste).toHaveValue(fritvalg);
+      await expect(valg(page, 'Sats for ferietillæg eller feriegodtgørelse')).toHaveValue(new RegExp(`^${ferie}`));
+      await expect(loenRaekke(page)).toContainText(samlet);
+      await valg(page, 'Pensionssats').click();
+      for (const gruppe of [...grupper, 'Anden sats']) await expect(page.getByRole('option', { name: gruppe, exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
+
+    // Akademikernes egne løntrin står ikke i lønskalaen, og hjælpen siger, hvordan stigningen så beregnes.
+    await vaelg(page, 'Lønudvikling beregnes ud fra', 'Overenskomst');
+    await expect(page.locator('.row--label-right-hover').filter({ hasText: 'Lønoplysninger' })
+      .getByRole('img', { name: /Overenskomsten har sine egne løntrin/ })).toBeVisible();
+    await setFieldValueAndSettle(page.locator('input[name$="offentligLoenTrin"]:visible'), '40');
+    await setFieldValueAndSettle(page.locator('input[name$="offentligLoenGruppe"]:visible'), '1');
+    await visFane(page, 'Beregning');
+    await expect(fejlboks(page)).toHaveCount(0);
+    // 20 af decembers 31 dage: 48.485,50 x 20/31.
+    const pdf = await pdfTekst(await hentDokument(page));
+    for (const tekst of ['31.280,97 kr.', 'Akademikeroverenskomsten, 31.01 (Akademikerne / KL)']) expect(pdf).toContain(tekst);
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
+  test('en SOSU-ansat med aften-/nattillæg får pension af tillæggene på siden og i PDF og Word', async ({
+    page, runtimeErrors, runtimeSignals, externalRequests,
+  }) => {
+    await hentSag(page, sag({ navnPaaArbejdssted: 'Aarhus Kommune', harOverenskomst: true, overenskomstId: 'sosu-overenskomsten' }, 30_000));
+    await visFane(page, 'Lønindkomst');
+    // Uden tillæg: 4.587 + 15 % af 31.529 + 1,48 % af 30.000.
+    await expect(loenRaekke(page)).toContainText('39.760,35');
+    await setFieldValueAndSettle(loenRaekke(page).getByRole('textbox', { name: /Ikke.pens/ }), '2800');
+    // Hertil 8,15 % af 2.800, som med en tredjedel også indgår i feriegodtgørelsen.
+    await expect(loenRaekke(page)).toContainText('43.261,40');
+    await expect(oversigt(page)).toContainText('Pension af arbejdstidstillæg');
+    await expect(oversigt(page)).toContainText('8,15 %');
+
+    await visFane(page, 'Beregning');
+    await expect(fejlboks(page)).toHaveCount(0);
+    const forventet = [
+      'Pension af arbejdstidstillæg: 8,15 % af ikke-pensionsgivende løn', '228,20 kr.', '43.261,40 kr.', '27.910,58 kr.',
+      '73.01 Overenskomst for social- og sundhedspersonale, OK24: § 11',
+    ];
+    const pdf = await pdfTekst(await hentDokument(page));
+    for (const tekst of forventet) expect(pdf).toContain(tekst);
+    await openPage(page, 'Indstillinger');
+    await vaelg(page, 'Download-format for dokumenter', 'Word');
+    await openPage(page, 'Erstatningsopgørelse');
+    await visFane(page, 'Beregning');
+    const xml = await (await JSZip.loadAsync(await hentDokument(page))).file('word/document.xml')?.async('string');
+    const word = (xml ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    for (const tekst of forventet) expect(word).toContain(tekst);
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
+  test('en KL-sag uden pension spærrer, til brugeren skriver 0 %', async ({
+    page, runtimeErrors, runtimeSignals, externalRequests,
+  }) => {
+    await hentSag(page, sag({
+      navnPaaArbejdssted: 'Aarhus Kommune', harOverenskomst: true, overenskomstId: 'kl-overenskomst', ferietillaegSatsvalg: 'ferietillaeg-standard',
+    }));
+    await visFane(page, 'Beregning');
+    const linje = linjer(page).filter({ hasText: 'skriv 0 %, hvis der ikke er pension' });
+    await expect(linje).toHaveCount(1);
+    await expect(hentKnap(page)).toBeDisabled();
+    await linje.getByRole('button').click();
+    await setFieldValueAndSettle(page.locator('input[name$=":pensionPct"]'), '0');
+    // 35.000 + 15,00 % + 1,48 %.
+    await expect(loenRaekke(page)).toContainText('40.768,00');
+    await visFane(page, 'Beregning');
+    await expect(fejlboks(page)).toHaveCount(0);
+    await expect(hentKnap(page)).toBeEnabled();
+    expect(runtimeErrors).toEqual([]);
+    expect(runtimeSignals).toEqual([]);
+    expect(externalRequests).toEqual([]);
+  });
+
   test('en region uden overenskomst spærrer, til området er valgt, og linjen springer til feltet', async ({
     page, runtimeErrors, runtimeSignals, externalRequests,
   }) => {

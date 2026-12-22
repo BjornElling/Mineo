@@ -22,6 +22,8 @@ import {
 } from '../../../../domain/erstatningsopgoerelse/helpers/eoDateReferenceText';
 import { resolveOffentligLoenEnhed, resolveOffentligLoenTypeFromLabel } from '../../../../data/offentligLoenTypes';
 import { resolveAktivOverenskomst } from '../../../../domain/loen/aktivOverenskomst';
+import { EGNE_LOENTRIN_DOKUMENTTEKST } from '../../../../domain/loen/offentligeLoentekster';
+import { harEgneLoentrin } from '../../../../domain/loen/offentligeYdelserForSag';
 import { resolveReguleringBilagKilder } from '../../../../domain/erstatningsopgoerelse/helpers/eoBilagRules';
 import { ansaettelsesforholdNavne, resolveAnsaettelsesforholdNavn } from '../../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
 import {
@@ -446,6 +448,7 @@ export const renderReguleringSection = (ctx: ReguleringSectionContext): void => 
       const gruppe = ansaettelsesforhold.offentligLoenGruppe;
       if (typeof trin === 'number' && typeof gruppe === 'number') {
         writeLabelValueLine('Indplacering', `Løntrin ${trin}, gruppe ${gruppe}`);
+        if (harEgneLoentrin(ansaettelsesforhold.overenskomstId)) writer.writeWrappedText(EGNE_LOENTRIN_DOKUMENTTEKST);
 
         const ekstraGrundloen = amountValueToNumber(ansaettelsesforhold.offentligLoenEkstraGrundloen);
         // Beløbet vises i den enhed, det er angivet i, og – når den afviger fra «Ansættelse» – med den

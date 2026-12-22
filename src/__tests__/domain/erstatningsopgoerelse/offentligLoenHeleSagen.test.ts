@@ -51,7 +51,11 @@ describe('en sats, der mangler', () => {
   it('spærrer ikke, når satsen findes: egen sats før den tidligste, 0 % pension og kun ferietillæg i 2028', () => {
     expect(regn({ ...LAERER, ferietillaegSatsvalg: 'andenSats', feriePct: 1.5 }, '2014-05').fejl).toEqual([]);
     // 40.000 + 15 % + (2 − 1) %.
-    expect(regn({ overenskomstId: 'kl-overenskomst', feriePct: 2, pensionPct: 0 }, '2026-12').foerLoenKr).toBe(46_400);
+    for (const overenskomstId of ['kl-overenskomst', 'rltn-overenskomst']) {
+      const resultat = regn({ overenskomstId, feriePct: 2, pensionPct: 0 }, '2026-12');
+      expect(resultat.fejl).toEqual([]);
+      expect(resultat.foerLoenKr).toBe(46_400);
+    }
     expect(regn(LAERER, '2028-01', DELVIST).fejl).toEqual([]);
   });
 });
@@ -152,7 +156,10 @@ describe('Årsløn', () => {
     expect(regn(LAERER, '2026-12', DELVIST).foerLoenKr).toBe(48_648);
   });
 
-  it('spærrer med besked, når en KL-sag ikke har pensionen', () => {
+  it('spærrer med besked, når en KL-sag ikke har pensionen, og 0 % ophæver spærringen', () => {
+    const udenPension = aarsloen({ overenskomstId: 'kl-overenskomst', feriePct: 2, pensionPct: 0 });
+    expect(udenPension.fieldIssues).toEqual([]);
+    expect(udenPension.calculation?.beregnetAarsloen).toBeCloseTo(12 * 40_800, 2);
     const resultat = aarsloen({ overenskomstId: 'kl-overenskomst', feriePct: 2 });
     expect(resultat.calculation).toBeNull();
     expect(resultat.tabelSatserUkendte).toBe(true);

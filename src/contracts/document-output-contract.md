@@ -456,7 +456,8 @@ dokument som en privat. `offentligeLoenpakkerDokumenter.test.ts` læser opstilli
 
 1. **Én linje pr. ydelse** med navn, sats, grundlag og beløb. `domain/loen/ydelseslinjer.ts` er eneste kilde til linjerne for siden,
    beregningsgrundlaget, bilagene og Årsløn. Satserne lægges aldrig sammen i teksten, fordi de har hvert sit grundlag. «(uden løn
-   under ferie)» står kun, når der er trukket noget fra.
+   under ferie)» står kun, når der er trukket noget fra. «Pension af arbejdstidstillæg» og dens kilde står kun, når der er
+   ikke-pensionsgivende løn, og aldrig i reguleringen.
 2. **De viste beløb summerer til den viste sum på øren.** I Årsløn afrundes rækkerne hver for sig, så en rest på få øre fordeles på de
    linjer, den flytter mindst (`aarsloenLoenpakke.ts`).
 3. **Indekset er forholdet mellem to viste lønpakker.** Bilaget «Regulering» stiller en pakke op for hver dato, en sats eller lønnen
@@ -466,7 +467,8 @@ dokument som en privat. `offentligeLoenpakkerDokumenter.test.ts` læser opstilli
 4. **Bilaget «Lønindkomst»** viser samme opstilling som «Sådan beregnes lønnen» på siden, med én tabel pr. tilstand, når ydelserne er
    forskellige. Ved angivet løn vises satserne i perioder.
 5. **Under tabellen** står noterne og «Kilder til satserne» med aftalens nummer og paragraf. En sats, der ikke er kontrolleret mod kilden,
-   og en sats, brugeren selv har skrevet, har ingen kilde. Overskriften må derfor ikke love, at alle satser er nævnt.
+   og en sats, brugeren selv har skrevet, har ingen kilde. Overskriften må derfor ikke love, at alle satser er nævnt. Kilden er den
+   aftale, satsen er fastsat i. En fælles sats henviser til den fælles aftale og aldrig til én faggruppes overenskomst.
 6. **Sygeferiegodtgørelsen** nævner ikke pension, fordi der ikke beregnes pension af ferieydelser (`resolveSfggPensionstekster`).
 7. **Tabellens kolonner har faste bredder** (`ydelsestabel.ts`). Word måler ikke teksten og ville ellers brække ydelsernes navne.
 

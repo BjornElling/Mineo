@@ -5,11 +5,12 @@
  * ikke komme til at følge hver sin regel.
  */
 
-import type { Regelsaet, Satsgruppe } from '../../data/offentligeLoenregler';
+import { medGruppensRegler, type Regelsaet, type Satsgruppe } from '../../data/offentligeLoenregler';
 import { OFFENTLIGE_LOENREGLER } from '../../data/offentligeLoenreglerRegister';
-import type { Ansaettelsesform, JaNej } from '../../schemas/formSchemas';
+import type { Ansaettelsesform, JaNej, StandardLoenTableRow } from '../../schemas/formSchemas';
 import { isoToDanish, type ISODateString } from '../../types/branded';
 import { getDayAfterIso, getDayBeforeIso } from '../../utils/isoDateHelpers';
+import { parseAmount } from '../../utils/numberParsing';
 import { roundByMethod } from '../../utils/rounding';
 import type { Loenpakke } from './ferieydelse';
 import { resolveFerieYdelse } from './feriePctYdelse';
@@ -38,9 +39,14 @@ export type OffentligLoenejer = Arbejdsgivervalg & Readonly<{
   fritvalgPct?: number | undefined;
   pensionPct?: number | undefined;
   shSoPct?: number | undefined;
+  /** Lønrækkerne, når ansættelsen har dem. Her læses kun, om der er ikke-pensionsgivende løn. */
+  indtaegtsoplysningerTableData?: readonly Pick<StandardLoenTableRow, 'col4'>[] | undefined;
   /** Se {@link medReguleringssatser}. Er aldrig et felt i sagen. */
   maalerKunStigningen?: true;
 }>;
+
+/** Valgene, som pension og fritvalg afhænger af. */
+export type OffentligeSatsvalg = Pick<OffentligLoenejer, 'ansaettelsesform' | 'pensionSatsvalg' | 'fritvalgSatsvalg'>;
 
 /** Valgene, der afgør reglerne. `null`, når de private gælder; så er de uden betydning. */
 export const resolveLoenregelfelter = (ejer: OffentligLoenejer): readonly unknown[] | null =>
@@ -49,13 +55,24 @@ export const resolveLoenregelfelter = (ejer: OffentligLoenejer): readonly unknow
     ejer.pensionSatsvalg, ejer.fritvalgSatsvalg, ejer.ferietillaegSatsvalg,
   ];
 
-/** Regelsættet for en offentligt ansat. `undefined`, når de private regler gælder, eller valget ikke er truffet. */
-export const resolveOffentligtRegelsaet = (valg: Arbejdsgivervalg): Regelsaet | undefined => {
+/**
+ * Regelsættet, som det gælder for ansættelsen, dvs. med den valgte pensionsgruppes egne regler ({@link medGruppensRegler}).
+ * `undefined`, når de private regler gælder, eller valget ikke er truffet.
+ */
+export const resolveOffentligtRegelsaet = (
+  valg: Arbejdsgivervalg & Pick<OffentligLoenejer, 'ansaettelsesform' | 'pensionSatsvalg'>,
+): Regelsaet | undefined => {
   const regler = resolveGaeldendeLoenregler(valg);
-  return regler.slags === 'offentlig' ? regler.regelsaet : undefined;
+  return regler.slags === 'offentlig'
+    ? medGruppensRegler(regler.regelsaet, valg.pensionSatsvalg, valg.ansaettelsesform === 'Timelønnet')
+    : undefined;
 };
 
 export const erOffentligtLoenreguleret = (valg: Arbejdsgivervalg): boolean => resolveOffentligtRegelsaet(valg) !== undefined;
+
+/** Har overenskomsten sine egne løntrin? Så er det valgte trin blot det trin på KL's lønskala, der har samme grundløn. */
+export const harEgneLoentrin = (overenskomstId: string | undefined): boolean =>
+  resolveOffentligtRegelsaet({ harOverenskomst: true, overenskomstId })?.egneLoentrin === true;
 
 /**
  * Hvad feriesatsen er:
@@ -103,6 +120,7 @@ const ydelserFor = (
     fritvalgPct: ejer.fritvalgPct ?? (svar === undefined ? 0 : undefined),
     shSoPct: ejer.shSoPct,
     maalerKunStigningen: ejer.maalerKunStigningen,
+    udenIkkePensionsgivendeLoen: (ejer.indtaegtsoplysningerTableData ?? []).every(({ col4 }) => parseAmount(col4) === 0),
   });
 };
 
@@ -161,8 +179,10 @@ export const resolveOffentligeSkaeringsdatoer = (
   fra: ISODateString,
   til: ISODateString,
 ): readonly ISODateString[] => {
-  const regelsaet = resolveOffentligtRegelsaet(valg);
-  return regelsaet === undefined ? [] : hentSkaeringsdatoer(regelsaet).filter((dato) => dato > fra && dato <= til);
+  const regler = resolveGaeldendeLoenregler(valg);
+  return regler.slags === 'offentlig'
+    ? hentSkaeringsdatoer(regler.regelsaet).filter((dato) => dato > fra && dato <= til)
+    : [];
 };
 
 /** Kender overenskomsten ferieydelsen, uden at brugeren skriver en sats? */
@@ -296,8 +316,10 @@ export type Satsindtastning = 'pensionPct' | 'pensionSatsvalg' | 'fritvalgPct' |
 /** Procentfeltet, når brugeren selv skriver satsen, ellers listen. En ukendt sats uden begge dele rettes ved reglerne. */
 const resolveSatsindtastning = (ejer: OffentligLoenejer, { felt, aarsag }: Pick<Satsmangel, 'felt' | 'aarsag'>): Satsindtastning => {
   const regelsaet = resolveOffentligtRegelsaet(ejer);
+  if (regelsaet === undefined || felt === 'regler' || felt === 'arbejdstidstillaeg') return 'regler';
+  if (felt === 'fritvalg' && regelsaet.fritvalg?.slags === 'pensionOverTaerskel') return 'fritvalgSatsvalg';
   // En uafklaret eller ophørt sats kan ikke rettes ved at vælge en anden.
-  if (regelsaet === undefined || felt === 'regler' || aarsag === 'uafklaret' || aarsag === 'ophoert') return 'regler';
+  if (aarsag === 'uafklaret' || aarsag === 'ophoert') return 'regler';
   if (felt === 'ferieydelse') return erFeriesatsBrugerens(ejer) ? 'feriePct' : 'ferietillaegSatsvalg';
   if (felt === 'fritvalg') {
     return regelsaet.fritvalg?.slags === 'tillaeg' && erProcentfeltRelevant('fritvalgPct', ejer) ? 'fritvalgPct' : 'fritvalgSatsvalg';
@@ -347,7 +369,10 @@ export const beskrivSatsmangler = (ejer: OffentligLoenejer, mangler: readonly Sa
       ? indtastning === 'pensionSatsvalg'
         ? 'Vælg arbejdsgivers pensionsbidrag.'
         : 'Angiv arbejdsgivers pensionsbidrag – skriv 0 %, hvis der ikke er pension.'
-      : forklaring;
+      : `${forklaring}${felt === 'arbejdstidstillaeg'
+        ? ' Angiv i stedet tillæggene som beløb.'
+        // Valget af udbetaling er brugerens; uden det går hele bidraget til pension.
+        : felt === 'fritvalg' && indtastning === 'fritvalgSatsvalg' && aarsag !== 'ophoert' ? ' Vælg «Går til pension».' : ''}`;
     return {
       felt: indtastning,
       aarsag,

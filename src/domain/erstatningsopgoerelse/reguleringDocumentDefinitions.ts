@@ -21,7 +21,7 @@
  * navne og tre id'er i `CONSUMER_DOCUMENT_OUTPUTS`, og at skjule dem bag ét id ville bryde
  * katalogets "ét id = ét output"-invariant og dermed completeness-testen.
  */
-import type { OffentligLoenejer } from '../loen/offentligeYdelserForSag';
+import type { OffentligeSatsvalg } from '../loen/offentligeYdelserForSag';
 import { getReguleringsDatoIntervalForOverenskomst, isOffentligOverenskomstId, resolveOverenskomstDisplay } from '../../data/overenskomstRates';
 import { getReguleringsDatoIntervalForKlLoenaftaler } from '../../data/klLoenaftaler';
 import { getReguleringsDatoIntervalForKRL, isKRLSatstabelId, type KRLSatstabelId } from '../../data/krlRates';
@@ -88,7 +88,7 @@ type LoenudviklingSource = Readonly<{
   offentligLoenType: string | undefined;
   offentligLoenTrin: number | undefined;
   offentligLoenGruppe: number | undefined;
-  offentligeSatsvalg: Pick<OffentligLoenejer, 'pensionSatsvalg' | 'fritvalgSatsvalg'>;
+  offentligeSatsvalg: OffentligeSatsvalg;
   offentligLoenEkstraGrundloen: AmountValue | undefined;
   offentligLoenEkstraGrundloenAngivesPer: 'Time' | 'Måned' | undefined;
   /** Etiketten for det valgte overenskomst-id. Bevidst scope-specifik – se `resolveCaseOverenskomstLabel`. */
@@ -132,6 +132,7 @@ const readCaseSource = (reader: InputReader): LoenudviklingSource => {
     offentligLoenTrin: readOptional(reader, f.offentligLoenTrin.bind()),
     offentligLoenGruppe: readOptional(reader, f.offentligLoenGruppe.bind()),
     offentligeSatsvalg: {
+      ansaettelsesform: readOptional(reader, f.ansaettelsesform.bind()),
       pensionSatsvalg: readOptional(reader, f.pensionSatsvalg.bind()),
       fritvalgSatsvalg: readOptional(reader, f.fritvalgSatsvalg.bind()),
     },
@@ -155,6 +156,7 @@ const readEmploymentSource = (reader: InputReader, employmentId: string): Loenud
     offentligLoenTrin: readOptional(reader, f.offentligLoenTrin.bind(employmentId)),
     offentligLoenGruppe: readOptional(reader, f.offentligLoenGruppe.bind(employmentId)),
     offentligeSatsvalg: {
+      ansaettelsesform: readOptional(reader, f.ansaettelsesform.bind(employmentId)),
       pensionSatsvalg: readOptional(reader, f.pensionSatsvalg.bind(employmentId)),
       fritvalgSatsvalg: readOptional(reader, f.fritvalgSatsvalg.bind(employmentId)),
     },
@@ -377,7 +379,7 @@ export type ReguleringDocumentInput = ReguleringCommonInput & Readonly<{
   offentligLoenType: string | undefined;
   offentligLoenTrin: number | undefined;
   offentligLoenGruppe: number | undefined;
-  offentligeSatsvalg: Pick<OffentligLoenejer, 'pensionSatsvalg' | 'fritvalgSatsvalg'>;
+  offentligeSatsvalg: OffentligeSatsvalg;
   offentligLoenEkstraGrundloen: number | undefined;
   offentligLoenEkstraGrundloenAngivesPer: 'Time' | 'Måned' | undefined;
 }>;

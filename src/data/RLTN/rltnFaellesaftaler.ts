@@ -20,12 +20,6 @@ const forligOk24 = (sted: string): Kilde => ({
   link: 'https://lawinsider.com/da/contracts/i7aYVOAavg0',
   status: 'forlig',
 });
-const akademikere2024 = (sted: string): Kilde => ({
-  dokument: '33.01.1 Overenskomst for akademikere ansat i regioner, OK24',
-  sted,
-  link: 'https://djoef.dk/-/media/documents/k/kontrakter-og-overenskomster/region/overenskomster/overenskomst-for-akademikere-ansat-i-regioner-2024.pdf',
-  status: 'faerdigTekst',
-});
 const forligOk26 = (sted: string): Aftalekilde => ({
   dokument: 'Forlig mellem RLTN og Forhandlingsfællesskabet, OK26',
   sted,
@@ -48,7 +42,8 @@ export const RLTN_FAELLESAFTALER: Omraaderegler = {
       serie: {
         trin: [
           { fraOgMed: iso('2020-01-01'), pct: 1.95, kilde: ferie2020('OK 11.04.1 § 25 og OK 11.04.3 § 32') },
-          { fraOgMed: iso('2024-05-01'), pct: 2.49, kilde: akademikere2024('§ 16, stk. 2') },
+          // Samme sats står trykt i overenskomsten for akademikere i regioner (33.01.1 § 16, stk. 2), men den gælder kun dem.
+          { fraOgMed: iso('2024-05-01'), pct: 2.49, kilde: forligOk24('Pkt. 9 (OK 11.04.3 § 32 sammen med OK 11.04.1 § 25)') },
         ],
         ophoer: UDGANG_2027,
       },

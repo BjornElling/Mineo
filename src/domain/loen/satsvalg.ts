@@ -6,7 +6,7 @@
  * efter fritvalgsvalget og omvendt, uden at det ene valg ændrer det andet.
  */
 
-import type { Fritvalgsvalg, Regelsaet, Satsgruppe } from '../../data/offentligeLoenregler';
+import { fritvalgsforvalgPaa, type Fritvalgsvalg, type Regelsaet, type Satsgruppe } from '../../data/offentligeLoenregler';
 import { OFFENTLIGE_LOENREGLER } from '../../data/offentligeLoenreglerRegister';
 import type { JaNej } from '../../schemas/formSchemas';
 import type { ISODateString } from '../../types/branded';
@@ -123,9 +123,15 @@ const pensionsfelt = (ejer: OffentligLoenejer, kontekst: Satsfeltkontekst, grupp
 
 const FRITVALG_TEKST: Readonly<Record<Fritvalgsvalg, string>> = { gaarTilPension: 'Går til pension', udbetalesSomLoen: 'Udbetales som løn' };
 
+const INTET_FRITVALG: Satsfeltvisning = {
+  slags: 'laast', pct: 0, forklaring: 'Hele pensionsbidraget går til pension. Der er intet frit valg med den valgte pensionssats.',
+};
+
 type Fritvalgsliste = Exclude<NonNullable<Regelsaet['fritvalg']>, Readonly<{ slags: 'egenSats' }>>;
 
-const fritvalgsfelt = (ejer: OffentligLoenejer, kontekst: Satsfeltkontekst, { slags, forvalg }: Fritvalgsliste): Satsfeltvisning => {
+const fritvalgsfelt = (ejer: OffentligLoenejer, kontekst: Satsfeltkontekst, fritvalg: Fritvalgsliste): Satsfeltvisning => {
+  const { slags } = fritvalg;
+  const forvalg = fritvalgsforvalgPaa(fritvalg, kontekst.dato);
   const satsFor = (valg: Fritvalgsvalg): number | undefined => {
     // Den del af pensionen, der udbetales, kan ikke siges, før pensionen er kendt.
     if (slags === 'pensionOverTaerskel' && valg === 'udbetalesSomLoen'
@@ -212,12 +218,19 @@ export const resolveOffentligeSatsfelter = (
   return {
     pension: pension.slags === 'egenSats'
       ? { slags: 'aabent', noter: [PENSION_ER_HELE_BIDRAGET] }
-      : pensionsfelt(ejer, kontekst, pension.grupper, pension.forvalgt),
+      : pensionsfelt(
+        ejer,
+        kontekst,
+        pension.grupper.filter(({ kunMaanedsloennede }) => !kunMaanedsloennede || ejer.ansaettelsesform !== 'Timelønnet'),
+        pension.forvalgt,
+      ),
     fritvalg: ordningenGaelder
       ? efterOrdningen('fritvalg')
-      : fritvalg === undefined || fritvalg.slags === 'egenSats'
-        ? { slags: 'aabent', noter: [] }
-        : fritvalgsfelt(ejer, kontekst, fritvalg),
+      : fritvalg === undefined
+        ? INTET_FRITVALG
+        : fritvalg.slags === 'egenSats'
+          ? { slags: 'aabent', noter: [] }
+          : fritvalgsfelt(ejer, kontekst, fritvalg),
     ferieydelse: ordningenGaelder ? efterOrdningen('ferieydelse') : feriefelt(ejer, kontekst),
     shSo: shSoFelt(ejer, ejer.loenPaaHelligdage),
   };

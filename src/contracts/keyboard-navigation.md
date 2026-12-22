@@ -4,7 +4,7 @@
 **Type:** Tværgående kontrakt
 **Gælder for:** Hele Mineo applikationen
 **Målgrænser:** `Container`, fælles felt-editor og grid-navigation
-**Senest verificeret mod kode:** 2026-12-09
+**Senest verificeret mod kode:** 2026-12-22
 
 ---
 
@@ -192,6 +192,10 @@ mellem matchene i menurækkefølgen og wrapper til det første. Et andet tegn, b
 sekvens. Dividers og deaktiverede options springes over.
 
 I en åben dropdown må gentagne matchende tegn fortsat cirkulere mellem match i den samme menurækkefølge.
+
+**Overenskomstens nummer.** Står der et nummer i optionens tekst («SOSU-overenskomsten, 73.01 (FOA / KL)»), kan den også findes på det.
+Cifre tastet i træk hører til samme nummer, og punktummet er valgfrit. En åben liste markerer det første match. En lukket liste vælger
+først, når cifrene passer på netop én overenskomst, så en forkert aldrig vælges undervejs (`findNumberMatches`).
 
 ---
 

@@ -35,6 +35,23 @@ describe('en korrekt sag har ingen advarsel', () => {
   ])('%s', (_navn, kontrol) => {
     expect(resolveArbejdsgiveradvarsel(kontrol)).toBeUndefined();
   });
+
+  it.each([
+    ['paedagog-overenskomsten', 'Pædagogoverenskomsten, 60.01 (BUPL / KL)'],
+    ['paedagogmedhjaelper-overenskomsten', 'Pædagogmedhjælper- og assistentoverenskomsten, 61.01 (FOA / KL)'],
+    ['sosu-overenskomsten', 'SOSU-overenskomsten, 73.01 (FOA / KL)'],
+    ['sygeplejerske-overenskomsten', 'Sygeplejerskeoverenskomsten m.fl., 70.01 (Dansk Sygeplejeråd / KL)'],
+    ['akademiker-overenskomsten', 'Akademikeroverenskomsten, 31.01 (Akademikerne / KL)'],
+  ])('%s passer til en kommune, men ikke til en region eller et privat firma', (overenskomstId, navn) => {
+    const sag: Arbejdsgiverkontrol = { ...HK, overenskomstId, navnPaaArbejdssted: 'Aarhus Kommune' };
+    expect(vurder(sag)).toBeUndefined();
+    expect(vurder({ ...sag, navnPaaArbejdssted: 'Region Sjælland' })).toEqual({
+      tekst: 'Overenskomsten gælder en kommune, men navnet «Region Sjælland» tyder på en offentlig arbejdsgiver (region). Kontrollér overenskomsten.',
+      felter: ['overenskomstId'],
+    });
+    expect(vurder({ ...sag, arbejdsgiver: undefined, navnPaaArbejdssted: 'Hansen ApS' })?.felter).toEqual(['arbejdsgiver']);
+    expect(vurder({ ...sag, arbejdsgiver: 'Privat', navnPaaArbejdssted: undefined })?.tekst).toContain(`overenskomsten «${navn}» er offentlig`);
+  });
 });
 
 describe('angivet som privat, men oplysningerne peger på en offentlig', () => {
@@ -62,7 +79,7 @@ describe('angivet som privat, men oplysningerne peger på en offentlig', () => {
 
   it('en offentlig overenskomst kan være rigtig for en selvejende institution, og dens satser nævnes ikke oveni', () => {
     expect(vurder({ ...HK, arbejdsgiver: 'Privat', egneSatser: [{ pensionPct: 17, ferietillaegPct: 2.48 }] })).toEqual({
-      tekst: `${INDLEDNING}overenskomsten «Overenskomst for administration og IT mv. (HK / KL)» er offentlig. `
+      tekst: `${INDLEDNING}overenskomsten «Overenskomst for administration og IT mv., 30.11 (HK / KL)» er offentlig. `
         + 'Det kan være rigtigt, fx for en selvejende institution. Kontrollér, om arbejdsgiveren er offentlig.',
       felter: ['overenskomstId'],
     });

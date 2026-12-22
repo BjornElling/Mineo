@@ -14,6 +14,11 @@ export const round0 = (v: number): number => roundByMethod(v, 0, 'halfAwayFromZe
 export const round2 = (v: number): number => roundByMethod(v, 2, 'halfAwayFromZero');
 export const round3 = (v: number): number => roundByMethod(v, 3, 'halfAwayFromZero');
 export const round4 = (v: number): number => roundByMethod(v, 4, 'halfAwayFromZero');
+/**
+ * Fjerner regnestøjen fra et beløb, der er lagt sammen dag for dag, før det afrundes til øre. 6.104,2949999999 kr. er
+ * 6.104,295 kr. og skal blive til 6.104,30 kr. i alle måneder, uanset hvor mange dage de har.
+ */
+export const round6 = (v: number): number => roundByMethod(v, 6, 'halfAwayFromZero');
 export const roundNearest1000 = (v: number): number => roundByMethod(v / 1000, 0, 'halfAwayFromZero') * 1000;
 export const ceil0 = (v: number): number => roundByMethod(v, 0, 'ceil');
 

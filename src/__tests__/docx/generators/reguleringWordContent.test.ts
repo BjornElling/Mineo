@@ -78,6 +78,35 @@ describe('regulering → Word-indhold', () => {
     expect(text).toContain(ILON12_DISCONTINUED_NOTE);
   });
 
+  it('viser den timelønnedes hele pension og den månedslønnedes delte, og forklarer løntrinnet på 70.01', async () => {
+    const skriv = async (overenskomstId: string, ansaettelsesform: 'Månedslønnet' | 'Timelønnet') => {
+      const { documentXml } = await renderWordDocument((session) => generateReguleringDocument(session, {
+        overenskomstLabel: 'Overenskomsten',
+        loenudviklingBasis: 'Overenskomst',
+        overenskomstId,
+        statistikModelLabel: undefined,
+        interval: { fraDato: '01-10-2025' as DanishDateString, tilDato: '31-12-2025' as DanishDateString },
+        applyAlmindeligLoenPaaShDageRegel: false,
+        offentligLoenType: 'Månedsløn',
+        offentligLoenTrin: 30,
+        offentligLoenGruppe: 1,
+        offentligeSatsvalg: { ansaettelsesform },
+        visBrevhoved: false,
+      }));
+      return xmlToPlainText(documentXml);
+    };
+    const maaned = await skriv('sosu-overenskomsten', 'Månedslønnet');
+    for (const del of ['Fritvalg', '1,29 %', '14,00 %']) expect(maaned).toContain(del);
+    const time = await skriv('sosu-overenskomsten', 'Timelønnet');
+    expect(time).toContain('15,29 %');
+    expect(time).not.toContain('Fritvalg');
+
+    const EGNE_TRIN = 'Overenskomsten har sine egne løntrin.';
+    expect(await skriv('sygeplejerske-overenskomsten', 'Månedslønnet')).toContain(EGNE_TRIN);
+    expect(await skriv('akademiker-overenskomsten', 'Månedslønnet')).toContain(EGNE_TRIN);
+    expect(maaned).not.toContain(EGNE_TRIN);
+  });
+
   // Afklaringslog 10a: forhøjet grundløn vises i sin gemte enhed og omregnet til «Ansættelse»-enheden.
   it.each([
     ['Timeløn', 'Måned', 'Forhøjelsen udgør 1.000,00 kr./måned / 160,33 = 6,24 kr./time.'],

@@ -42,7 +42,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | K3 | Tilslutning på alle flader (K §7.5) | Gennemført |
 | K4a | Brugerflade: arbejdsgiver, satslister, advarsler og oversigt (K §8.1–8.5) | Gennemført |
 | K4b | Dokumenter (K §8.3) | Gennemført |
-| K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Ikke begyndt |
+| K5 | 60.01, 61.01, 73.01, 70.01 og 31.01 | Gennemført |
 | K6 | Dokumentation; KL-planen slettes | Ikke begyndt |
 | R | Uafhængigt review, fuld testkørsel og e2e | Ikke begyndt |
 
@@ -130,8 +130,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
   ved «Beløb».
 - **Omlægning.** Filversionen er 3.20. `omlaegSag` (`persistence/eoOmlaegning.ts`) er eneste indgang for både fil og session og
   omlægger også Årsløn. Læg ikke noget, der bruger overenskomstlisten, i `persistedLoadAdapter.ts`; den følger med i minProcesrente.
-- **K5:** Et nyt regelsæt er én fil i `data/KL/regelsaet/` og én linje i registeret under overenskomstens id. Pension af
-  arbejdstidstillæg bæres af `pensionAfArbejdstidstillaeg` og er prøvet med et opdigtet regelsæt. Fingerprintet i
+- **Nyt regelsæt:** Én fil i `data/KL/regelsaet/` og én linje i registeret under overenskomstens id. Fingerprintet i
   `calculationDataCatalog.test.ts` skal opdateres.
 
 **Fra K3 – tilslutningen**
@@ -178,15 +177,29 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 **Fra K4b – dokumenterne**
 
 - **Én linjekilde.** `domain/loen/ydelseslinjer.ts` danner alle linjer (navn, sats, grundlag, beløb), noter og kilder for side, PDF og Word. En ny
-  ydelse eller et nyt grundlag i K5 kommer med alle steder, når `klLoenpakke.ts` kender den. Reglerne står i `document-output-contract.md` §A13.
+  ydelse eller et nyt grundlag kommer med alle steder, når `klLoenpakke.ts` kender den. Reglerne står i `document-output-contract.md` §A13.
 - **Opstillinger:** `offentligeReguleringspakker.ts` (reguleringens lønpakker, læst af beviset), `aarsloenLoenpakke.ts` (Årsløn over alle rækker),
   `document/generators/ydelsestabel.ts` (tabellen) og `eo/sections/offentligLoenpakkeSection.ts` (bilagene).
-- **K5 – kilder:** «Kilder til satserne» trykker regelsættets `kilde` ordret (`dokument` og `sted`). Skriv dem, så de kan læses af en modpart.
+- **Kilder:** «Kilder til satserne» trykker regelsættets `kilde` ordret (`dokument` og `sted`). Skriv dem, så de kan læses af en modpart.
   Programmets egne noter i parentes, «(kopi)» og «(læst i gengivelse)», skæres væk, og en ikke-genkontrolleret sats nævnes ikke.
-- **K5 – bredder:** Kolonnen «Ydelse» er 50 mm og passer til «Særlig feriegodtgørelse (ferietillæg)». Et længere navn brydes. Se på Word.
-- **K5 – arbejdstidstillæg** er prøvet i beregningen, men ikke i et dokument, for ingen overenskomst har dem endnu.
+- **Bredder:** Kolonnen «Ydelse» er 50 mm og passer til «Særlig feriegodtgørelse (ferietillæg)». Et længere navn brydes. Se på Word.
 - **Tests:** `offentligeLoenpakkerDokumenter.test.ts` læser færdige PDF- og Word-filer og holder dem op mod siden og beviset.
 - **HK-noten** om fritvalg via pension er slettet; `buildYdelsesnoter` skriver den fælles tekst efter tilstanden.
+
+**Fra K5 – fem kommunale overenskomster mere**
+
+- **Data:** `data/KL/regelsaet/60.01.ts`, `61.01.ts`, `70.01.ts`, `73.01.ts` og `31.01.ts`. Id'erne er `paedagog-`, `paedagogmedhjaelper-`,
+  `sygeplejerske-`, `sosu-` og `akademiker-overenskomsten`. Gruppe- og overenskomst-id'er gemmes i `.eo` og må aldrig ændres.
+- **Regler pr. gruppe:** En pensionsgruppe kan have egne regler for fritvalg, midlertidigt løntillæg, supplement, ferietillæg og
+  timelønnedes pension (`egneRegler`, `timeloennet`). `forvalgSkifter` skifter standarden for udbetaling på en dato. `uafklaret` er en
+  sats, kilderne er uenige om; den er en mangel og aldrig 0 %.
+- **Nummeret** indgår i overenskomstens navn, og valglisten kan søges på det (`keyboard-navigation.md` §Dropdown-typeahead).
+- **Tests:** `kommunaleFaggrupper.test.ts` har håndregnede facit og alle skæringsdatoer. `offentligeLoenregler.test.ts` holder regelsættene op mod
+  en tabel, der er skrevet direkte fra kontrolfilen.
+- **K6:** `docs/vejledninger/tilfoej-overenskomst.md` mangler afsnittet om offentlige overenskomster. Skriv det efter mønsteret i `73.01.ts` (enkelt) og
+  `70.01.ts` (mange grupper). Planens §2.4, §2.8, §4 og §5 har satser, der kun må flyttes efter kontrolfilens rettelser; regelsættene
+  følger dem allerede.
+- **R:** Den ikke-pensionsgivende løn er stadig uden for reguleringen, også for SOSU og sygeplejersker, hvor tillæggene er almindelige.
 
 ## Til udvikleren
 
@@ -330,18 +343,14 @@ beløb, når de åbnes, og programmet siger det ikke. Det følger planen.
 
    Kravet falder mest, fordi pensionen ikke længere beregnes af feriegodtgørelse og tillæg. I opdigtede sager med løn i perioden lå
    ændringen for de fleste mellem −0,4 % og +1,5 %. Årsløn ændrer sig højst et par procent.
-2. **Skal afgøres: En sag med KL- eller RLTN-overenskomsten uden pension bliver spærret.** Før regnede programmet et tomt felt
-   som 0 %. Nu står der «Angiv arbejdsgivers pensionsbidrag – skriv 0 %, hvis der ikke er pension». Jeg anbefaler at beholde det, for
-   næsten alle offentligt ansatte har pension, og kravet blev for lavt uden. Alternativet er at skrive 0 % i ældre sager, når de åbnes.
-   Det er den eneste nye spærring, de opdigtede sager viste.
-3. **Timelønnede i kommuner og regioner får det årlige bidrag på 2,35 % fra 2027.** Aftalen nævner det ikke tydeligt for timelønnede. Satsen
+2. **Timelønnede i kommuner og regioner får det årlige bidrag på 2,35 % fra 2027.** Aftalen nævner det ikke tydeligt for timelønnede. Satsen
    er mærket som ikke entydigt belagt.
-4. **Et ferietillæg, brugeren selv har skrevet, følger ikke med op 1. maj 2024.** Samme dag ophører Store Bededagstillægget. I en ældre sag med
+3. **Et ferietillæg, brugeren selv har skrevet, følger ikke med op 1. maj 2024.** Samme dag ophører Store Bededagstillægget. I en ældre sag med
    1,95 % falder lønnen derfor ca. 0,45 % den dag, til brugeren retter satsen eller vælger den på listen.
-5. **Ved tillæg i «Beløb», og når felterne ved angivet løn står tomme,** kender programmet ikke pension og ferietillæg. Reguleringen bruger
+4. **Ved tillæg i «Beløb», og når felterne ved angivet løn står tomme,** kender programmet ikke pension og ferietillæg. Reguleringen bruger
    da områdets almindelige ferietillæg og ingen pension. Den 1. maj 2024 giver det en stigning på ca. 0,07 %.
-6. **Skriver brugeren en sats for søgnehelligdage i en offentlig sag,** lægges den oven i og beregnes af al løn, men ikke af pensionen.
-7. **En sjælden fejl i private sager er rettet.** Med reguleringsformen «KL-lønaftaler» kunne en halv måned give et beløb, der endte på en
+5. **Skriver brugeren en sats for søgnehelligdage i en offentlig sag,** lægges den oven i og beregnes af al løn, men ikke af pensionen.
+6. **En sjælden fejl i private sager er rettet.** Med reguleringsformen «KL-lønaftaler» kunne en halv måned give et beløb, der endte på en
    halv øre. Så stoppede programmet med «intern beregningsfejl», og ingen dokumenter kunne hentes. Alle andre beløb er uændrede.
 
 ### Fra K4a – de nye felter på skærmen
@@ -381,16 +390,52 @@ Ingen beløb er ændret, og private dokumenter er uændrede. Punkterne er valg, 
    delvis uarbejdsdygtighed.
 4. **«Kilder til satserne» er ikke altid komplet.** Ældre satser, som ikke er kontrolleret mod aftalen, og satser, brugeren selv har skrevet, står uden
    kilde. Eksempel: HK's pension på 16,68 % i marts 2024.
-5. **Regionernes almindelige ferietillæg henviser til akademikernes overenskomst (33.01.1),** også for andre faggrupper, fordi satsen er kontrolleret dér.
-   En modpart kan undre sig over det.
-6. **I reguleringen kan indekset i sjældne tilfælde afvige 0,01** fra det, man får ved at dividere de viste summer. Programmet regner med beløb, der ikke
+5. **I reguleringen kan indekset i sjældne tilfælde afvige 0,01** fra det, man får ved at dividere de viste summer. Programmet regner med beløb, der ikke
    er afrundet, og viser dem i hele øre.
-7. **HK's løn falder 0,12 % den 1. januar 2027 for uarbejdsdygtige.** Feriegodtgørelsen går fra 15 % til 12,5 % plus et årligt bidrag på 2,35 %. Det følger
+6. **HK's løn falder 0,12 % den 1. januar 2027 for uarbejdsdygtige.** Feriegodtgørelsen går fra 15 % til 12,5 % plus et årligt bidrag på 2,35 %. Det følger
    aftalen, men ser besynderligt ud i bilaget.
-8. **I Årsløn er en linje nogle gange rettet med en øre eller få.** Hver måned afrundes for sig, og linjerne skal ende på årslønnen.
-9. **En lønpakke i bilaget «Regulering» kan blive delt over to sider.** Programmet kan ikke holde rækker sammen i en tabel.
-10. **Årsløn viser ikke længere satsen for sig,** når de offentlige regler gælder, men «Lønpakken» med sats, grundlag og beløb. Skifter satserne i årets
-    løb, er der en opstilling for hver periode.
+7. **I Årsløn er en linje nogle gange rettet med en øre eller få.** Hver måned afrundes for sig, og linjerne skal ende på årslønnen.
+8. **En lønpakke i bilaget «Regulering» kan blive delt over to sider.** Programmet kan ikke holde rækker sammen i en tabel.
+9. **Årsløn viser ikke længere satsen for sig,** når de offentlige regler gælder, men «Lønpakken» med sats, grundlag og beløb. Skifter satserne i årets
+   løb, er der en opstilling for hver periode.
+
+### Fra K5 – pædagoger, medhjælpere, SOSU, sygeplejersker og akademikere i kommuner
+
+Eksisterende sager er uændrede; de nye overenskomster gælder først, når brugeren vælger dem. Punkterne er valg, hvor planen eller kilderne
+var tavse.
+
+1. **Aften- og nattillæg før 2026 giver lidt for lav pension.** SOSU-ansatte havde én pensionssats for aften og nat og en lavere for weekend, og
+   programmet spørger ikke, hvilke tillæg der er tale om. Det bruger den laveste. Eksempel: 3.000 kr. i nattillæg i 2025 giver 216,90 kr. i pension
+   mod 234,60 kr. I 2024 er forskellen større: 60 kr. mod 180 kr. Fra 2026 er satserne ens.
+2. **En tredjedel af pensionen af tillæggene indgår i feriegodtgørelsen** som anden pension. Aftalerne siger det ikke udtrykkeligt. Pensionen
+   af 3.000 kr. i tillæg øger derfor feriegodtgørelsen med ca. 12 kr. om måneden.
+3. **Timelønnede får ingen pension af arbejdstidstillæg.** For sygeplejersker kan overenskomsten læses sådan, at timelønnede også har
+   den. Er det rigtigt, er kravet for dem lidt for lavt.
+4. **SOSU og medhjælpere fik pension i stedet for løn som standard.** Skiftet gjaldt nyansatte 1. april 2025 og alle andre 1. januar 2026.
+   Programmet bruger 1. januar 2026 for alle. En nyansat fra 2025 kan selv vælge «går til pension».
+5. **Stigningen er regnet uden aften- og weekendtillæg.** Det er samme regel som for alle andre med ikke-pensionsgivende løn, men betyder mere for SOSU og
+   sygeplejersker. Dokumentet siger det.
+6. **Sygeplejersker og akademikere har deres egne løntrin, som programmet ikke kender.** Brugeren vælger det trin på KL's lønskala, der har samme
+   grundløn, og trinnet bruges kun til at måle stigningen. Både siden og dokumentet forklarer det. En anden reguleringsform kan også vælges.
+7. **Nogle satser er udeladt, fordi kilderne mangler eller er uenige.** Vælges en af dem, eller ligger lønnen før den første kendte sats, siger programmet,
+   hvilken sats der mangler, og spærrer dokumenterne. Brugeren kan vælge «Anden sats» og skrive den selv. Det gælder:
+   - pensionen for pædagogmedhjælpere og -assistenter før 1. april 2024, for sygeplejerskeoverenskomsten før 1. april 2016 og for de øvrige tre før 1. april 2022
+   - pension af arbejdstidstillæg for SOSU før 1. april 2024 og for sygeplejersker før 1. april 2018. Her er der intet felt til satsen, og det
+     spærrer kun, når der er skrevet ikke-pensionsgivende løn. Vælges den generelle KL-overenskomst i stedet, skriver brugeren selv
+     satserne, men så beregnes der ingen pension af tillæggene
+   - ferietillægget for kandidater på sygeplejerskeoverenskomsten i 2016
+   - psykomotoriske terapeuters pension fra 2028 og timelønnede hjemmehjælpere, sygehjælpere, plejere m.fl.
+   - hvor meget af pensionen kandidater på sygeplejerskeoverenskomsten kunne få som løn 2022–2025, og hvor meget alle på den overenskomst kan få fra 1. april 2027.
+     Det spærrer kun, når udbetaling som løn er valgt
+   - bygningskonstruktører, som har deres egen overenskomst, og bibliotekarer, der er tilkaldevikarer
+8. **Vælges «Anden sats» for pensionen på sygeplejerskeoverenskomsten,** skal brugeren også vælge ferietillæg, for det afhænger af faggruppen. Udbetaling af
+   pension som løn kan da ikke vælges.
+9. **Pædagoger med 15 års beskæftigelse har 14,42 % før april 2025.** Det er forligets tal for den dag, satsen steg til 17 %.
+10. **Overenskomsternes numre står nu i navnene,** også for lærere (50.01) og HK (30.11), på siden og i dokumenterne. Brugeren kan taste nummeret, når feltet
+    er valgt. Er listen lukket, vælges der først, når cifrene kun passer på én. Navnet på sygeplejerskeoverenskomsten er for langt til det lukkede felt og
+    bliver skåret af; hele navnet står i listen og i dokumenterne.
+11. **Regionernes ferietillæg henviser nu til den fælles aftale om 6. ferieuge og ferieaftalen** i stedet for akademikernes overenskomst.
+12. **Ens måneder viste nogle gange beløb med en øres forskel** hos offentligt ansatte. Det er rettet. Private sager er uændrede.
 
 ### 6. ferieuge i private overenskomster
 

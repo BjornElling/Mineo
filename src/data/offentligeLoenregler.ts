@@ -93,11 +93,20 @@ export type Omraaderegler = Readonly<{
   }>;
 }>;
 
-/** Den del af pensionen, der ligger over tærsklen, kan udbetales som løn. En fordeling af pensionen, aldrig en ydelse. */
+/**
+ * Den del af pensionen, der ligger over tærsklen, kan udbetales som løn. En fordeling af pensionen, aldrig en ydelse.
+ * Fra fritvalgsordningen begynder, går hele pensionsbidraget til pension. Senere tærskler hører derfor ikke til i dataene.
+ */
 export type PensionOverTaerskel = Readonly<{
   slags: 'pensionOverTaerskel';
   taerskel: Satsserie;
   forvalg: Fritvalgsvalg;
+  /** Standarden for den, der ikke har valgt, når overenskomsten ændrer den. */
+  forvalgSkifter?: Readonly<{ fraOgMed: ISODateString; til: Fritvalgsvalg }>;
+  /** Første dag, overenskomsten giver valget. Før den går hele bidraget til pension, og grænsen er ikke ukendt. */
+  indfoert?: ISODateString;
+  /** Overenskomsten giver ikke timelønnede valget. */
+  kunMaanedsloennede?: true;
 }>;
 /** Et selvstændigt tillæg oven i pensionen, som den ansatte kan vælge som ekstra pension. */
 export type Fritvalgstillaeg = Readonly<{
@@ -113,27 +122,88 @@ export type SatsForFerieformer<Serie extends Satsserie = Satsserie> = Readonly<{
   serie: Serie;
 }>;
 
-export type Regelsaet = Readonly<{
-  /** Overenskomstens nummer eller navnet på et generelt regelsæt. */
-  id: string;
-  navn: string;
-  omraade: OffentligtOmraade;
-  /** `egenSats`: Regelsættet dækker mange overenskomster, og brugeren skriver satsen fra lønsedlen. */
-  pension:
-    | Readonly<{ slags: 'satsgrupper'; grupper: NonEmpty<Satsgruppe>; forvalgt?: string }>
-    | Readonly<{ slags: 'egenSats' }>;
+/** Reglerne, som kan være forskellige for overenskomstens pensionsgrupper. */
+type Ydelsesregler = Readonly<{
+  /** Uden denne regel er der intet valg: Hele pensionsbidraget går til pension. */
   fritvalg?: PensionOverTaerskel | Fritvalgstillaeg | Readonly<{ slags: 'egenSats' }>;
-  /** Særskilt pension af arbejdstidstillæg, dvs. af den ikke-pensionsgivende løn. */
-  pensionAfArbejdstidstillaeg?: SatsForFerieformer;
   /** Gives i en afgrænset periode, før fritvalgsordningen begynder. */
   midlertidigtLoentillaeg?: NonEmpty<SatsForFerieformer<OphoerendeSatsserie>>;
   /** Overenskomstens eget tillæg til det månedlige fritvalgsbidrag. Mangler det, er supplementet ukendt – ikke 0. */
   supplement?: NonEmpty<SatsForFerieformer>;
   /** Kun hvor overenskomsten har én sats for ansættelsesformen. Ellers skal brugeren vælge. */
   forhaandsvalgtFerieydelsesgruppe?: Readonly<Partial<Record<Ferieform, string>>>;
+}>;
+
+export type Pensionsgruppe = Satsgruppe & Readonly<{
+  kunMaanedsloennede?: true;
+  /** Timelønnedes sats, hvor den er en anden end månedslønnedes. */
+  timeloennet?: Satsserie;
+  /** Går forud for overenskomstens fælles regler, når gruppen er valgt; se {@link medGruppensRegler}. */
+  egneRegler?: Ydelsesregler;
+}>;
+
+export type Regelsaet = Ydelsesregler & Readonly<{
+  /** Overenskomstens nummer eller navnet på et generelt regelsæt. */
+  id: string;
+  navn: string;
+  omraade: OffentligtOmraade;
+  /** `egenSats`: Regelsættet dækker mange overenskomster, og brugeren skriver satsen fra lønsedlen. */
+  pension:
+    | Readonly<{ slags: 'satsgrupper'; grupper: NonEmpty<Pensionsgruppe>; forvalgt?: string }>
+    | Readonly<{ slags: 'egenSats' }>;
+  /** Særskilt pension af arbejdstidstillæg, dvs. af den ikke-pensionsgivende løn. */
+  pensionAfArbejdstidstillaeg?: SatsForFerieformer;
   /** Udgangspunktet efter overenskomsten. Lokale aftaler kan fravige det; lønsedlen afgør det. */
   resultatloenPensionsgivende?: boolean;
+  /**
+   * Lønnen står på overenskomstens egen løntrinsskala og ikke på områdets fælles. Satserne for de fælles løntrin bruges
+   * da kun til at måle, hvor meget lønnen stiger.
+   */
+  egneLoentrin?: true;
 }>;
+
+/**
+ * Regelsættet, som det gælder for én ansættelse: med den valgte (eller forhåndsvalgte) pensionsgruppes egne regler og uden
+ * det, overenskomsten kun giver månedslønnede. Med «Anden sats» gælder kun de fælles regler, for gruppen er da ukendt.
+ *
+ * Gruppernes egne regler er ikke med i resultatet. Det kan derfor køres igennem igen uden at ændre sig, også efter at en
+ * manuel lønrække har erstattet en regel.
+ */
+export const medGruppensRegler = (
+  regelsaet: Regelsaet,
+  pensionSatsvalg: string | undefined,
+  erTimeloennet: boolean,
+): Regelsaet => {
+  const { pension } = regelsaet;
+  const valgt = pension.slags === 'satsgrupper' ? pensionSatsvalg ?? pension.forvalgt : undefined;
+  const egne = pension.slags === 'satsgrupper' ? pension.grupper.find(({ id }) => id === valgt)?.egneRegler : undefined;
+  const samlet: Regelsaet = {
+    ...regelsaet,
+    ...egne,
+    forhaandsvalgtFerieydelsesgruppe: {
+      ...regelsaet.forhaandsvalgtFerieydelsesgruppe, ...egne?.forhaandsvalgtFerieydelsesgruppe,
+    },
+  };
+  const { fritvalg } = samlet;
+  const uden = ({ egneRegler: _egneRegler, timeloennet, ...gruppe }: Pensionsgruppe): Pensionsgruppe =>
+    erTimeloennet && timeloennet ? { ...gruppe, serie: timeloennet } : gruppe;
+  return {
+    ...samlet,
+    ...(erTimeloennet && fritvalg?.slags === 'pensionOverTaerskel' && fritvalg.kunMaanedsloennede ? { fritvalg: undefined } : {}),
+    ...(pension.slags === 'satsgrupper'
+      ? { pension: { ...pension, grupper: [uden(pension.grupper[0]), ...pension.grupper.slice(1).map(uden)] } }
+      : {}),
+  };
+};
+
+/** Overenskomstens standard for den, der ikke har valgt. Uden en dato den nyeste. */
+export const fritvalgsforvalgPaa = (
+  fritvalg: PensionOverTaerskel | Fritvalgstillaeg,
+  dato: ISODateString | undefined,
+): Fritvalgsvalg => {
+  const skift = fritvalg.slags === 'pensionOverTaerskel' ? fritvalg.forvalgSkifter : undefined;
+  return skift === undefined || (dato !== undefined && dato < skift.fraOgMed) ? fritvalg.forvalg : skift.til;
+};
 
 export type OffentligeLoenregler = Readonly<{
   omraader: Readonly<Record<OffentligtOmraade, Omraaderegler>>;
@@ -228,6 +298,44 @@ const validerOmraade = (omraade: Omraaderegler, brugteIder: Set<string>): void =
   }
 };
 
+const validerYdelsesregler = (regler: Ydelsesregler, omraade: Omraaderegler, sted: string): void => {
+  if (regler.fritvalg?.slags === 'pensionOverTaerskel') {
+    const { taerskel, forvalg, forvalgSkifter, indfoert } = regler.fritvalg;
+    validerSatsserie(taerskel, `${sted}, tærskel`);
+    krav(indfoert === undefined || indfoert === taerskel.trin[0].fraOgMed, sted, 'grænsen skal være kendt fra den dag, valget er indført');
+    krav(forvalgSkifter?.til !== forvalg, sted, 'standarden for frit valg skifter ikke til noget andet');
+  }
+  if (regler.fritvalg?.slags === 'tillaeg') {
+    const { serie } = regler.fritvalg;
+    validerOphoerende(serie, `${sted}, fritvalgstillæg`);
+    krav(serie.ophoer.sidsteDag < omraade.fritvalgsordning.fraOgMed, sted, 'fritvalgstillægget skal ophøre før fritvalgsordningen');
+  }
+  const validerFerieformer = (liste: readonly SatsForFerieformer[], navn: string): void => {
+    const ferieformer = liste.flatMap((post) => post.ferieformer);
+    krav(new Set(ferieformer).size === ferieformer.length, sted, `${navn} har to satser for samme ansættelsesform`);
+  };
+  const midlertidigt = regler.midlertidigtLoentillaeg ?? [];
+  validerFerieformer(midlertidigt, 'midlertidigt løntillæg');
+  midlertidigt.forEach(({ serie }) => {
+    validerOphoerende(serie, `${sted}, midlertidigt løntillæg`);
+    krav(serie.ophoer.sidsteDag < omraade.fritvalgsordning.fraOgMed, sted, 'det midlertidige løntillæg skal ophøre før fritvalgsordningen');
+  });
+  const supplement = regler.supplement ?? [];
+  validerFerieformer(supplement, 'supplementet');
+  supplement.forEach(({ serie }) => {
+    validerSatsserie(serie, `${sted}, supplement`);
+    krav(serie.trin[0].fraOgMed === omraade.fritvalgsordning.fraOgMed, sted, 'supplementet skal begynde med fritvalgsordningen');
+  });
+  for (const ferieform of FERIEFORMER) {
+    const forvalgt = regler.forhaandsvalgtFerieydelsesgruppe?.[ferieform];
+    krav(
+      forvalgt === undefined || omraade.ferieydelsesgrupper[ferieform].some(({ id }) => id === forvalgt),
+      sted,
+      `den forhåndsvalgte gruppe "${forvalgt}" findes ikke for ${ferieform}`,
+    );
+  }
+};
+
 const validerRegelsaet = (
   regelsaet: Regelsaet,
   omraader: OffentligeLoenregler['omraader'],
@@ -239,41 +347,19 @@ const validerRegelsaet = (
   if (regelsaet.pension.slags === 'satsgrupper') {
     const { grupper, forvalgt } = regelsaet.pension;
     validerGrupper(grupper, `${sted}, pension`, brugteIder);
-    krav(forvalgt === undefined || grupper.some(({ id }) => id === forvalgt), sted, `den forvalgte pensionsgruppe "${forvalgt}" findes ikke`);
-  }
-  if (regelsaet.fritvalg?.slags === 'pensionOverTaerskel') validerSatsserie(regelsaet.fritvalg.taerskel, `${sted}, tærskel`);
-  if (regelsaet.fritvalg?.slags === 'tillaeg') {
-    const { serie } = regelsaet.fritvalg;
-    validerOphoerende(serie, `${sted}, fritvalgstillæg`);
-    krav(serie.ophoer.sidsteDag < omraade.fritvalgsordning.fraOgMed, sted, 'fritvalgstillægget skal ophøre før fritvalgsordningen');
+    const forvalgtGruppe = grupper.find(({ id }) => id === forvalgt);
+    krav(forvalgt === undefined || forvalgtGruppe !== undefined, sted, `den forvalgte pensionsgruppe "${forvalgt}" findes ikke`);
+    krav(!forvalgtGruppe?.kunMaanedsloennede, sted, 'den forvalgte pensionsgruppe skal gælde alle ansættelsesformer');
+    for (const { id, timeloennet, egneRegler, kunMaanedsloennede } of grupper) {
+      if (timeloennet) validerSatsserie(timeloennet, `${id}, timelønnet`);
+      krav(!(timeloennet && kunMaanedsloennede), id, 'gruppen er kun for månedslønnede og kan ikke have en timelønssats');
+      if (egneRegler) validerYdelsesregler(egneRegler, omraade, id);
+    }
   }
   if (regelsaet.pensionAfArbejdstidstillaeg) {
     validerSatsserie(regelsaet.pensionAfArbejdstidstillaeg.serie, `${sted}, pension af arbejdstidstillæg`);
   }
-  const validerFerieformer = (liste: readonly SatsForFerieformer[], navn: string): void => {
-    const ferieformer = liste.flatMap((post) => post.ferieformer);
-    krav(new Set(ferieformer).size === ferieformer.length, sted, `${navn} har to satser for samme ansættelsesform`);
-  };
-  const midlertidigt = regelsaet.midlertidigtLoentillaeg ?? [];
-  validerFerieformer(midlertidigt, 'midlertidigt løntillæg');
-  midlertidigt.forEach(({ serie }) => {
-    validerOphoerende(serie, `${sted}, midlertidigt løntillæg`);
-    krav(serie.ophoer.sidsteDag < omraade.fritvalgsordning.fraOgMed, sted, 'det midlertidige løntillæg skal ophøre før fritvalgsordningen');
-  });
-  const supplement = regelsaet.supplement ?? [];
-  validerFerieformer(supplement, 'supplementet');
-  supplement.forEach(({ serie }) => {
-    validerSatsserie(serie, `${sted}, supplement`);
-    krav(serie.trin[0].fraOgMed === omraade.fritvalgsordning.fraOgMed, sted, 'supplementet skal begynde med fritvalgsordningen');
-  });
-  for (const ferieform of FERIEFORMER) {
-    const forvalgt = regelsaet.forhaandsvalgtFerieydelsesgruppe?.[ferieform];
-    krav(
-      forvalgt === undefined || omraade.ferieydelsesgrupper[ferieform].some(({ id }) => id === forvalgt),
-      sted,
-      `den forhåndsvalgte gruppe "${forvalgt}" findes ikke for ${ferieform}`,
-    );
-  }
+  validerYdelsesregler(regelsaet, omraade, sted);
 };
 
 export const validerOffentligeLoenregler = (regler: OffentligeLoenregler): void => {

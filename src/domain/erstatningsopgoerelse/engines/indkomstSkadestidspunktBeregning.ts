@@ -4,6 +4,7 @@ import { isISODateString, type ISODateString } from '../../../types/branded';
 import { amountValueToNumber } from '../../../utils/expressionAmount';
 import { formatAsAmount, isSingularCount } from '../../../utils/formatUtils';
 import { parsePercentPointString } from '../../../utils/numberParsing';
+import { round6 } from '../../../utils/roundingShortcuts';
 import {
   calculateStandardLoenDerivedFromAmounts,
   type StandardLoenProjectedAmounts,
@@ -165,8 +166,8 @@ const beregnOffentligeLinjer = (
   breakdown: IncomeEmployerAmount['breakdown'],
   satser: StandardLoenSatserInput,
 ): readonly Ydelseslinje[] | null => satser.offentligeYdelser === undefined ? null : resolveYdelseslinjer({
-  pensionsgivende: breakdown.loenPlusLoen2,
-  ikkePensionsgivende: breakdown.loenPlusLoen2PlusIkkePensLoen - breakdown.loenPlusLoen2,
+  pensionsgivende: round6(breakdown.loenPlusLoen2),
+  ikkePensionsgivende: round6(breakdown.loenPlusLoen2PlusIkkePensLoen - breakdown.loenPlusLoen2),
 }, satser.offentligeYdelser);
 
 const sumAfKolonne = (linjer: readonly Ydelseslinje[], kolonne: Ydelseslinje['kolonne']): MoneyOre =>

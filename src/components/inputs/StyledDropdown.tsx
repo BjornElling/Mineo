@@ -7,10 +7,12 @@ import { CONTENT_SCALE_CSS_VARIABLE } from '../../utils/uiScale';
 import { copyTextToClipboard, readClipboardText } from '../../utils/clipboardUtils';
 import { createCommitEvent, type CommitEvent } from '../../types/fieldEvents';
 import {
+  findNumberMatches,
   findTypeaheadMatchIndex,
   isClearKey,
   isTypeaheadCharKey,
   normalizeDropdownLabel,
+  type NumberTypeahead,
 } from './dropdownInteractionCore';
 import { resolveAccessibleName } from './accessibleName';
 import { visuallyHiddenStyle } from '../shared/visuallyHiddenStyle';
@@ -211,6 +213,7 @@ const StyledDropdownInner = <TValue extends StyledDropdownValue>(
   const inputElementRef = React.useRef<HTMLInputElement | null>(null);
   const listboxRef = React.useRef<HTMLDivElement | null>(null);
   const closedTypeaheadRef = React.useRef<Readonly<{ key: string; visualIndex: number }> | null>(null);
+  const numberTypeaheadRef = React.useRef<NumberTypeahead | null>(null);
 
   const autoId = React.useId();
   const resolvedId = id ?? autoId;
@@ -513,6 +516,7 @@ const StyledDropdownInner = <TValue extends StyledDropdownValue>(
   const handleInputBlur = React.useCallback(
     (e: React.FocusEvent<HTMLElement>) => {
       closedTypeaheadRef.current = null;
+      numberTypeaheadRef.current = null;
       onBlur?.(e);
       if (!open) return;
 
@@ -536,6 +540,22 @@ const StyledDropdownInner = <TValue extends StyledDropdownValue>(
       if (!isTypeaheadCharKey(event)) return false;
 
       const trimmedKey = event.key.trim();
+      const nummer = findNumberMatches(visualOptionLabels, trimmedKey, event.timeStamp, numberTypeaheadRef.current);
+      if (nummer !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        const [foerste] = nummer.indices;
+        if (open) {
+          setHighlightedIndex(foerste);
+        } else if (nummer.indices.length === 1 && getValueAtVisualIndex(foerste) !== resolvedValue) {
+          // En lukket liste vælger straks. Passer cifrene på flere, ventes der på det næste, så en forkert aldrig vælges.
+          handleSelect(getValueAtVisualIndex(foerste));
+        }
+        numberTypeaheadRef.current = nummer.sekvens;
+        return true;
+      }
+      numberTypeaheadRef.current = null;
+
       const normalizedKey = trimmedKey.toLocaleLowerCase('da-DK');
       const closedTypeahead = closedTypeaheadRef.current;
       // Første tast i en lukket sekvens starter altid fra menuens begyndelse. Kun en fortsat sekvens
@@ -580,7 +600,9 @@ const StyledDropdownInner = <TValue extends StyledDropdownValue>(
       highlightedIndex,
       isSelectableVisualIndex,
       open,
+      resolvedValue,
       selectedIndex,
+      visualOptionLabels,
     ]
   );
 

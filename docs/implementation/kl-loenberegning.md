@@ -834,7 +834,7 @@ må ikke have advarsler, så hver regel testes også på den nærmeste rigtige s
 |---|---|
 | Lønrække krydser en skæringsdato | Rækken deles ved datoen, som i dag |
 | Delvis raskmelding eller fleksjob midt i perioden | Samme opgørelse. Rækken «Delvist uarbejdsdygtig» regnes med ferietillægget (§2.7) |
-| Gemt KL-sag | Beregningsmåden ændres tavst. Filen har intet valg af satsgruppe. Ferietillægget, som ældre filer får ved omlægningen (`schema-evolution.md` §3.1b), læses som «Anden sats», så sagen ikke blokeres. Det samme gælder en feriegodtgørelse uden løn under ferie. Pension og fritvalg får overenskomstens forvalg, som er de satser, sagen allerede bruger |
+| Gemt KL-sag | Beregningsmåden ændres tavst. Filen har intet valg af satsgruppe. Ferietillægget, som ældre filer får ved omlægningen (`schema-evolution.md` §3.1b), læses som «Anden sats», så ferietillægget ikke spærrer. Det samme gælder en feriegodtgørelse uden løn under ferie. Pension og fritvalg får overenskomstens forvalg, som er de satser, sagen allerede bruger. Den generelle KL- og RLTN-overenskomst har intet forvalg: Er pensionen tom, spærres sagen, til brugeren har skrevet satsen eller 0 % (§10, nr. 14) |
 | Beregningsperioden ligger før satserne begynder | Brugeren indtaster; perioden nævnes. Aldrig 0 % |
 | Sagens periode rækker ud over de kendte satser | Seneste sats føres frem. Ydelser med ophørsdato føres aldrig frem |
 | Offentlig uden overenskomst på listen, og opgørelsen går ud over 31.12.2027 | Spærres med en forklaring, fordi supplementet ikke kendes |
@@ -872,6 +872,7 @@ må ikke have advarsler, så hver regel testes også på den nærmeste rigtige s
 | 11 | Kommunal forhøjelse | Vælges på en liste over satserne på beregningstidspunktet. Programmet følger selv ændringerne. Udfyldt på forhånd for lærere og HK, tom for den generelle «KL-overenskomst» |
 | 12 | RLTN-overenskomsten på listen | Følger regionernes regler (§2.13) på samme måde, som den generelle «KL-overenskomst» følger kommunernes. Gemte RLTN-sager overgår tavst til den nye beregning som i nr. 6 |
 | 13 | Statsansatte under sygemelding | Samme princip som i nr. 3: Kun den del af ferietillægget, der overstiger 1 %, lægges til. 15 % bliver til 16,02 % fra 1. april 2024 |
+| 14 | Tom pension | En manglende indtastning, som spærrer, også i gemte sager med KL- eller RLTN-overenskomsten. Brugeren skriver satsen, eller 0 % hvis der ikke er pension |
 
 **Afgjort efter det kritiske review:**
 

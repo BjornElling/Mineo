@@ -25,6 +25,11 @@ afterEach(() => {
 
 const LAERER: Ansaettelse = { overenskomstId: 'laerer-overenskomsten' };
 const HK: Ansaettelse = { overenskomstId: 'hk-kl-administration-it' };
+const PAEDAGOG: Ansaettelse = { overenskomstId: 'paedagog-overenskomsten' };
+const MEDHJAELPER: Ansaettelse = { overenskomstId: 'paedagogmedhjaelper-overenskomsten' };
+const SOSU: Ansaettelse = { overenskomstId: 'sosu-overenskomsten' };
+const SYGEPLEJERSKE: Ansaettelse = { overenskomstId: 'sygeplejerske-overenskomsten' };
+const AKADEMIKER: Ansaettelse = { overenskomstId: 'akademiker-overenskomsten' };
 const HK_TIME: Ansaettelse = { ...HK, ansaettelsesform: 'Timelønnet', fuldLoenUnderFerie: 'Nej' };
 const uden = (offentligtOmraade: 'Kommune' | 'Region' | 'Stat', satser: Ansaettelse): Ansaettelse =>
   ({ harOverenskomst: false, arbejdsgiver: 'Offentlig', offentligtOmraade, retTilSjetteFerieuge: 'Ja', ...satser });
@@ -60,6 +65,14 @@ describe('facit regnet uden for programmet, gennem hele opgørelsen', () => {
     ['16. HK, sygemeldt, juni 2027', HK, '2027-06', SYG, 35_000, undefined, 47_777.56],
     ['17. lærer, fritvalg til pension', { ...LAERER, fritvalgSatsvalg: 'gaarTilPension' }, '2026-12', SYG, 40_000, undefined, 54_626.80],
     ['18. UU-vejleder, juni 2027', { ...HK, pensionSatsvalg: '30.11-uu-vejledere' }, '2027-06', DELVIST, 35_000, undefined, 43_772.64],
+    ['pædagog, marts 2025', PAEDAGOG, '2025-03', DELVIST, 36_000, undefined, 42_084.00],
+    ['pædagogmedhjælper, sygemeldt, december 2025', MEDHJAELPER, '2025-12', SYG, 28_000, undefined, 36_788.92],
+    ['pædagogmedhjælper, sygemeldt, januar 2026', MEDHJAELPER, '2026-01', SYG, 28_000, undefined, 36_777.44],
+    ['SOSU med aften-/nattillæg, april 2024', SOSU, '2024-04', DELVIST, 30_000, 3_000, 38_158.56],
+    ['SOSU med aften-/nattillæg, sygemeldt, december 2026', SOSU, '2026-12', SYG, 30_000, 2_800, 43_261.40],
+    ['sygeplejerske med tillæg, sygemeldt, december 2026', SYGEPLEJERSKE, '2026-12', SYG, 35_000, 4_000, 51_430.40],
+    ['akademiker, sygemeldt, december 2026', AKADEMIKER, '2026-12', SYG, 45_000, undefined, 62_338.50],
+    ['akademiker, juni 2027', AKADEMIKER, '2027-06', DELVIST, 45_000, undefined, 57_821.33],
     ['regional akademiker', uden('Region', { pensionPct: 20.57, feriePct: 2.49 }), '2026-12', DELVIST, 40_000, undefined, 49_224.00],
     ['statslig akademiker', uden('Stat', { pensionPct: 18.07, feriePct: 2.02 }), '2026-12', DELVIST, 40_000, undefined, 48_036.00],
     ['uden overenskomst med samme satser som nr. 12', uden('Kommune', { pensionPct: 17, feriePct: 2.48 }), '2026-12', SYG, 35_000, undefined, 47_015.50],
@@ -76,7 +89,13 @@ describe('facit regnet uden for programmet, gennem hele opgørelsen', () => {
 
 type Trin = readonly (readonly [string, number])[];
 const paa = (trin: Trin, dato: string): number => trin.filter(([fra]) => fra <= dato).at(-1)?.[1] ?? 0;
-type Tavle = Readonly<{ pension: Trin; fritvalg: Trin; ferietillaeg: Trin; storeBededagTil: string; aarligt: number }>;
+type Tavle = Readonly<{
+  pension: Trin; fritvalg: Trin; ferietillaeg: Trin; storeBededagTil: string; aarligt: number;
+  /** Den del af pensionen, der er løn, når den ansatte intet har valgt. */
+  udbetales?: Trin;
+  /** Pension af aften-/nattillæg. Før første trin er satsen ukendt, og sagen er uden tillæg. */
+  tillaegspension?: Trin;
+}>;
 /** Aftalernes satser, aflæst i planens §3 og skrevet af her. Testen læser ikke programmets data. */
 const TAVLER: Readonly<Record<string, Tavle>> = {
   laerer: {
@@ -92,6 +111,32 @@ const TAVLER: Readonly<Record<string, Tavle>> = {
     ferietillaeg: [['2015-04-01', 1.95], ['2024-05-01', 2.48]],
     storeBededagTil: '2024-05-01', aarligt: 2.35,
   },
+  paedagog: {
+    pension: [['2022-04-01', 14.42], ['2025-04-01', 15]], fritvalg: [],
+    ferietillaeg: [['2015-04-01', 1.95], ['2024-05-01', 2.48]], storeBededagTil: '2024-05-01', aarligt: 2.35,
+  },
+  medhjaelper: {
+    pension: [['2024-04-01', 13.72], ['2025-04-01', 14.16], ['2027-04-01', 15.41]], fritvalg: [],
+    udbetales: [['2024-04-01', 0.41], ['2026-01-01', 0]],
+    ferietillaeg: [['2015-04-01', 1.95], ['2024-05-01', 2.48]], storeBededagTil: '2024-05-01', aarligt: 2.35,
+  },
+  sosu: {
+    pension: [['2022-04-01', 14.29], ['2025-04-01', 15.29], ['2027-04-01', 16]], fritvalg: [],
+    udbetales: [['2022-04-01', 1.29], ['2026-01-01', 0]],
+    tillaegspension: [['2024-04-01', 2], ['2025-01-01', 7.23], ['2026-01-01', 8.15]],
+    ferietillaeg: [['2015-04-01', 1.95], ['2024-05-01', 2.48]], storeBededagTil: '2024-05-01', aarligt: 2.35,
+  },
+  sygeplejerske: {
+    pension: [['2022-04-01', 14.27], ['2025-04-01', 15], ['2027-04-01', 16]], fritvalg: [],
+    udbetales: [['2016-04-01', 0.34], ['2027-04-01', 0]],
+    tillaegspension: [['2019-04-01', 5], ['2025-01-01', 7.67], ['2026-01-01', 8.15]],
+    ferietillaeg: [['2015-04-01', 2.3], ['2024-05-01', 2.83]], storeBededagTil: '2024-05-01', aarligt: 2.35,
+  },
+  akademiker: {
+    // 2,44 % er det midlertidige løntillæg.
+    pension: [['2022-04-01', 18.78], ['2025-04-01', 21]], fritvalg: [['2027-04-01', 2.44]],
+    ferietillaeg: [['2015-04-01', 1.95], ['2024-05-01', 2.48]], storeBededagTil: '2024-05-01', aarligt: 2.35,
+  },
   kommune: { pension: [['2000-01-01', 12.5]], fritvalg: [['2000-01-01', 1.2]], ferietillaeg: [['2000-01-01', 2.1]], storeBededagTil: '2024-05-01', aarligt: 2.35 },
   region: { pension: [['2000-01-01', 12.5]], fritvalg: [['2000-01-01', 1.2]], ferietillaeg: [['2000-01-01', 2.1]], storeBededagTil: '2024-05-01', aarligt: 2.35 },
   stat: { pension: [['2000-01-01', 12.5]], fritvalg: [['2000-01-01', 1.2]], ferietillaeg: [['2000-01-01', 2.1]], storeBededagTil: '2024-04-01', aarligt: 2.6 },
@@ -100,6 +145,11 @@ const SKREVNE: Ansaettelse = { pensionPct: 12.5, fritvalgPct: 1.2, feriePct: 2.1
 const ANSAETTELSER: Readonly<Record<string, Ansaettelse>> = {
   laerer: LAERER,
   hk: HK,
+  paedagog: PAEDAGOG,
+  medhjaelper: MEDHJAELPER,
+  sosu: SOSU,
+  sygeplejerske: SYGEPLEJERSKE,
+  akademiker: AKADEMIKER,
   kommune: { overenskomstId: 'kl-overenskomst', ...SKREVNE },
   region: { overenskomstId: 'rltn-overenskomst', ...SKREVNE },
   stat: uden('Stat', SKREVNE),
@@ -115,16 +165,19 @@ const efterregn = (tavle: Tavle, dato: string, tilstand: Tilstand, loen: number,
   const pension = loen * paa(tavle.pension, dato) / 100;
   const fritvalg = loen * paa(tavle.fritvalg, dato) / 100;
   const ferietillaeg = paa(tavle.ferietillaeg, dato);
-  const bredtGrundlag = loen + andenLoen + fritvalg + pension / 3;
+  const udbetales = loen * paa(tavle.udbetales ?? [], dato) / 100;
+  const tillaegspension = andenLoen * paa(tavle.tillaegspension ?? [], dato) / 100;
+  const bredtGrundlag = loen + andenLoen + fritvalg + udbetales + (pension - udbetales + tillaegspension) / 3;
   const i2027 = dato >= '2027-01-01';
   const linjer = [
     pension,
+    tillaegspension,
     fritvalg,
     ...(tilstand === DELVIST ? [(loen + andenLoen) * ferietillaeg / 100] : [
       bredtGrundlag * (i2027 ? 12.5 : 15) / 100,
       (loen + andenLoen) * (ferietillaeg - 1) / 100,
     ]),
-    dato >= '2024-01-01' && dato < tavle.storeBededagTil ? (loen + andenLoen + pension + fritvalg) * 0.45 / 100 : 0,
+    dato >= '2024-01-01' && dato < tavle.storeBededagTil ? (loen + andenLoen + pension + tillaegspension + fritvalg) * 0.45 / 100 : 0,
     i2027 ? bredtGrundlag * tavle.aarligt / 100 : 0,
   ];
   return linjer.reduce((sum, linje) => sum + rund(linje), loen + andenLoen);
@@ -133,8 +186,12 @@ const efterregn = (tavle: Tavle, dato: string, tilstand: Tilstand, loen: number,
 describe('uafhængig efterregning', () => {
   const MAANEDER = ['2023-12', '2024-01', '2024-03', '2024-04', '2024-05', '2025-03', '2025-04', '2026-12', '2027-01', '2027-03', '2027-04', '2027-12'];
   it.each(Object.keys(ANSAETTELSER).flatMap((navn) => [[navn, SYG], [navn, DELVIST]] as const))('%s, %s: hver måned omkring et satsskift', (navn, tilstand) => {
-    MAANEDER.forEach((maaned, index) => {
-      const [loen, andenLoen] = [28_750 + index * 1_111, index % 2 === 0 ? 0 : 1_430];
+    const { pension: [pensionFra], tillaegspension } = TAVLER[navn];
+    const kendte = MAANEDER.filter((maaned) => `${maaned}-01` >= (pensionFra?.[0] ?? ''));
+    expect(kendte.length).toBeGreaterThanOrEqual(9);
+    kendte.forEach((maaned, index) => {
+      const harTillaeg = index % 2 === 1 && `${maaned}-01` >= (tillaegspension?.[0]?.[0] ?? '');
+      const [loen, andenLoen] = [28_750 + index * 1_111, harTillaeg ? 1_430 : 0];
       const resultat = iMaaned(ANSAETTELSER[navn], maaned, tilstand, loen, andenLoen);
       expect(resultat.fejl, maaned).toEqual([]);
       const facit = efterregn(TAVLER[navn], `${maaned}-01`, tilstand, loen, andenLoen);
@@ -181,8 +238,11 @@ describe('fuld løn under sygdom giver intet tab', () => {
 
   // Før-lønnen er fra måneden før skiftet, og reguleringen fører den frem med løntrin og lønpakke. Tabet kan højst være
   // reguleringsprocentens afrunding til to decimaler: 0,005 % af lønnen.
-  it.each((['2024-02', '2026-10'] as const).flatMap((start) =>
-    ([LAERER, HK] as const).flatMap((af) => ([[SYG], [DELVIST], [SYG, DELVIST]] as const)
+  it.each((['2024-02', '2024-04', '2025-10', '2026-10'] as const).flatMap((start) =>
+    ([LAERER, HK, PAEDAGOG, MEDHJAELPER, SOSU, SYGEPLEJERSKE, AKADEMIKER] as const)
+      // Pædagogmedhjælpernes satser er først kendt fra april 2024. I oktober 2025 er det kun deres og SOSU's standard, der skifter.
+      .filter((af) => start === '2026-10' || (start === '2024-02' ? af !== MEDHJAELPER : af === MEDHJAELPER || (start === '2025-10' && af === SOSU)))
+      .flatMap((af) => ([[SYG], [DELVIST], [SYG, DELVIST]] as const)
       .map((tilstande) => [start, af.overenskomstId, tilstande.join(' og '), af, tilstande] as const))))(
     'fra %s, %s, %s', (start, _navn, _tilstand, af, tilstande) => {
       const [foerste, ...taf] = maaneder(start, 7);

@@ -406,6 +406,7 @@ er `B = Lp + Li + F + P/3`. Lønpakken er lønnen plus:
 | Ydelse | Beregnes af | Periode |
 |---|---|---|
 | Pension og fritvalg | `Lp` | Altid |
+| Pension af arbejdstidstillæg (73.01 og 70.01, kun månedslønnede); en del af `P` | `Li` | Altid. Hvor aften/nat og weekend har hver sin sats, bruges den laveste |
 | Ferietillæg, når skadelidte har løn under ferie | `Lp + Li` | Til og med 2027 |
 | Feriegodtgørelse 15 %, fra 2027 12,5 % | `B` | Til og med 2027; fra 2028 kun uden løn under ferie |
 | Forhøjelsen af ferietillægget (satsen minus 1 %) | `Lp + Li` | Sammen med feriegodtgørelsen under sygemelding |

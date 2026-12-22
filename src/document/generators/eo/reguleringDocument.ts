@@ -41,17 +41,18 @@ import {
 } from '../../../data/statistiskeRates';
 import { danishDateToComparableNumber, danishToISO, isoToDanish, type DanishDateString, type ISODateString } from '../../../types/branded';
 import { getDayBeforeIso } from '../../../utils/isoDateHelpers';
+import { EGNE_LOENTRIN_DOKUMENTTEKST } from '../../../domain/loen/offentligeLoentekster';
 import {
+  harEgneLoentrin,
   resolveOffentligeSkaeringsdatoer,
   resolvePensionOgFritvalg,
+  type OffentligeSatsvalg,
   type OffentligLoenejer,
 } from '../../../domain/loen/offentligeYdelserForSag';
 import type { DocumentCommonOptions } from '../../layout/documentOptions';
 import { resolveDocumentArtifactFileName, sanitizeFilenamePart } from '../../layout/documentFormatUtils';
 import type { DocumentDownloadFormat } from '../../documentFormat';
 import { ILON12_DISCONTINUED_NOTE } from '../../../data/statistikNotes';
-
-type OffentligeSatsvalg = Pick<OffentligLoenejer, 'pensionSatsvalg' | 'fritvalgSatsvalg'>;
 
 type ReguleringDocumentParams = Readonly<{
   overenskomstLabel: string;
@@ -63,7 +64,7 @@ type ReguleringDocumentParams = Readonly<{
   offentligLoenType?: string;
   offentligLoenTrin?: number;
   offentligLoenGruppe?: number;
-  /** Valgene af pension og fritvalg. Uden dem vises overenskomstens forhåndsvalgte satser. */
+  /** Uden valgene vises overenskomstens forhåndsvalgte satser for månedslønnede. */
   offentligeSatsvalg?: OffentligeSatsvalg;
   offentligLoenEkstraGrundloen?: number;
   offentligLoenEkstraGrundloenAngivesPer?: 'Time' | 'Måned';
@@ -395,6 +396,7 @@ export const generateReguleringDocument = defineDocument<ReguleringDocumentParam
   });
   if (offentligInfoLine) {
     writer.writeWrappedText(offentligInfoLine);
+    if (harEgneLoentrin(overenskomstId)) writer.writeWrappedText(EGNE_LOENTRIN_DOKUMENTTEKST);
   }
   const offentligLoenEkstraGrundloenTekst = resolveOffentligLoenEkstraGrundloenTekst({
     overenskomstId,

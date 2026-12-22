@@ -59,12 +59,14 @@ const medNulForTomme = (satser: ManuelleSatser): ManuelleSatser => ({
  * angivet løn, måler satserne kun lønnens stigning, så en sats, der ikke er oplyst, spærrer ikke; se `medReguleringssatser`.
  */
 export const resolveOffentligReguleringskilde = (
-  af: LoenudviklingSource,
+  kilde: LoenudviklingSource,
   beregnesUdFra: Beregningsmetode | undefined,
   loenpakke: Loenpakke,
   reguleringsdato: ISODateString,
 ): OffentligReguleringskilde | undefined => {
-  if (resolveOffentligtRegelsaet(af) === undefined) return undefined;
+  if (resolveOffentligtRegelsaet(kilde) === undefined) return undefined;
+  // Grundlønnen er uden ikke-pensionsgivende løn, så pensionen af den kan ikke spærre reguleringen.
+  const af: LoenudviklingSource = { ...kilde, indtaegtsoplysningerTableData: [] };
   const harSatsfelter = beregnesUdFra === 'Beregningsperiode' && af.tillaegAngivesSom !== 'beloeb';
   if (af.loenudviklingBeregningsgrundlag === 'Manuelt angivet') {
     const svar = resolveFeriesatsSvar({ beregnesUdFra }, af);

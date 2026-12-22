@@ -13,12 +13,15 @@ import type { Ansaettelsesform, JaNej } from '../../../schemas/formSchemas';
 import type { ISODateString } from '../../../types/branded';
 import { OFFENTLIGE_LOENREGLER } from '../../../data/offentligeLoenreglerRegister';
 import {
+  fritvalgsforvalgPaa,
+  medGruppensRegler,
   slaaSatsOp,
   type Ferieform,
   type Fritvalgsvalg,
   type Kilde,
   type NonEmpty,
   type OffentligtOmraade,
+  type Pensionsgruppe,
   type Regelsaet,
   type Satsgruppe,
   type Satsserie,
@@ -123,10 +126,13 @@ export type Ydelsesforhold = Readonly<{
   shSoPct?: number;
   /** En regulering, der kun måler ændringen mellem to datoer, bruger den første kendte sats på dagene før den. */
   maalerKunStigningen?: true | undefined;
+  /** Er der ingen ikke-pensionsgivende løn, er en ukendt sats for pension af arbejdstidstillæg uden betydning. */
+  udenIkkePensionsgivendeLoen?: boolean;
 }>;
 
+/** `arbejdstidstillaeg` er pensionen af den ikke-pensionsgivende løn. Satsen har intet felt og påvirker ikke de øvrige. */
 export type Satsmangel = Readonly<{
-  felt: 'pension' | 'fritvalg' | 'ferieydelse' | 'regler';
+  felt: 'pension' | 'fritvalg' | 'ferieydelse' | 'arbejdstidstillaeg' | 'regler';
   aarsag: 'ikkeValgt' | 'ukendtGruppe' | 'foerSatserne' | 'uafklaret' | 'ophoert';
   forklaring: string;
   /** Første dag, satsen er kendt, når datoen ligger før. */
@@ -171,13 +177,14 @@ export const resolveOffentligSjetteFerieuge = (
 };
 
 export const resolveOffentligeYdelser = (
-  regelsaet: Regelsaet,
+  overenskomst: Regelsaet,
   dato: ISODateString,
   forhold: Ydelsesforhold,
 ): Ydelsesopslag => {
+  const { ferieform } = forhold;
+  const regelsaet = medGruppensRegler(overenskomst, forhold.pension?.valgt, ferieform === 'timeloennet');
   const omraade = OFFENTLIGE_LOENREGLER.omraader[regelsaet.omraade];
   const { fritvalgsordning } = omraade;
-  const { ferieform } = forhold;
   const ordningenGaelder = dato >= fritvalgsordning.fraOgMed;
   const mangler: Satsmangel[] = [];
   const ydelser: GaeldendeYdelse[] = [];
@@ -232,6 +239,9 @@ export const resolveOffentligeYdelser = (
     if (gruppe === undefined) {
       return mangel({ felt: 'pension', aarsag: 'ukendtGruppe', forklaring: 'Den valgte pensionssats hører ikke til overenskomsten.' });
     }
+    if (gruppe.kunMaanedsloennede && ferieform === 'timeloennet') {
+      return mangel({ felt: 'pension', aarsag: 'ukendtGruppe', forklaring: 'Den valgte pensionssats gælder kun månedslønnede.' });
+    }
     if (valg.valgt === undefined && valg.egenSats !== undefined && slaaSatsOp(gruppe.serie, dato).status === 'foerSatserne') {
       return { betegnelse: 'Pension', pct: valg.egenSats };
     }
@@ -249,7 +259,7 @@ export const resolveOffentligeYdelser = (
       // Et tomt felt er intet fritvalg: Mange har ikke noget, og det er ikke en sats, programmet kan savne.
       if (forhold.fritvalgPct) fritvalgstillaeg = { betegnelse: 'Fritvalgstillæg', pct: forhold.fritvalgPct };
     } else {
-      const valg = forhold.fritvalgsvalg ?? fritvalg.forvalg;
+      const valg = forhold.fritvalgsvalg ?? fritvalgsforvalgPaa(fritvalg, dato);
       if (fritvalg.slags === 'tillaeg') {
         const brugerensEgen = forhold.fritvalgsvalg === undefined && forhold.fritvalgPct !== undefined
           && slaaSatsOp(fritvalg.serie, dato).status === 'foerSatserne';
@@ -259,7 +269,13 @@ export const resolveOffentligeYdelser = (
         if (valg === 'udbetalesSomLoen') fritvalgstillaeg = tillaeg;
         else fritvalgTilPension = tillaeg;
       } else if (valg === 'udbetalesSomLoen') {
-        const taerskel = kraevSats(fritvalg.taerskel, 'fritvalg', 'Grænsen for pension udbetalt som løn');
+        // Udbetalingen ændrer kun fordelingen. Har brugeren ikke bedt om den, må en ukendt grænse ikke spærre beregningen.
+        const erForvalgUdenGraense = forhold.fritvalgsvalg === undefined && !forhold.maalerKunStigningen
+          && slaaSatsOp(fritvalg.taerskel, dato).status === 'foerSatserne';
+        const erFoerValgetFindes = fritvalg.indfoert !== undefined && dato < fritvalg.indfoert;
+        const taerskel = erForvalgUdenGraense || erFoerValgetFindes
+          ? undefined
+          : kraevSats(fritvalg.taerskel, 'fritvalg', 'Grænsen for pension udbetalt som løn');
         if (pension && taerskel) udbetalesSomLoenPct = Math.max(0, roundByMethod(pension.pct - taerskel.pct, 6, 'halfAwayFromZero'));
       }
     }
@@ -269,8 +285,11 @@ export const resolveOffentligeYdelser = (
     ydelser.push({ art: 'pension', betegnelse: 'Pension', pct: sum(dele), dele, grundlag: ['pensionsgivende'], udbetalesSomLoenPct });
   }
   const { pensionAfArbejdstidstillaeg } = regelsaet;
-  if (pensionAfArbejdstidstillaeg?.ferieformer.includes(ferieform)) {
-    const sats = kraevSats(pensionAfArbejdstidstillaeg.serie, 'pension', 'Pension af arbejdstidstillæg');
+  // Tillæggene er kun pensionsgivende for den, der er omfattet af pensionsordningen.
+  if (pensionAfArbejdstidstillaeg?.ferieformer.includes(ferieform) && pension?.pct !== 0) {
+    const { serie } = pensionAfArbejdstidstillaeg;
+    const erUdenBetydning = forhold.udenIkkePensionsgivendeLoen === true && slaaSatsOp(serie, dato).status !== 'kendt';
+    const sats = erUdenBetydning ? undefined : kraevSats(serie, 'arbejdstidstillaeg', 'Pension af arbejdstidstillæg');
     if (sats) ydelser.push({ art: 'pensionAfArbejdstidstillaeg', betegnelse: sats.betegnelse, pct: sats.pct, dele: [sats], grundlag: ['ikkePensionsgivende'] });
   }
   if (fritvalgstillaeg && fritvalgstillaeg.pct !== 0) {
@@ -406,25 +425,42 @@ export const resolveOffentligeYdelser = (
     : { status: 'ok', ydelser };
 };
 
-/** Hver dag, hvor en sats i regelsættet eller områdets fælles aftaler begynder eller er ophørt dagen før. */
+type Gruppeafhaengigt = NonNullable<Pensionsgruppe['egneRegler']>;
+
+const serierI = ({ fritvalg, midlertidigtLoentillaeg, supplement }: Gruppeafhaengigt): readonly Satsserie[] => [
+  ...(fritvalg?.slags === 'tillaeg' ? [fritvalg.serie] : []),
+  ...(fritvalg?.slags === 'pensionOverTaerskel' ? [fritvalg.taerskel] : []),
+  ...(midlertidigtLoentillaeg ?? []).map(({ serie }) => serie),
+  ...(supplement ?? []).map(({ serie }) => serie),
+];
+
+const forvalgsskiftI = ({ fritvalg }: Gruppeafhaengigt): readonly ISODateString[] =>
+  fritvalg?.slags === 'pensionOverTaerskel' && fritvalg.forvalgSkifter ? [fritvalg.forvalgSkifter.fraOgMed] : [];
+
+/**
+ * Hver dag, hvor en sats i regelsættet eller områdets fælles aftaler begynder eller er ophørt dagen før, eller hvor
+ * overenskomstens standard for frit valg skifter. Alle pensionsgruppers egne regler er med.
+ */
 export const hentSkaeringsdatoer = (regelsaet: Regelsaet): readonly ISODateString[] => {
   const omraade = OFFENTLIGE_LOENREGLER.omraader[regelsaet.omraade];
-  const { fritvalg, pension } = regelsaet;
+  const { pension } = regelsaet;
+  const grupper = pension.slags === 'satsgrupper' ? pension.grupper : [];
+  const regler: readonly Gruppeafhaengigt[] = [regelsaet, ...grupper.flatMap(({ egneRegler }) => egneRegler ?? [])];
   const serier: Satsserie[] = [
     ...Object.values(omraade.ferieydelsesgrupper).flatMap((grupper) => grupper.map(({ serie }) => serie)),
     omraade.sjetteFerieuge,
     omraade.storeBededag,
     ...Object.values(omraade.fritvalgsordning.maanedligt),
     ...Object.values(omraade.fritvalgsordning.aarligt),
-    ...(pension.slags === 'satsgrupper' ? pension.grupper.map(({ serie }) => serie) : []),
-    ...(fritvalg?.slags === 'tillaeg' ? [fritvalg.serie] : []),
-    ...(fritvalg?.slags === 'pensionOverTaerskel' ? [fritvalg.taerskel] : []),
+    ...grupper.flatMap(({ serie, timeloennet }) => (timeloennet ? [serie, timeloennet] : [serie])),
+    ...regler.flatMap(serierI),
     ...(regelsaet.pensionAfArbejdstidstillaeg ? [regelsaet.pensionAfArbejdstidstillaeg.serie] : []),
-    ...(regelsaet.midlertidigtLoentillaeg ?? []).map(({ serie }) => serie),
-    ...(regelsaet.supplement ?? []).map(({ serie }) => serie),
   ];
-  return sortIsoDates(new Set(serier.flatMap(({ trin, ophoer }) => [
-    ...trin.map(({ fraOgMed }) => fraOgMed),
-    ...(ophoer ? [getDayAfterIso(ophoer.sidsteDag)] : []),
-  ])));
+  return sortIsoDates(new Set([
+    ...regler.flatMap(forvalgsskiftI),
+    ...serier.flatMap(({ trin, ophoer }) => [
+      ...trin.map(({ fraOgMed }) => fraOgMed),
+      ...(ophoer ? [getDayAfterIso(ophoer.sidsteDag)] : []),
+    ]),
+  ]));
 };

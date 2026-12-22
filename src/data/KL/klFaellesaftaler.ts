@@ -7,7 +7,9 @@
  */
 
 import { toISODateString as iso } from '../../types/branded';
-import type { Aftalekilde, Kilde, Ophoer, Omraaderegler, OphoerendeSatsserie } from '../offentligeLoenregler';
+import type {
+  Aftalekilde, Kilde, Ophoer, Omraaderegler, OphoerendeSatsserie, Regelsaet, Satsserie,
+} from '../offentligeLoenregler';
 
 const aftale0511 = (sted: string): Kilde => ({
   dokument: '05.11 Aftale om 6. ferieuge m.m., OK24',
@@ -21,13 +23,13 @@ const aftale0512 = (sted: string): Kilde => ({
   link: 'https://ida.dk/media/4066/aftale-om-ferie-for-personale-ansat-i-kommuner-2015.pdf',
   status: 'faerdigTekst',
 });
-const overenskomst7001 = (sted: string): Kilde => ({
+export const overenskomst7001 = (sted: string): Kilde => ({
   dokument: '70.01 Overenskomst for syge- og sundhedsplejersker m.fl., OK24',
   sted,
   link: 'https://www.kl.dk/media/vmndgoey/ok24-7001-overenskomst-for-syge-og-sundhedsplejersker-ernaeringsassistenter-pbere-farmakonomer-tandplejere-mfl-maskinskrevne-underskrifter.pdf',
   status: 'faerdigTekst',
 });
-const forligOk26 = (sted: string): Aftalekilde => ({
+export const forligOk26 = (sted: string): Aftalekilde => ({
   dokument: 'Forlig mellem KL og Forhandlingsfællesskabet, OK26',
   sted,
   link: 'https://www.kl.dk/media/bidboycc/forlig-forhandlingsfaellesskabet-og-kl-ok26.pdf',
@@ -61,6 +63,18 @@ const ferietillaeg = (
   ophoer: UDGANG_2027,
 });
 
+/**
+ * Overenskomsten lægger intet til det månedlige fritvalgsbidrag. For timelønnede følger det af den fælles aftale, som nævner
+ * de overenskomster, der har en højere sats. Ved feriegodtgørelse efter eget valg er supplementet ukendt.
+ */
+export const intetSupplement = (kilde: Kilde): NonNullable<Regelsaet['supplement']> => {
+  const nul = (nulkilde: Kilde): Satsserie => ({ trin: [{ fraOgMed: iso('2028-01-01'), pct: 0, aftaltNul: true, kilde: nulkilde }] });
+  return [
+    { ferieformer: ['loenUnderFerie'], serie: nul(kilde) },
+    { ferieformer: ['timeloennet'], serie: nul(forligOk26('Bilag 8, 05.17, protokollat 3, s. 80')) },
+  ];
+};
+
 const AARLIGT_BIDRAG_MAANEDSLOENNET = {
   trin: [{ fraOgMed: iso('2027-01-01'), pct: 2.35, kilde: forligOk26('Bilag 8, 05.17 § 4, stk. 3, og bilag 9') }],
 } as const;
@@ -83,6 +97,22 @@ export const KL_FAELLESAFTALER: Omraaderegler = {
         id: 'ferietillaeg-70.01',
         betegnelse: 'Sygeplejersker m.fl., dog ikke kandidater',
         serie: ferietillaeg(2.3, aftale0512('Bilag, s. 46'), 2.83, overenskomst7001('§ 20, s. 27')),
+      },
+      {
+        id: 'ferietillaeg-70.01-kandidater',
+        betegnelse: 'Kandidater i sundhedsfag (70.01, protokollat 5)',
+        serie: {
+          trin: [
+            { fraOgMed: iso('2015-04-01'), pct: 2.3, kilde: aftale0512('Bilag, s. 46') },
+            {
+              fraOgMed: iso('2016-01-01'),
+              uafklaret: 'Kandidaternes ferietillæg i 2016 kan ikke fastslås; ferieaftalen nævner både 2,30 % og 1,95 % for året.',
+            },
+            { fraOgMed: iso('2017-01-01'), pct: 1.95, kilde: aftale0512('Bilag, s. 46') },
+            { fraOgMed: iso('2024-05-01'), pct: 2.48, kilde: aftale0511('Bilag 1, s. 26') },
+          ],
+          ophoer: UDGANG_2027,
+        },
       },
     ],
     feriegodtgoerelseEfterValg: [

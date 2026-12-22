@@ -99,7 +99,8 @@ const resolveOffentligeBindings = (af: OverenskomstSatsValg, dato: ISODateString
     return mangel.aarsag === 'foerSatserne' && valg === undefined ? { kind: 'bruger' } : { kind: 'utilgaengelig' };
   };
   const pensionErBrugerens = regelsaet.pension.slags === 'egenSats' || af.pensionSatsvalg === ANDEN_SATS;
-  const fritvalgErBrugerens = regelsaet.fritvalg === undefined || regelsaet.fritvalg.slags === 'egenSats';
+  // Uden en regel om frit valg er der intet at skrive: Overenskomsten giver det ikke.
+  const fritvalgErBrugerens = regelsaet.fritvalg?.slags === 'egenSats';
   return {
     fritvalgPct: fritvalgErBrugerens
       ? { kind: 'bruger' }

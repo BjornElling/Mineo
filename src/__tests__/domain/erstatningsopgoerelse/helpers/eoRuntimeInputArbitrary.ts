@@ -153,6 +153,11 @@ export const OVERENSKOMST_IDS = [
   'rltn-overenskomst',
   'laerer-overenskomsten',
   'hk-kl-administration-it',
+  'paedagog-overenskomsten',
+  'paedagogmedhjaelper-overenskomsten',
+  'sosu-overenskomsten',
+  'sygeplejerske-overenskomsten',
+  'akademiker-overenskomsten',
 ];
 
 const loenRow = (ctx: Context, id: string): StandardLoenTableRow => {
@@ -222,7 +227,7 @@ const loenudviklingOgSatser = (ctx: Context, idPrefix: string) => {
   };
 };
 
-const SATSVALG = ['andenSats', '50.01-laerere', 'ukendt-gruppe'] as const;
+const SATSVALG = ['andenSats', '50.01-laerere', '73.01-hjemmehjaelpere-mfl-maaned', '70.01-kandidater', 'ukendt-gruppe'] as const;
 
 /**
  * Valget mellem private og offentlige lønregler. Trækkes af en selvstændig strøm, der kun afhænger af rækkens allerede

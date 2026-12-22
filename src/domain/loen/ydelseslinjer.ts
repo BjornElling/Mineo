@@ -31,7 +31,7 @@ const udbetaltPensionPct = (ydelser: readonly GaeldendeYdelse[]): number =>
 
 /**
  * Linjerne lagt sammen med lønnen er lønpakken på øren. En pension, der delvist udbetales som løn, er to linjer: pensionen
- * og den udbetalte del. En ydelse på 0 % har ingen linje.
+ * og den udbetalte del. En ydelse på 0 % har ingen linje, og pension af arbejdstidstillæg har kun en, når der er tillæg.
  */
 export const resolveYdelseslinjer = (
   loendele: OffentligeLoendele,
@@ -39,6 +39,7 @@ export const resolveYdelseslinjer = (
 ): readonly Ydelseslinje[] => {
   const udbetaltPct = udbetaltPensionPct(ydelser);
   return beregnKlLoenpakke(loendele, ydelser).linjer.flatMap((linje): readonly Ydelseslinje[] => {
+    if (linje.art === 'pensionAfArbejdstidstillaeg' && linje.grundlagsbeloeb === 0) return [];
     const udbetales = linje.art === 'pension' ? udbetaltPct : 0;
     const udbetalt = round2((linje.grundlagsbeloeb * udbetales) / 100);
     const pct = roundByMethod(linje.pct - udbetales, 6, 'halfAwayFromZero');
@@ -60,9 +61,9 @@ export const resolveYdelseslinjer = (
   });
 };
 
-/** Satser og grundlag uden sagens løn. */
-export const beskrivYdelser = (ydelser: readonly GaeldendeYdelse[]): readonly Ydelseslinje[] =>
-  resolveYdelseslinjer(EKSEMPELLOEN, ydelser);
+/** Satser og grundlag uden sagens løn. `harIkkePensionsgivendeLoen` er kun nej, når lønnen er kendt. */
+export const beskrivYdelser = (ydelser: readonly GaeldendeYdelse[], harIkkePensionsgivendeLoen = true): readonly Ydelseslinje[] =>
+  resolveYdelseslinjer(harIkkePensionsgivendeLoen ? EKSEMPELLOEN : { ...EKSEMPELLOEN, ikkePensionsgivende: 0 }, ydelser);
 
 /** «Feriegodtgørelse: 15,00 % af al løn og en tredjedel af pensionen», når linjen ikke står i en tabel. */
 export const ydelseMedSats = ({ ydelse, sats, grundlag }: Pick<Ydelseslinje, 'ydelse' | 'sats' | 'grundlag'>): string =>

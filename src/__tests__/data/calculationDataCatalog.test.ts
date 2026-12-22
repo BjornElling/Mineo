@@ -92,10 +92,10 @@ describe('calculationDataCatalog', () => {
       'lovbestemte-satser': '35c6e46e47d972620826e525e87b1e5549b40d01e2473e98764d0db8ca223b37',
       'offentlig-loen-kl': 'eefc41377cd9106a097d1e76178a34583ea355cd854df4199c345db68bf5d64b',
       'offentlig-loen-rltn': 'e2974f3cf18a769be9525d095c8fee668dfdd681102c108c988aa9cef800aa84',
-      'offentlige-loenregler': '211bef456c8f84c670131f75a452fcb52a6565b5e606b4d30bdc7f40743203e3',
+      'offentlige-loenregler': '095554d0b1528ee1318a14c689d5ac3cc33a95aa8dc4299eaf75063ed006b129',
       // Faglærte-overenskomstens fritvalg er 0, ikke null. Emballageoverenskomsten (fra 01-03-2017) er med.
       // Hver private overenskomst angiver, om 6. ferieuge er indeholdt i dens satser (`sjetteFerieuge`).
-      overenskomster: '2b202e9c66226c16ec85c4df04eca662e36020d1925f87459679f6cdb104efee',
+      overenskomster: '1ed1aa5bd4def453d54871200b2eb4aff16e19b24728a310d7c80b5200cd0098',
       procesrenter: 'cc7eab66d41839b6996a2cca1eb7866434ad1ca07f3b4e102c71f3c687602150',
       'statistiske-loenindeks': 'df2ee1847d5944a7b601e4ad702f0d108adbf4a355cf9cd424666fe2931fd4af',
       sygedagpenge: '451da9513aa79a496d801bf369480e5dd3efc316129ab75db401c87faa34e2f3',

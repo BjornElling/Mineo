@@ -107,7 +107,13 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
   sats kommer dermed med uden kode. Et skift i en sats, ansættelsen ikke bruger, deler ikke reguleringen.
 - **Afrunding.** I opgørelsen afrundes hver ydelse til hele øre, så linjerne kan lægges sammen. Lønrækker og regulering afrunder
   den samlede lønpakke. Dokumenternes linjer er de samme ydelser (`document-output-contract.md` §A13); reguleringens viste pakke er
-  summen af de viste beløb, mens indekset regnes af den uafrundede.
+  summen af de viste beløb, mens indekset regnes af den uafrundede. Løn, der er lagt sammen dag for dag, renses for regnestøj med
+  `round6` før afrundingen, så ens måneder får samme beløb. Private rækker renses ikke, for deres viste beløb skal være uændrede.
+- **Pension af arbejdstidstillæg** beregnes af kolonnen «Ikke-pensionsgivende løn» for månedslønnede, når overenskomsten har en sats
+  (73.01 og 70.01). Kolonnen skelner ikke mellem tillæggene, så den laveste sats bruges, hvor aften/nat og weekend har hver sin. Pensionen
+  indgår med en tredjedel i feriegodtgørelsens grundlag som anden pension. Reguleringen er uden ikke-pensionsgivende løn og dermed uden ydelsen.
+- **Egne løntrin.** Har overenskomsten sine egne løntrin (`egneLoentrin`: 70.01 og 31.01), er det valgte trin det på KL's lønskala, der svarer
+  til grundlønnen. Side og bilag siger, at det kun måler stigningen.
 - **En ukendt sats er aldrig 0 %.** Opslaget giver da ingen satser, og beregningen kaster. `offentligeSatsmangler.ts` finder de samme
   dage og lønpakker først og giver en rød, blokerende linje med satsen og perioden. En ny forbruger af satserne skal derfor også med i
   den kontrol. Kontroller uden for den spærrede gren springer ansættelsen over (`indkomstforekomst.ts`) i stedet for at kaste.

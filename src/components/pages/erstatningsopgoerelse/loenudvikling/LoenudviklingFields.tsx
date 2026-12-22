@@ -10,6 +10,8 @@ import AmountField from '../../../../inputCore/react/fields/AmountField';
 import IntegerField from '../../../../inputCore/react/fields/IntegerField';
 import LoenudviklingManuelTable from '../../../tables/LoenudviklingManuelTable';
 import LoenudviklingManuelProcentsatsTable from '../../../tables/LoenudviklingManuelProcentsatsTable';
+import InfoTooltipIcon from '../../../common/InfoTooltipIcon';
+import { EGNE_LOENTRIN_HJAELP } from '../../../../domain/loen/offentligeLoentekster';
 import SatsEnhedChoiceField from './SatsEnhedChoiceField';
 import type { CollectionRef, LoenudviklingBinding, LoenudviklingManualBindings } from './loenudviklingBinding';
 import { ASL_AARSLOENSMAKSIMUM_MODEL_LABEL } from '../../../../data/statistiskeRates';
@@ -70,6 +72,8 @@ export type LoenudviklingFieldsProps<
   loenudviklingBasis: string | undefined;
   statistikModel: string | undefined;
   erOffentligOverenskomst: boolean;
+  /** Se `harEgneLoentrin`. Viser hjælpen ved «Løntrin». */
+  overenskomstHarEgneLoentrin: boolean;
 
   /** Indholdet af «Overenskomst»-rækken – se komponentens doc. */
   overenskomstSlot: ReactNode;
@@ -136,6 +140,7 @@ export default function LoenudviklingFields<
   loenudviklingBasis,
   statistikModel,
   erOffentligOverenskomst,
+  overenskomstHarEgneLoentrin,
   overenskomstSlot,
   ansaettelsesformSlot,
   satserSlot,
@@ -208,7 +213,10 @@ export default function LoenudviklingFields<
       {loenudviklingBasis === 'Overenskomst' && erOffentligOverenskomst ? (
         <>
           <Box className="row--label-right-hover">
-            <Typography className="row--text">Lønoplysninger</Typography>
+            <Typography className="row--text">
+              Lønoplysninger
+              {overenskomstHarEgneLoentrin ? <InfoTooltipIcon title={EGNE_LOENTRIN_HJAELP} /> : null}
+            </Typography>
             <Box className="row--label-right-hover__content">
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Typography className="row--text">Ansættelse</Typography>

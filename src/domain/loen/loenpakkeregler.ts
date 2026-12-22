@@ -76,11 +76,16 @@ export const resolveRelevanteLoenregelfelter = (valg: Arbejdsgivervalg): Relevan
   const manglerOmraade = regler.slags === 'mangler' && regler.felt === 'offentligtOmraade';
   const paaListen = harOverenskomstPaaListen(valg);
   const regelsaet = regler.slags === 'offentlig' ? regler.regelsaet : undefined;
+  // Pensionsgrupperne kan have hver sin regel. Valget bevares, når brugeren skifter mellem dem.
+  const fritvalgsregler = regelsaet === undefined ? [] : [
+    regelsaet.fritvalg,
+    ...(regelsaet.pension.slags === 'satsgrupper' ? regelsaet.pension.grupper.map(({ egneRegler }) => egneRegler?.fritvalg) : []),
+  ];
   return {
     offentligtOmraade: !paaListen && valg.arbejdsgiver === 'Offentlig',
     ansaettelsesform: regelsaet !== undefined || manglerOmraade,
     pensionSatsvalg: regelsaet?.pension.slags === 'satsgrupper',
-    fritvalgSatsvalg: regelsaet?.fritvalg !== undefined && regelsaet.fritvalg.slags !== 'egenSats',
+    fritvalgSatsvalg: fritvalgsregler.some((fritvalg) => fritvalg !== undefined && fritvalg.slags !== 'egenSats'),
     ferietillaegSatsvalg: regelsaet !== undefined,
   };
 };

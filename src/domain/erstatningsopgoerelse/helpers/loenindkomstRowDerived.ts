@@ -16,6 +16,7 @@ import { resolveAnvendtFeriesats, resolveLoenpakkeFordeling } from './loenpakke'
 import { kraeverLoenraekkenSatser } from './loenindkomstSatsTabel';
 import { computeTafBeregningsenhed, TAF_BEREGNES_SOM } from './tafBeregningsenhed';
 import { iterateDatesInclusive } from '../../../utils/isoDateHelpers';
+import { round6 } from '../../../utils/roundingShortcuts';
 
 type LoenindkomstAnsaettelsesforhold = ErstatningsopgoerelseValues['loenindkomstAnsaettelsesforhold'][number];
 type LoenindkomstDerivedContext = Pick<
@@ -137,11 +138,14 @@ export const calculateLoenindkomstRowDerived = (args: Readonly<{
     mode,
   });
 
+  // Kun de offentlige regler renser støjen fra dagsummen. De private rækkers viste beløb skal være uændrede i gemte sager.
+  const erOffentlig = erOffentligtLoenreguleret(ansaettelsesforhold);
+  const afrund = (kroner: number): number => roundStandardLoenAmountToTwoDecimals(erOffentlig ? round6(kroner) : kroner);
   return {
-    loenPlusLoen2: roundStandardLoenAmountToTwoDecimals(projected.loenPlusLoen2),
-    loenPlusLoen2PlusIkkePensLoen: roundStandardLoenAmountToTwoDecimals(projected.loenPlusLoen2PlusIkkePensLoen),
-    fpFvShSo: roundStandardLoenAmountToTwoDecimals(projected.fpFvShSo),
-    pension: roundStandardLoenAmountToTwoDecimals(projected.pension),
-    samlet: roundStandardLoenAmountToTwoDecimals(projected.samlet),
+    loenPlusLoen2: afrund(projected.loenPlusLoen2),
+    loenPlusLoen2PlusIkkePensLoen: afrund(projected.loenPlusLoen2PlusIkkePensLoen),
+    fpFvShSo: afrund(projected.fpFvShSo),
+    pension: afrund(projected.pension),
+    samlet: afrund(projected.samlet),
   };
 };

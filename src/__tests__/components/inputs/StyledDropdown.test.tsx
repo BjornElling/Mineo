@@ -402,6 +402,49 @@ describe('StyledDropdown', () => {
     expect(input).toHaveValue('Alfa');
   });
 
+  it('søger på overenskomstens nummer og vælger først i en lukket liste, når cifrene passer på én', async () => {
+    const user = userEvent.setup();
+    const valgt = vi.fn();
+    const Wrapper = () => {
+      const [value, setValue] = React.useState<'laerer' | 'sosu' | 'sygeplejerske'>('laerer');
+      return (
+        <StyledDropdown
+          ariaLabel="Overenskomst"
+          value={value}
+          allowEmpty={false}
+          onChange={(event) => { valgt(event.target.value); setValue(event.target.value); }}
+        >
+          <MenuOption value="laerer">Læreroverenskomsten, 50.01 (LC / KL)</MenuOption>
+          <MenuOption value="sygeplejerske">Sygeplejerskeoverenskomsten m.fl., 70.01 (DSR / KL)</MenuOption>
+          <MenuOption value="sosu">SOSU-overenskomsten, 73.01 (FOA / KL)</MenuOption>
+        </StyledDropdown>
+      );
+    };
+    render(<Wrapper />);
+    const input = screen.getByRole('combobox');
+    act(() => input.focus());
+
+    await user.keyboard('7');
+    expect(input).toHaveValue('Læreroverenskomsten, 50.01 (LC / KL)');
+    await user.keyboard('3');
+    expect(input).toHaveValue('SOSU-overenskomsten, 73.01 (FOA / KL)');
+    // Resten af nummeret er samme valg og udsendes ikke igen.
+    await user.keyboard('.01');
+    expect(valgt.mock.calls).toEqual([['sosu']]);
+
+    // I en åben liste markeres det første match, og intet er valgt før Enter.
+    act(() => input.blur());
+    await user.click(input);
+    await user.keyboard('7');
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: /70\.01/u }).id);
+    await user.keyboard('3');
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: /73\.01/u }).id);
+    await user.keyboard('5');
+    expect(valgt).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Enter}');
+    expect(input).toHaveValue('Læreroverenskomsten, 50.01 (LC / KL)');
+  });
+
   it('bruger getOptionLabel som fælles labelkilde for menu, lukket visning, typeahead og paste', async () => {
     const user = userEvent.setup();
     const Wrapper = () => {

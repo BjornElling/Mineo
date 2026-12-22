@@ -1,17 +1,20 @@
 import {
   FERIEFORMER,
+  medGruppensRegler,
   slaaSatsOp,
   validerOffentligeLoenregler,
   validerSatsserie,
   type Kilde,
   type OffentligeLoenregler,
   type Omraaderegler,
+  type Pensionsgruppe,
   type Regelsaet,
   type Satsserie,
 } from '../../data/offentligeLoenregler';
 import { OFFENTLIGE_LOENREGLER } from '../../data/offentligeLoenreglerRegister';
 import { STORE_BEDEDAG_PCT, STORE_BEDEDAG_START } from '../../data/indskudteLoentillaeg';
 import { overenskomstBeregningsdata } from '../../data/overenskomstRates';
+import { ANDEN_SATS } from '../../domain/loen/kl/klRegelsaetOpslag';
 import { toISODateString as iso } from '../../types/branded';
 
 const kilde: Kilde = { dokument: 'Test', sted: '§ 1', link: 'https://example.test/kilde.pdf', status: 'faerdigTekst' };
@@ -25,6 +28,21 @@ const alleRegelsaet: readonly Regelsaet[] = [...Object.values(overenskomster), .
 const ferieydelsesgrupper = Object.values(omraader)
   .flatMap((omraade) => FERIEFORMER.flatMap((ferieform) => omraade.ferieydelsesgrupper[ferieform]));
 const pensionsgrupper = alleRegelsaet.flatMap(({ pension }) => pension.slags === 'satsgrupper' ? pension.grupper : []);
+
+/** `F` er en sats, der kun står i et forlig. Satser fra den gamle liste er ikke med. */
+const visSerie = (serie: Satsserie | undefined): string => (serie?.trin ?? [])
+  .filter((post) => !('kilde' in post && post.kilde.status === 'ikkeGenkontrolleret'))
+  .map((post) => `${post.fraOgMed}: ${'pct' in post
+    ? `${post.pct.toFixed(2).replace('.', ',')}${post.kilde.status === 'forlig' ? 'F' : ''}`
+    : 'uafklaret'}`)
+  .join(' · ');
+
+/** Reglerne for en ansat i gruppen. */
+const gaeldende = (gruppeId: string, erTimeloennet: boolean): Regelsaet => {
+  const regelsaet = alleRegelsaet.find(({ pension }) => pension.slags === 'satsgrupper' && pension.grupper.some(({ id }) => id === gruppeId));
+  if (regelsaet === undefined) throw new Error(gruppeId);
+  return medGruppensRegler(regelsaet, gruppeId, erTimeloennet);
+};
 
 describe('slaaSatsOp', () => {
   const serie: Satsserie = {
@@ -72,6 +90,13 @@ describe('validering af regelsæt og områder', () => {
     ...OFFENTLIGE_LOENREGLER,
     overenskomster: { ...overenskomster, 'laerer-overenskomsten': { ...LAERER, ...aendring } },
   });
+  const TAERSKEL = { slags: 'pensionOverTaerskel', forvalg: 'gaarTilPension', taerskel: { trin: [trin('2024-04-01', 15)] } } as const;
+  const medLaererGruppe = (aendring: Partial<Pensionsgruppe>): OffentligeLoenregler => {
+    const { pension } = LAERER;
+    if (pension.slags !== 'satsgrupper') throw new Error('50.01 har ingen grupper');
+    const [foerste, ...resten] = pension.grupper;
+    return medLaerer({ pension: { ...pension, forvalgt: foerste.id, grupper: [{ ...foerste, ...aendring }, ...resten] } });
+  };
   const medKommune = (aendring: Partial<Omraaderegler>): OffentligeLoenregler => ({
     ...OFFENTLIGE_LOENREGLER,
     omraader: { ...omraader, Kommune: { ...omraader.Kommune, ...aendring } },
@@ -97,6 +122,23 @@ describe('validering af regelsæt og områder', () => {
       'to supplementer til samme ansættelsesform',
       medLaerer({ supplement: [LAERER.supplement![0], LAERER.supplement![0]] }),
       /to satser for samme ansættelsesform/,
+    ],
+    [
+      'en grænse, der først kendes efter den dag, valget er indført',
+      medLaerer({ fritvalg: { ...TAERSKEL, indfoert: iso('2024-03-31') } }),
+      /kendt fra den dag, valget er indført/,
+    ],
+    [
+      'en standard, der skifter til sig selv',
+      medLaerer({ fritvalg: { ...TAERSKEL, forvalgSkifter: { fraOgMed: iso('2026-01-01'), til: 'gaarTilPension' } } }),
+      /skifter ikke/,
+    ],
+    ['en forvalgt gruppe kun for månedslønnede', medLaererGruppe({ kunMaanedsloennede: true }), /alle ansættelsesformer/],
+    ['en timelønssats uden kilde', medLaererGruppe({ timeloennet: { trin: [{ ...trin('2024-01-01', 1), kilde: { ...kilde, sted: '' } }] } }), /dokument og sted/],
+    [
+      'en gruppes forvalgte ferietillæg fra et andet område',
+      medLaererGruppe({ egneRegler: { forhaandsvalgtFerieydelsesgruppe: { loenUnderFerie: 'stat-ferietillaeg' } } }),
+      /findes ikke for loenUnderFerie/,
     ],
     ['6. ferieuge uden ophør', medKommune({ sjetteFerieuge: udenOphoer(omraader.Kommune.sjetteFerieuge) }), /ophørsdato/],
     [
@@ -127,11 +169,19 @@ describe('programmets data', () => {
       '50.01-laerere', '50.01-93-gruppen', '50.01-erhvervsvejledere',
       '30.11-trin-14-42', '30.11-trin-43-49', '30.11-uu-vejledere', '30.11-forsorgshjem-ledere', '30.11-overfoert-stat-lav',
       '30.11-overfoert-stat-hoej', '30.11-edb-ii', '30.11-edb-iii', '30.11-grafisk', '30.11-elever',
+      '60.01-almindelig', '60.01-15-aar', '60.01-15-aar-mellemledere-specialister',
+      '61.01-medhjaelpere', '61.01-assistenter', '61.01-medhjaelpere-55-pension', '61.01-assistenter-55-pension',
+      '61.01-medhjaelpere-55-dage', '61.01-assistenter-55-dage',
+      '73.01-sosu', '73.01-hjemmehjaelpere-mfl-maaned',
+      '70.01-sygeplejersker', '70.01-psykomotoriske-terapeuter', '70.01-fodterapeuter', '70.01-oekonomaer',
+      '70.01-ernaering-diaetister', '70.01-ernaering-eget-valg', '70.01-ernaeringsassistenter', '70.01-kostfagligt-eneansvarlige',
+      '70.01-ernaeringsteknologer', '70.01-farmakonomer', '70.01-tandplejere', '70.01-kandidater',
+      '31.01-akademikere',
     ]);
     expect(ferieydelsesgrupper.map(({ id }) => id).sort()).toEqual([
       '70.01-paragraf-24-forhoejelse', '70.01-timeloen-forhoejelse',
       'faelles-paragraf-24-forhoejelse', 'faelles-timeloen-forhoejelse',
-      'ferietillaeg-70.01', 'ferietillaeg-laerere', 'ferietillaeg-standard',
+      'ferietillaeg-70.01', 'ferietillaeg-70.01-kandidater', 'ferietillaeg-laerere', 'ferietillaeg-standard',
       'rltn-ferietillaeg-standard', 'rltn-paragraf-24-forhoejelse', 'rltn-timeloen-forhoejelse',
       'stat-ferietillaeg', 'stat-paragraf-16-valg', 'stat-timeloennet',
     ]);
@@ -151,20 +201,161 @@ describe('programmets data', () => {
     ['30.11-edb-iii', '2024-04-01: 17,97 · 2025-04-01: 18,17 · 2027-04-01: 19,17'],
     ['30.11-grafisk', '2024-04-01: 18,33 · 2025-04-01: 18,53 · 2027-04-01: 19,53'],
     ['30.11-elever', '2024-04-01: 16,68 · 2025-04-01: 17,00 · 2027-04-01: 18,00'],
+    ['60.01-almindelig', '2022-04-01: 14,42F · 2024-04-01: 14,42 · 2025-04-01: 15,00'],
+    // Forliget lader satsen stige «fra 14,42 % til 17,00 %»; gruppen havde altså den almindelige sats før den 1. april 2025.
+    ['60.01-15-aar', '2022-04-01: 14,42F · 2024-04-01: 14,42 · 2025-04-01: 17,00 · 2027-04-01: 18,00'],
+    ['60.01-15-aar-mellemledere-specialister', '2025-04-01: 15,00 · 2027-04-01: 18,00'],
+    ['61.01-medhjaelpere', '2024-04-01: 13,72 · 2025-04-01: 14,16 · 2027-04-01: 15,41'],
+    ['61.01-assistenter', '2024-04-01: 13,72 · 2025-04-01: 14,16 · 2027-04-01: 15,91'],
+    ['61.01-medhjaelpere-55-pension', '2024-04-01: 16,01 · 2025-04-01: 16,45 · 2027-04-01: 17,29 · 2028-01-01: 15,00'],
+    ['61.01-assistenter-55-pension', '2024-04-01: 16,01 · 2025-04-01: 16,45 · 2027-04-01: 17,79 · 2028-01-01: 15,50'],
+    ['61.01-medhjaelpere-55-dage', '2024-04-01: 13,72 · 2025-04-01: 14,16 · 2027-04-01: 15,00'],
+    ['61.01-assistenter-55-dage', '2024-04-01: 13,72 · 2025-04-01: 14,16 · 2027-04-01: 15,50'],
+    ['73.01-sosu', '2022-04-01: 14,29F · 2024-04-01: 14,29 · 2025-04-01: 15,29 · 2027-04-01: 16,00'],
+    ['73.01-hjemmehjaelpere-mfl-maaned', '2022-04-01: 14,29F · 2024-04-01: 14,29 · 2027-04-01: 16,00'],
+    [
+      '70.01-sygeplejersker',
+      '2016-04-01: 13,94F · 2018-04-01: 13,94 · 2019-04-01: 14,18 · 2022-04-01: 14,27 · 2025-04-01: 15,00 · 2027-04-01: 16,00F',
+    ],
+    ['70.01-psykomotoriske-terapeuter', '2016-04-01: 17,22F · 2018-04-01: 17,22 · 2027-04-01: 18,00F · 2028-01-01: uafklaret'],
+    ['70.01-fodterapeuter', '2016-04-01: 17,22F · 2018-04-01: 17,22 · 2027-04-01: 17,22F'],
+    ['70.01-oekonomaer', '2016-04-01: 13,97F · 2018-04-01: 13,97 · 2019-04-01: 14,37 · 2027-04-01: 15,00F'],
+    ['70.01-ernaering-diaetister', '2016-04-01: 14,36F · 2018-04-01: 14,36 · 2027-04-01: 15,00F'],
+    ['70.01-ernaering-eget-valg', '2016-04-01: 17,87F · 2018-04-01: 17,87 · 2027-04-01: 17,87F'],
+    ['70.01-ernaeringsassistenter', '2016-04-01: 13,63F · 2018-04-01: 13,63 · 2019-04-01: 13,93 · 2027-04-01: 15,00F'],
+    ['70.01-kostfagligt-eneansvarlige', '2016-04-01: 14,01F · 2018-04-01: 14,01 · 2027-04-01: 15,00F'],
+    ['70.01-ernaeringsteknologer', '2021-04-01: 14,37 · 2027-04-01: 15,00F'],
+    ['70.01-farmakonomer', '2016-04-01: 17,80F · 2018-04-01: 17,80 · 2019-04-01: 18,00 · 2027-04-01: 18,00F'],
+    ['70.01-tandplejere', '2016-04-01: 14,74F · 2018-04-01: 14,74 · 2025-04-01: 15,01 · 2027-04-01: 17,19F'],
+    ['70.01-kandidater', '2016-04-01: 18,30F · 2018-04-01: 18,30 · 2022-04-01: 18,78 · 2025-04-01: 21,00 · 2027-04-01: 21,00F'],
+    ['31.01-akademikere', '2022-04-01: 18,78F · 2024-04-01: 18,78 · 2025-04-01: 21,00'],
     ['ferietillaeg-standard', '2015-04-01: 1,95 · 2024-05-01: 2,48'],
     ['ferietillaeg-laerere', '2015-04-01: 2,15 · 2024-05-01: 2,68'],
     ['ferietillaeg-70.01', '2015-04-01: 2,30 · 2024-05-01: 2,83'],
+    ['ferietillaeg-70.01-kandidater', '2015-04-01: 2,30 · 2016-01-01: uafklaret · 2017-01-01: 1,95 · 2024-05-01: 2,48'],
     ['faelles-paragraf-24-forhoejelse', '2024-04-01: 0,45 · 2024-05-01: 0,98'],
     ['70.01-paragraf-24-forhoejelse', '2024-04-01: 0,80 · 2024-05-01: 1,33'],
     ['faelles-timeloen-forhoejelse', '2024-04-01: 0,45'],
     ['70.01-timeloen-forhoejelse', '2024-04-01: 0,80'],
   ])('har satserne fra den uafhængige kontrol af kilderne: %s', (id, forventet) => {
     const gruppe = [...pensionsgrupper, ...ferieydelsesgrupper].find((kandidat) => kandidat.id === id);
-    const vist = gruppe?.serie.trin
-      .filter((post) => !('kilde' in post && post.kilde.status === 'ikkeGenkontrolleret'))
-      .map((post) => `${post.fraOgMed}: ${'pct' in post ? post.pct.toFixed(2).replace('.', ',') : post.uafklaret}`)
-      .join(' · ');
-    expect(vist).toBe(forventet);
+    expect(visSerie(gruppe?.serie)).toBe(forventet);
+  });
+
+  const SYGEPLEJERSKERS_LAVE = '2016-04-01: 13,60F · 2018-04-01: 13,60 · 2019-04-01: 13,84 · 2022-04-01: 13,93 · 2025-04-01: 14,66';
+  it.each<[string, string | undefined, string]>([
+    ['60.01-almindelig', undefined, ''],
+    ['60.01-15-aar', 'pension', '2025-04-01: 15,00 · 2026-04-01: 15,00'],
+    ['60.01-15-aar-mellemledere-specialister', 'pension', '2025-04-01: 15,00 · 2026-04-01: 15,00'],
+    ['61.01-medhjaelpere', 'løn til 2026-01-01, så pension', '2024-04-01: 13,31 · 2025-04-01: 13,75 · 2027-04-01: 15,00'],
+    ['61.01-assistenter', 'løn til 2026-01-01, så pension', '2024-04-01: 13,31 · 2025-04-01: 13,75 · 2027-04-01: 15,00'],
+    ['61.01-medhjaelpere-55-pension', undefined, ''],
+    ['61.01-assistenter-55-pension', undefined, ''],
+    ['61.01-medhjaelpere-55-dage', undefined, ''],
+    ['61.01-assistenter-55-dage', undefined, ''],
+    ['73.01-sosu', 'løn til 2026-01-01, så pension', '2022-04-01: 13,00F · 2024-04-01: 13,00 · 2025-04-01: 14,00 · 2027-04-01: 14,71'],
+    ['73.01-hjemmehjaelpere-mfl-maaned', 'løn til 2026-01-01, så pension', '2022-04-01: 13,00F · 2024-04-01: 13,00 · 2027-04-01: 14,71'],
+    ['70.01-sygeplejersker', 'løn til 2027-04-01, så pension', `${SYGEPLEJERSKERS_LAVE} · 2027-04-01: uafklaret`],
+    ['70.01-psykomotoriske-terapeuter', 'løn til 2027-04-01, så pension', '2016-04-01: 16,70F · 2018-04-01: 16,70 · 2027-04-01: uafklaret'],
+    ['70.01-fodterapeuter', 'løn til 2027-04-01, så pension', '2016-04-01: 16,70F · 2018-04-01: 16,70 · 2027-04-01: uafklaret'],
+    ['70.01-oekonomaer', 'løn til 2027-04-01, så pension', '2016-04-01: 13,63F · 2018-04-01: 13,63 · 2019-04-01: 14,03 · 2027-04-01: uafklaret'],
+    ['70.01-ernaering-diaetister', 'løn til 2027-04-01, så pension', '2016-04-01: 14,02F · 2018-04-01: 14,02 · 2027-04-01: uafklaret'],
+    ['70.01-ernaering-eget-valg', 'løn til 2027-04-01, så pension', '2016-04-01: 17,53F · 2018-04-01: 17,53 · 2027-04-01: uafklaret'],
+    ['70.01-ernaeringsassistenter', 'løn til 2027-04-01, så pension', '2016-04-01: 13,29F · 2018-04-01: 13,29 · 2019-04-01: 13,59 · 2027-04-01: uafklaret'],
+    ['70.01-kostfagligt-eneansvarlige', 'løn til 2027-04-01, så pension', '2016-04-01: 13,67F · 2018-04-01: 13,67 · 2027-04-01: uafklaret'],
+    ['70.01-ernaeringsteknologer', 'løn til 2027-04-01, så pension', '2021-04-01: 14,03 · 2027-04-01: uafklaret'],
+    ['70.01-farmakonomer', 'løn til 2027-04-01, så pension', '2016-04-01: 17,46F · 2018-04-01: 17,46 · 2019-04-01: 17,66 · 2027-04-01: uafklaret'],
+    ['70.01-tandplejere', 'løn til 2027-04-01, så pension', '2016-04-01: 14,40F · 2018-04-01: 14,40 · 2025-04-01: 14,67 · 2027-04-01: uafklaret'],
+    ['70.01-kandidater', 'pension', '2018-04-01: 16,40 · 2022-04-01: uafklaret · 2025-04-01: 15,00'],
+    ['31.01-akademikere', 'pension', '2024-04-01: 16,40 · 2025-04-01: 15,00'],
+  ])('har grænsen for pension udbetalt som løn og standarden for den, der ikke har valgt: %s', (id, standard, forventet) => {
+    const { fritvalg } = gaeldende(id, false);
+    if (standard === undefined) {
+      expect(fritvalg).toBeUndefined();
+      return;
+    }
+    if (fritvalg?.slags !== 'pensionOverTaerskel') throw new Error(id);
+    const { forvalg, forvalgSkifter } = fritvalg;
+    const navn = { udbetalesSomLoen: 'løn', gaarTilPension: 'pension' } as const;
+    expect(`${navn[forvalg]}${forvalgSkifter ? ` til ${forvalgSkifter.fraOgMed}, så ${navn[forvalgSkifter.til]}` : ''}`).toBe(standard);
+    expect(visSerie(fritvalg.taerskel)).toBe(forventet);
+    // Ingen af de fem giver timelønnede valget.
+    expect(gaeldende(id, true).fritvalg).toBeUndefined();
+  });
+
+  it.each([
+    ['70.01-sygeplejersker', '2016-04-01: 13,60F · 2018-04-01: 13,60 · 2019-04-01: 14,18 · 2022-04-01: 14,27 · 2025-04-01: 15,00 · 2027-04-01: 16,00F'],
+    ['70.01-psykomotoriske-terapeuter', '2016-04-01: 16,70F · 2018-04-01: 16,70 · 2019-04-01: 17,22 · 2027-04-01: 18,00F · 2028-01-01: uafklaret'],
+    ['70.01-fodterapeuter', '2016-04-01: 16,70F · 2018-04-01: 16,70 · 2019-04-01: 17,22 · 2027-04-01: 17,22F'],
+    ['70.01-oekonomaer', '2016-04-01: 13,63F · 2018-04-01: 13,63 · 2019-04-01: 14,37 · 2027-04-01: 15,00F'],
+    ['70.01-ernaering-diaetister', '2016-04-01: 14,02F · 2018-04-01: 14,02 · 2019-04-01: 14,36 · 2027-04-01: 15,00F'],
+    ['70.01-ernaering-eget-valg', '2016-04-01: 17,53F · 2018-04-01: 17,53 · 2019-04-01: 17,87 · 2027-04-01: 17,87F'],
+    ['70.01-ernaeringsassistenter', '2016-04-01: 13,29F · 2018-04-01: 13,29 · 2019-04-01: 13,93 · 2027-04-01: 15,00F'],
+    ['70.01-kostfagligt-eneansvarlige', '2016-04-01: 13,67F · 2018-04-01: 13,67 · 2019-04-01: 14,01 · 2027-04-01: 15,00F'],
+    ['70.01-ernaeringsteknologer', '2021-04-01: 14,37 · 2027-04-01: 15,00F'],
+    ['70.01-farmakonomer', '2016-04-01: 17,46F · 2018-04-01: 17,46 · 2019-04-01: 18,00 · 2027-04-01: 18,00F'],
+    ['70.01-tandplejere', '2016-04-01: 14,40F · 2018-04-01: 14,40 · 2019-04-01: 14,74 · 2025-04-01: 15,01 · 2027-04-01: 17,19F'],
+    ['70.01-kandidater', '2016-04-01: 18,30F · 2018-04-01: 18,30 · 2022-04-01: 18,78 · 2025-04-01: 21,00 · 2027-04-01: 21,00F'],
+  ])('giver timelønnede på 70.01 den lave sats til og med den 31. marts 2019: %s', (id, forventet) => {
+    const { pension } = gaeldende(id, true);
+    expect(visSerie(pension.slags === 'satsgrupper' ? pension.grupper.find((gruppe) => gruppe.id === id)?.serie : undefined)).toBe(forventet);
+  });
+
+  it.each([
+    ['sosu-overenskomsten', '2024-04-01: 2,00 · 2025-01-01: 7,23 · 2026-01-01: 8,15'],
+    ['sygeplejerske-overenskomsten', '2018-04-01: 3,00 · 2019-04-01: 5,00 · 2025-01-01: 7,67 · 2026-01-01: 8,15'],
+  ])('giver månedslønnede pension af arbejdstidstillæg efter den laveste sats: %s', (id, forventet) => {
+    const regel = overenskomster[id].pensionAfArbejdstidstillaeg;
+    expect(visSerie(regel?.serie)).toBe(forventet);
+    expect(regel?.ferieformer).toEqual(['loenUnderFerie', 'feriegodtgoerelseEfterValg']);
+  });
+
+  it('har kun pension af arbejdstidstillæg på 70.01 og 73.01', () => {
+    expect(alleRegelsaet.filter(({ pensionAfArbejdstidstillaeg }) => pensionAfArbejdstidstillaeg).map(({ id }) => id)).toEqual(['73.01', '70.01']);
+  });
+
+  it.each<[string, string, string, string]>([
+    ['50.01-laerere', '', 'loenUnderFerie 1,76', 'ferietillaeg-laerere'],
+    ['30.11-trin-14-42', 'loenUnderFerie+feriegodtgoerelseEfterValg 1,12 · timeloennet 1,10', 'loenUnderFerie 1,08 · timeloennet 1,08', 'ferietillaeg-standard'],
+    ['60.01-almindelig', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
+    ['60.01-15-aar', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
+    ['61.01-medhjaelpere', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
+    ['61.01-assistenter-55-pension', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
+    ['73.01-sosu', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
+    ['70.01-sygeplejersker', '', 'loenUnderFerie 0,35F · timeloennet 0,35F', 'ferietillaeg-70.01'],
+    ['70.01-tandplejere', '', 'loenUnderFerie 0,35F · timeloennet 0,35F', 'ferietillaeg-70.01'],
+    ['70.01-kandidater', 'loenUnderFerie+feriegodtgoerelseEfterValg 2,44F', 'loenUnderFerie 2,33F · timeloennet 0,35F', 'ferietillaeg-70.01-kandidater'],
+    ['31.01-akademikere', 'loenUnderFerie+feriegodtgoerelseEfterValg 2,44F · timeloennet 2,42F', 'loenUnderFerie 2,33F · timeloennet 2,33F', 'ferietillaeg-standard'],
+  ])('har det midlertidige løntillæg, supplementet fra 2028 og ferietillægget: %s', (id, midlertidigt, supplement, ferietillaeg) => {
+    const regler = gaeldende(id, false);
+    const vis = (poster: typeof regler.supplement, foersteDag: string) => (poster ?? []).map(({ ferieformer, serie }) => {
+      expect(serie.trin.map(({ fraOgMed }) => fraOgMed)).toEqual([foersteDag]);
+      return `${ferieformer.join('+')} ${visSerie(serie).split(': ')[1]}`;
+    }).join(' · ');
+    expect(vis(regler.midlertidigtLoentillaeg, '2027-04-01')).toBe(midlertidigt);
+    for (const { serie } of regler.midlertidigtLoentillaeg ?? []) expect(serie.ophoer.sidsteDag).toBe('2027-12-31');
+    expect(vis(regler.supplement, '2028-01-01')).toBe(supplement);
+    expect(regler.forhaandsvalgtFerieydelsesgruppe?.loenUnderFerie).toBe(ferietillaeg);
+  });
+
+  it('lader ferieydelsen være uden forvalg på 70.01, når gruppen ikke er kendt', () => {
+    const regler = medGruppensRegler(overenskomster['sygeplejerske-overenskomsten'], ANDEN_SATS, false);
+    expect(regler.fritvalg).toBeUndefined();
+    expect(regler.forhaandsvalgtFerieydelsesgruppe).toEqual({
+      feriegodtgoerelseEfterValg: '70.01-paragraf-24-forhoejelse', timeloennet: '70.01-timeloen-forhoejelse',
+    });
+  });
+
+  it('kan køre gruppens regler igennem igen, uden at en senere ændring går tabt', () => {
+    for (const regelsaet of alleRegelsaet) {
+      for (const erTimeloennet of [false, true]) {
+        const id = regelsaet.pension.slags === 'satsgrupper' ? regelsaet.pension.grupper.at(-1)?.id : undefined;
+        const en = medGruppensRegler(regelsaet, id, erTimeloennet);
+        expect(medGruppensRegler(en, id, erTimeloennet)).toEqual(en);
+        const uden = { ...en, fritvalg: { slags: 'egenSats' } } as const;
+        expect(medGruppensRegler(uden, id, erTimeloennet).fritvalg).toEqual({ slags: 'egenSats' });
+      }
+    }
   });
 
   it('mærker satser, der kun står i et forlig, og satser læst i en kopi', () => {
@@ -193,7 +384,7 @@ describe('programmets data', () => {
 
   it('forhåndsvælger kun ferietillæg, hvor overenskomsten eller området har én sats', () => {
     expect(alleRegelsaet.filter(({ forhaandsvalgtFerieydelsesgruppe }) => forhaandsvalgtFerieydelsesgruppe).map(({ id }) => id))
-      .toEqual(['50.01', '30.11', 'stat-uden-overenskomst']);
+      .toEqual(['50.01', '30.11', '60.01', '61.01', '73.01', '70.01', '31.01', 'stat-uden-overenskomst']);
   });
 
   it('har samme Store Bededagstillæg som lovens tillæg til private', () => {

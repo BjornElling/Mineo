@@ -66,6 +66,7 @@ import { EO_TAB_KEYS } from '../../../../config/eoTabKeys';
 import { capitalizeFirstCharDa } from '../../../../utils/formatUtils';
 import { foelgerOffentligeRegler, resolveRelevanteLoenregelfelter } from '../../../../domain/loen/loenpakkeregler';
 import { OFFENTLIG_BELOEB_HJAELP } from '../../../../domain/loen/offentligeLoentekster';
+import { harEgneLoentrin } from '../../../../domain/loen/offentligeYdelserForSag';
 import { createOverenskomstskiftCommit } from '../../../../domain/loen/overenskomstskiftCommit';
 import { createFieldWarning } from '../../../../inputCore/fieldWarning';
 import { activeFieldIssue } from '../../../../inputCore/inputIssue';
@@ -837,6 +838,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
           loenudviklingBasis={loenudviklingBasis}
           statistikModel={af.loenudviklingStatistikModel}
           erOffentligOverenskomst={erOffentligOverenskomst}
+          overenskomstHarEgneLoentrin={harEgneLoentrin(af.overenskomstId)}
           overenskomstSlot={
             <Box className="row--label-right-hover">
               <Typography className="row--text">Overenskomst</Typography>

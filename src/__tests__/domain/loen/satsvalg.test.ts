@@ -111,6 +111,66 @@ describe('satslisterne for en offentligt ansat', () => {
   });
 });
 
+describe('listerne for de øvrige kommunale faggrupper', () => {
+  const ejer = (navn: string, patch: Partial<Ejer> = {}): Ejer => ({ harOverenskomst: true, overenskomstId: `${navn}-overenskomsten`, ...patch });
+  const paa = (dato: string) => ({ ...DECEMBER_2026, dato: iso(dato), til: iso(dato) });
+
+  it.each([
+    // Kun pædagoger med 15 års beskæftigelse har pension over 15 %, der kan udbetales. De øvrige har intet at vælge.
+    ['paedagog', '15,00 % – pædagoger m.fl.', undefined, '2,48 % – de fleste, bl.a. HK, pædagoger og SOSU-personale'],
+    ['paedagogmedhjaelper', '14,16 % – pædagogmedhjælpere', '0,00 % – går til pension', '2,48 % – de fleste, bl.a. HK, pædagoger og SOSU-personale'],
+    ['sosu', '15,29 % – SOSU-hjælpere, SOSU-assistenter m.fl.', '0,00 % – går til pension', '2,48 % – de fleste, bl.a. HK, pædagoger og SOSU-personale'],
+    // 15,00 %, hvoraf 0,34 % er løn, når den ansatte ikke har valgt andet.
+    ['sygeplejerske', '14,66 % – syge- og sundhedsplejersker', '0,34 % – udbetales som løn', '2,83 % – sygeplejersker m.fl., dog ikke kandidater'],
+    ['akademiker', '21,00 % – akademikere', '0,00 % – går til pension', '2,48 % – de fleste, bl.a. HK, pædagoger og SOSU-personale'],
+  ])('%s i december 2026', (navn, pension, fritvalg, ferietillaeg) => {
+    const visning = felter(ejer(navn));
+    expect([visning.pension, visning.ferieydelse].map(vistTekst)).toEqual([pension, ferietillaeg]);
+    if (fritvalg === undefined) expect(visning.fritvalg).toMatchObject({ slags: 'laast', pct: 0 });
+    else expect(vistTekst(visning.fritvalg)).toBe(fritvalg);
+  });
+
+  it('åbner fritvalget, når pædagogen har 15 års beskæftigelse', () => {
+    const visning = felter(ejer('paedagog', { pensionSatsvalg: '60.01-15-aar', fritvalgSatsvalg: 'udbetalesSomLoen' }));
+    expect([visning.pension, visning.fritvalg].map(vistTekst)).toEqual([
+      '15,00 % – pædagoger med 15 års beskæftigelse', '2,00 % – udbetales som løn',
+    ]);
+  });
+
+  it('følger dagen, hvor standarden skifter fra løn til pension', () => {
+    const [foer, efter] = ['2025-12-31', '2026-01-01'].map((dato) => felter(ejer('sosu'), paa(dato)));
+    expect([foer!.pension, foer!.fritvalg].map(vistTekst)).toEqual(['14,00 % – SOSU-hjælpere, SOSU-assistenter m.fl.', '1,29 % – udbetales som løn']);
+    expect([efter!.pension, efter!.fritvalg].map(vistTekst)).toEqual(['15,29 % – SOSU-hjælpere, SOSU-assistenter m.fl.', '0,00 % – går til pension']);
+  });
+
+  it('kandidater på 70.01 får deres eget ferietillæg, men brugerens valg går forud', () => {
+    const kandidat = ejer('sygeplejerske', { pensionSatsvalg: '70.01-kandidater' });
+    expect(vistTekst(felter(kandidat).pension)).toBe('21,00 % – kandidater (protokollat 5)');
+    expect(vistTekst(felter(kandidat).ferieydelse)).toBe('2,48 % – kandidater i sundhedsfag (70.01, protokollat 5)');
+    expect(vistTekst(felter({ ...kandidat, ferietillaegSatsvalg: 'ferietillaeg-70.01' }).ferieydelse)).toMatch(/^2,83 %/u);
+  });
+
+  it('en timelønnet har intet fritvalg og ser ikke grupper, som kun findes for månedslønnede', () => {
+    const vis = (form: 'Månedslønnet' | 'Timelønnet') => felter(ejer('sosu', { ansaettelsesform: form }), { ...DECEMBER_2026, svar: form === 'Timelønnet' ? 'Nej' : 'Ja' });
+    const harHjemmehjaelpere = (visning: OffentligeSatsfelter) =>
+      liste(visning.pension).muligheder.some(({ vaerdi }) => vaerdi === '73.01-hjemmehjaelpere-mfl-maaned');
+    expect(harHjemmehjaelpere(vis('Månedslønnet'))).toBe(true);
+    expect(harHjemmehjaelpere(vis('Timelønnet'))).toBe(false);
+    expect(liste(vis('Timelønnet').pension).muligheder.at(-1)?.vaerdi).toBe('andenSats');
+    expect(vis('Timelønnet').fritvalg).toEqual({
+      slags: 'laast', pct: 0, forklaring: 'Hele pensionsbidraget går til pension. Der er intet frit valg med den valgte pensionssats.',
+    });
+    // Valgte brugeren gruppen som månedslønnet, skal der vælges igen. En anden gruppes sats må ikke træde i stedet.
+    const skiftet = felter(ejer('sosu', { ansaettelsesform: 'Timelønnet', pensionSatsvalg: '73.01-hjemmehjaelpere-mfl-maaned' }), { ...DECEMBER_2026, svar: 'Nej' });
+    expect(liste(skiftet.pension).vist).toBeUndefined();
+  });
+
+  it('viser en sats, der ikke kendes på datoen, uden et tal', () => {
+    const terapeut = ejer('sygeplejerske', { pensionSatsvalg: '70.01-psykomotoriske-terapeuter' });
+    expect(vistTekst(felter(terapeut, paa('2028-01-01')).pension)).toBe('Psykomotoriske terapeuter (ingen sats på datoen)');
+  });
+});
+
 describe('kommende ændringer under feltet', () => {
   const noter = (ejer: Ejer, felt: Satsfelt, til: string): readonly string[] =>
     liste(felter(ejer, { ...DECEMBER_2026, til: iso(til) })[felt]).noter;

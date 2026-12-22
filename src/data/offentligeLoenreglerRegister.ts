@@ -2,7 +2,12 @@
 
 import { KL_FAELLESAFTALER } from './KL/klFaellesaftaler';
 import { REGELSAET_30_11 } from './KL/regelsaet/30.11';
+import { REGELSAET_31_01 } from './KL/regelsaet/31.01';
 import { REGELSAET_50_01 } from './KL/regelsaet/50.01';
+import { REGELSAET_60_01 } from './KL/regelsaet/60.01';
+import { REGELSAET_61_01 } from './KL/regelsaet/61.01';
+import { REGELSAET_70_01 } from './KL/regelsaet/70.01';
+import { REGELSAET_73_01 } from './KL/regelsaet/73.01';
 import { RLTN_FAELLESAFTALER } from './RLTN/rltnFaellesaftaler';
 import { STAT_FAELLESAFTALER } from './Stat/statFaellesaftaler';
 import {
@@ -28,6 +33,11 @@ export const OFFENTLIGE_LOENREGLER: OffentligeLoenregler = {
   overenskomster: {
     'laerer-overenskomsten': REGELSAET_50_01,
     'hk-kl-administration-it': REGELSAET_30_11,
+    'paedagog-overenskomsten': REGELSAET_60_01,
+    'paedagogmedhjaelper-overenskomsten': REGELSAET_61_01,
+    'sosu-overenskomsten': REGELSAET_73_01,
+    'sygeplejerske-overenskomsten': REGELSAET_70_01,
+    'akademiker-overenskomsten': REGELSAET_31_01,
     'kl-overenskomst': generelt('kl-generel', 'KL-overenskomst', 'Kommune'),
     'rltn-overenskomst': generelt('rltn-generel', 'RLTN-overenskomst', 'Region'),
   },

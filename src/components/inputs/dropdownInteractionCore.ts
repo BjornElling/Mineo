@@ -2,7 +2,7 @@ import type React from 'react';
 
 /**
  * Interaktions-primitiver for dropdownens tastatur-adfærd: typeahead-matchningsalgoritmen
- * (første-bogstav, dansk locale, cirkulær wrap) og de to tastatur-prædikater.
+ * (første-bogstav, dansk locale, cirkulær wrap), søgningen på overenskomstens nummer og de to tastatur-prædikater.
  *
  * `StyledDropdown` er den ene dropdown-implementering – både formularvarianten (`ChoiceField`) og
  * cellevarianten (`GridChoiceCell`) renderer den. Primitiverne er rene/stateless funktioner, så typeahead-reglen kan
@@ -41,6 +41,40 @@ export const findTypeaheadMatchIndex = (
 
   const nextPos = (currentPos + 1) % matchingIndices.length;
   return matchingIndices[nextPos];
+};
+
+/** Så længe hører tastede cifre til samme nummer. */
+const NUMMER_SEKVENS_MS = 1500;
+
+/** Cifrene, der er tastet i træk. `tidspunkt` er det seneste tastetryks `timeStamp`. */
+export type NumberTypeahead = Readonly<{ cifre: string; tidspunkt: number }>;
+
+/** Overenskomstens nummer står mellem navnet og parterne: «SOSU-overenskomsten, 73.01 (FOA / KL)». */
+const NUMMER_I_LABEL = /, (\d{2})\.(\d{2}) \(/u;
+
+/**
+ * Søgning på overenskomstens nummer: `7` giver alle, der begynder med 7, og `73` eller `73.01` giver én. Uden et nummer i
+ * labelen er der intet match, så øvrige dropdowns følger alene {@link findTypeaheadMatchIndex}. `null`, når tasten ikke
+ * hører til et nummer på listen.
+ */
+export const findNumberMatches = (
+  labels: readonly string[],
+  key: string,
+  tidspunkt: number,
+  forrige: NumberTypeahead | null
+): Readonly<{ indices: readonly number[]; sekvens: NumberTypeahead }> | null => {
+  if (!/^[\d.]$/u.test(key)) return null;
+  const ciffer = key === '.' ? '' : key;
+  const fortsat = forrige !== null && tidspunkt - forrige.tidspunkt <= NUMMER_SEKVENS_MS ? forrige.cifre + ciffer : ciffer;
+  for (const cifre of fortsat === ciffer ? [ciffer] : [fortsat, ciffer]) {
+    if (cifre === '') continue;
+    const indices = labels.flatMap((label, index) => {
+      const nummer = NUMMER_I_LABEL.exec(label);
+      return nummer !== null && `${nummer[1]}${nummer[2]}`.startsWith(cifre) ? [index] : [];
+    });
+    if (indices.length > 0) return { indices, sekvens: { cifre, tidspunkt } };
+  }
+  return null;
 };
 
 /**

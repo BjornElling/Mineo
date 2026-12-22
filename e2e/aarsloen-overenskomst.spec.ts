@@ -10,7 +10,7 @@ test.describe('Årsløn med overenskomstens satser på én dato', () => {
     await expect(page.getByRole('option', { name: /^HK/ })).toHaveText(['HK']);
     await page.getByRole('option', { name: 'HK', exact: true }).click();
     await page.getByRole('combobox', { name: 'Vælg overenskomst', exact: true }).click();
-    await expect(page.getByRole('option', { name: 'Overenskomst for administration og IT mv. (HK / KL)', exact: true })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'Overenskomst for administration og IT mv., 30.11 (HK / KL)', exact: true })).toBeVisible();
     await expect(page.getByRole('option', { name: /Emballageoverenskomsten/ })).toBeVisible();
     await expect(page.getByRole('option', { name: /Industriens overenskomst/ })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('hk.png'), animations: 'disabled' });

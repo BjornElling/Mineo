@@ -60,7 +60,13 @@ const buildPakke = (
     ...resolveYdelseslinjer({ pensionsgivende: baseValue, ikkePensionsgivende: 0 }, ydelser)
       .map(({ ydelse, sats, grundlag, beloeb }) => ({ navn: ydelse, sats, grundlag, beloeb })),
   ];
-  return { dato, linjer, ialt: sumRoundedValues(linjer.map(({ beloeb }) => beloeb), round2), ydelser };
+  return {
+    dato,
+    linjer,
+    ialt: sumRoundedValues(linjer.map(({ beloeb }) => beloeb), round2),
+    // Reguleringen er uden ikke-pensionsgivende løn. Pensionen af den har derfor hverken en linje eller en kilde.
+    ydelser: ydelser.filter(({ art }) => art !== 'pensionAfArbejdstidstillaeg'),
+  };
 };
 
 const pakkerFor = (segmenter: readonly LoenudviklingSegment[], loennavn: string): readonly Reguleringspakke[] => {

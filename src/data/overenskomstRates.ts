@@ -241,70 +241,46 @@ const satserFromTable = (
 
 // ===== OVERENSKOMST DATA =====
 
-/**
- * Alle overenskomster med deres satser
- */
+/** Id'et gemmes i sagen og må aldrig ændres. Overenskomstens nummer hører med i navnet, så listen kan søges på det. */
+const offentligOverenskomst = (
+  offentligType: OffentligOverenskomstType,
+  id: string,
+  navn: string,
+  loenmodtagerOrg: ReadonlyArray<string>,
+): OffentligOverenskomstMeta => ({
+  offentligType,
+  id: toOverenskomstId(id),
+  navn,
+  loenmodtagerOrg,
+  arbejdsgiverOrg: [offentligType],
+  grundloenAngivetPer: 'Måned',
+  sfggPolicy: {
+    fravigerFerielov: false,
+    model: 'ferielov',
+    direkteSatsErDifferentieret: false,
+    bortfalderUnderArbejdsgiverbetaltSygeloen: false,
+    referenceperiodeLabel: '4 uger',
+  },
+});
+
+/** De offentlige overenskomster. Satserne står i `offentligeLoenreglerRegister.ts`. */
 const offentligeOverenskomster: ReadonlyArray<OffentligOverenskomstMeta> = [
-  {
-    offentligType: 'KL',
-    id: toOverenskomstId('kl-overenskomst'),
-    navn: 'KL-overenskomsten',
-    loenmodtagerOrg: ['Forhandlingsfællesskabet'],
-    arbejdsgiverOrg: ['KL'],
-    grundloenAngivetPer: 'Måned',
-    sfggPolicy: {
-      fravigerFerielov: false,
-      model: 'ferielov',
-      direkteSatsErDifferentieret: false,
-      bortfalderUnderArbejdsgiverbetaltSygeloen: false,
-      referenceperiodeLabel: '4 uger',
-    },
-  },
-  {
-    offentligType: 'RLTN',
-    id: toOverenskomstId('rltn-overenskomst'),
-    navn: 'RLTN-overenskomsten',
-    loenmodtagerOrg: ['Forhandlingsfællesskabet'],
-    arbejdsgiverOrg: ['RLTN'],
-    grundloenAngivetPer: 'Måned',
-    sfggPolicy: {
-      fravigerFerielov: false,
-      model: 'ferielov',
-      direkteSatsErDifferentieret: false,
-      bortfalderUnderArbejdsgiverbetaltSygeloen: false,
-      referenceperiodeLabel: '4 uger',
-    },
-  },
-  {
-    offentligType: 'KL',
-    id: toOverenskomstId('laerer-overenskomsten'),
-    navn: 'Læreroverenskomsten',
-    loenmodtagerOrg: ['Lærernes Centralorganisation'],
-    arbejdsgiverOrg: ['KL'],
-    grundloenAngivetPer: 'Måned',
-    sfggPolicy: {
-      fravigerFerielov: false,
-      model: 'ferielov',
-      direkteSatsErDifferentieret: false,
-      bortfalderUnderArbejdsgiverbetaltSygeloen: false,
-      referenceperiodeLabel: '4 uger',
-    },
-  },
-  {
-    offentligType: 'KL',
-    id: toOverenskomstId('hk-kl-administration-it'),
-    navn: 'Overenskomst for administration og IT mv.',
-    loenmodtagerOrg: ['HK'],
-    arbejdsgiverOrg: ['KL'],
-    grundloenAngivetPer: 'Måned',
-    sfggPolicy: {
-      fravigerFerielov: false,
-      model: 'ferielov',
-      direkteSatsErDifferentieret: false,
-      bortfalderUnderArbejdsgiverbetaltSygeloen: false,
-      referenceperiodeLabel: '4 uger',
-    },
-  },
+  offentligOverenskomst('KL', 'kl-overenskomst', 'KL-overenskomsten', ['Forhandlingsfællesskabet']),
+  offentligOverenskomst('RLTN', 'rltn-overenskomst', 'RLTN-overenskomsten', ['Forhandlingsfællesskabet']),
+  offentligOverenskomst('KL', 'laerer-overenskomsten', 'Læreroverenskomsten, 50.01', ['Lærernes Centralorganisation']),
+  offentligOverenskomst('KL', 'hk-kl-administration-it', 'Overenskomst for administration og IT mv., 30.11', ['HK']),
+  offentligOverenskomst('KL', 'paedagog-overenskomsten', 'Pædagogoverenskomsten, 60.01', ['BUPL']),
+  offentligOverenskomst(
+    'KL', 'paedagogmedhjaelper-overenskomsten', 'Pædagogmedhjælper- og assistentoverenskomsten, 61.01', ['FOA'],
+  ),
+  offentligOverenskomst('KL', 'sosu-overenskomsten', 'SOSU-overenskomsten, 73.01', ['FOA']),
+  offentligOverenskomst(
+    'KL',
+    'sygeplejerske-overenskomsten',
+    'Sygeplejerskeoverenskomsten m.fl., 70.01',
+    ['Dansk Sygeplejeråd', 'Kost og Ernæringsforbundet', 'Farmakonomforeningen', 'Danske Tandplejere'],
+  ),
+  offentligOverenskomst('KL', 'akademiker-overenskomsten', 'Akademikeroverenskomsten, 31.01', ['Akademikerne']),
 ];
 
 export const overenskomster: ReadonlyArray<Overenskomst> = [

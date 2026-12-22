@@ -6,6 +6,7 @@ import { AnsaettelsesformRow, ArbejdsgiverRow, OffentligtOmraadeRow } from '../.
 import OffentligeSatsfelter, { type OffentligeSatsbindinger } from '../../../../common/loenregler/OffentligeSatsfelter';
 import Loenoversigt from '../../../../common/loenregler/Loenoversigt';
 import { foelgerOffentligeRegler } from '../../../../../domain/loen/loenpakkeregler';
+import { harEgneLoentrin } from '../../../../../domain/loen/offentligeYdelserForSag';
 import { createOverenskomstskiftCommit } from '../../../../../domain/loen/overenskomstskiftCommit';
 import { SATSER_VED_ANGIVET_LOEN_TEKST } from '../../../../../domain/erstatningsopgoerelse/helpers/offentligSatsvisning';
 import InfoTooltipIcon from '../../../../common/InfoTooltipIcon';
@@ -554,6 +555,7 @@ export default function IndtaegtFoerSkadenSection() {
                 loenudviklingBasis={loenudviklingBasis}
           statistikModel={eoLoenudvikling.loenudviklingStatistikModel}
                 erOffentligOverenskomst={erOffentligOverenskomst}
+                overenskomstHarEgneLoentrin={harEgneLoentrin(eoLoenudvikling.overenskomstId)}
                 overenskomstSlot={
                   // Samme fælles vælger som Lønindkomst og Årslønsberegning (filtre, tooltips, «ingen match»-linjen).
                   <OverenskomstVaelger
