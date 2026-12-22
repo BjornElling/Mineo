@@ -1,0 +1,61 @@
+# Feriegodtgørelse oven i fuld løn, mens skadelidte er sygemeldt
+
+Faglig reference for en juridisk regneregel, der ser ud som en fejl, men er rigtig. Reglen er udviklerens juridiske
+afgørelse og må ikke «rettes» uden en ny afgørelse.
+
+## Reglen
+
+**Så længe skadelidte er sygemeldt, beregnes der feriegodtgørelse af lønnen – også når skadelidte fik fuld løn under
+sygdom.** Det følger af samspillet mellem ferieloven og erstatningsansvarsloven.
+
+| Skadelidtes ret | Feriegodtgørelse |
+|---|---:|
+| Uden ret til 6. ferieuge | 12,5 % |
+| Med ret til 6. ferieuge | 15 % |
+
+Resultatet er en erstatning, der svarer til **12 måneders løn plus feriegodtgørelse oveni**. De 12 måneders løn dækker i
+forvejen ferien, så skadelidte bliver i en vis forstand overkompenseret. Det er ulogisk, men juridisk korrekt.
+
+**Forhøjet ferietillæg.** Kun den del, der ligger ud over det almindelige ferietillæg på 1 %, lægges til de 12,5 % eller
+15 %. Den almindelige procent er selve det tillæg, der er omregnet. For kommunalt ansatte med standardsatsen:
+
+| Periode | Samlet ferietillæg | Heraf forhøjelse | Sats med 6. ferieuge |
+|---|---:|---:|---:|
+| Til og med 30. april 2024 | 1,95 % | 0,95 % | 15,95 % |
+| Fra 1. maj 2024 | 2,48 % | 1,48 % | 16,48 % |
+
+Kilder: Aftale om ferie (05.12) § 25 giver 1 %, og Aftale om 6. ferieuge m.m. (05.11) § 32 giver forhøjelsen. KL's
+ferievejledning fra 2020 beskriver ydelsen som «et ferietillæg på 1 %» samt «et forhøjet ferietillæg på 0,95 %».
+
+Eksempel: Skadelidte har 35.000 kr. i månedsløn og er sygemeldt et helt år. Lønnen er 420.000 kr. Med 12,5 % er grundlaget
+472.500 kr., og med 15 % er det 483.000 kr. (før pension og øvrige tillæg).
+
+## Hvornår reglen ophører
+
+**Bliver skadelidte helt eller delvist raskmeldt, skal overkompensationen ikke længere medregnes.** Det gælder også ved
+overgang til fleksjob. Fra det tidspunkt følger ferieydelsen den almindelige regel: Løn under ferie giver ferietillæg, og
+ellers gives feriegodtgørelse (`src/contracts/feriepenge-begreber-contract.md` §2, regel 1–2).
+
+| Situation | Ferieydelse ved løn under ferie |
+|---|---|
+| Sygemeldt | 12,5 % eller 15 % feriegodtgørelse |
+| Delvist raskmeldt | Ferietillæg |
+| Fuldt raskmeldt | Ferietillæg |
+| Fleksjob | Ferietillæg |
+
+Får skadelidte ikke løn under ferie, er feriegodtgørelsen den almindelige ydelse. Den fortsætter efter raskmeldingen og er
+ikke overkompensation.
+
+## Betydning i Mineo
+
+- **Erstatningsopgørelsens omregning af ferietillæg til 12,5 % eller 15 % er denne regel.** At månedslønnen allerede dækker
+  ferien, er ikke et argument for at fjerne omregningen.
+- **Årsløn er ikke omfattet.** Dér opgøres den faktiske ferieydelse (`feriepenge-begreber-contract.md` §2c).
+- **Ophøret er ikke bygget ind.** Mineo har én feriesats pr. ansættelsesforhold og bruger den i hele erstatningsperioden.
+  «Helbredsforhold» og «Arbejdssituation» beskriver kun status ved periodens udløb og påvirker ikke satsen. Dækker en
+  opgørelse tid både før og efter en raskmelding, bliver tiden efter derfor beregnet for højt.
+- **Satsen må ændres af brugeren.** Vedrører hele opgørelsen tiden efter raskmeldingen, er ferietillægget den rigtige sats
+  ved løn under ferie. Programmets gule advarsel om 12,5 % eller 15 % er ikke-blokerende, men tager ikke højde for det.
+
+Udvikleren har afgjort, at programmet indtil videre ikke selv skal stoppe omregningen. Det kan blive en del af en større
+rettelse senere.

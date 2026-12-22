@@ -4,7 +4,7 @@
 **Type:** Tværgående kontrakt
 **Prioritet:** Sideordnet de øvrige tværgående kontrakter. Begrænser enhver domænekontrakt, der producerer
 brugervendt tekst om ferieydelser – herunder `aarsloen-contract.md` og erstatningsopgørelsens kontrakter.
-**Senest verificeret mod kode:** 2026-12-06
+**Senest verificeret mod kode:** 2026-12-22
 
 ---
 
@@ -38,7 +38,14 @@ Udviklerens afgørelse:
    - **15 % feriegodtgørelse** med ret til 6. ferieuge.
 
    Ved **forhøjet ferietillæg** (mere end 1 %) lægges forhøjelsen oven i. Kommunalt ansatte har typisk et
-   forhøjet ferietillæg på 1,95 %, svarende til **16,95 % feriegodtgørelse**. Andre satser forekommer.
+   samlet ferietillæg på 1,95 % til og med 30. april 2024 og 2,48 % derefter. Heraf er 1 % det almindelige ferietillæg,
+   som allerede er omregnet til de 12,5 % eller 15 %. Kun forhøjelsen på 0,95 % henholdsvis 1,48 % lægges til. Med ret til
+   6. ferieuge er satsen derfor **15,95 %** og fra 1. maj 2024 **16,48 %** – ikke 16,95 %. Nogle grupper har en højere
+   forhøjelse.
+   **Omregningen er en juridisk regel, ikke en regnefejl.** Mens skadelidte er sygemeldt, medfører samspillet mellem
+   ferieloven og erstatningsansvarsloven, at der beregnes feriegodtgørelse oven i fuld løn. Ved hel eller delvis
+   raskmelding, herunder fleksjob, skal den ikke længere medregnes. Mineo stopper den ikke selv. Reglen står i
+   `docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`.
 4. **'Feriepenge' er en sproglig fællesnævner** for den formelle RET til en af de to ydelser, og bruges
    kun dér, hvor det potentielt kan være den ene eller den anden. **Om selve procentsatsen bruges altid
    den konkrete ydelses korrekte navn** – aldrig fællesbetegnelsen.

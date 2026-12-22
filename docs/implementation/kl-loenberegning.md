@@ -1,0 +1,755 @@
+# KL-overenskomster: beregning af pension, fritvalg, ferie og øvrige tillæg
+
+Status: **PLANLAGT** – udviklerens afgørelser står i §10. Klar til implementering, som først må begynde efter udviklerens
+besked.
+
+Planen fastlægger beregningsprincipperne for KL-ansattes løn og den struktur, der skal bære dem i Mineo.
+Rækkefølgen er: reglerne (§2–5), afvigelserne i dag (§6), strukturen (§7), brugeroplevelsen (§8), særtilfælde (§9),
+afgørelser (§10), udførelse (§11) og kilder (§12).
+
+---
+
+## 1. Det korte billede
+
+**Kommunale tillæg beregnes side om side – ikke oven på hinanden.** Hver ydelse har sin egen procentsats og sit eget
+grundlag, og grundlaget fremgår af den bestemmelse, der giver ydelsen.
+
+Lærer med løn under ferie, 40.000 kr. pensionsgivende månedsløn, december 2026:
+
+| Ydelse | Beregnes af | Sats | Beløb |
+|---|---|---:|---:|
+| Pension | Pensionsgivende løn | 17,30 % | 6.920,00 |
+| Fritvalgstillæg | Pensionsgivende løn | 1,64 % | 656,00 |
+| Særlig feriegodtgørelse | Pensionsgivende og ikke-pensionsgivende løn | 2,68 % | 1.072,00 |
+| **I alt inkl. løn** | | | **48.648,00** |
+
+Mineos formel giver med samme satser 48.946,94 kr., fordi pensionen også regnes af fritvalg og ferietillæg.
+Forskellen er 298,94 kr. pr. måned.
+
+Eksemplet viser den løn, den ansatte optjener. **Er skadelidte sygemeldt, gælder en særlig juridisk regel om
+feriegodtgørelse i stedet for ferietillægget (§2.7).**
+
+**Fire forhold afgør beregningen:**
+
+1. **Overenskomsten** (og i nogle tilfælde stillingen) giver satserne.
+2. **Datoen** afgør, hvilke satser og hvilken ordning der gælder.
+3. **Ferieformen** – løn under ferie eller feriegodtgørelse – afgør ferieydelsen og dens grundlag.
+4. **Sygemelding.** Mens skadelidte er sygemeldt, beregnes feriegodtgørelse også ved løn under ferie.
+
+Resten følger af overenskomsten og skal ikke afgøres af brugeren.
+
+### Ikke omfattet
+
+- Private overenskomster. Deres formel og resultater må ikke ændres.
+- RLTN (regionerne). Strukturen skal kunne bære dem, men reglerne er ikke undersøgt.
+- Beregning af arbejdstidstillæg ud fra vagtplaner. Brugeren indtaster fortsat løndelene.
+- Tilstanden «Beløb», hvor brugeren selv indtaster tillæggene fra lønsedlen.
+
+---
+
+## 2. Beregningsprincipper
+
+### 2.1 Betegnelser
+
+| Tegn | Betydning |
+|---|---|
+| `Lp` | Pensionsgivende løn: grundløn samt pensionsgivende funktions- og kvalifikationstillæg |
+| `Li` | Ikke-pensionsgivende løn, herunder arbejdstidstillæg og tillæg aftalt som ikke-pensionsgivende |
+| `P` | Det samlede pensionsbidrag, `Lp × p` |
+| `P/3` | Egetbidraget. En rent teknisk andel; arbejdsgiveren betaler hele `P` |
+| `F` | Fritvalg udbetalt som løn |
+| `Lf` | Løn udbetalt under ferie |
+
+### 2.2 Hvad indgår i hvilket grundlag?
+
+Til og med 31. december 2027:
+
+| Løndel | Pension | Fritvalg | Særlig feriegodtgørelse | Feriegodtgørelse og kontant 6. ferieuge |
+|---|:-:|:-:|:-:|:-:|
+| Pensionsgivende løn | Ja | Ja | Ja | Ja |
+| Ikke-pensionsgivende løn | Nej¹ | Nej | Ja² | Ja² |
+| Fritvalg udbetalt som løn | Nej | Nej | Nej³ | Ja |
+| Egetbidrag til kollektiv pension (1/3) | Nej | Nej | Nej | Ja |
+| Resten af pensionsbidraget (2/3) | Nej | Nej | Nej | Nej |
+| Løn under ferie | Ja | Ja | Ja | Nej |
+| Særlig feriegodtgørelse | Nej | Nej | Nej | Nej |
+
+¹ Arbejdstidstillæg har i nogle overenskomster deres egen, lavere pensionssats (§2.8).
+² Undtaget er bl.a. rådighedsvagttillæg, merarbejde, dispositionsvederlag og gruppeliv. Af de tre førstnævnte ydes
+12,5 % + 2,5 % særskilt.
+³ Aftalen tager forbehold for afvigelser i den enkelte overenskomst.
+
+Kilder: 05.12 §§ 25, 29, 30 og 44; 05.11 §§ 16 og 32–37.
+
+### 2.3 Pension
+
+`P = Lp × p`, hvor `p` er det **samlede** bidrag. Der beregnes ikke pension af ferieydelser, Store Bededagstillæg,
+udbetalt fritvalg, midlertidigt løntillæg eller fritvalgsbidrag.
+
+- Bidraget må hverken nedsættes til 2/3 eller trækkes fra lønnen.
+- **Karens:** Timelønnede og enkelte månedslønnede får først pension efter en periode. Kravet er typisk 21 år og et
+  års forudgående beskæftigelse, men det varierer.
+- **Fra 70 år** kan bidraget i flere overenskomster udbetales som løn. Beløbet er uændret, men ikke pensionsgivende,
+  og der ydes ikke særlig feriegodtgørelse af det.
+- **Resultatløn** er pensionsgivende i nogle overenskomster og ikke i andre (§4.3).
+
+### 2.4 Fritvalg indtil 31. december 2027
+
+Der er tre slags. De må ikke forveksles, for kun to af dem lægges oven i lønpakken:
+
+| Type | Indhold | Beregning | Lægges oven i? |
+|---|---|---|---|
+| **A. Pension over en tærskel** | Bidraget over fx 15 % kan udbetales i stedet for at gå til pension | `Lp × (p − tærskel)` | **Nej** – det er en del af `p` |
+| **B. Selvstændigt fritvalgstillæg** | Tillæg, som kan vælges som ekstra pension (lærere, ledere på undervisningsområdet, tandlæger) | `Lp × f` | Ja |
+| **C. Midlertidigt løntillæg** | Gives kun 1. april – 31. december 2027. Særlig feriegodtgørelse er indeholdt i tillægget | `Lp × c` | Ja |
+
+**Valget mellem løn og pension ændrer ikke lønpakken for ansatte med løn under ferie.** 17,00 % pension er det samme
+beløb som 15,00 % pension og 2,00 % kontant. Brugeren skal derfor ikke spørges. Hvor ansatte får feriegodtgørelse, er der
+en lille forskel: udbetalt fritvalg indgår fuldt i grundlaget, men kun med 1/3, når det går til pension.
+Mineo regner da efter overenskomstens standardvalg. Det er pension i alle undersøgte overenskomster undtagen 78.01.
+
+### 2.5 Særlig feriegodtgørelse – ansatte med løn under ferie
+
+`T = (Lp + Li) × t`
+
+`t` består af 1 % ferietillæg (05.12 § 25) og et forhøjet ferietillæg (05.11 § 32). Løn under ferie indgår i
+grundlaget. Pension og udbetalt fritvalg gør ikke.
+
+Den almindelige sats er **1,95 %** til og med 30. april 2024 og **2,48 %** fra 1. maj 2024. Nogle grupper har en højere
+sats (§4.2).
+
+**Programmet fastsætter ikke satsen.** Den afhænger af overenskomst, kommune og stilling (§4.2), og satserne før 2015 er
+ikke verificeret. Brugeren indtaster den derfor selv (§10, nr. 11). Forbuddet mod automatisk «særligt ferietillæg» i
+`indskudte-loentillaeg-contract.md` §6 består.
+
+### 2.6 Feriegodtgørelse – ansatte uden løn under ferie
+
+`G = (Lp + Li + F + P/3 − Lf) × g`
+
+| Ansættelse | Feriegodtgørelse | Forhøjelse til 30.4.2024 | Forhøjelse fra 1.5.2024 | I alt fra 1.5.2024 |
+|---|---:|---:|---:|---:|
+| Månedslønnet, der har valgt feriegodtgørelse (05.12 § 24) | 12,00 % | 0,45 % | 0,98 % | 12,98 % |
+| Timelønnet | 12,50 % | 0,45 % | 0,45 % | 12,95 % |
+| Praktikant/studerende i lønnet praktik | 12,50 % | 0,45 % | 0,98 % | 13,48 % |
+| Månedslønnet på Sundhedskartellets område (70.01, 70.21, 71.01, 71.21), § 24-valg | 12,00 % | 0,80 % | 1,33 % | 13,33 % |
+
+For timelønnede på 70.01 og 70.21 er forhøjelsen 0,80 % i begge perioder.
+
+**6. ferieuge** er 2,5 % af samme grundlag, når den udbetales kontant (05.11 § 16). Den lægges kun til, når lønnen ikke
+allerede dækker ugen. Holdes ugen med løn, er den indeholdt i månedslønnen.
+
+HK-ansat på timeløn, 35.000 kr., 17 % pension: Grundlaget er `35.000 + 5.950/3 = 36.983,33`. Feriegodtgørelsen er
+4.789,34 kr. (12,95 %). Med kontant 6. ferieuge er den 5.713,93 kr. (15,45 %).
+
+### 2.7 Sygemelding afgør ferieydelsen
+
+Mens skadelidte er sygemeldt, medfører samspillet mellem ferieloven og erstatningsansvarsloven, at der beregnes
+feriegodtgørelse oven i fuld løn. Satsen er 12,5 %, eller 15 % ved ret til 6. ferieuge. Reglen ophører ved hel eller delvis
+raskmelding, herunder fleksjob (`docs/domain/taf/feriegodtgoerelse-under-sygemelding.md`).
+
+| Den indtastede løn | Sygemeldt | Helt eller delvist raskmeldt, fleksjob |
+|---|---|---|
+| Omfatter løn under ferie (månedsløn, «Fuld løn under ferie» = Ja) | Feriegodtgørelse, 12,5 % eller 15 % | Særlig feriegodtgørelse, §2.5 |
+| Omfatter ikke ferie (timeløn, «Fuld løn under ferie» = Nej) | Feriegodtgørelse og evt. 6. ferieuge, §2.6 | Det samme |
+
+At månedslønnen allerede dækker ferien, er altså ikke en fejl under sygemelding. Årsløn er ikke omfattet af reglen.
+
+**Sats for KL-ansatte under sygemelding.** Den ene procent i ferietillægget er omregnet til de 12,5 % eller 15 %. Kun
+forhøjelsen (`t − 1 %`) lægges til. KL-ansatte har ret til 6. ferieuge. For grupper med standardsatsen skal brugeren
+derfor indtaste:
+
+| Periode | Beregning | Sats |
+|---|---|---:|
+| Til og med 30. april 2024 | 15,00 + 0,95 | 15,95 % |
+| 1. maj 2024 – 31. december 2027 | 15,00 + 1,48 | 16,48 % |
+
+De to dele har hvert sit grundlag: `(Lp + Li + F + P/3) × 15 % + (Lp + Li) × (t − 1 %)`. Programmet deler selv den
+indtastede sats: De første 15 % er feriegodtgørelsen, og resten er forhøjelsen. For en timelønnet beregnes hele satsen af
+det brede grundlag (§2.6).
+
+**Skiftet 1. maj 2024.** Krydser beregningen datoen, skal satsen kunne angives før og efter. Ellers mangler kompensationen
+for Store Bededag, når det tillæg stopper 30. april 2024. Feltet «Feriegodtgørelse/-tillæg fra 1. maj 2024» vises kun i den
+situation. Er det tomt, bruges den første sats hele vejen, og en gul, ikke-blokerende linje siger det.
+
+HK-ansat, 35.000 kr., december 2026: `36.983,33 × 15 % = 5.547,50` og `35.000 × 1,48 % = 518,00`. Med pension på 5.950 kr.
+bliver lønpakken 47.015,50 kr. Mineo giver med 16,95 % 47.891,03 kr.
+
+**Fra 1. januar 2028** er 6. ferieuge afløst af det årlige bidrag. Satsen bliver 12,5 % plus fritvalgsbidragene, og
+den indtastede forhøjelse falder bort. Ferietillægget
+på 1 % er udtrykkeligt indregnet i det månedlige bidrag på 2,42 %, så efter samme princip lægges 1,42 % til sammen med
+overenskomstens supplement og det årlige bidrag på 2,35 %. Om fritvalgsbidraget selv indgår i feriegodtgørelsens grundlag,
+skal afklares i den ajourførte ferieaftale, før 2028-reglerne tages i brug.
+
+**Programmet stopper ikke selv ved raskmelding.** Vedrører en opgørelse tiden efter raskmeldingen, skriver brugeren
+ferietillægget (fx 2,48 %) i feriesatsfeltet. Under 12 % regnes satsen som særlig feriegodtgørelse efter §2.5; fra 12 %
+som feriegodtgørelse. Det er den skillelinje, Mineo allerede bruger.
+
+### 2.8 Arbejdstidstillæg
+
+Tillæg for aften, nat og weekend indgår i ferieydelserne, men ikke i fritvalg (bl.a. 73.01 § 14, stk. 3). På
+døgnområdet har de en særskilt pensionssats for **månedslønnede**:
+
+| Område | Tillæg | Før 1.1.2025 | 1.1.2025 | 1.1.2026 |
+|---|---|---:|---:|---:|
+| 41.21, 41.41, 41.71, 73.01, 75.01, 77.01 uden for København | Aften og nat | 6,00 % | 7,82 % | 8,15 % |
+| Samme | Lørdag, søn- og helligdag | 2,00 % | 7,23 % | 8,15 % |
+| 70.01 | Arbejdstidstillæg | 5,00 % | 7,67 % | 8,15 % |
+| 77.01 København | Arbejdstidstillæg | 1,00 % | 9,34 % | 9,34 % |
+
+### 2.9 Søgnehelligdage
+
+KL-overenskomsterne har som hovedregel **ingen SH-procent**.
+
+- **Månedslønnede** får almindelig løn uden fradrag.
+- **Timelønnede** får efter flere overenskomster sædvanlig timeløn, hvis de har været beskæftiget mindst seks
+  arbejdsdage forud.
+- **Fra 1. april 2026 er denne ret bortfaldet** for timelønnede på 5.60.01, 41.21, 41.41, 41.71, 61.01, 65.01 og 75.01.
+  De får ingen løn på søgnehelligdage, hvor de ikke arbejder.
+- **Undtagelse:** Medhjælpere for ejendomsfunktionærer i Københavns Kommune får 3,5 % (42.20 § 23, stk. 1).
+
+SH/SO er dermed 0 % og låst, bortset fra undtagelsen.
+
+### 2.10 Store Bededag
+
+| Periode | Regel for månedslønnede |
+|---|---|
+| Til 31.12.2023 | Intet tillæg |
+| 1.1.–30.4.2024 | Lovens tillæg på 0,45 % ved siden af de øvrige ydelser |
+| Fra 1.5.2024 | Lovens tillæg er ophørt. Kompensationen er lagt ind i den særlige feriegodtgørelse, som steg 0,53 procentpoint |
+
+Efter 30. april 2024 må de 0,45 % ikke lægges til. Ellers medregnes kompensationen to gange. Tillægget er ikke
+pensionsgivende. Timelønnede har ikke ret til det, og deres forhøjelse på 0,45 % steg derfor heller ikke.
+
+### 2.11 Den nye fritvalgsordning fra 1. januar 2028
+
+Aftale 05.17 afløser særlig feriegodtgørelse, forhøjet feriegodtgørelse, 6. ferieuge og de selvstændige
+fritvalgstillæg.
+
+| Bidrag | Løn under ferie | § 24-valg | Timelønnet |
+|---|---:|---:|---:|
+| Månedligt basisbidrag | 2,42 % | 0,92 % | 0,45 % |
+| Supplement | Efter overenskomst | Efter overenskomst | Efter overenskomst |
+| Årligt bidrag, der afløser 6. ferieuge | 2,35 % | 2,35 % | Kontant hver måned⁴ |
+
+⁴ Aftaleteksten er ikke entydig for alle grupper og skal efterprøves i den trykte overenskomst. For 70.01/70.21 er basis
+0,80 % for timelønnede, og for praktikanter 0,92 % (1,27 % på Sundhedskartellets område).
+
+**Grundlaget bliver bredere:** `Lp + Li + P/3`. Fra 2028 indgår altså både ikke-pensionsgivende løn og egetbidraget. Der
+beregnes ikke pension af fritvalgsbidraget.
+
+- Det årlige bidrag optjenes første gang i 2027 og indsættes første hverdag i januar 2028. Det må ikke lægges oven i
+  6. ferieuge for samme optjeningsår.
+- Det årlige bidrag er en særskilt opsparing. Den kan udbetales, når en fridag holdes og trækkes i lønnen. Bidraget svarer
+  dermed til feriegodtgørelse og **lægges til lønpakken** (§10, nr. 8).
+- Særlig feriegodtgørelse optjent i 2027 udbetales senest 1. maj 2028. Det ændrer udbetalingen, ikke optjeningen.
+- **Seniorbidrag** (typisk fra 60 år) indgår ikke i beregningen (§10, nr. 9).
+
+Lærer, 40.000 kr., januar 2028: Grundlaget er `40.000 + 6.980/3 = 42.326,67`. Månedligt bidrag 4,18 % = 1.769,25 kr.
+Årligt bidrag 2,35 % = 994,68 kr. pr. måned. Pension 17,45 % = 6.980 kr. I alt 49.743,93 kr., når skadelidte ikke er
+sygemeldt.
+
+### 2.12 De samlede formler
+
+| Periode | Løn under ferie | Uden løn under ferie |
+|---|---|---|
+| Til 31.12.2027 | `Lp + Li + P + F + C + St.B. + T` | `Lp + Li + P + F + C + G` |
+| Fra 1.1.2028 | `Lp + Li + P + (Lp + Li + P/3) × (2,42 % + s + 2,35 %)` | `Lp + Li + P + G + (Lp + Li + P/3) × (0,92 % + s + 2,35 %)` |
+
+Kolonnen «Løn under ferie» gælder, når skadelidte ikke er sygemeldt. Under sygemelding erstattes `T` af
+feriegodtgørelsen efter §2.7.
+
+`s` er overenskomstens supplement. For timelønnede erstattes 0,92 % af 0,45 %. `F` er kun type B, og `C` gælder kun
+1. april – 31. december 2027. `St.B.` gælder kun 1. januar – 30. april 2024.
+
+---
+
+## 3. Tidslinje
+
+| Dato | Ændring |
+|---|---|
+| 1.1.2024 | Store Bededagstillæg 0,45 % |
+| 1.4.2024 | OK24 træder i kraft |
+| 1.5.2024 | Store Bededagstillæg ophører; særlig feriegodtgørelse +0,53 procentpoint |
+| 1.1.2025 / 1.1.2026 | Højere pension af arbejdstidstillæg |
+| 1.4.2025 | OK24-forhøjelser af pension og fritvalg |
+| 1.4.2026 | OK26 træder i kraft; timelønnedes søgnehelligdagsbetaling bortfalder i syv overenskomster |
+| 1.1.2027 | Optjening af det årlige fritvalgsbidrag begynder; enkelte tærskler sænkes |
+| 1.4.2027 | OK26-forhøjelser af pension; midlertidigt løntillæg begynder |
+| 31.12.2027 | Midlertidigt løntillæg, 6. ferieuge og særlig feriegodtgørelse ophører |
+| 1.1.2028 | Ny fritvalgsordning med bredere grundlag |
+
+**Princip:** Ydelser henføres til den dato, de **optjenes**. Udbetalingsdatoen påvirker ikke beregningen. For den særlige
+feriegodtgørelse bruges den sats, der er i kraft på datoen. Det giver et jævnt skifte 1. maj 2024, hvor Store
+Bededagstillægget ophører.
+
+---
+
+## 4. Satser pr. overenskomst
+
+Tabellerne dokumenterer, hvad strukturen skal kunne rumme, og er arbejdsgrundlag for dataindtastningen. **Hver sats skal
+aflæses i kilden igen, før den lægges i programmet** (§11, fase 2). «O» er den færdige OK26-overenskomst; «F» er forliget,
+hvor den endelige tekst endnu skal kontrolleres.
+
+### 4.1 Pension og fritvalg
+
+«C» er det midlertidige løntillæg 1.4.–31.12.2027. «2028» er det samlede månedlige bidrag for ansatte med løn under ferie.
+
+| Nr. | Område | Pension nu → 1.4.2027 | Fritvalgstærskel | C | 2028 | Kilde |
+|---|---|---|---|---:|---:|:-:|
+| 30.01 | Chefer | 20,74 (kontrakt → 20,94; direktører 20,99 → 21,19) | 15,00 | 2,17 | 4,52⁵ | F |
+| 30.11 | HK administration og it | 17,00 → 18,00 (trin 43–49: 18,71 → 19,71) | 15,00 | 1,12 | 3,50 | O |
+| 30.31 | Socialrådgivere og -formidlere | 16,00 → 17,90 (ledere m.fl. 18,92 → 21,00) | 15,00 | 1,11/1,12 | 2,42 (ledere 3,48) | O |
+| 31.01 | Akademikere | 21,00 | 15,00 | 2,44 | 4,75 | F |
+| 32.11 | Teknisk Landsforbund | 19,32 → 20,01 | efterprøves | efterprøves | efterprøves | F |
+| 33.01 | Beredskab | 16,10 → 16,56 (protokollat 1: 17,15) | 14,54 | 0,63 | 2,94 (prot. 1: 3,11) | F |
+| 33.03 | Beredskab, ledere | 18,77/16,70 → 19,72 | efterprøves | – | 2,42 | F |
+| 34.01 | Journalister | 19,44 → 20,00 | 15,00 | – | 2,42 | O |
+| 35.11 | Laboratorie og miljø | 17,00 → 18,00 (trin 46+: 18,71 → 19,71) | 15,00 | timeløn 1,10 | efterprøves | O |
+| 40.01 | Specialarbejdere, gartnere | 15,22 → 16,25 | 15,00 | – | 2,92 | F |
+| 5.40.01/6.40.01 | Samme, Kbh./Frb. | 15,96 → 16,25 | efterprøves | – | 2,92 | F |
+| 40.11 | Håndværkere og it-supportere | 19,85 (Kbh.-gruppe 21,88) | 15,00 | 2,49 | 4,73 | F |
+| 40.21 | Assistenter, mestre, driftsledere | 20,02 → 20,29 | 15,00 | 2,62 | 4,75 | F |
+| 40.31 | Arbejdsformænd | 17,70 | efterprøves | – | 2,92 | F |
+| 40.41 | Forhandlingskartellet | 17,87–19,21 → 18,17–20,94 (pr. stilling) | 15,79 → 15,00 (1.1.2027) | 2,03/2,52 | 4,35/4,77 | F |
+| 41.01 | Teknisk service | 15,00 | 14,01, bortfalder 1.4.2027 | 1,38 | 3,72 | F |
+| 41.21, 41.41, 75.01 | Rengøring, køkken, husassistenter | 14,13 → 15,13 | intet valg | – | 2,82 | F |
+| 41.71 | Serviceassistenter | 14,15 → 15,15 | intet valg | – | 2,82 | F |
+| 42.20 | Sikkerhedspersonale m.fl. | 15,93–21,81 (pr. stilling) | 15,18/15,79 | – | 2,42 | O |
+| 50.01, 50.62, 50.72, 52.01 | Lærere m.fl. | 17,30 → 17,45 (93-gruppen 19,80 → 19,95) | **Type B: 1,64 %** | – | 4,18 | O/F |
+| 50.81, 50.65 | Ledere, undervisning | 17,30 → 17,45 | **Type B: 1,70 → 2,68 %** | – | 5,20 | F |
+| 51.11 | Musikskolelærere | 16,75 | 15,40 | – | efterprøves | F |
+| 53.01 | Tandlæger | 20,74 | 15,00 og **type B: 2,22 %** | efterprøves | efterprøves | F |
+| 53.21 | Tandklinikassistenter | 17,00 → 18,00 | 15,00 | timeløn 1,10 | efterprøves | O |
+| 60.01 | Pædagoger | 15,00 (15 års erfaring 17,00 → 18,00) | 15,00 | – | 2,42 | O |
+| 5.60.01 | Pædagoger, Kbh. | 16,13/16,14 → 17,14 (15 år: 19,14) | efterprøves | – | efterprøves | F |
+| 61.01 | Pædagogmedhjælpere og -assistenter | 14,16 → 15,41 (assistenter 15,91; senior særskilt) | 13,75 → 15,00 | – | 2,42 | O |
+| 64.01 | Socialpædagoger | 14,95 → 15,10 (mellemledere m.fl. 18,00) | mellemledere 16,00 | – | 2,42 | O |
+| 5.64.01 | Døgninstitutioner, Kbh. | 15,67 → 16,42 | efterprøves | – | efterprøves | F |
+| 64.41 | Omsorgsmedhjælpere | 13,70 → 15,00 (assistenter 14,10 → 15,00) | efterprøves | 0,40 | 2,79 | F |
+| 65.01 | Dagplejepædagoger | 15,47 → 16,07 (8 år: 18,17) | efterprøves | – | efterprøves | F |
+| 66.01 | Dagplejere | 15,47 → 16,47 | 13,66 → 15,00 | – | 2,42 | O |
+| 67.01 | Legepladser | 17,17 → 18,20 / 15,94 → 17,20 | efterprøves | – | efterprøves | F |
+| 69.01 | Pædagogiske ledere | 21,44 | efterprøves | 1,38 | 3,74 | F |
+| 69.21 / 69.31 | Forebyggende område / særlige stillinger | 15,59 → 16,10 / 15,96 → 16,50 | efterprøves | – | 2,42 | F |
+| 70.01 | Sygeplejersker | 15,00 → 16,00 (øvrige grupper 15,00–21,00) | 15,00 | kandidater 2,44 | 2,77 (kandidater 4,75) | F |
+| 70.21 | Ergo-, fysioterapeuter, jordemødre | 19,92 / 19,44 / 19,26 (kandidater 21,00) | 15,00 | efterprøves | efterprøves | F |
+| 71.01 | Ledere, sundhedsområdet | 18,51 → 20,00 (trin L15/L16: 20,94; kostfaglige 14,64 → 18,00) | efterprøves | – | 2,77 | F |
+| 73.01 | Social- og sundhedspersonale | 15,29 → 16,00 (ældre stillinger 14,29 → 16,00) | 14,00/13,00 → 14,71 | – | 2,42 | O |
+| 74.01 | Selvudpegede hjælpere | 15,29 → 16,00 | efterprøves | – | efterprøves | O |
+| 77.01 | Tilsynsførende assistenter | 14,85 → 15,55 → 16,00 | 13,80 → 14,50 | – | efterprøves | F |
+| 78.01 | Handicapledsagere | 16,00 → 18,00 | 14,50 → 15,00 (standard er **kontant**) | – | 2,52 | O |
+
+⁵ Forligsteksten nævner også 4,62. `2,42 + 2,10 = 4,52`, så 4,62 er formentlig en trykfejl. Skal afklares, før satsen bruges.
+
+Elever har egne satser, typisk 6,00 %. De holdes ude, indtil der er et konkret behov.
+
+### 4.2 Særlig feriegodtgørelse
+
+Tabellen bruges til vejledning af brugeren og må ikke lægges ind som faste satser.
+
+| Overenskomst | Til 30.4.2024 | Fra 1.5.2024 |
+|---|---:|---:|
+| **Standard**, bl.a. 30.11, 30.31, 31.01, 40.11, 60.01, 61.01, 64.01, 66.01 og 73.01 | 1,95 % | 2,48 % |
+| 78.01 | 2,05 % | 2,58 % |
+| 33.01, protokollat 1 | 2,12 % | 2,65 % |
+| 50.01, 50.62, 50.65, 50.72, 50.81, 52.01 | 2,15 % | 2,68 % |
+| 30.01, 6.30.11 og maskinmestre (40.41), alle i Frederiksberg | 2,25 % | 2,78 % |
+| 70.01, 70.21, 71.01, 71.21 (kandidater dog standardsatsen) | 2,30 % | 2,83 % |
+| 41.21, 41.41, 41.71, 53.01, 75.01 | 2,35 % | 2,88 % |
+| 40.01, 5.40.01/6.40.01, 40.31 og 41.01 (Kbh./Frb.), 41.51, 40.41 (kort- og landmåling; maskinmestre Kbh.) | 2,45 % | 2,98 % |
+
+Ferieaftalen fra 2015 har de samme satser som kolonnen «Til 30.4.2024» for de fleste grupper. Kandidater på 70.01 havde
+2,30 % til 31. marts 2016. Skiftetidspunkter før 2015 er **ikke** verificeret. For 33.01 angiver overenskomsten 1. april
+2025 og bilaget 1. maj 2024; det skal afklares.
+
+### 4.3 Resultatløn
+
+- **Pensionsgivende som udgangspunkt:** 30.xx, 31.xx, 32.xx, 33.xx, 34.01, 35.11, 40.xx, 41.01, 41.91, 42.xx, 53.xx,
+  72.01, 5.30.21, 5.50.91 og 6.30.xx.
+- **Ikke pensionsgivende som udgangspunkt:** 41.21, 41.41, 41.51, 41.71, 44.01, 50.xx, 51.xx, 52.01, 6x.xx, 70.xx, 71.xx,
+  73.01, 75.01, 77.01 og 78.01.
+
+Lokale aftaler kan fravige udgangspunktet. Lønsedlen afgør derfor, hvilken kolonne beløbet hører til. Mineo skal vise
+udgangspunktet som hjælpetekst og ikke flytte beløb.
+
+---
+
+## 5. Hvad er sikkert, og hvad er ikke?
+
+| Emne | Status |
+|---|---|
+| Parallelle grundlag, ferie- og 6. ferieugegrundlag, Store Bededag, 05.17 | Læst i aftaleteksten |
+| Satser 2024–2028 i §4 | Læst i OK24/OK26; skal genaflæses ved indtastning |
+| Felter mærket «efterprøves» | Ikke fastslået; må ikke lægges i programmet |
+| Pension og fritvalg før 1.4.2024 | Ikke undersøgt samlet. Overenskomsterne siden 2012 skal hentes, før perioden kan låses |
+| Lønrelaterede undtagelser før 2015 | Ikke undersøgt |
+
+En sats, der mangler, må aldrig behandles som 0 %. Mineo skal lade brugeren indtaste den og sige, hvilken periode der
+mangler. Det svarer til den eksisterende tre-tilstands-binding.
+
+---
+
+## 6. Afvigelser i Mineo i dag
+
+| # | Afvigelse | Virkning |
+|---|---|---|
+| 1 | Pension beregnes også af ferieydelse, fritvalg og Store Bededag | Lærer, 40.000 kr.: 298,94 kr. for meget pr. måned |
+| 2 | Feriegodtgørelsen oven i fuld løn ophører ikke ved hel eller delvis raskmelding eller fleksjob | HK, 35.000 kr.: ca. 6.000 kr. for meget pr. måned efter raskmeldingen (47.891,03 mod 41.818,00 kr., inkl. virkningen af nr. 1). **Rettes ikke nu** |
+| 3 | Store Bededagstillægget fortsætter efter 30.4.2024 | Kompensationen medregnes to gange |
+| 4 | Fritvalg beregnes også af ikke-pensionsgivende løn | Forkert før 2028, rigtigt fra 2028 |
+| 5 | Egetbidraget indgår ikke i feriegodtgørelsens grundlag | For lav feriegodtgørelse til timelønnede |
+| 6 | Feriesatsen er konstant i reguleringen | Stigningen 1.5.2024 og ophøret 31.12.2027 mangler |
+| 7 | OK26-satser for lærere mangler | 17,45 % fra 1.4.2027 og 2028-ordningen |
+| 8 | Vejledningen har ført til 16,95 % for kommunalt ansatte; det almindelige ferietillæg tælles to gange | HK, 35.000 kr. under sygemelding: 47.891,03 mod 47.015,50 kr. (inkl. nr. 1 og 5) |
+| 9 | Sygeferiegodtgørelse tillægges fuld pension | Der er ikke fundet hjemmel hertil for KL-ansatte (05.12 § 44) |
+
+Afvigelse 2 gælder kun tiden **efter** raskmeldingen; under sygemelding er feriegodtgørelsen korrekt (§2.7). Den rammer
+også private sager. Mineo har én feriesats pr. ansættelsesforhold, og statusfelterne på siden påvirker den ikke. Beløbet
+skal eftervises med en gennemregnet sag i fase 0.
+
+`docs/domain/taf/tabt-arbejdsfortjeneste.md` angiver desuden særligt ferietillæg til 0,96 %. Aftalen siger 0,95 %.
+
+---
+
+## 7. Strukturen
+
+### 7.1 Bærende idé
+
+Overenskomsten beskrives som **data**: en liste af ydelser med sats, grundlag og gyldighedsperiode. Beregningen kender kun
+grundlagene og har ingen særregler for den enkelte overenskomst. En ny KL-overenskomst tilføjes ved at skrive data.
+
+```
+Overenskomst + stilling + dato + ferieform + ferieydelse
+                  │
+                  ▼
+        Gældende ydelser på datoen          (opslag i data)
+                  │
+Løndele ─────────►▼
+        Beløb pr. ydelse og samlet          (én beregning)
+                  │
+     ┌────────────┼─────────────┬──────────────┐
+     ▼            ▼             ▼              ▼
+  Lønrækker   Regulering   Dokumenter   Forklaring på siden
+```
+
+Alle fire modtagere læser samme resultat. Forklaringen kan dermed ikke komme til at beskrive en anden beregning end den,
+der er udført.
+
+### 7.2 Datamodel
+
+```ts
+type Loendel = 'pensionsgivende' | 'ikkePensionsgivende' | 'udbetaltFritvalg' | 'egetbidrag';
+
+type Ferieform = 'loenUnderFerie' | 'feriegodtgoerelseEfterValg' | 'timeloennet';
+
+type YdelseArt =
+  | 'pension'
+  | 'fritvalgstillaeg'          // type B
+  | 'midlertidigtLoentillaeg'   // type C
+  | 'saerligFeriegodtgoerelse'
+  | 'feriegodtgoerelse'
+  | 'sjetteFerieuge'
+  | 'storeBededag'
+  | 'soegnehelligdag'
+  | 'fritvalgsbidrag'           // 05.17, månedligt
+  | 'aarligtFritvalgsbidrag';   // 05.17, årligt
+
+type KlSats = Readonly<{
+  fraOgMed: ISODateString;
+  tilOgMed?: ISODateString;     // påkrævet for ydelser, der ophører
+  pct: number;
+  kilde: KlKilde;               // overenskomstnr., paragraf, udgave
+}>;
+
+type KlYdelse = Readonly<{
+  art: YdelseArt;
+  grundlag: readonly [Loendel, ...Loendel[]];
+  ferieformer: readonly [Ferieform, ...Ferieform[]];
+  satser: readonly [KlSats, ...KlSats[]] | 'brugerindtastet'; // ferieydelserne er brugerindtastede
+}>;
+
+type KlRegelsaet = Readonly<{
+  nummer: string;               // '50.01'
+  navn: string;
+  grupper: readonly [KlStillingsgruppe, ...KlStillingsgruppe[]];
+  resultatloenPensionsgivende: boolean;
+  fritvalgAfPension?: KlFritvalgAfPension;  // type A: tærskel og standardvalg, kun til visning og §2.6
+}>;
+```
+
+- **Fælles regler skrives ét sted.** Ferieaftalen, 6. ferieuge, Store Bededag og 05.17 er standardydelser. En
+  overenskomst angiver kun sine afvigelser. Feriesatsen er ikke data i regelsættet, men brugerens indtastning.
+- **Type A er ikke en ydelse.** Den kan derfor ikke ved en fejl blive lagt oven i pensionen.
+- **Grundlagsskiftet i 2028** er en ny ydelse med eget grundlag, ikke en betingelse i beregningen.
+- **Grundlaget er en type**, så en ukendt løndel ikke kan kompilere.
+- Data valideres ved indlæsning: ingen overlap eller huller i en ydelses satser, påkrævet kilde, ophørsdato på
+  midlertidige ydelser, og mindst én stillingsgruppe.
+
+### 7.3 Beregningen
+
+`beregnKlLoenpakke(loendele, regelsæt, gruppe, dato, ferieform, ferieydelse)` returnerer én linje pr. ydelse (`grundlagsbeløb`, `pct`,
+`beløb`, `grundlagstekst`) og den samlede sum. Rækkefølgen er fast: pension → egetbidrag → fritvalg → øvrige. Ingen ydelse
+kan være sit eget grundlag.
+
+**Den private formel bevares uændret.** En fælles indgang vælger mellem `privat` og `kl`:
+
+```ts
+type Loenpakkeregler =
+  | Readonly<{ slags: 'privat'; satser: FormulaComponents }>
+  | Readonly<{ slags: 'kl'; ydelser: readonly GaeldendeYdelse[] }>;
+```
+
+Forkastet: at omskrive den private formel til ydelsesmodellen. Det giver risiko for ændrede ører i afsluttede sager uden
+en gevinst for brugeren.
+
+### 7.4 Placering
+
+| Del | Fil |
+|---|---|
+| Fælles KL-aftaler | `src/data/KL/klFaellesaftaler.ts` (ny) |
+| Regelsæt pr. overenskomst | `src/data/KL/regelsaet/<nummer>.ts` (ny) |
+| Opslag og validering | `src/domain/loen/kl/klRegelsaetOpslag.ts` (ny) |
+| Beregning | `src/domain/loen/kl/klLoenpakke.ts` (ny) |
+| Fælles indgang | `src/domain/loen/loenpakke.ts` (ny) |
+
+De nuværende satser for lærere og HK flyttes fra `overenskomstRates.ts`, så der kun er ét sted at rette.
+
+### 7.5 Tilslutning til det eksisterende
+
+| Sted | Ændring |
+|---|---|
+| `standardLoenRowCalculations.ts` | Kalder den fælles indgang. Kolonnen for ikke-pensionsgivende løn bærer `Li`. «Beløb» er uændret |
+| `loenindkomstSatser.ts`, `overenskomstSatser.ts` | KL-satser bindes pr. ydelse. Skæringsdatoer kommer fra regelsættet |
+| `overenskomstOffentligSegmenter.ts`, `overenskomstReguleringShared.ts` | Hvert segment beregnes med reglerne på sin egen dato; også ferieydelsen kan ændre sig |
+| `indkomstSkadestidspunktBeregning.ts` | Én linje pr. ydelse i stedet for den samlede |
+| `reguleringsbevis.ts`, `eoCanonicalOutput.ts` | Beviset bærer regelslags, ydelser, satser og grundlag. Kontrolberegningen bruger samme regelslags |
+| `sfggSegmentering.ts`, `sfggReferencesats.ts` | Pensionstillægget styres af overenskomstens SFGG-politik (§10, nr. 7). Pensionen fjernes både fra kravet og fra fradraget for feriepenge af sygeløn |
+| `storeBededagstillaeg.ts` | KL følger regelsættet; brugerens valg gælder kun private |
+
+Reguleringsindekset er forholdet mellem to lønpakker. Ikke-pensionsgivende løn indgår derfor kun, hvis den er kendt på
+begge datoer. Ellers beregnes indekset af `Lp` alene som i dag, og dokumentet siger det.
+
+KL-lønaftaler, KRL, statistik og manuel procentsats regulerer selve lønnen og ændres ikke. Lønpakken på
+reguleringsdatoen følger dog stadig KL-reglerne, når ansættelsesforholdet har en KL-overenskomst.
+
+---
+
+## 8. Brugeroplevelsen
+
+### 8.1 Hvad skal brugeren vælge?
+
+| Valg | Hvornår vises det? |
+|---|---|
+| **Overenskomst** | Altid. Søgbar på navn og nummer |
+| **Stilling** | Kun når satsen afhænger af den. Er der én gruppe, vises feltet ikke |
+| **Månedslønnet / timelønnet** | Kun ved KL-overenskomst. Forvalgt: Månedslønnet |
+| **Fuld løn under ferie** | Som i dag. Ved timelønnet er svaret Nej og vises ikke |
+| **Feriegodtgørelse/-tillæg** | Altid. Brugeren indtaster satsen, også ferietillægget efter raskmelding. Hjælpeteksten forklarer, at kun forhøjelsen ud over 1 % lægges til de 15 %, og nævner 15,95 % og 16,48 % som de almindelige satser |
+| **Feriegodtgørelse/-tillæg fra 1. maj 2024** | Kun når beregningen krydser datoen (§2.7) |
+
+Brugeren bliver **ikke** spurgt om fritvalg som løn eller pension, egetbidrag, Store Bededag, SH-sats eller
+2028-ordningen. Felter for disse vises låst med værdi og forklaring.
+
+Passer satsen ikke med lønsedlen, fx på grund af en personlig ordning, kan brugeren bruge «Beløb» eller fravælge
+overenskomsten. Der indføres ikke en særskilt oplåsning.
+
+### 8.2 Forklaringen på siden
+
+Under satserne vises en kort oversigt for den valgte overenskomst og dato:
+
+> **Sådan beregnes lønnen – lærere (50.01), 1. december 2026**
+>
+> | | Sats | Beregnes af |
+> |---|---:|---|
+> | Pension | 17,30 % | Pensionsgivende løn |
+> | Fritvalgstillæg | 1,64 % | Pensionsgivende løn |
+> | Særlig feriegodtgørelse | 2,68 % | Al løn |
+>
+> Tillæggene beregnes hver for sig. Der beregnes ikke pension af fritvalg eller ferieydelser.
+
+For type A står der én linje: «Pension over 15,00 % kan udbetales som løn. Det ændrer ikke den samlede løn.»
+Fremtidige ændringer nævnes kun, når de falder i sagens periode.
+
+Faste tekster, dannet af grundlaget:
+
+| Ydelse | Tekst |
+|---|---|
+| Pension | «Beregnes af den pensionsgivende løn. Arbejdsgiveren betaler hele bidraget.» |
+| Fritvalgstillæg | «Beregnes af den pensionsgivende løn.» |
+| Særlig feriegodtgørelse | «Beregnes af al løn, også løn under ferie.» |
+| Feriegodtgørelse | «Beregnes af al løn og en tredjedel af pensionen.» |
+| Fritvalgsbidrag fra 2028 | «Beregnes af al løn og en tredjedel af pensionen.» |
+| Store Bededag | «Gives kun fra 1. januar til 30. april 2024. Derefter indgår det i den særlige feriegodtgørelse.» |
+
+### 8.3 Dokumenterne
+
+Lønpakken skrives med én linje pr. ydelse: navn, sats, grundlag og beløb. Den nuværende samlelinje og teksten «af løn +
+tillæg» bruges fortsat kun ved private overenskomster. Indekset vises som forholdet mellem to samlede lønpakker med
+henvisning til opstillingen; den private produktformel må ikke vises for KL. Overenskomstens nummer og paragraf nævnes
+under tabellen. Den særskilte HK-note om fritvalg via pension afløses af de fælles tekster.
+
+---
+
+## 9. Særtilfælde
+
+| Situation | Håndtering |
+|---|---|
+| Lønrække krydser en skæringsdato | Rækken deles ved datoen, som i dag |
+| Raskmelding, delvis raskmelding eller fleksjob midt i perioden | Ingen automatik (§10, nr. 2). Tiden efter opgøres særskilt med ferietillægget som sats |
+| Gemt KL-sag | Beregningsmåden ændres tavst. Den indtastede feriesats bevares altid, også 16,95 % |
+| Feriesatsen er 16,95 % på en KL-overenskomst | Gul, ikke-blokerende forklaring: Det almindelige ferietillæg på 1 % er allerede omregnet |
+| Beregningsperioden ligger før satserne begynder | Brugeren indtaster; perioden nævnes. Aldrig 0 % |
+| Sagens periode rækker ud over de kendte satser | Seneste sats føres frem. Ydelser med ophørsdato føres aldrig frem |
+| 1.1.2028 er nået, men supplementet mangler | Beregning med 2028-regler spærres for den overenskomst; den gamle ordning må ikke fortsætte |
+| Overenskomst skiftes på et kort | Ugyldig stilling ryddes synligt. Indtastet løn bevares |
+| Flere ansættelsesforhold, KL og privat | Hvert forhold bruger sine egne regler |
+| Skift af stilling eller erfaringstrin i perioden (fx 60.01 efter 15 år) | Nyt ansættelsesforhold med ny stilling. Hjælpeteksten nævner det |
+| Tjenestemand | Pension følger ikke satserne her. Overenskomsten må ikke vælges uden advarsel; særskilt afklaring |
+| Ansat fyldt 70 år, eller karens ikke opfyldt | «Beløb» bruges. Hjælpetekst; ingen automatisk aldersberegning |
+| Senioransat fra 2028 | Seniorbidrag indgår ikke |
+| Arbejdstidstillæg med særskilt pension | Tillægget indtastes som ikke-pensionsgivende løn. Det giver for lav pension, indtil §11 fase 5 er udført; det skal stå i hjælpeteksten |
+| Fratrædelse | Feriegodtgørelsen ved fratræden er optjent løn og ændrer ikke lønpakken |
+| Afrunding | Uændret: fuld præcision, og de viste beløb summeres |
+
+---
+
+## 10. Udviklerens afgørelser
+
+| # | Emne | Afgørelse |
+|---|---|---|
+| 1 | Ferieydelse under sygemelding | Feriegodtgørelse oven i fuld løn, 12,5 % eller 15 %. Reglen fastholdes |
+| 2 | Ophør ved raskmelding | Programmet skal **ikke** selv stoppe tillægget. Muligt emne for en senere, større rettelse |
+| 3 | Kommunalt forhøjet ferietillæg | Kun forhøjelsen ud over 1 % lægges til: 15,95 % og fra 1. maj 2024 16,48 %. Undersøgt og bekræftet i 05.12 § 25 og 05.11 § 32 |
+| 4 | Pension, fritvalg og ferie | Beregnes hver for sig for KL-ansatte |
+| 5 | Store Bededagstillæg | Stopper automatisk 30. april 2024 for KL-ansatte |
+| 6 | Gemte sager | Overgår tavst til den nye beregning. Ingen knap, besked eller preflight |
+| 7 | Pension af sygeferiegodtgørelse | Nej for KL-ansatte, når der ikke er hjemmel. Der er ikke fundet hjemmel i 05.12, 05.11, KL's vejledning eller de gennemgåede overenskomster |
+| 8 | Årligt fritvalgsbidrag på 2,35 % | Lægges til. Det er en særskilt opsparing, der bruges på fridage (05.17 § 4, stk. 3, og § 8, stk. 6) |
+| 9 | Seniorbidrag | Indgår ikke |
+| 10 | Rækkefølge for overenskomster | 50.01 og 30.11, derefter 60.01, 61.01, 73.01, 70.01 og 31.01. Den generelle «KL-overenskomst» bevares |
+| 11 | Kommunal forhøjelse som fast sats | Nej. Betingelsen for en fast sats er ikke opfyldt (se nedenfor) |
+
+### Hvorfor feriesatsen ikke er fast
+
+Udvikleren tillod en fast sats, hvis det endegyldigt kunne garanteres, at der ikke findes andre. **Det kan ikke
+garanteres:**
+
+- Aftalen har otte niveauer for den samlede sats, fra 1,95 % til 2,45 % før 1. maj 2024 og fra 2,48 % til 2,98 % derefter.
+- Satsen kan afvige inden for samme fagområde. HK-ansatte har 2,48 %, men i Frederiksberg (6.30.11) 2,78 %.
+- Kandidater på 70.01 skiftede sats i 2016, og for 33.01 er kilderne uenige om datoen for stigningen.
+- Satser før 2015 er ikke verificeret, og kommende overenskomster kan ændre dem.
+
+---
+
+## 11. Udførelse
+
+Hver fase afsluttes med grønne kvalitetstjek og et samlet commit efter udviklerens besked.
+
+### Fase 0 – Fastlås udgangspunktet
+- Karakteriseringstest af private og offentlige lønpakker, regulering, SFGG og dokumenter.
+- Gennemregn en HK-sag og en lærersag i måneder og arbejdsdage, og bekræft afvigelse 2 i §6.
+- *Færdig når:* de nuværende tal er låst, og afvigelserne er påvist i programmet.
+
+### Fase 1 – Regler og beregning uden tilslutning
+- Datamodel, validering, fællesaftaler, regelsæt for 50.01 og 30.11, og `beregnKlLoenpakke`.
+- *Færdig når:* eksemplerne i §11.1 rammer på øren, og ingen synlig adfærd er ændret.
+
+### Fase 2 – Dataindtastning
+- Satserne aflæses i kilden af én gennemgang og kontrolleres uafhængigt af en anden. Alle «efterprøves» afklares eller
+  udelades.
+- Satser før 1.4.2024 hentes for de overenskomster, der medtages. Nye satser tilføjes kataloget og fingerprint-testen.
+
+### Fase 3 – Tilslutning
+- Lønrækker, Årsløn, skadestidspunkt, regulering, bevis og snapshot skifter samlet, så to flader aldrig viser hver sit tal.
+- Gemte KL-sager overgår tavst til den nye beregning. Ingen metode gemmes i filen. Load-test med ældre `.eo`-filer viser, at
+  de åbner uden preflight og uden datatab, og at private sager har uændret resultat.
+- *Færdig når:* alle private karakteriseringstest er uændrede.
+
+### Fase 4 – Brugerflade og dokumenter
+- Valg, låste felter, forklaring, PDF og Word. Teksterne kommer fra samme resultat som beregningen.
+- Feriesatsens gule advarsel om 12,5/15 % bevares og nævner, at et ferietillæg er rigtigt efter raskmelding.
+- Skærmbilleder forelægges udvikleren.
+
+### Fase 5 – Flere overenskomster
+- Én overenskomst ad gangen efter §10, nr. 10. Pension af arbejdstidstillæg får egen løndel, når 73.01 eller 70.01
+  tilføjes, fordi tillæggene dér er almindelige.
+
+### Fase 6 – Dokumentation
+- Ny kontrakt `src/contracts/kl-loenberegning-contract.md` med §2, §7 og de forkastede alternativer.
+- Ret `indskudte-loentillaeg-contract.md` §2a. §6 og værnet i `indskudteLoentillaeg.test.ts` består.
+  Ret desuden `feriepenge-begreber-contract.md` §2 og §2b, `aarsloen-contract.md` §2b, `kommunalt-egetbidrag.md`,
+  `tabt-arbejdsfortjeneste.md` (0,96 → 0,95 %) og SFGG-dokumentet.
+- Udvid `docs/vejledninger/tilfoej-overenskomst.md` med KL. Slet denne plan.
+
+### 11.1 Facit til test
+
+Tallene er regnet uden for programmet. Løn under ferie og ikke sygemeldt, medmindre andet er angivet. Facit 5
+og 9 er med det årlige bidrag. Feriesatsen er testens indtastning, ikke en sats fra programmet.
+
+| # | Situation | Facit |
+|---|---|---:|
+| 1 | Lærer, 40.000, april 2024 (17,30 + 1,38 + 2,15 + 0,45) | 48.512,00 |
+| 2 | Lærer, 40.000, maj 2024 (17,30 + 1,38 + 2,68) | 48.544,00 |
+| 3 | Lærer, 40.000, december 2026 | 48.648,00 |
+| 4 | Lærer, 40.000, juni 2027 | 48.708,00 |
+| 5 | Lærer, 40.000, januar 2028 | 49.743,93 |
+| 6 | Lærer, 40.000 pensionsgivende + 2.000 ikke-pensionsgivende, december 2026 | 50.701,60 |
+| 7 | HK, 35.000, december 2026 | 41.818,00 |
+| 8 | HK, 35.000, juni 2027 (18,00 + 1,12 + 2,48) | 42.560,00 |
+| 9 | HK, 35.000, januar 2028 | 43.470,35 |
+| 10 | HK timelønnet, 35.000, 12,95 % | 45.739,34 |
+| 11 | Samme med kontant 6. ferieuge, 15,45 % | 46.663,93 |
+| 12 | HK, 35.000, december 2026, sygemeldt | 47.015,50 |
+| 13 | HK, 35.000, marts 2024, sygemeldt, uden Store Bededagstillæg | 46.830,00 |
+| 14 | Lærer, 40.000, december 2026, sygemeldt | 54.692,40 |
+
+Desuden kontrolleres:
+
+- **Invarianter:** Valget løn/pension ændrer ikke totalen ved løn under ferie. Ingen ydelse beregnes af sig selv. Hver
+  linjes beløb er grundlag × sats, og summen er totalen.
+- **Skæringsdatoer:** Dagen før og dagen efter hver dato i §3.
+- **Data:** Manglende sats giver aldrig 0 %. Type A kan ikke optræde som ydelse. Midlertidige ydelser har ophørsdato.
+- **Enighed:** Siden, dokumentet og beviset viser samme satser, grundlag og beløb.
+- **Værn:** Testdata skal kunne skelne parallel fra kumulativ beregning.
+
+---
+
+## 12. Kilder
+
+Alle dokumenter er offentliggjort af KL, medmindre andet er angivet.
+
+**Fælles aftaler**
+
+- 05.11, Aftale om 6. ferieuge m.m. (OK24): <https://www.kl.dk/media/djrgeyzr/ok24-0511-aftale-om-6-ferieuge-mm.pdf>
+- 05.12, Aftale om ferie for personale ansat i kommuner, udgave 2015 (IDA):
+  <https://ida.dk/media/4066/aftale-om-ferie-for-personale-ansat-i-kommuner-2015.pdf>
+- KL's vejledning om ferie, 2020 (IDA): <https://ida.dk/media/7928/20-0069-82-kl-vejledning-om-ferie-aug2020.pdf>
+- OK24-forlig mellem KL og Forhandlingsfællesskabet:
+  <https://www.kl.dk/media/3hfcnsvt/aftale-mellem-kl-og-forhandlingsfaellesskabet-om-overenskomst-og-aftalefornyelsen-pr-1-april-2024.pdf>
+- OK26-forlig, herunder fritvalgsordningen 05.17:
+  <https://www.kl.dk/media/bidboycc/forlig-forhandlingsfaellesskabet-og-kl-ok26.pdf>
+
+**Overenskomster og forlig, der er brugt i §2 og de første faser**
+
+- 30.11 (OK26): <https://www.kl.dk/media/gvqmhxi2/ok26-3011-overenskomst-for-administration-og-it-mv.pdf>
+- 31.01, 53.01, 70.21 (forlig): <https://www.kl.dk/media/vvepm0kf/forlig-akademikerne-og-kl-ok26.pdf>
+- 42.20 (OK26):
+  <https://www.kl.dk/media/bn3fbl31/ok26-4220-overenskomst-for-sikkerhedsmedarbejdere-ejendomsfunktionaerer-museumsbetjente-tilsynsfoerende-mfl.pdf>
+- 50.01 (OK26):
+  <https://www.kl.dk/media/xkvd12ay/ok26-5001-overenskomt-for-laerere-mfl-i-folkeskolen-og-ved-specialundervisning-for-voksne.pdf>
+- Undervisningsområdet, 50.xx og 52.01 (forlig):
+  <https://www.kl.dk/media/3z5aqnn3/ok26-forlig-lc-5001-5002-5081-5082-5062-5072-5201-5022.pdf>
+- 60.01 (OK26):
+  <https://www.kl.dk/media/kq0hze1q/ok26-6001-overenskomst-for-paedagoger-ved-daginstitutioner-skolefritidsordninger-klubber-mv.pdf>
+- 61.01 (OK26):
+  <https://www.kl.dk/media/aigfflsj/ok26-6101-overenskomst-for-paedagogmedhjaelpere-og-paedagogiske-assistenter.pdf>
+- 70.01 og 71.01 (forlig): <https://www.kl.dk/media/utafzrap/ok26-forlig-sundhedskartellet.pdf>
+- 73.01 (OK26): <https://www.kl.dk/media/pe1lrjri/ok26-7301-overenskomst-for-social-og-sundhedspersonale.pdf>
+- 78.01 (OK26): <https://www.kl.dk/media/vpllpw3f/ok26-7801-overenskomst-for-handicapledsagere.pdf>
+- Bortfald af søgnehelligdagsbetaling, FOA (pkt. 1.10):
+  <https://www.kl.dk/media/4kmapxut/ok26-forlig-foa-faelles.pdf>
+- Bortfald af søgnehelligdagsbetaling, rengøring og køkken (pkt. 10):
+  <https://www.kl.dk/media/k5vlur1g/ok26-forlig-rengoering-og-koekken-samt-hus-og-serviceassistenter-foa-og-3f.pdf>
+
+De øvrige numre i §4 findes i KL's samling af OK24- og OK26-dokumenter. Linket til hvert dokument skrives i regelsættets
+`kilde`, når satserne indtastes.

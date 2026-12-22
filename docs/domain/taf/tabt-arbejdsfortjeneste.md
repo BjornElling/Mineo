@@ -285,6 +285,9 @@ efter TAF-årene nedreguleres med den årlige satsregulering spejlet fra basiså
 
 ### Tillægssatser fra en overenskomst
 
+- **Sygemeldte får feriegodtgørelse oven i fuld løn.** Satsen er 12,5 %, eller 15 % ved ret til 6. ferieuge. Det svarer
+  til 12 måneders løn plus feriegodtgørelse og er juridisk korrekt, selv om lønnen dækker ferien. Reglen ophører ved hel
+  eller delvis raskmelding, herunder fleksjob; det gør programmet ikke selv (`feriegodtgoerelse-under-sygemelding.md`).
 - **En privat overenskomst dikterer tillæggene.** Fritvalg, SH/SO og arbejdsgivers pension er låste, når en privat
   overenskomst er valgt; et tillæg, overenskomsten ikke giver, er 0 % og stadig låst. Brugeren kan ikke tilføje
   tillæg ud over overenskomstens. Satsdata håndhæver det ved modul-load
