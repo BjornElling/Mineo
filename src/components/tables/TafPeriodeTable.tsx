@@ -42,8 +42,8 @@ export type TafPeriodeTableProps = Readonly<{
    */
   visLoseFeriedage: boolean;
   /**
-   * Gule ringe pr. celle: en periode uden arbejdsdage inden for opgørelsen og en sammenhængende
-   * periode skrevet i to rækker. Ikke-blokerende.
+   * Gule ringe pr. celle: på datoerne en periode uden arbejdsdage og en sammenhængende periode skrevet i to rækker,
+   * på «Tilstand» de oplysninger, der taler imod den valgte tilstand. Ikke-blokerende.
    */
   cellWarnings?: ReadonlyMap<SerializedFieldAddress, FieldWarning>;
 }>;
@@ -115,6 +115,7 @@ const TafPeriodeTable = React.memo(({
         // med hele ejerstien (§2.2), så opslaget kan ikke ramme en anden række end den, cellen redigerer.
         const fraCell = table.buildCellSpec(row, eoTafPeriodeFraField, 0);
         const tilCell = table.buildCellSpec(row, eoTafPeriodeTilField, 1);
+        const tilstandCell = table.buildCellSpec(row, eoTafPeriodeTilstandField, 2);
         const loseCell = table.buildCellSpec(row, eoTafPeriodeLoseFeriedageField, 3);
         const issueFor = (cell: { field: { address: Parameters<typeof serializeFieldAddress>[0] } }):
           FieldIssue | undefined =>
@@ -124,6 +125,7 @@ const TafPeriodeTable = React.memo(({
         const loseIssue = issueFor(loseCell);
         const fraWarning = cellWarnings?.get(serializeFieldAddress(fraCell.field.address));
         const tilWarning = cellWarnings?.get(serializeFieldAddress(tilCell.field.address));
+        const tilstandWarning = cellWarnings?.get(serializeFieldAddress(tilstandCell.field.address));
         return <TableRow key={row.rowId} data-mineo-row-id={row.rowId}>
           <TableCell><GridDateCell
             gridCell={{ rowId: row.rowId, colIndex: 0 }}
@@ -139,8 +141,9 @@ const TafPeriodeTable = React.memo(({
           /></TableCell>
           <TableCell><GridChoiceCell
             gridCell={{ rowId: row.rowId, colIndex: 2 }}
-            cell={table.buildCellSpec(row, eoTafPeriodeTilstandField, 2)}
+            cell={tilstandCell}
             placeholder="Vælg tilstand"
+            {...(tilstandWarning === undefined ? {} : { warning: tilstandWarning })}
           >
             {TAF_TILSTAND_LABELS.options.map(({ value, label }) => (
               <MenuItem key={value} value={value}>{label}</MenuItem>

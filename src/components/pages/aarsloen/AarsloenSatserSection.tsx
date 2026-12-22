@@ -3,6 +3,7 @@ import { Box, Typography } from '@mui/material';
 
 import ContentBox from '../../layout/ContentBox';
 import PercentField, { DerivedPercentField } from '../../../inputCore/react/fields/PercentField';
+import { useFieldLabel } from '../../../inputCore/react/useFieldLabel';
 import { createFieldWarning } from '../../../inputCore/fieldWarning';
 import { resolveHoejFeriePctAdvarsel } from '../../../domain/loen/feriePctYdelse';
 import { resolveAarsloenLaastSatsTooltip, resolveAarsloenSatsBindings } from '../../../domain/aarsloen/aarsloenTillaeg';
@@ -19,6 +20,7 @@ import { useAarsloenVm } from './aarsloenContext';
  */
 const AarsloenSatserSection = React.memo(() => {
   const { fields, locations, values, feriePctRuleIssue } = useAarsloenVm();
+  const feriePctLabel = useFieldLabel(fields.feriePct);
   if (values.tillaegAngivesSom === TILLAEG_ANGIVES_SOM.BELOEB) return null;
 
   const harOverenskomst = values.tillaegAngivesSom === 'overenskomst';
@@ -40,7 +42,7 @@ const AarsloenSatserSection = React.memo(() => {
       <Box className="row--label-right-hover">
         <Box sx={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography className="row--text" sx={{ minWidth: '160px' }}>Feriegodtgørelse/-tillæg:</Typography>
+            <Typography className="row--text" sx={{ minWidth: '160px' }}>{`${feriePctLabel}:`}</Typography>
             <PercentField field={fields.feriePct} location={locations.feriePct} name="feriePct" {...(feriePctRuleIssue === undefined ? {} : { crossFieldIssue: feriePctRuleIssue })} {...(ferieWarning === undefined ? {} : { warning: ferieWarning })} sx={{ width: '100px' }} />
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

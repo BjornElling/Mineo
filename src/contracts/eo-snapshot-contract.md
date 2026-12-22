@@ -309,6 +309,29 @@ bærer `readyBranches` de uafhængige resultater, der stadig kan vises. S/S-resu
 når grenens egne afhængigheder er gyldige. Efter-forligsdata i grenen følger §3.3.
 CSV-filens afgrænsning er beskrevet i §6.2.
 
+### 2.5 Oplysninger, der taler imod «Tilstand» (gule advarsler)
+
+`resolveTafTilstandAdvarsler` (`validation/tafTilstandAdvarsler.ts`) sammenholder hver TAF-rækkes tilstand med sagens øvrige
+oplysninger. Programmet kan ikke vide, hvad der er rigtigt: advarslerne er gule, blokerer ikke og ændrer intet beløb. Hver række
+får højst én linje pr. emne i «Fejl og advarsler» med link til «Tilstand», og samme besked som gul ring på cellen.
+
+| Emne | Advares ved | Advares ikke ved |
+|---|---|---|
+| Offentlige ydelser | Uarbejdsdygtig med flekstilskud, ledighedsydelse, dagpenge eller kontanthjælp | Øvrige ydelser; 0 kr. |
+| Lønindkomst | Uarbejdsdygtig med løn fra et job, skadelidte ikke havde på skadestidspunktet, eller løn, der begynder igen efter mindst en måned uden | Sygeløn fra periodens begyndelse; en måneds- eller ugeløn, der deles af periodens grænse |
+| Ferie | Uarbejdsdygtig med registreret ferie eller feriepenge. Delvist uarbejdsdygtig i mindst tre måneder uden ferie, når der opgøres i arbejdsdage | Manglende ferie i måneder |
+| Svie/smerte | Sygemeldt og delvist sygemeldt i modstrid med tilstanden på samme dage | Dage uden svie/smerte-periode; intet krav |
+| Arbejdssituation | Modstrid ved periodens udløb | «Revalidering» og andre valg, der ikke siger noget om tilstanden; rækker, der slutter tidligere |
+
+- Kun de dage, beregningen bruger, tæller (§2.1–2.2). En række uden gyldige datoer eller tilstand og en indkomstrække med fejl
+  vurderes ikke; de har deres egen linje.
+- Sammenhængende rækker med samme tilstand er én periode. Manglende ferie meldes på dens første række.
+- Advarslerne afhænger kun af de gemte oplysninger. En tidligere gemt sag får dem ved åbning, uden preflight og uden ændret sagsdata.
+- **Tillæg som beløb:** Et job med løn under ferie og tillæg i beløb får en gul advarsel på «Tillæg angives som», når der opgøres i
+  måneder, og en delvis periode beregnes (`resolveTillaegSomBeloebVedDelvis`). Feriegodtgørelsen kan da ikke skilles ud.
+- **Angivet månedsløn:** «Månedslønnen ved delvis uarbejdsdygtighed udgør» får en gul advarsel, når det er tomt eller højere end den
+  almindelige månedsløn (`resolveMaanedsloenVedDelvisAdvarsel`). Er det tomt, bruges den almindelige månedsløn; 0 kr. er en rød fejl.
+
 ---
 
 ## 3. Invariant-klassificering

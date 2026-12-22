@@ -2,7 +2,7 @@
 
 **Status:** Normativ og gældende
 **Type:** Tværgående kontrakt
-**Senest verificeret mod kode:** 2026-12-09
+**Senest verificeret mod kode:** 2026-12-22
 
 Kontrakten skelner mellem forventelige input-/domæneissues og systemtekniske runtimefejl. Afledelige issues er rene
 projektioner af input og domæneregler; de er ikke en skrivbar runtime-store.
@@ -235,6 +235,7 @@ invitation til at genindføre dem.
 
 Ugyldigt input vises med rød kant og tooltip ved hover. En `FieldWarning` vises med gul kant og sin bundne
 tooltip; rød fejl har altid visuel forrang. En gul kant uden en ikke-tom tooltipbesked må ikke kunne renderes.
+Et valgfelts tooltip skjules, mens dets liste er åben, så beskeden aldrig dækker de muligheder, der kan rette forholdet.
 Ingen inline-valideringstekst vises under feltet. Range- og
 datotooltips skal vise konkrete grænser. Hvis `min > max`, forklarer tooltippen, at ingen gyldige værdier findes, viser
 begge grænser og navngiver de brugervendte input, der skabte dem.

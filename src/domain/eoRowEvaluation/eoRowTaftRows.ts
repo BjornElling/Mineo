@@ -53,6 +53,7 @@ import {
   harTafPeriodeIngenArbejdsdage,
   TAF_PERIODE_UDEN_ARBEJDSDAGE_MESSAGE,
 } from '../erstatningsopgoerelse/validation/tafRowRules';
+import { resolveTafTilstandAdvarsler } from '../erstatningsopgoerelse/validation/tafTilstandAdvarsler';
 import { resolveTafSammenhaengendePerioder } from '../erstatningsopgoerelse/validation/sammenhaengendePerioderAdvarsler';
 
 const resolveFolkepensionsdato = (
@@ -378,6 +379,19 @@ export const buildEoTaftRows = (
     rows.push({
       id: `taf.sammenhaengende.${advarsel.rowId}`,
       label: 'Periode',
+      displayValue: `Advarsel (${advarsel.summaryMessage})`,
+      status: 'warning',
+      message: advarsel.summaryMessage,
+      summaryDisplay: 'messageOnly',
+      focusTarget: { kind: 'fieldAddress', address: advarsel.focusField.address },
+    });
+  }
+
+  // Oplysninger, der taler imod «Tilstand»: højst én linje pr. række pr. emne.
+  for (const advarsel of resolveTafTilstandAdvarsler(values, context)) {
+    rows.push({
+      id: `taf.tilstand.${advarsel.emne}.${advarsel.rowId}`,
+      label: 'Tilstand',
       displayValue: `Advarsel (${advarsel.summaryMessage})`,
       status: 'warning',
       message: advarsel.summaryMessage,

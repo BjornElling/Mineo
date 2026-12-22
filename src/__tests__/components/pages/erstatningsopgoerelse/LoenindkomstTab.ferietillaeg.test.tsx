@@ -16,12 +16,17 @@ import { STAMDATA_INITIAL_VALUES } from '../../../../domain/stamdata/stamdataIni
 import { getProductionInputCatalog } from '../../../../inputCore/catalog/productionCatalog';
 import { ProductionInputRuntimeProvider, createProductionInputRuntimeBinding } from '../../../../inputCore/react';
 import { slimInputStore } from '../../../../inputCore/runtime/slimInputStore';
-import type { LoenindkomstAnsaettelsesforhold } from '../../../../schemas/formSchemas';
+import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } from '../../../../schemas/formSchemas';
+import { createEmptyStandardLoenRow } from '../../../../domain/aarsloen/standardLoenRowInitialValues';
+import { toISODateString } from '../../../../types/branded';
 import { hydrateSlimInputStoreForTest } from '../../../../test/actSafeInputStore';
 
 const ASYNC_TEST_TIMEOUT_MS = 30_000;
 
-const vis = (patch: Partial<LoenindkomstAnsaettelsesforhold>): void => {
+const vis = (
+  patch: Partial<LoenindkomstAnsaettelsesforhold>,
+  eoPatch: Partial<ErstatningsopgoerelseValues> = {},
+): void => {
   hydrateSlimInputStoreForTest(slimInputStore, getProductionInputCatalog().validateSettledInput({
     sections: {
       stamdata: { ...STAMDATA_INITIAL_VALUES, skadestype: 'Arbejdsulykke' },
@@ -30,6 +35,7 @@ const vis = (patch: Partial<LoenindkomstAnsaettelsesforhold>): void => {
       erstatningsopgoerelse: {
         ...createErstatningsopgoerelseInitialValues(),
         beregnesUdFra: 'Beregningsperiode',
+        ...eoPatch,
         loenindkomstAnsaettelsesforhold: [{
           ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'af-1', tillaegAngivesSom: 'procent', ...patch,
         }],
@@ -90,6 +96,56 @@ describe('Lønindkomst – ferietillæg og ret til 6. ferieuge', () => {
     expect(kort()?.retTilSjetteFerieuge).toBe('Nej');
     await user.click(screen.getByRole('checkbox', { name: /^Overenskomst/ }));
     expect(screen.getByRole('checkbox', { name: /Ret til 6\. ferieuge/ })).not.toBeChecked();
+  }, ASYNC_TEST_TIMEOUT_MS);
+
+  it('viser under satsfeltet, hvad ferietillægget bliver til, og kun ved løn under ferie', async () => {
+    const user = userEvent.setup();
+    vis({ fuldLoenUnderFerie: 'Ja', retTilSjetteFerieuge: 'Nej', feriePct: 1.95 });
+    // Med løn under ferie og uden løse feriedage opgøres der i måneder.
+    expect(await screen.findByText(
+      'Uarbejdsdygtig: 12,50 % + 0,95 % = 13,45 % feriegodtgørelse. Delvist uarbejdsdygtig: 1,95 % ferietillæg.'
+    )).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Fuld løn under ferie/ }));
+    await waitFor(() => expect(screen.queryByText(/Delvist uarbejdsdygtig: /)).not.toBeInTheDocument());
+  }, ASYNC_TEST_TIMEOUT_MS);
+
+  it.each([
+    [1, ['4.875,00 kr.', '0,00 kr.', '34.875,00 kr.']],
+    // En feriegodtgørelse i «Ferietillæg» er rød; tabellen må ikke vise beløb regnet med den.
+    [12.5, []],
+  ] as const)('løntabellen med %s procent i «Ferietillæg» viser de afledte beløb %j', async (feriePct, beloeb) => {
+    vis({
+      fuldLoenUnderFerie: 'Ja', retTilSjetteFerieuge: 'Nej', feriePct, fritvalgPct: 3.75, shSoPct: 0, pensionPct: 0,
+      loenperiode: 'maaned', beregnStoreBededagstillaeg: false,
+      indtaegtsoplysningerTableData: [{
+        ...createEmptyStandardLoenRow('r1'), col0_maaned: '1', col1_maaned: '2025', col2: { kind: 'number', value: 30_000 },
+      }],
+    });
+    await screen.findByText('Ferietillæg:');
+    const raekke = document.querySelector('[data-mineo-row-id="r1"]');
+    expect(raekke).not.toBeNull();
+    const tekster = [...raekke!.querySelectorAll('td')].map((td) => td.textContent?.trim() ?? '').filter((tekst) => tekst !== '');
+    expect(tekster.filter((tekst) => /\d,\d\d/.test(tekst))).toEqual(beloeb);
+    expect(tekster.includes('—')).toBe(beloeb.length === 0);
+  }, ASYNC_TEST_TIMEOUT_MS);
+
+  it.each([
+    ['delvist-uarbejdsdygtig', true],
+    ['uarbejdsdygtig', false],
+  ] as const)('gul advarsel på «Tillæg angives som» i beløb ved tilstanden %s: %s', async (tilstand, advares) => {
+    vis({
+      fuldLoenUnderFerie: 'Ja', loenPaaHelligdage: 'Almindelig løn', tillaegAngivesSom: 'beloeb', loenperiode: 'maaned',
+      indtaegtsoplysningerTableData: [{
+        ...createEmptyStandardLoenRow('r1'), col0_maaned: '1', col1_maaned: '2025', col2: { kind: 'number', value: 30_000 },
+      }],
+    }, {
+      kravPaaTabtArbejdsfortjeneste: 'Ja',
+      vedroererPeriodeFra: toISODateString('2025-01-01'), vedroererPeriodeTil: toISODateString('2025-12-31'),
+      tafPerioder: [{ id: 't', fra: toISODateString('2025-01-01'), til: toISODateString('2025-12-31'), tilstand, loseFeriedage: undefined }],
+    });
+    const valg = await screen.findByRole('combobox', { name: /Tillæg angives som/ });
+    if (advares) expect(valg).toHaveAccessibleDescription(/^Tillæggene er angivet som beløb\./);
+    else expect(valg).not.toHaveAccessibleDescription();
   }, ASYNC_TEST_TIMEOUT_MS);
 
   it('spørger ikke om 6. ferieuge uden løn under ferie', async () => {

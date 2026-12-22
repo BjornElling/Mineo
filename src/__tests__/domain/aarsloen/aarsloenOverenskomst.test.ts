@@ -157,6 +157,23 @@ describe('årslønnens overenskomstgrundlag', () => {
     expect(project({ tillaegAngivesSom: 'procent', overenskomstId: undefined, reguleringsdato: undefined }).tabelSatserUkendte).toBe(false);
   });
 
+  it('viser ingen afledte beløb, når satsen er en feriegodtgørelse ved fuld løn under ferie', () => {
+    const roed = project({ fuldLoenUnderFerie: true, feriePct: 12.5 });
+    expect(roed.feriePctRuleIssue).toBeDefined();
+    expect(roed.tabelSatserUkendte).toBe(true);
+    expect(project({ fuldLoenUnderFerie: true, feriePct: 1 }).tabelSatserUkendte).toBe(false);
+  });
+
+  it.each([
+    [{ fuldLoenUnderFerie: true }, 'Ferietillæg'],
+    [{ fuldLoenUnderFerie: false }, 'Feriegodtgørelse'],
+    [{ tillaegAngivesSom: 'procent', omregningTilFuldtAar: true, fuldLoenUnderFerie: true }, 'Ferietillæg'],
+    // Uden overenskomst og omregning vises «Fuld løn under ferie» ikke, og svaret må ikke styre navnet.
+    [{ tillaegAngivesSom: 'procent', omregningTilFuldtAar: false, fuldLoenUnderFerie: true }, 'Feriegodtgørelse/-tillæg'],
+  ] as const)('satsfeltets navn følger det viste svar på løn under ferie: %j', (patch, navn) => {
+    expect(readerFor(inputFor(patch)).labelOf(aarsloenFeriePctField.bind())).toBe(navn);
+  });
+
   it('låser de offentlige satsfelter uden gyldig dato, bevarer brugerens tal og spærrer resultatet', () => {
     const input = inputFor({
       overenskomstId: 'laerer-overenskomsten', reguleringsdato: iso('2100-01-01'),

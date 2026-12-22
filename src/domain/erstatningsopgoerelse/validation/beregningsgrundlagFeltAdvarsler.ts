@@ -1,5 +1,6 @@
 import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
 import { amountValueToNumber } from '../../../utils/expressionAmount';
+import { erMaanedsloenVedDelvisRelevant } from '../helpers/eoInputRelevance';
 
 /**
  * Beregningsgrundlagets IKKE-blokerende feltadvarsler – én tekst for feltets gule ring og linjen i «Fejl og
@@ -72,4 +73,30 @@ export const resolveAngivetLoenAdvarsel = (
       : undefined;
   }
   return undefined;
+};
+
+// ── Månedslønnen ved delvis uarbejdsdygtighed ──────────────────────────────────────────────────
+
+export const MAANEDSLOEN_VED_DELVIS_TOM_MESSAGE = 'Månedslønnen ved delvis uarbejdsdygtighed er ikke udfyldt. '
+  + 'Den almindelige månedsløn bruges derfor også, når skadelidte er delvist uarbejdsdygtig';
+export const MAANEDSLOEN_VED_DELVIS_HOEJERE_MESSAGE = 'Månedslønnen ved delvis uarbejdsdygtighed er højere end den almindelige '
+  + 'månedsløn – kontrollér beløbene';
+
+/**
+ * Den almindelige månedsløn kan indeholde feriegodtgørelse, som ikke skal med ved delvis uarbejdsdygtighed. Programmet
+ * kan ikke skille den ud af ét samlet beløb. Et tomt felt og et højere beløb regnes derfor med, som de står, men med
+ * besked. Et rødt beløb (fx 0 kr.) læses som tomt; kalderen lader da feltets egen fejl stå alene.
+ */
+export const resolveMaanedsloenVedDelvisAdvarsel = (
+  values: Pick<
+    ErstatningsopgoerelseValues,
+    'kravPaaTabtArbejdsfortjeneste' | 'beregnesUdFra' | 'tafPerioder' | 'maanedsloenenUdgoer'
+    | 'maanedsloenenVedDelvisUarbejdsdygtighedUdgoer'
+  >,
+): string | undefined => {
+  if (!erMaanedsloenVedDelvisRelevant(values)) return undefined;
+  const vedDelvis = amountValueToNumber(values.maanedsloenenVedDelvisUarbejdsdygtighedUdgoer);
+  if (vedDelvis === undefined) return MAANEDSLOEN_VED_DELVIS_TOM_MESSAGE;
+  const almindelig = amountValueToNumber(values.maanedsloenenUdgoer);
+  return almindelig !== undefined && vedDelvis > almindelig ? MAANEDSLOEN_VED_DELVIS_HOEJERE_MESSAGE : undefined;
 };

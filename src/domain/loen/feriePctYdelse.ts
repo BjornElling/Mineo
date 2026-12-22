@@ -11,8 +11,8 @@ import { formatPercent } from '../../utils/formatUtils';
  * - 12 % og derover er det **feriegodtgørelse** (12 %, 12,5 % eller 15 % ved ret til 6. ferieuge, evt. med et
  *   forhøjet ferietillæg lagt oven i) – lønmodtageren har ikke løn under ferie.
  *
- * Feltets navn skifter ALDRIG med indtastningen. I erstatningsopgørelsen følger det svaret på «Fuld løn under ferie»
- * ({@link ferieSatsFeltnavn}); i Årsløn er det altid det generiske. Al anden brugervendt tekst om satsen bruger ydelsens
+ * Feltets navn skifter ALDRIG med indtastningen. Det følger svaret på «Fuld løn under ferie» på begge flader
+ * ({@link ferieSatsFeltnavn}) og er generisk, når der ikke spørges. Al anden brugervendt tekst om satsen bruger ydelsens
  * rigtige navn gennem {@link ferieYdelseNavn}.
  */
 

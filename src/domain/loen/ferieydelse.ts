@@ -57,6 +57,19 @@ export const resolveFerieydelse = (input: Readonly<{
   };
 };
 
+/**
+ * Feriegodtgørelsen ved løn under ferie, delt op, som den vises for brugeren: grundsatsen og det, ferietillægget afviger
+ * fra den ene procent. Summen er altid netop satsen fra {@link resolveFerieydelse}.
+ */
+export const opdelFeriegodtgoerelse = (
+  ferietillaeg: number,
+  retTilSjetteFerieuge: JaNej,
+): Readonly<{ grundsats: number; forhoejelse: number; sats: number }> => ({
+  grundsats: grundsats(retTilSjetteFerieuge),
+  forhoejelse: (tilHele(ferietillaeg) - tilHele(ALMINDELIGT_FERIETILLAEG_PCT)) / SKALA,
+  sats: resolveFerieydelse({ sats: ferietillaeg, fuldLoenUnderFerie: 'Ja', retTilSjetteFerieuge, loenpakke: 'feriegodtgoerelse' }).sats,
+});
+
 /** Det modsatte af {@link resolveFerieydelse}: ferietillægget, der giver netop denne feriegodtgørelse. */
 export const ferietillaegFraFeriegodtgoerelse = (sats: number, retTilSjetteFerieuge: JaNej): number =>
   (tilHele(sats) - forskel(retTilSjetteFerieuge)) / SKALA;

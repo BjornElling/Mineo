@@ -697,7 +697,8 @@ const StyledDropdownInner = <TValue extends StyledDropdownValue>(
 
   return (
     <Tooltip
-      title={showError ? resolvedTooltipText : showWarning ? normalizedWarningText : ''}
+      // Åben liste skjuler beskeden: den ligger over feltet og ville dække de muligheder, brugeren skal vælge imellem.
+      title={open ? '' : showError ? resolvedTooltipText : showWarning ? normalizedWarningText : ''}
       arrow
       placement="top"
       disableHoverListener={!showError && !showWarning}

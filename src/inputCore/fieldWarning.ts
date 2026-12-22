@@ -19,7 +19,8 @@ export const createFieldWarning = (message: string): FieldWarning | undefined =>
 
 /**
  * Gul ring pr. celle fra en liste af rækkeadvarsler, der hver markerer et sæt celler med én tekst. En celle med
- * flere advarsler får dem alle i ét tooltip, i listens rækkefølge; samme tekst gentages ikke.
+ * flere advarsler får dem alle i ét tooltip, i listens rækkefølge; samme tekst gentages ikke. En besked kan selv
+ * slutte med punktum; den får ikke ét til.
  */
 export const buildFieldWarningMap = (
   warnings: readonly Readonly<{ cells: readonly AnyFieldRef[]; cellMessage: string }>[]
@@ -35,7 +36,9 @@ export const buildFieldWarningMap = (
   }
   const result = new Map<SerializedFieldAddress, FieldWarning>();
   for (const [address, messages] of messagesByAddress) {
-    const fieldWarning = createFieldWarning(messages.join('. '));
+    const fieldWarning = createFieldWarning(
+      messages.map((message, index) => (index < messages.length - 1 && !message.endsWith('.') ? `${message}.` : message)).join(' '),
+    );
     if (fieldWarning !== undefined) result.set(address, fieldWarning);
   }
   return result;

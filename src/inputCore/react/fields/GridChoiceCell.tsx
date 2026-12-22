@@ -9,6 +9,7 @@ import { gridCellKey } from '../../../components/tables/gridCore/gridCoreUtils';
 import { getTableInputBorderAppearance, TABLE_INPUT_HEIGHT, TABLE_INPUT_PADDING_Y } from './gridCellStyles';
 import { useCellEditor, type CellSpec } from '../useCellEditor';
 import type { FieldIssue } from '../../inputIssue';
+import type { FieldWarning } from '../../fieldWarning';
 import { useRestoreTargetAttributes } from '../historyRestoreTarget';
 import { resolveFieldIssueText } from '../fieldIssueText';
 import { useFieldLabel } from '../useFieldLabel';
@@ -70,6 +71,8 @@ export type GridChoiceCellProps<
    * Descriptorens eget issue har forrang (§1.8).
    */
   collectionRuleIssue?: FieldIssue;
+  /** Gul, ikke-blokerende ring. En rød fejl på samme celle har forrang. */
+  warning?: FieldWarning;
   /**
    * Den VISTE option for en afsluttet værdi, når feltet kan bære en historisk stavemåde af samme valg – fx en
    * ydelsestype gemt med sin label frem for nøglen. Ændrer kun visningen; canonical input er urørt, og et
@@ -84,7 +87,7 @@ const GridChoiceCellInner = <
   TEntity,
   TCanonical extends TValue | undefined,
 >(
-  { gridCell, cell, children, ariaLabel, getOptionLabel, allowEmpty, placeholder, collectionRuleIssue, resolveDisplayValue, sx }: GridChoiceCellProps<TValue, TEntity, TCanonical>
+  { gridCell, cell, children, ariaLabel, getOptionLabel, allowEmpty, placeholder, collectionRuleIssue, warning, resolveDisplayValue, sx }: GridChoiceCellProps<TValue, TEntity, TCanonical>
 ): React.ReactElement => {
   const gridApi = useGridCoreApi();
   const resolvedAllowEmpty = resolveChoiceAllowEmpty(cell.field, allowEmpty, 'GridChoiceCell');
@@ -113,7 +116,10 @@ const GridChoiceCellInner = <
   const issueText = resolveFieldIssueText(controller.issue, collectionRuleIssue);
   const hasError = issueText.message !== undefined;
   const errorMessage = issueText.message ?? '';
-  const tooltipProp = issueText.tooltip === undefined ? {} : { tooltipText: issueText.tooltip };
+  const feedbackProps = {
+    ...(issueText.tooltip === undefined ? {} : { tooltipText: issueText.tooltip }),
+    ...(warning === undefined ? {} : { warning }),
+  };
   // Feltnavnet kommer fra den ENE autoritet – `InputReader.labelOf` – præcis som i formularens
   // `ChoiceField`. Cellen læste før `descriptor.label` direkte og gik uden om feltets `contextualLabel`,
   // så et felt med kontekstafhængigt navn kunne hedde to ting (§2.2).
@@ -239,7 +245,7 @@ const GridChoiceCellInner = <
         onChange={handleChange}
         error={hasError}
         helperText={errorMessage}
-        {...tooltipProp}
+        {...feedbackProps}
         sx={gridDropdownSx}
       >
         {children}
@@ -273,7 +279,7 @@ const GridChoiceCellInner = <
       onChange={handleChange}
       error={hasError}
       helperText={errorMessage}
-      {...tooltipProp}
+      {...feedbackProps}
       sx={gridDropdownSx}
     >
       {children}

@@ -33,6 +33,10 @@ import { hasIndtastetLoenoplysninger } from '../standardLoen/loenoplysningerInpu
 import { TILLAEG_ANGIVES_SOM } from '../../types/loen';
 import { buildIndkomstSectionStatuses, buildOffentligeYdelserStatusRows } from './eoRowIndkomstModel';
 import { buildLoenindkomstTableLines } from './eoRowLoenindkomstTableLines';
+import {
+  resolveTillaegSomBeloebVedDelvis,
+  TILLAEG_SOM_BELOEB_VED_DELVIS_MESSAGE,
+} from '../erstatningsopgoerelse/validation/tillaegSomBeloebAdvarsel';
 import { resolveNegativeIndkomstkilder } from '../erstatningsopgoerelse/validation/negativeIndkomstkilder';
 import { getToday } from '../../config/dateRanges';
 import { parseAarsloenRowInterval } from '../aarsloen/aarsloenRowInterval';
@@ -268,6 +272,7 @@ export const buildEoIndkomstRows = (
   const sections = buildIndkomstSectionStatuses(values, loenindkomstKortFieldIssues, loenindkomstSatsTabelFieldIssues);
   // Et ansættelsesforhold med samlet negativ løn i en periode spærrer (`negativeIndkomstkilder.ts`).
   const negativeIndkomstkilder = resolveNegativeIndkomstkilder(values, skadedato);
+  const tillaegSomBeloebVedDelvis = resolveTillaegSomBeloebVedDelvis(values, { skadedatoISO: skadedato });
   sections.forEach((section) => {
     const employment = (values.loenindkomstAnsaettelsesforhold ?? []).find((item) => item.id === section.id);
     const kortFieldIssues = loenindkomstKortFieldIssues[section.id] ?? [];
@@ -317,6 +322,19 @@ export const buildEoIndkomstRows = (
         ...(rowId === undefined ? {} : {
           focusTarget: { kind: 'fieldAddress' as const, address: eoLoenindkomstSatsFields.feriePct.bind(section.id, rowId).address },
         }),
+      });
+    }
+
+    if (tillaegSomBeloebVedDelvis.has(section.id)) {
+      rows.push({
+        id: `loenindkomst.${section.id}.tillaegSomBeloebVedDelvis`,
+        employmentId: section.id,
+        label: 'Tillæg angives som',
+        displayValue: formatStatusMessage('warning', TILLAEG_SOM_BELOEB_VED_DELVIS_MESSAGE),
+        status: 'warning',
+        message: TILLAEG_SOM_BELOEB_VED_DELVIS_MESSAGE,
+        summaryDisplay: 'messageOnly',
+        focusTarget: { kind: 'fieldAddress', address: eoEmploymentFields.tillaegAngivesSom.bind(section.id).address },
       });
     }
 

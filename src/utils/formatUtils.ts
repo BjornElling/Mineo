@@ -19,6 +19,10 @@ export const isSingularCount = (value: number): boolean => isWithinTolerance(val
 export const capitalizeFirstCharDa = (value: string): string =>
   value.length === 0 ? value : `${value.charAt(0).toLocaleUpperCase('da-DK')}${value.slice(1)}`;
 
+/** Dansk opremsning: «a», «a og b», «a, b og c». */
+export const joinMedOg = (dele: readonly string[]): string =>
+  dele.length <= 1 ? (dele[0] ?? '') : `${dele.slice(0, -1).join(', ')} og ${dele[dele.length - 1]}`;
+
 export const formatCountWithUnit = (count: number, singular: string, plural: string): string =>
   `${formatAsAmountTrimmed(count, 2)} ${isSingularCount(count) ? singular : plural}`;
 

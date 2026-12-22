@@ -32,7 +32,7 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 | U0 | Ét beregningsgrundlag i dagsløn (U §4.4a) | Gennemført |
 | U1 | Felterne i data: «Tilstand», «Ret til 6. ferieuge», månedsløn ved delvis uarbejdsdygtighed, tilstandsbevidst sammenlægning | Gennemført |
 | U2 | Omregning af ferietillæg, to lønpakker i måneder og omlægning af gemte satser | Gennemført |
-| U3 | Brugerflade og advarsler (U §4.1–4.3, §4.6–4.7, §5) | Ikke begyndt |
+| U3 | Brugerflade og advarsler (U §4.1–4.3, §4.6–4.7, §5) | Gennemført |
 | U4 | Dokumenter (U §6) og dokumentation (U §12, fase 5) | Ikke begyndt |
 | K1 | KL-satser aflæst i kilderne og kontrolleret uafhængigt | Gennemført; `kl-satser.md`, `kl-satser-kontrol.md` og `offentlige-arbejdsgivere.md` i hovedsessionens scratchpad |
 | K2 | Datamodel, regelsæt og beregning uden tilslutning | Ikke begyndt |
@@ -69,28 +69,36 @@ er mest forsigtig og mest i tråd med planens principper, og valget skrives unde
 - `resolveRetTilSjetteFerieuge` (`helpers/retTilSjetteFerieuge.ts`) er eneste vej til valget. Kun et udtrykkeligt valg gemmes.
 - Filversionen er 3.19. `omlaegErstatningsopgoerelse` (`persistence/eoOmlaegning.ts`) kører satstabellen, feriesatserne og derefter
   `omlaegUarbejdsdygtighed`. En fil gemt med 3.19 mellem U1 og U2 får ikke feriesatserne omregnet; branchen er ikke udgivet.
-- U3 mangler visningen af månedslønnen ved delvis uarbejdsdygtighed, linjen med omregningen og §5's advarsler. Felter
-  og relevans ligger i `erstatningsopgoerelseDescriptors.ts` og `eoInputRelevance.ts`, og teksterne til tilstandene i
-  `TAF_TILSTAND_LABELS`. Så længe månedslønnen ikke vises, siger programmet intet om, at den mangler.
+- Felter og relevans ligger i `erstatningsopgoerelseDescriptors.ts` og `eoInputRelevance.ts`, og teksterne til tilstandene i
+  `TAF_TILSTAND_LABELS`.
 - E2e: `vaelgTafTilstand(page, raekke, tilstand)` i `e2e/support/mineoTest.ts`. En sag med TAF-perioder skal have tilstand.
 
 **Fra U2 – omregning og lønpakker**
 
 - `domain/loen/ferieydelse.ts` ejer formlen, og `helpers/loenpakke.ts` er eneste vej fra en indtastet sats til den anvendte
-  (`anvendtFeriesats`, `resolveAnvendtFeriesats`). To arkitekturregler i `rules/loenRules.ts` spærrer for andre læsere. Linjen med
-  omregningen (U §4.3) bør kalde `resolveAnvendtFeriesats` for begge lønpakker, ikke regne selv.
+  (`anvendtFeriesats`, `resolveAnvendtFeriesats`). To arkitekturregler i `rules/loenRules.ts` spærrer for andre læsere.
 - `resolveLoenpakkeFordeling` afgør, hvilken lønpakke hver dag har, både for forventet og faktisk løn. Reglerne står i
   `periodisering-contract.md` §6A.
 - `resolveFeriesatsSvar` (`eoInputRelevance.ts`) afgør, hvad satsen er: «Ja» = ferietillæg, «Nej» = feriegodtgørelse, uden svar =
   brugerens egen sats. Feltets navn, grænserne og omregningen læser alle dette ene svar.
 - Et feltnavn må afhænge af rækken: `ContextualLabelRule` får feltets adresse med. `MappedToggleField` har `shownValue` til et
   svar, der vises, men ikke er gemt.
-- **U3:** «Ret til 6. ferieuge» vises allerede. «Månedslønnen ved delvis uarbejdsdygtighed udgør» regnes med, når den er udfyldt,
-  men vises endnu ikke; er den tom, bruges den almindelige månedsløn. Er den 0 kr., spærrer den.
 - **U4:** Modellen har `indkomstSkadestidspunkt.vedDelvisUarbejdsdygtighed` og `tilstand` på hvert segment, men kun når lønnen er
   forskellig i de to tilstande. Dokumentet skriver begge lønninger og begge satser med rigtige tal. Ordene er foreløbige
   («ved uarbejdsdygtighed», «ved delvis uarbejdsdygtighed»), og segmenterne under «Forventet indkomst» nævner ikke tilstanden.
 - Planens §4.8 er opfyldt: sygeferiegodtgørelsen er ens i begge tilstande, og noten om 12,5 % sammenligner med den omregnede sats.
+
+**Fra U3 – brugerflade og advarsler**
+
+- `validation/tafTilstandAdvarsler.ts` ejer alle advarsler om «Tilstand» (`eo-snapshot-contract.md` §2.5). Ringen og linjen i
+  «Fejl og advarsler» læser samme resultat; rækkernes id er `taf.tilstand.<emne>.<rækkens id>`.
+- `helpers/ferieydelseOmregning.ts` skriver linjen under «Ferietillæg», og `opdelFeriegodtgoerelse` (`domain/loen/ferieydelse.ts`) giver
+  dens tal. **U4** kan bruge samme opdeling, hvis dokumentet skal vise omregningen.
+- `GridChoiceCell` har fået `warning` som de øvrige celler, og et valgfelts tooltip skjules, mens listen er åben.
+- `joinMedOg` (`utils/formatUtils.ts`) er programmets danske opremsning («a, b og c»).
+- **U4 og K4:** Feltet «Ferietillæg»/«Feriegodtgørelse» i Årsløn har et navn, der afhænger af sagen. Byg derfor en `AnyFieldRef` med
+  `toAnyFieldRefWithLabel(ref, reader.labelOf(ref))`; `toAnyFieldRef(ref)` kaster. Årsløns dokument navngiver efter satsen og er uændret.
+- E2e: `erstatningsopgoerelse-tilstand-advarsler.spec.ts` indlæser en fiktiv `.eo`-fil med valgfri filversion og kan bruges som mønster.
 
 ## Til udvikleren
 
@@ -148,5 +156,28 @@ beregning på 1.300 opdigtede sager. Punkterne nedenfor er undtagelserne og føl
    ringen nu allerede ved det, der før hed 17,5 %.
 6. **Skifter en ældre sag senere fra tillæg i beløb til procent,** kan satser i den manuelle tabel, fx 12,5 %, blive røde. Med beløb er
    de brugerens egne satser og omregnes ikke; med procent er de et ferietillæg.
-7. **Skriver brugeren 12,5 % ved løn under ferie,** er feltet rødt, og ingen dokumenter kan hentes. Beløbene på skærmen regnes
-   imens med 24 %, fordi programmet lægger satsen oven i grundsatsen.
+7. **Skriver brugeren 12,5 % ved løn under ferie,** er feltet rødt, og ingen dokumenter kan hentes. Løntabellen viser imens «—» i
+   stedet for beløb, som ved andre røde satser. Det samme gælder nu Årsløn.
+
+### Fra U3 – advarsler og felter på skærmen
+
+Ingen beløb er ændret. Advarslerne er gule og spærrer ikke. De vises også i ældre sager, så snart de åbnes. Punkterne er valg, hvor
+planen var tavs.
+
+1. **Skifter tilstanden midt i en måned, advarer programmet ikke om den måneds løn.** Er skadelidte sygemeldt til den 15. og
+   begynder i et nyt job den 16., kan hele månedslønnen være tjent bagefter. Det samme gælder ugeløn. Løn med datoer vurderes præcist.
+2. **«Løn, der begynder igen» måles fra TAF-periodens første dag.** Ellers ville almindelig sygeløn blive kaldt genoptaget, blot fordi
+   lønnen lige før skaden ikke er tastet ind. En sen efterbetaling, fx af feriepenge måneder efter fratrædelsen, kan stadig give advarslen.
+3. **Glemt ferie meldes én gang pr. sammenhængende periode,** på den første række. Modtager skadelidte feriepenge i en delvis periode,
+   tæller det ikke som registreret ferie, så programmet minder stadig om at registrere ferien.
+4. **Er skadelidte delvist raskmeldt lige efter opgørelsens sidste dag,** og vælges «Delvist raskmeldt» som arbejdssituation, kommer der
+   en advarsel, selv om begge dele er rigtige. Programmet kan ikke kende forskel.
+5. **Advarslen skriver «flekstilskud»,** som planen gør. I listen under Offentlige ydelser hedder valget «Flextilskud».
+6. **I Årsløn hedder feltet stadig «Feriegodtgørelse/-tillæg»,** når der hverken er valgt overenskomst eller omregning til et helt år. Dér
+   spørger programmet ikke om løn under ferie og kan ikke vide, hvad satsen er. Planen siger «Feriegodtgørelse» i alle andre tilfælde end
+   løn under ferie. Med omregning til et helt år står spørgsmålet længere nede på siden end feltet, så feltets navn ovenfor skifter, når
+   svaret ændres. Ingen rækker flytter sig.
+7. **Advarslen om tillæg som beløb vises kun ved «Beregningsperiode».** Ved angivet månedsløn spørger programmet ikke om løn under
+   ferie.
+8. **En fejl eller advarsel på et valgfelt skjules nu, mens listen er åben.** Den lagde sig oven på de muligheder, brugeren skulle vælge
+   mellem. Det gælder alle valgfelter i programmet.

@@ -335,7 +335,7 @@ describe('evaluateAarsloenDownloadGate', () => {
 
     expectBlocked(gate, 'aarsloen:fatal-calculation-error');
     expect(projection.fieldIssues).toEqual([
-      expect.objectContaining({ reason: 'missing', message: 'Feriegodtgørelse/-tillæg er ikke udfyldt' }),
+      expect.objectContaining({ reason: 'missing', message: 'Feriegodtgørelse er ikke udfyldt' }),
     ]);
   });
 

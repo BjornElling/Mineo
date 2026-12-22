@@ -1,6 +1,7 @@
 import {
   erFeriegodtgoerelseMedSjetteFerieuge,
   ferietillaegFraFeriegodtgoerelse,
+  opdelFeriegodtgoerelse,
   resolveFerieydelse,
 } from '../../../domain/loen/ferieydelse';
 
@@ -42,6 +43,14 @@ describe('omregning fra ferietillæg til feriegodtgørelse', () => {
       expect(resolveFerieydelse({ sats: 12.5, fuldLoenUnderFerie: 'Nej', retTilSjetteFerieuge: 'Ja', loenpakke }))
         .toEqual({ ydelse: 'feriegodtgoerelse', sats: 12.5 });
     }
+  });
+
+  it.each([
+    [1.95, 'Ja', { grundsats: 15, forhoejelse: 0.95, sats: 15.95 }],
+    [1, 'Nej', { grundsats: 12.5, forhoejelse: 0, sats: 12.5 }],
+    [0.4, 'Nej', { grundsats: 12.5, forhoejelse: -0.6, sats: 11.9 }],
+  ] as const)('deler %s procent med ret til 6. ferieuge %s op til visning', (ferietillaeg, ret, forventet) => {
+    expect(opdelFeriegodtgoerelse(ferietillaeg, ret)).toEqual(forventet);
   });
 
   it('kender grænsen, hvor en gemt feriegodtgørelse må indeholde 6. ferieuge', () => {

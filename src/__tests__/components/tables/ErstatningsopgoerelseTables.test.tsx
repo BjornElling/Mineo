@@ -25,6 +25,8 @@ import type { ErstatningsopgoerelseValues } from '../../../schemas/formSchemas';
 import { eoEmploymentManual } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
 import type { CollectionRef } from '../../../inputCore/fieldAddress';
 import { buildFieldIssueSet, EMPTY_FIELD_ISSUE_SET } from '../../../inputCore/inputIssue';
+import { buildFieldWarningMap } from '../../../inputCore/fieldWarning';
+import { eoTafPeriodeTilstandField } from '../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import { toAnyFieldRef } from '../../../inputCore/fieldDescriptor';
 
 const catalog = getProductionInputCatalog();
@@ -95,6 +97,24 @@ describe('Erstatningsopgørelses tabeller over den fælles grid-adapter', () => 
     const nyRaekke = within(dataRows()[1]!).getByRole('combobox');
     expect(nyRaekke).toHaveValue('');
     expect(nyRaekke).toHaveAttribute('placeholder', 'Vælg tilstand');
+  });
+
+  it('viser advarslen på «Tilstand» i rækkens egen celle uden at gøre den rød', () => {
+    const rows = ['taf-1', 'taf-2'].map((id, index) => ({
+      id, fra: toISODateString(`2024-0${index + 1}-01`), til: toISODateString(`2024-0${index + 1}-28`),
+      tilstand: 'uarbejdsdygtig' as const, loseFeriedage: undefined,
+    }));
+    hydrate({ ...createErstatningsopgoerelseInitialValues(), tafPerioder: rows });
+    const cellWarnings = buildFieldWarningMap([{ cells: [eoTafPeriodeTilstandField.bind('taf-1')], cellMessage: 'Kontrollér tilstanden' }]);
+
+    renderInRuntime(
+      <TafPeriodeTable committedRows={rows} derivedById={{}} derivedColumnHeader="Dage" visLoseFeriedage cellWarnings={cellWarnings} />
+    );
+
+    const [foerste, anden] = dataRows().map((row) => within(row).getByRole('combobox'));
+    expect(foerste).toHaveAccessibleDescription('Kontrollér tilstanden');
+    expect(foerste).not.toHaveAttribute('aria-invalid', 'true');
+    expect(anden).not.toHaveAccessibleDescription();
   });
 
   it('TAF-tabellen skjuler løse feriedage, når TAF opgøres i måneder', () => {

@@ -140,8 +140,8 @@ export const formatOffentligYdelseRowName = (row: OffentligeYdelserRow, rowIndex
 };
 
 /**
- * Dato- og beløbscellerne. Ydelsestypen indgår i sammenligningen, men dropdown-cellen har ingen gul ring; de
- * fire øvrige celler bærer advarslen.
+ * Dato- og beløbscellerne. Ydelsestypen indgår i sammenligningen, men ringene sidder på de fire celler, hvor en
+ * gentagelse eller en tastefejl rettes.
  */
 const ydelseCells = (rowId: string): readonly AnyFieldRef[] => [
   toAnyFieldRef(eoOffentligeYdelserFraDatoField.bind(rowId)),

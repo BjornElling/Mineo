@@ -6,7 +6,10 @@ import {
 } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { collectAllEoRows } from '../../../domain/eoRowEvaluation/eoRowAggregator';
 import { buildEoTafBeregningsgrundlagRows } from '../../../domain/eoRowEvaluation/eoRowTafBeregningsgrundlagRows';
-import { resolveAngivetLoenAdvarsel } from '../../../domain/erstatningsopgoerelse/validation/beregningsgrundlagFeltAdvarsler';
+import {
+  resolveAngivetLoenAdvarsel,
+  resolveMaanedsloenVedDelvisAdvarsel,
+} from '../../../domain/erstatningsopgoerelse/validation/beregningsgrundlagFeltAdvarsler';
 import { getNavigationTargetFromRowId } from '../../../domain/eoRowEvaluation/eoRowNavigationMap';
 import { selectEoSafetyNetInvariants } from '../../../domain/erstatningsopgoerelse/eoSafetyNetInvariants';
 import { renderTafBeregningsgrundlag } from '../../../document/generators/eo/sections/tafBeregningsgrundlagSection';
@@ -25,7 +28,7 @@ import {
   eoUspecificeredeFerieFridageField,
 } from '../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import { serializeFieldAddress } from '../../../inputCore/fieldAddress';
-import { eoAngivetLoenFields } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
+import { eoAngivetLoenFields, eoEmploymentFields } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
 import type { FieldRef } from '../../../inputCore/fieldDescriptor';
 import { createInputEvaluation } from '../../../inputCore/inputReader';
 import {
@@ -529,6 +532,66 @@ describe('en meget lav dagsløn', () => {
     const result = dagsloen(0);
     expect(issueOf(result, eoDagsloenenUdgoerField.bind())?.severity).toBe('error');
     expect(result.warningLinjer).not.toContain(LAV);
+  });
+});
+
+describe('månedslønnen ved delvis uarbejdsdygtighed', () => {
+  const DELVIS = [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'delvist-uarbejdsdygtig' as const, loseFeriedage: undefined }];
+  const LINJE = 'taf.beregningsgrundlag.maanedsloenVedDelvis';
+  const TOM = 'Månedslønnen ved delvis uarbejdsdygtighed er ikke udfyldt. Den almindelige månedsløn bruges derfor også, '
+    + 'når skadelidte er delvist uarbejdsdygtig';
+  const HOEJERE = 'Månedslønnen ved delvis uarbejdsdygtighed er højere end den almindelige månedsløn – kontrollér beløbene';
+  const med = (vedDelvis: number | undefined, patch: Partial<ErstatningsopgoerelseValues> = {}) => project(sag({
+    beregnesUdFra: 'Angivet månedsløn', maanedsloenenUdgoer: amount(30_000), tafPerioder: DELVIS,
+    maanedsloenenVedDelvisUarbejdsdygtighedUdgoer: vedDelvis === undefined ? undefined : amount(vedDelvis), ...patch,
+  }));
+
+  it.each([[undefined, TOM], [30_000.01, HOEJERE]] as const)('%s kr. giver gul advarsel med link til feltet', (beloeb, tekst) => {
+    const result = med(beloeb);
+    expect(resolveMaanedsloenVedDelvisAdvarsel(result.projection.eoValues)).toBe(tekst);
+    expect(result.warningLinjer.filter((linje) => linje === tekst)).toHaveLength(1);
+    expect(result.rows.errors.map((row) => row.id)).not.toContain(LINJE);
+    expect(result.rows.warnings.find((row) => row.id === LINJE)?.focusTarget).toEqual({
+      kind: 'fieldAddress', address: eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField.bind().address,
+    });
+  });
+
+  it('samme beløb som den almindelige månedsløn advares ikke', () => {
+    const result = med(30_000);
+    expect(resolveMaanedsloenVedDelvisAdvarsel(result.projection.eoValues)).toBeUndefined();
+    expect(result.rows.warnings.map((row) => row.id)).not.toContain(LINJE);
+  });
+
+  it('0 kr. er kun feltets røde fejl', () => {
+    const result = med(0);
+    expect(result.rows.errors.map((row) => row.id)).toContain(LINJE);
+    expect(result.rows.warnings.map((row) => row.id)).not.toContain(LINJE);
+  });
+
+  it.each([
+    ['uden en delvis periode', { tafPerioder: [{ ...DELVIS[0]!, tilstand: 'uarbejdsdygtig' as const }] }],
+    ['ved angivet dagsløn', { beregnesUdFra: 'Angivet dagsløn' as const, dagsloenenUdgoer: amount(1500) }],
+  ])('er helt tavs %s', (_navn, patch) => {
+    const result = med(undefined, patch);
+    expect([...result.rows.errors, ...result.rows.warnings].map((row) => row.id)).not.toContain(LINJE);
+    expect(resolveMaanedsloenVedDelvisAdvarsel(result.projection.eoValues)).toBeUndefined();
+  });
+});
+
+describe('tillæg som beløb ved delvis uarbejdsdygtighed', () => {
+  it('giver én linje på ansættelsesforholdet med link til «Tillæg angives som»', () => {
+    const result = project(sag({
+      tafPerioder: [{ id: 't1', fra: iso('2024-01-01'), til: iso('2024-12-31'), tilstand: 'delvist-uarbejdsdygtig', loseFeriedage: undefined }],
+      loenindkomstAnsaettelsesforhold: [ansaettelse('Ja', { tillaegAngivesSom: 'beloeb' })],
+    }));
+    const linjer = result.rows.warnings.filter((row) => row.id === 'loenindkomst.af-1.tillaegSomBeloebVedDelvis');
+    expect(linjer).toHaveLength(1);
+    expect(linjer[0]).toMatchObject({
+      employmentId: 'af-1',
+      message: 'Tillæggene er angivet som beløb. Programmet kan derfor ikke fjerne feriegodtgørelsen, når skadelidte er delvist '
+        + 'uarbejdsdygtig. Angiv tillæggene i procent, hvis beløbene indeholder feriegodtgørelse.',
+      focusTarget: { kind: 'fieldAddress', address: eoEmploymentFields.tillaegAngivesSom.bind('af-1').address },
+    });
   });
 });
 

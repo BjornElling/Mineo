@@ -7,6 +7,7 @@ import { DATE_ORDER_ERROR_MESSAGE } from '../../utils/dateOrderValidation';
 import { presentIssuesForRow, resolveEoRowDisplay, summarizeFieldErrorsForEoRow } from './eoRowCommon';
 import { isNonEmptyString } from '../erstatningsopgoerelse/validation/eoDateRangeMessages';
 import type { EoRowModel, EoRowStatus } from './eoRowTypes';
+import { erMaanedsloenVedDelvisRelevant } from '../erstatningsopgoerelse/helpers/eoInputRelevance';
 import { computeTafBeregningsenhed, TAF_ARBEJDSDAG_TIL_MAANED_FAKTOR, TAF_BEREGNES_SOM } from '../erstatningsopgoerelse/helpers/tafBeregningsenhed';
 import { calculateTafArbejdsdageBreakdown, calculateTafAntalMaaneder } from '../erstatningsopgoerelse/engines/tafCalculations';
 import { sumMaanedsbroekForInterval } from '../dates/maanedsbroek';
@@ -32,6 +33,7 @@ import {
   eoFravaerPeriodeFraField,
   eoFravaerPeriodeTilField,
   eoMaanedsloenenUdgoerField,
+  eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField,
   eoOevrigeFravaersdageField,
   eoTafBeregningsperiodeFraField,
   eoUspecificeredeFerieFridageField,
@@ -50,6 +52,7 @@ import {
   OEVRIGE_FRAVAERSDAGE_IKKE_ANGIVET_MESSAGE,
   OEVRIGT_FRAVAER_AARSAG_IKKE_UDFYLDT_MESSAGE,
   resolveAngivetLoenAdvarsel,
+  resolveMaanedsloenVedDelvisAdvarsel,
 } from '../erstatningsopgoerelse/validation/beregningsgrundlagFeltAdvarsler';
 import { getOffentligeYdelserErrorRowIdSet, getStandardLoenErrorRowIdSet } from '../erstatningsopgoerelse/validation/indkomstRowValidation';
 import {
@@ -623,6 +626,26 @@ export const buildEoTafBeregningsgrundlagRows = (
       ...(maanedsloenDisplay.displayValue === 'Fejl (Månedsløn er ikke angivet)'
         ? { message: 'Månedsløn er ikke angivet', summaryDisplay: 'messageOnly' as const }
         : {}),
+      dependsOn: [
+        { kind: 'id', id: 'taf.beregningsgrundlag.beregnesUdFra' },
+      ],
+    });
+  }
+
+  if (erMaanedsloenVedDelvisRelevant(values)) {
+    // Feltet må stå tomt; da bruges den almindelige månedsløn, og advarslen siger det. Et rødt beløb har sin egen fejl.
+    const fejl = summarizeFieldErrorsForEoRow(
+      topLevelFieldIssue(errors, 'erstatningsopgoerelse', 'maanedsloenenVedDelvisUarbejdsdygtighedUdgoer')
+    );
+    const advarsel = fejl === null ? resolveMaanedsloenVedDelvisAdvarsel(values) : undefined;
+    const beloeb = formatCurrency(amountValueToNumber(values.maanedsloenenVedDelvisUarbejdsdygtighedUdgoer));
+    rows.push({
+      id: 'taf.beregningsgrundlag.maanedsloenVedDelvis',
+      label: 'Månedslønnen ved delvis uarbejdsdygtighed udgør',
+      displayValue: fejl?.displayValue ?? (advarsel === undefined ? beloeb : `Advarsel (${advarsel})`),
+      status: fejl?.status ?? (advarsel === undefined ? 'ok' : 'warning'),
+      ...(advarsel === undefined ? {} : { message: advarsel, summaryDisplay: 'messageOnly' as const }),
+      focusTarget: { kind: 'fieldAddress', address: eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField.bind().address },
       dependsOn: [
         { kind: 'id', id: 'taf.beregningsgrundlag.beregnesUdFra' },
       ],

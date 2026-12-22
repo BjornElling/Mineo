@@ -13,7 +13,7 @@ import {
   aarsloenStoreBededagPctField,
   aarsloenTillaegAngivesSomField,
 } from '../../inputCore/catalog/aarsloenDescriptors';
-import { toAnyFieldRef, type FieldRef } from '../../inputCore/fieldDescriptor';
+import { toAnyFieldRef, toAnyFieldRefWithLabel, type FieldRef } from '../../inputCore/fieldDescriptor';
 import type { FieldIssue, ConsumerIssue } from '../../inputCore/inputIssue';
 import type { InputReader } from '../../inputCore/inputReader';
 import type { EvaluationSourceToken } from '../../inputCore/evaluationSource';
@@ -152,7 +152,8 @@ export const resolveAarsloenFeriePctManglerIssue = (
   })) return null;
   const result = reader.read(scalarRefs.feriePct);
   if (result.status !== 'usable' || result.value !== undefined) return null;
-  return { kind: 'consumer', consumerId: 'aarsloen', severity: 'error', reason: 'missing', code: `${scalarRefs.feriePct.descriptor.id}.missing`, field: toAnyFieldRef(scalarRefs.feriePct), message: feriePctManglerBesked() };
+  const label = reader.labelOf(scalarRefs.feriePct);
+  return { kind: 'consumer', consumerId: 'aarsloen', severity: 'error', reason: 'missing', code: `${scalarRefs.feriePct.descriptor.id}.missing`, field: toAnyFieldRefWithLabel(scalarRefs.feriePct, label), message: feriePctManglerBesked(label) };
 };
 
 /**
@@ -166,6 +167,7 @@ export const resolveAarsloenFeriePctManglerIssue = (
  * Valget læses kun, når det vises; skjult tæller det ikke, og satsen er da blot den indtastede ydelse.
  */
 export const resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue = (
+  reader: InputReader,
   values: AarsloenValues,
   options: Readonly<{ omregningAktiveret: boolean }>
 ): FieldIssue | null => {
@@ -179,7 +181,7 @@ export const resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue = (
     kind: 'field' as const,
     code: `${scalarRefs.feriePct.descriptor.id}.feriegodtgoerelseVedFuldLoen`,
     severity: 'error' as const,
-    field: toAnyFieldRef(scalarRefs.feriePct),
+    field: toAnyFieldRefWithLabel(scalarRefs.feriePct, reader.labelOf(scalarRefs.feriePct)),
     reason: 'rule' as const,
     message: `${ferieYdelseNavn(values.feriePct)} på ${formatPercent(values.feriePct)} kan ikke kombineres med fuld løn `
       + "under ferie – angiv ferietillægget (typisk 1 %), eller vælg Nej til 'Fuld løn under ferie'",
@@ -225,7 +227,7 @@ export const resolveAarsloenFieldErrorGate = (
 
   const feriePctMangler = resolveAarsloenFeriePctManglerIssue(reader, values, options);
   if (feriePctMangler !== null) issues.push(feriePctMangler);
-  const feriegodtgoerelseVedFuldLoen = resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue(values, options);
+  const feriegodtgoerelseVedFuldLoen = resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue(reader, values, options);
   if (feriegodtgoerelseVedFuldLoen !== null) issues.push(feriegodtgoerelseVedFuldLoen);
 
   if (options.omregningAktiveret && !values.fuldLoenUnderFerie) {
@@ -286,9 +288,9 @@ export type AarsloenReaderProjection = Readonly<{
   shDageBlockingIssues: readonly (FieldIssue | ConsumerIssue)[];
   fieldIssues: readonly (FieldIssue | ConsumerIssue)[];
   /**
-   * En sats, løntabellen regner med, er ukendt uden selv at stå rød: den påkrævede feriesats er tom, eller
-   * overenskomstens satser kan ikke slås op. Begge spærrer feltgaten. Løntabellens afledte kolonner viser
-   * da «—», fordi rækkerne ellers ville være regnet med satsen som 0 %.
+   * En sats, løntabellen regner med, er ukendt, uden at feltets egen grænse siger det: den påkrævede feriesats er tom,
+   * satsen er en feriegodtgørelse ved fuld løn under ferie, eller overenskomstens satser kan ikke slås op. Alle spærrer
+   * feltgaten. Løntabellens afledte kolonner viser da «—» og ikke beløb regnet med en ugyldig sats eller 0 %.
    */
   tabelSatserUkendte: boolean;
   /** Satsfeltets røde regel – feriegodtgørelse ved fuld løn under ferie – til feltets ring; også i `fieldIssues`. */
@@ -328,11 +330,12 @@ export const buildAarsloenReaderProjection = (reader: InputReader): AarsloenRead
   const fieldIssues = resolveAarsloenFieldErrorGate(reader, values, {
     omregningAktiveret: omregningGate.effectiveEnabled,
   });
-  const tabelSatserUkendte = erAarsloenOverenskomstSatserUkendte(values)
-    || resolveAarsloenFeriePctManglerIssue(reader, values, { omregningAktiveret: omregningGate.effectiveEnabled }) !== null;
-  const feriePctRuleIssue = resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue(values, {
+  const feriePctRuleIssue = resolveAarsloenFeriegodtgoerelseVedFuldLoenIssue(reader, values, {
     omregningAktiveret: omregningGate.effectiveEnabled,
   }) ?? undefined;
+  const tabelSatserUkendte = erAarsloenOverenskomstSatserUkendte(values)
+    || resolveAarsloenFeriePctManglerIssue(reader, values, { omregningAktiveret: omregningGate.effectiveEnabled }) !== null
+    || feriePctRuleIssue !== undefined;
   // Aggregatet afhænger af ALLE medregnede rækker, også de celler §1.10 isolerer.
   //
   // Rækkeisolationen er stadig rigtig: en fejl i række 2 må ikke ødelægge række 2's naboer, og cellen skal

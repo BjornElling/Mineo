@@ -60,7 +60,8 @@ Udviklerens afgørelse:
   ved Ja og **«Feriegodtgørelse»** ved Nej (`ferieSatsFeltnavn`). Er der intet svar, der bestemmer satsen – spørgsmålet
   stilles ikke, eller satsen er brugerens egen – hedder det «Feriegodtgørelse/-tillæg». `resolveFeriesatsSvar` afgør det ét
   sted. Kolonnen i kortets manuelle lønudviklingstabel har samme navn.
-- **Årsløn:** Feltet hedder altid **«Feriegodtgørelse/-tillæg»**, fordi det rummer begge ydelser (regel 1–2).
+- **Årsløn:** Samme navne efter samme svar, når brugeren har valgt overenskomst eller helårsomregning. Ellers stilles
+  spørgsmålet ikke, satsen kan være begge ydelser, og feltet hedder «Feriegodtgørelse/-tillæg».
 
 Navnet skifter aldrig med den indtastede sats.
 
@@ -102,6 +103,11 @@ angivet»), som er satsen fra en senere dato (`src/domain/erstatningsopgoerelse/
    omregnes ens.
 7. I beløb-tilstand er procentfeltet skjult og hverken påkrævet eller markeret. Den manuelle tabels basisrække er da
    brugerens egen indtastning og vurderes; i procent-tilstand er den en låst kopi af ansættelsesforholdets felt.
+8. **Under satsfeltet står, hvad ferietillægget bliver til** (`resolveFerieydelseOmregningTekst`), fx «Uarbejdsdygtig: 15,00 % +
+   0,95 % = 15,95 % feriegodtgørelse. Delvist uarbejdsdygtig: 1,95 % ferietillæg.» Opgøres der i arbejdsdage, gælder samme sats i
+   begge tilstande, og linjen siger det. Den vises kun, når satsen omregnes, er udfyldt og ikke er rød.
+9. **En rød sats giver ingen beløb.** Løntabellens afledte kolonner viser «—», som ved enhver anden rød eller manglende sats. Ellers
+   ville skærmen vise beløb regnet med en sats, der spærrer dokumenterne. Det samme gælder Årsløns røde både-og (§2c).
 
 `feriePct` og den manuelle tabels `feriepenge` må i erstatningsopgørelsen kun læses råt af inputlaget, omregningen
 (`helpers/loenpakke.ts`), vurderingen og omlægningen af gemte filer. Arkitekturreglen
@@ -147,7 +153,8 @@ over 20 % (gul) og over 25 % (rød) er de samme som for feriegodtgørelse i §2b
   `FERIEGODTGOERELSE_MIN_PCT`, `FERIE_PCT_MAKS`), som begge descriptor-kataloger binder sig til:
   `src/inputCore/catalog/aarsloenDescriptors.ts` og `src/inputCore/catalog/erstatningsopgoerelseLoenDescriptors.ts`.
 - **Omregningen** ejes af `resolveFerieydelse` i `src/domain/loen/ferieydelse.ts`; erstatningsopgørelsen når den kun gennem
-  `anvendtFeriesats` og `resolveAnvendtFeriesats` i `src/domain/erstatningsopgoerelse/helpers/loenpakke.ts`.
+  `anvendtFeriesats` og `resolveAnvendtFeriesats` i `src/domain/erstatningsopgoerelse/helpers/loenpakke.ts`. Linjen under
+  satsfeltet viser samme omregning delt op af `opdelFeriegodtgoerelse`.
 - **Kravet om udfyldelse** ejes af `erFeriePctPaakraevet` i `src/domain/loen/feriePctKrav.ts` (§2c).
 - **Årsløns advarselstekster** dannes ét sted: `beregnFejlmeddelelser` i
   `src/domain/aarsloen/aarsloenValidationPolicies.ts`. Sidekomponenterne renderer dem og formulerer dem
@@ -164,8 +171,11 @@ over 20 % (gul) og over 25 % (rød) er de samme som for feriegodtgørelse i §2b
 - `src/__tests__/domain/aarsloen/aarsloenValidationPolicies.test.ts` – hævder, at Årsløns
   advarselstekster navngiver ydelsen efter satsen med den kanoniske procentformattering.
 - `src/__tests__/domain/aarsloen/aarsloenOverenskomst.test.ts` – hævder §2c's røde både-og på Årsløn, at et skjult
-  valg ikke vurderes, og grænsen over 25 %.
+  valg ikke vurderes, feltets navn, at en rød sats ikke giver beløb, og grænsen over 25 %.
 - `src/__tests__/domain/loen/ferieydelse.test.ts` – hævder regel 3's formel i begge retninger.
+- `src/__tests__/domain/erstatningsopgoerelse/ferieydelseOmregning.test.ts` – hævder §2b pkt. 8.
+- `src/__tests__/components/pages/erstatningsopgoerelse/LoenindkomstTab.ferietillaeg.test.tsx` – hævder feltets navn, linjen
+  under det og §2b pkt. 9 på skærmen.
 - `src/__tests__/domain/erstatningsopgoerelse/loenindkomstSatsAssessment.test.ts` – hævder §2b pkt. 3's tabel, og at et
   skjult valg aldrig gør en sats rød.
 - `src/__tests__/domain/erstatningsopgoerelse/manualRegulationIssues.test.ts` – hævder samme regler for den manuelle

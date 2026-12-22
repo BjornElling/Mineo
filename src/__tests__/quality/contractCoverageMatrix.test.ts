@@ -200,6 +200,8 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/domain/aarsloen/aarsloenValidationPolicies.test.ts',
       'src/__tests__/domain/loen/feriePctKrav.test.ts',
       'src/__tests__/domain/loen/ferieydelse.test.ts',
+      'src/__tests__/domain/erstatningsopgoerelse/ferieydelseOmregning.test.ts',
+      'src/__tests__/components/pages/erstatningsopgoerelse/LoenindkomstTab.ferietillaeg.test.tsx',
       'src/__tests__/domain/erstatningsopgoerelse/loenindkomstSatsAssessment.test.ts',
       'src/__tests__/domain/erstatningsopgoerelse/manualRegulationIssues.test.ts',
       'src/__tests__/domain/erstatningsopgoerelse/reguleringsPresentation.test.ts',

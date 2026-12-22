@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /// <reference types="vitest/globals" />
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import StyledDropdown from '../../../components/inputs/StyledDropdown';
 
@@ -16,6 +16,7 @@ import StyledDropdown from '../../../components/inputs/StyledDropdown';
 //      dropdowns.
 //   3. Delete/Backspace med ÅBEN menu rydder ikke valget – `gridUxSpec.ts` giver kun ryddetasten til en
 //      LUKKET kontrol.
+//   4. Feltets besked må ikke dække den åbne liste: den vises over feltet, og dér kan listen også stå.
 
 type DemoValue = 'A' | 'B';
 
@@ -62,6 +63,23 @@ describe('StyledDropdown – fejlformidling og tastesemantik', () => {
     // Uden denne kontrast kunne testen ovenfor bestå af en attribut, der altid var sat.
     render(<Harness />);
     expect(screen.getByRole('combobox').getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('skjuler beskeden, mens listen er åben, og viser den igen, når listen er lukket', async () => {
+    const user = userEvent.setup();
+    render(<Harness error />);
+    const combobox = screen.getByRole('combobox');
+
+    await user.hover(combobox);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Vælg en ydelsestype');
+    await user.click(combobox);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+
+    await user.keyboard('{Escape}');
+    await user.unhover(combobox);
+    await user.hover(combobox);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Vælg en ydelsestype');
   });
 
   it('Escape på en LUKKET dropdown når den omgivende flade', async () => {

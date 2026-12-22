@@ -67,6 +67,7 @@ import { erLoenudviklingFeltRelevant } from '../../../../domain/erstatningsopgoe
 import { formatAnsaettelsesforholdKortOverskrift } from '../../../../domain/erstatningsopgoerelse/helpers/indtaegtPerioder';
 import { useInputReadPort } from '../../../../inputCore/react/inputRuntimeContext';
 import { useFieldLabel } from '../../../../inputCore/react/useFieldLabel';
+import { TILLAEG_SOM_BELOEB_VED_DELVIS_MESSAGE } from '../../../../domain/erstatningsopgoerelse/validation/tillaegSomBeloebAdvarsel';
 import { resolveRetTilSjetteFerieuge } from '../../../../domain/erstatningsopgoerelse/helpers/retTilSjetteFerieuge';
 import {
   erAnsaettelsesforholdOphoertRelevant,
@@ -107,6 +108,8 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
     skadestype,
     satsIssues,
     feriePctAdvarselByAfId,
+    ferieydelseOmregningByAfId,
+    tillaegSomBeloebAdvarselByAfId,
     satsTabelWarnings,
     getSatsTabelLaasning,
     tableCellWarningsByAfId,
@@ -188,6 +191,10 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
   // fejlkanalen, så den hverken farves rød eller spærrer.
   const feriePctAdvarsel = feriePctAdvarselByAfId[af.id];
   const feriePctWarning = feriePctAdvarsel === undefined ? undefined : createFieldWarning(feriePctAdvarsel);
+  const ferieydelseOmregning = ferieydelseOmregningByAfId.get(af.id);
+  const tillaegSomBeloebWarning = tillaegSomBeloebAdvarselByAfId.has(af.id)
+    ? createFieldWarning(TILLAEG_SOM_BELOEB_VED_DELVIS_MESSAGE)
+    : undefined;
 
   /**
    * Bindingen til den delte Lønudvikling-flade. Adresserne er bundet til NETOP dette
@@ -572,6 +579,7 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
             name={`${af.id}:tillaegAngivesSom`}
             width={185}
             allowEmpty={false}
+            {...(tillaegSomBeloebWarning === undefined ? {} : { warning: tillaegSomBeloebWarning })}
           >
             <MenuItem value={TILLAEG_ANGIVES_SOM.PROCENT}>Procent</MenuItem>
             <MenuItem value={TILLAEG_ANGIVES_SOM.BELOEB}>Beløb</MenuItem>
@@ -617,6 +625,12 @@ export default function AnsaettelsesforholdCard({ af, index }: Props) {
               </Box>
             </Box>
           </Box>
+
+          {ferieydelseOmregning === undefined ? null : (
+            <Box className="row--label-right-hover">
+              <Typography className="row--text">{ferieydelseOmregning}</Typography>
+            </Box>
+          )}
 
           {/* Anden række: 2 felter */}
           <Box className="row--label-right-hover">

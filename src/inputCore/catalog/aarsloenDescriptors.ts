@@ -7,7 +7,8 @@ import type { StandardLoenTableRow } from '../../schemas/formSchemas/sections/aa
 import { aarsloenTillaegsgrundlagEnum, type AarsloenTillaegsgrundlag } from '../../schemas/formSchemas/sections/aarsloenSchemas';
 import { resolvePrivatOverenskomstDaekning, erDatoUdenOverenskomstSatser, formatReguleringsdatoUdenOverenskomstSatserBesked } from '../../domain/loen/overenskomstSatser';
 import { resolveAarsloenSatsBindings } from '../../domain/aarsloen/aarsloenTillaeg';
-import { FERIE_PCT_MAKS, FERIE_PCT_OVER_MAKS_BESKED, FERIE_SATS_FELTNAVN } from '../../domain/loen/feriePctYdelse';
+import { FERIE_PCT_MAKS, FERIE_PCT_OVER_MAKS_BESKED, FERIE_SATS_FELTNAVN, ferieSatsFeltnavn } from '../../domain/loen/feriePctYdelse';
+import { erAarsloenLoenforholdValgRelevante } from '../../domain/policies/aarsloenPolicy';
 import type { ISODateString } from '../../types/branded';
 import { getCurrentYear, dateRanges_aarsloen, dateRange_systemramme, MIN_YEAR } from '../../config/dateRanges';
 import { STATIC_DATE_BOUNDS } from '../../utils/dateRangeErrorMessages';
@@ -35,6 +36,7 @@ import { entityIdForCollection } from '../fieldAddress';
 import { digitsRequiredFor, SHORT_TEXT_MAX_LENGTH } from './fieldLengthLimits';
 import type {
   CanonicalView,
+  ContextualLabelRule,
   FieldAddressTemplate,
   FieldDescriptor,
   FieldRef,
@@ -74,7 +76,7 @@ const periodIs = <T>(period: Loenperiode): RelevanceRule<T> =>
 const rowIdOf = <T>(field: FieldRef<T>): string =>
   entityIdForCollection(field.address, 'tableData', field.descriptor.id);
 
-const percentField = (field: string, label: string): FieldDescriptor<number | undefined> =>
+const percentField = (field: string, label: string, contextualLabel?: ContextualLabelRule): FieldDescriptor<number | undefined> =>
   defineStructuralField<number | undefined>({
     id: `aarsloen.${field}`,
     template: { section: 'aarsloen', path: [], field },
@@ -82,6 +84,7 @@ const percentField = (field: string, label: string): FieldDescriptor<number | un
     emptyValue: undefined,
     isEmpty: isUndefined,
     label,
+    ...(contextualLabel === undefined ? {} : { contextualLabel }),
     controlKind: 'text',
     createEmptySection: createEmptyAarsloenSection,
     relevance: (ref, view) => {
@@ -102,7 +105,19 @@ const percentField = (field: string, label: string): FieldDescriptor<number | un
       : percentBoundsValidator(`aarsloen.${field}.bounds`, { minValue: 0, maxValue: 100, allowDecimals: true })],
   });
 
-export const aarsloenFeriePctField = percentField('feriePct', FERIE_SATS_FELTNAVN);
+/**
+ * Satsfeltets navn følger «Fuld løn under ferie», når brugeren har valgt overenskomst eller helårsomregning. Ellers er
+ * intet svar givet, og satsen kan være begge ydelser; navnet er da det generiske. En fejl i løntabellen, der midlertidigt
+ * spærrer omregningen, ændrer ikke navnet.
+ */
+export const aarsloenFeriePctField = percentField('feriePct', FERIE_SATS_FELTNAVN, (view) => {
+  const svaretBruges = erAarsloenLoenforholdValgRelevante({
+    tillaegAngivesSom: view.readCanonical(aarsloenTillaegAngivesSomField.bind()),
+    omregningAktiveret: view.readCanonical(aarsloenOmregningTilFuldtAarField.bind()),
+  });
+  if (!svaretBruges) return FERIE_SATS_FELTNAVN;
+  return ferieSatsFeltnavn(view.readCanonical(aarsloenFuldLoenUnderFerieField.bind()) ? 'Ja' : 'Nej');
+});
 export const aarsloenFritvalgPctField = percentField('fritvalgPct', 'Fritvalg');
 export const aarsloenShSoPctField = percentField('shSoPct', 'SH/SO-sats');
 export const aarsloenStoreBededagPctField = percentField('storeBededagPct', 'Store Bededagstillæg');

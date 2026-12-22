@@ -1,4 +1,5 @@
 import { isoToDanish } from '../../../types/branded';
+import { joinMedOg } from '../../../utils/formatUtils';
 import { getDayAfterIso, getDayBeforeIso, type IsoRange } from '../../../utils/isoDateHelpers';
 import { mergeIsoDateRanges } from '../engines/isoRangeAlgebra';
 import { calculateFerieHverdageMinusSHDage } from '../engines/ferieCalculations';
@@ -47,8 +48,5 @@ export const resolveBeregningsperiodeIndkomstHuller = (values: TafCalculationVal
 const formatRange = (range: IsoRange): string =>
   `${isoToDanish(range.fra) ?? range.fra} - ${isoToDanish(range.til) ?? range.til}`;
 
-const joinDanish = (parts: readonly string[]): string =>
-  parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} og ${parts[parts.length - 1]}`;
-
 export const buildBeregningsperiodeIndkomstHullerMessage = (huller: readonly IsoRange[]): string =>
-  `Der er hverken angivet løn eller offentlige ydelser for ${joinDanish(huller.map(formatRange))} i beregningsperioden`;
+  `Der er hverken angivet løn eller offentlige ydelser for ${joinMedOg(huller.map(formatRange))} i beregningsperioden`;

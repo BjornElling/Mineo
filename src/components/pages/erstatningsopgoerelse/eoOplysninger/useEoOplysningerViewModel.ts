@@ -8,7 +8,7 @@ import {
   resolveBeregningsperiodeFerieRamme,
   resolveTafFerieRamme,
 } from '../../../../domain/erstatningsopgoerelse/helpers/tafRowDerived';
-import { erBeregningsperiodeFerieRelevant, erLoenudviklingFeltRelevant, erTafLoseFeriedageRelevant } from '../../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
+import { erBeregningsperiodeFerieRelevant, erLoenudviklingFeltRelevant, erMaanedsloenVedDelvisRelevant, erTafLoseFeriedageRelevant } from '../../../../domain/erstatningsopgoerelse/helpers/eoInputRelevance';
 import { resolveLoenudviklingFieldWarnings } from '../../../../domain/erstatningsopgoerelse/loenudviklingFieldWarnings';
 import { useAppSettings } from '../../../../contexts/useAppSettings';
 import { computeTafBeregningsenhed } from '../../../../domain/erstatningsopgoerelse/helpers/tafBeregningsenhed';
@@ -18,6 +18,7 @@ import {
 } from '../../../../domain/erstatningsopgoerelse/validation/beregningsgrundlagFradragRules';
 import {
   resolveAngivetLoenAdvarsel,
+  resolveMaanedsloenVedDelvisAdvarsel,
   resolveOevrigeFravaersdageAdvarsel,
   resolveOevrigtFravaerAarsagAdvarsel,
 } from '../../../../domain/erstatningsopgoerelse/validation/beregningsgrundlagFeltAdvarsler';
@@ -30,6 +31,7 @@ import {
   resolveTafSammenhaengendePerioder,
 } from '../../../../domain/erstatningsopgoerelse/validation/sammenhaengendePerioderAdvarsler';
 import type { TafEfterKapitaliseringAdvarsel } from '../../../../domain/erstatningsopgoerelse/validation/tafEfterKapitaliseringAdvarsel';
+import { resolveTafTilstandAdvarsler } from '../../../../domain/erstatningsopgoerelse/validation/tafTilstandAdvarsler';
 import { evaluateForligAnsvarsgradRules } from '../../../../domain/erstatningsopgoerelse/validation/forligAnsvarsgradRules';
 import { resolveMidlertidigEetDatoHvisAktiv } from '../../../../domain/erstatningsopgoerelse/validation/tafPeriodConstraints';
 import { clampSvieSmerteRange, resolveSvieSmerteEoPeriodeBounds } from '../../../../domain/erstatningsopgoerelse/validation/svieSmerteConstraints';
@@ -116,8 +118,8 @@ export function useEoOplysningerViewModel(
   }), [values.svieSmertePerioder, eoPeriodeBounds]);
   const tafDerived = React.useMemo(() => buildTafDerived({ values, tafPerioder: values.tafPerioder, ferieperioder: values.ferieperioder, skadedatoISO }), [skadedatoISO, values]);
   // Periodetabellernes gule ringe: en TAF-periode uden arbejdsdage, en sammenhængende periode
-  // skrevet i to rækker og TAF efter en delvist endelig kapitalisering – samme regler og tekster som
-  // linjerne i «Fejl og advarsler».
+  // skrevet i to rækker, TAF efter en delvist endelig kapitalisering og oplysninger, der taler imod «Tilstand» –
+  // samme regler og tekster som linjerne i «Fejl og advarsler».
   const tafCellWarnings = React.useMemo(() => buildFieldWarningMap([
     ...values.tafPerioder
       .filter((row) => tafDerived.ingenArbejdsdageById[row.id] === true)
@@ -127,7 +129,10 @@ export function useEoOplysningerViewModel(
       })),
     ...resolveTafSammenhaengendePerioder(values).flatMap((advarsel) => advarsel.cellWarnings),
     ...fane.tafEfterKapitaliseringAdvarsler.flatMap((advarsel) => advarsel.cellWarnings),
-  ]), [fane.tafEfterKapitaliseringAdvarsler, tafDerived, values]);
+    ...resolveTafTilstandAdvarsler(values, {
+      skadedatoISO, erErhvervssygdom: stamdataValues.skadestype === 'Erhvervssygdom',
+    }).flatMap((advarsel) => advarsel.cellWarnings),
+  ]), [fane.tafEfterKapitaliseringAdvarsler, skadedatoISO, stamdataValues.skadestype, tafDerived, values]);
   const svieSmerteCellWarnings = React.useMemo(
     () => buildFieldWarningMap(resolveSvieSmerteSammenhaengendePerioder(values).flatMap((advarsel) => advarsel.cellWarnings)),
     [values],
@@ -169,6 +174,7 @@ export function useEoOplysningerViewModel(
       ),
       aarsag: warning(resolveOevrigtFravaerAarsagAdvarsel(values)),
       angivetLoen: warning(resolveAngivetLoenAdvarsel(values)),
+      maanedsloenVedDelvis: warning(resolveMaanedsloenVedDelvisAdvarsel(values)),
     };
   }, [values]);
   const forligEvaluation = React.useMemo(() => evaluateForligAnsvarsgradRules(values), [values]);
@@ -211,6 +217,7 @@ export function useEoOplysningerViewModel(
     harBeregningsperiodeFerieRamme: beregningsperiodeFerieRamme !== undefined,
     visTafLoseFeriedage, visBeregningsperiodeFerie,
     beregningsgrundlagAdvarsler,
+    visMaanedsloenVedDelvis: erMaanedsloenVedDelvisRelevant(values),
     fravaer: { committedRowsEnsured: values.fravaerPerioder },
     statusSubheaderLabel: formatLabelDayAfterIsoDate('Status ved erstatningsperiodens udløb', values.vedroererPeriodeTil, 'Status').replace(/:$/, ''),
     menAfgoerelseDatoForTabel: values.varigeMenAfgorelse === 'Ja' ? values.menAfgoerelseDato : undefined,

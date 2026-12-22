@@ -25,6 +25,8 @@ import { serializeFieldAddress } from '../../../../inputCore/fieldAddress';
 import { eoSfggAnsaettelsesforholdCollection } from '../../../../inputCore/catalog/erstatningsopgoerelseDescriptors';
 import { createDefaultLoenindkomstAnsaettelsesforhold } from '../../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { assessLoenindkomstSatser } from '../../../../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
+import { resolveTillaegSomBeloebVedDelvis } from '../../../../domain/erstatningsopgoerelse/validation/tillaegSomBeloebAdvarsel';
+import { resolveFerieydelseOmregningTekst } from '../../../../domain/erstatningsopgoerelse/helpers/ferieydelseOmregning';
 import { selectLoenindkomstSatsTabelFieldIssues } from '../../../../domain/erstatningsopgoerelse/eoInputIssues';
 import { buildFieldIssueSet, type FieldIssue, type FieldIssueSet } from '../../../../inputCore/inputIssue';
 import { toAnyFieldRefWithLabel } from '../../../../inputCore/fieldDescriptor';
@@ -109,6 +111,9 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
           }
           continue;
         }
+        // En rød sats er ukendt som alle andre røde satser: tabellens afledte kolonner viser «—» og ikke beløb regnet
+        // med en sats, der spærrer dokumenterne.
+        mangler.add(employment.id);
         // Kun ved «Beregningsperiode» kan svaret på «Fuld løn under ferie» gøre satsen rød.
         issues.push(Object.freeze({
           kind: 'field' as const,
@@ -140,6 +145,19 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
       buildFieldWarningMap(resolveLoenindkomstRowWarnings(eoValues, employment, skadedato, today)),
     ]));
   }, [employments, eoValues, stamdataValues.skadedato]);
+
+  // Sættes af domænet, som også giver linjen i «Fejl og advarsler».
+  const tillaegSomBeloebAdvarselByAfId = React.useMemo(
+    () => resolveTillaegSomBeloebVedDelvis(eoValues, { skadedatoISO: stamdataValues.skadedato }),
+    [eoValues, stamdataValues.skadedato]
+  );
+  const ferieydelseOmregningByAfId = React.useMemo<ReadonlyMap<string, string>>(
+    () => new Map(employments.flatMap((employment) => {
+      const tekst = resolveFerieydelseOmregningTekst(eoValues, employment);
+      return tekst === undefined ? [] : [[employment.id, tekst] as const];
+    })),
+    [employments, eoValues]
+  );
 
   /**
    * Lønudviklingens gule ringe (de manuelle tabeller og anciennitetsdatoen). Tolerancen er Indstillingernes, som i
@@ -225,6 +243,8 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
     skadestype: stamdataValues.skadestype,
     satsIssues,
     feriePctAdvarselByAfId,
+    ferieydelseOmregningByAfId,
+    tillaegSomBeloebAdvarselByAfId,
     satsTabelWarnings,
     tableCellWarningsByAfId,
     ukendteSatserByAfId,

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { erStoreBededagstillaegRelevant } from '../../../../../domain/loen/storeBededagstillaeg';
 import { Box, MenuItem, Typography } from '@mui/material';
 import OverenskomstVaelger from '../../../../common/OverenskomstVaelger';
+import InfoTooltipIcon from '../../../../common/InfoTooltipIcon';
 import ContentBox from '../../../../layout/ContentBox';
 import LabeledControlRow from '../../../../layout/LabeledControlRow';
 import MappedToggleField from '../../../../../inputCore/react/fields/MappedToggleField';
@@ -20,6 +21,7 @@ import {
   eoDagsloenenUdgoerField,
   eoKomprimerBeregningField,
   eoMaanedsloenenUdgoerField,
+  eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField,
   eoOevrigeFravaersdageBeskrivelseField,
   eoOevrigeFravaersdageField,
   eoOevrigtFravaerUdenLoenField,
@@ -93,6 +95,7 @@ export default function IndtaegtFoerSkadenSection() {
     tafCellIssues,
     visBeregningsperiodeFerie,
     beregningsgrundlagAdvarsler,
+    visMaanedsloenVedDelvis,
   } = useEoOplysningerVm();
 
   // Gruppefeltets input – fokus lander her, når et resultat fra løntrin-finderen er sat ind.
@@ -369,6 +372,24 @@ export default function IndtaegtFoerSkadenSection() {
                   width={150}
                   {...warningProp(beregningsgrundlagAdvarsler.angivetLoen)}
                 />
+                </Box>
+              </Box>
+            )}
+
+            {visMaanedsloenVedDelvis && (
+              <Box className="row--label-right-hover">
+                <Typography className="row--text">
+                  Månedslønnen ved delvis uarbejdsdygtighed udgør
+                  <InfoTooltipIcon title="Løn med ferietillæg, men uden feriegodtgørelse" />
+                </Typography>
+                <Box className="row--label-right-hover__content">
+                  <AmountField
+                    field={eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField.bind()}
+                    location={eoOplyLocation('erstatningsopgoerelse.maanedsloenenVedDelvisUarbejdsdygtighedUdgoer')}
+                    name="maanedsloenenVedDelvisUarbejdsdygtighedUdgoer"
+                    width={150}
+                    {...warningProp(beregningsgrundlagAdvarsler.maanedsloenVedDelvis)}
+                  />
                 </Box>
               </Box>
             )}

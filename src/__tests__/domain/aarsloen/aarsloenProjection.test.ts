@@ -159,9 +159,9 @@ describe('resolveAarsloenFieldErrorGate (spejler resolveAarsloenCanonicalRangeIs
 
 /**
  * En tom feriesats regnes ikke stille som 0 % (bevidst valg). Reglen er den FÆLLES
- * med EO's (`domain/loen/feriePctKrav.ts`): ingen rød ring, men en blokerende mangel med samme ordlyd.
+ * med EO's (`domain/loen/feriePctKrav.ts`): ingen rød ring, men en blokerende mangel med feltets navn.
  */
-describe('Feriegodtgørelse/-tillæg er påkrævet uden fuld løn under ferie', () => {
+describe('Feriegodtgørelsen er påkrævet uden fuld løn under ferie', () => {
   const medLoenraekke = (input: SettledInput): SettledInput => {
     let next = dispatch(input, insert(emptyRow('r1')));
     next = dispatch(next, settle(aarsloenTableCol0MaanedField.bind('r1'), '1'));
@@ -177,7 +177,7 @@ describe('Feriegodtgørelse/-tillæg er påkrævet uden fuld løn under ferie', 
     const projection = buildAarsloenReaderProjection(reader(udenFuldLoen(medLoenraekke(empty()))));
 
     expect(projection.fieldIssues).toEqual([
-      expect.objectContaining({ kind: 'consumer', reason: 'missing', message: 'Feriegodtgørelse/-tillæg er ikke udfyldt' }),
+      expect.objectContaining({ kind: 'consumer', reason: 'missing', message: 'Feriegodtgørelse er ikke udfyldt' }),
     ]);
     expect(projection.calculation).toBeNull();
   });

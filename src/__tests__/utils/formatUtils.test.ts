@@ -10,6 +10,7 @@ import {
   isSingularCount,
   formatCountWithUnit,
   capitalizeFirstCharDa,
+  joinMedOg,
 } from '../../utils/formatUtils';
 import { parseAmount } from '../../utils/numberParsing';
 
@@ -214,5 +215,11 @@ describe('parseAmount', () => {
 
   it('AmountValue kind:number → value', () => {
     expect(parseAmount({ kind: 'number', value: 42 })).toBe(42);
+  });
+});
+
+describe('joinMedOg', () => {
+  it.each([[[], ''], [['a'], 'a'], [['a', 'b'], 'a og b'], [['a', 'b', 'c'], 'a, b og c']] as const)('%j → «%s»', (dele, tekst) => {
+    expect(joinMedOg(dele)).toBe(tekst);
   });
 });
