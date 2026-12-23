@@ -121,8 +121,8 @@ export const resolveOffentligSatsvisning = (
   return satsfelter && {
     satsfelter,
     storeBededag: {
-      pct: kontekst.dato === undefined ? undefined : resolveOffentligStoreBededagPct(ejer, kontekst.dato),
-      forklaring: resolveOffentligStoreBededagForklaring(ejer),
+      pct: kontekst.dato === undefined ? undefined : resolveOffentligStoreBededagPct(ejer, kontekst.dato, kontekst.svar),
+      forklaring: resolveOffentligStoreBededagForklaring(ejer, kontekst.svar),
     },
     oversigt: resolveLoenoversigt(ejer, kontekst),
   };

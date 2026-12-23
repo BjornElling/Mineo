@@ -475,22 +475,9 @@ describe('buildTafArbejdsdageSetForRange', () => {
 });
 
 describe('buildTafArbejdsdageSetFromRows', () => {
-  it('returnerer tomt sæt for eksplicit tom autoritativ range og bruger rå rækker ellers', () => {
-    const emptyAuthoritative = buildTafArbejdsdageSetFromRows(
-      [{ id: 'taf-1', fra: iso('2024-02-05'), til: iso('2024-02-07'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 1 }],
-      [],
-      { authoritativeRanges: [] }
-    );
-    expect(emptyAuthoritative.size).toBe(0);
-
-    const fromRows = buildTafArbejdsdageSetFromRows(
-      [
-        { id: 'invalid', fra: undefined, til: iso('2024-02-07'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 2 },
-        { id: 'taf-2', fra: iso('2024-02-05'), til: iso('2024-02-07') },
-      ],
-      []
-    );
-    expect(fromRows).toEqual(new Set([iso('2024-02-05'), iso('2024-02-06'), iso('2024-02-07')]));
+  it('er tomt uden autoritative perioder', () => {
+    const rows = [{ id: 'taf-1', fra: iso('2024-02-05'), til: iso('2024-02-07'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 1 }];
+    expect(buildTafArbejdsdageSetFromRows(rows, [], []).size).toBe(0);
   });
 
   it('placerer løse feriedage ud fra autoritativ clampet range', () => {
@@ -503,7 +490,7 @@ describe('buildTafArbejdsdageSetFromRows', () => {
         loseFeriedage: 2,
       }],
       [],
-      { authoritativeRanges: [{ fra: iso('2024-01-08'), til: iso('2024-01-12') }] }
+      [{ fra: iso('2024-01-08'), til: iso('2024-01-12') }]
     );
 
     expect(result.size).toBe(3);
@@ -522,7 +509,7 @@ describe('buildTafArbejdsdageSetFromRows', () => {
     }];
     const authoritativeRanges = [{ fra: iso('2024-02-05'), til: iso('2024-02-09') }];
 
-    const result = buildTafArbejdsdageSetFromRows(rows, [], { authoritativeRanges });
+    const result = buildTafArbejdsdageSetFromRows(rows, [], authoritativeRanges);
     const summary = buildTafFerieFravaerSummary(rows, [], authoritativeRanges);
 
     expect(result.size).toBe(3);
@@ -540,7 +527,7 @@ describe('buildTafArbejdsdageSetFromRows', () => {
         { id: 'taf-2', fra: iso('2024-01-06'), til: iso('2024-01-12'), tilstand: 'uarbejdsdygtig' as const, loseFeriedage: 1 },
       ],
       [],
-      { authoritativeRanges: [{ fra: iso('2024-01-01'), til: iso('2024-01-12') }] }
+      [{ fra: iso('2024-01-01'), til: iso('2024-01-12') }]
     );
 
     expect(result.size).toBe(7);
@@ -561,7 +548,7 @@ describe('buildTafArbejdsdageSetFromRows', () => {
       { fra: iso('2024-02-19'), til: iso('2024-02-23') },
     ];
 
-    const result = buildTafArbejdsdageSetFromRows(rows, [], { authoritativeRanges });
+    const result = buildTafArbejdsdageSetFromRows(rows, [], authoritativeRanges);
     const summary = buildTafFerieFravaerSummary(rows, [], authoritativeRanges);
 
     expect(result.size).toBe(5);

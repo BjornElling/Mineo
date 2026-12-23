@@ -919,7 +919,7 @@ function validateLoenindkomstSatsKrav(
   (values.loenindkomstAnsaettelsesforhold ?? []).forEach((af, index) => {
     const path = (field: string): string => `loenindkomstAnsaettelsesforhold[${index}].${field}`;
     // Samme vurdering som linjen. Ved angivet løn står feriesatsen i hver satsrække (`loenindkomstSatsTabel.ts`).
-    assessLoenindkomstSatser(af, { beregnesUdFra: values.beregnesUdFra })
+    assessLoenindkomstSatser(af, { beregnesUdFra: values.beregnesUdFra, sag: values })
       .filter((finding) => finding.kind === 'missing')
       .forEach((finding) => {
         const rowIndex = af.loenindkomstSatsTableData?.findIndex((row) => row.id === finding.satsRaekkeId);

@@ -18,7 +18,7 @@ export type TafDerivedResult = Readonly<{
 
 // UI/kontrol per-row afledninger:
 // Bevarer én værdi per indtastet række og merger IKKE overlappende perioder.
-// Samlede/aggregerede TAF-beregninger håndteres i `tafBeregningsEngine.ts`.
+// De samlede TAF-beregninger håndteres i `tafNettoBeregning.ts`.
 export const buildTafDerived = (args: {
   values: ErstatningsopgoerelseValues;
   tafPerioder: readonly TafPeriodeRow[];

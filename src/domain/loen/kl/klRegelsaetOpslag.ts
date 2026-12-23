@@ -130,6 +130,11 @@ export type Ydelsesforhold = Readonly<{
   shSoPct?: number;
   /** En regulering, der kun måler ændringen mellem to datoer, bruger den første kendte sats på dagene før den. */
   maalerKunStigningen?: true | undefined;
+  /**
+   * Slår det årlige fritvalgsbidrag og 6. ferieuge, som det afløser, op på denne dag i stedet for `dato`. Alle andre satser
+   * følger fortsat `dato`. Bruges, hvor lønnen er låst til en ældre dato, men bidraget alligevel skal med.
+   */
+  fritvalgsbidragPaa?: ISODateString | undefined;
 }>;
 
 export type Satsmangel = Readonly<{
@@ -182,7 +187,7 @@ export const resolveOffentligeYdelser = (
   dato: ISODateString,
   forhold: Ydelsesforhold,
 ): Ydelsesopslag => {
-  const { ferieform } = forhold;
+  const { ferieform, fritvalgsbidragPaa = dato } = forhold;
   const regelsaet = medGruppensRegler(overenskomst, forhold.pension?.valgt, ferieform === 'timeloennet');
   const omraade = OFFENTLIGE_LOENREGLER.omraader[regelsaet.omraade];
   const { fritvalgsordning } = omraade;
@@ -196,8 +201,8 @@ export const resolveOffentligeYdelser = (
   };
 
   /** Ydelsen findes på datoen, så en ukendt sats er en mangel. */
-  const kraevSats = (serie: Satsserie, felt: Satsmangel['felt'], betegnelse: string): Satsdel | undefined => {
-    const opslag = slaaSatsOp(serie, dato);
+  const kraevSats = (serie: Satsserie, felt: Satsmangel['felt'], betegnelse: string, paa = dato): Satsdel | undefined => {
+    const opslag = slaaSatsOp(serie, paa);
     if (opslag.status === 'kendt') return { betegnelse, pct: opslag.pct, kilde: opslag.kilde };
     if (opslag.status === 'uafklaret') return mangel({ felt, aarsag: 'uafklaret', forklaring: opslag.forklaring });
     if (opslag.status === 'ophoert') {
@@ -216,9 +221,9 @@ export const resolveOffentligeYdelser = (
   };
 
   /** Ydelsen er indført på seriens første dag. Før den og efter ophøret findes ydelsen ikke, og det er ikke en mangel. */
-  const satsHvisYdelsenFindes = (serie: Satsserie, betegnelse: string): Satsdel | undefined => {
-    const { status } = slaaSatsOp(serie, dato);
-    return status === 'foerSatserne' || status === 'ophoert' ? undefined : kraevSats(serie, 'regler', betegnelse);
+  const satsHvisYdelsenFindes = (serie: Satsserie, betegnelse: string, paa = dato): Satsdel | undefined => {
+    const { status } = slaaSatsOp(serie, paa);
+    return status === 'foerSatserne' || status === 'ophoert' ? undefined : kraevSats(serie, 'regler', betegnelse, paa);
   };
 
   const forFerieform = <T extends Readonly<{ ferieformer: readonly Ferieform[] }>>(liste: readonly T[] | undefined): T | undefined =>
@@ -273,8 +278,7 @@ export const resolveOffentligeYdelser = (
         // Udbetalingen ændrer kun fordelingen. Har brugeren ikke bedt om den, må en ukendt grænse ikke spærre beregningen.
         const erForvalgUdenGraense = forhold.fritvalgsvalg === undefined && !forhold.maalerKunStigningen
           && slaaSatsOp(fritvalg.taerskel, dato).status === 'foerSatserne';
-        const erFoerValgetFindes = fritvalg.indfoert !== undefined && dato < fritvalg.indfoert;
-        const taerskel = erForvalgUdenGraense || erFoerValgetFindes
+        const taerskel = erForvalgUdenGraense
           ? undefined
           : kraevSats(fritvalg.taerskel, 'fritvalg', 'Grænsen for pension udbetalt som løn');
         if (pension && taerskel) udbetalesSomLoenPct = Math.max(0, roundByMethod(pension.pct - taerskel.pct, 6, 'halfAwayFromZero'));
@@ -369,7 +373,7 @@ export const resolveOffentligeYdelser = (
         tilfoej('saerligFeriegodtgoerelse', 'Særlig feriegodtgørelse (ferietillæg)', AL_LOEN, [sats]);
       } else {
         // Når optjeningen af 6. ferieuge er ophørt, erstattes dens del af grundsatsen af det årlige bidrag nedenfor.
-        const sjetteFerieugeOptjenes = dato <= omraade.sjetteFerieuge.ophoer.sidsteDag;
+        const sjetteFerieugeOptjenes = fritvalgsbidragPaa <= omraade.sjetteFerieuge.ophoer.sidsteDag;
         const { grundsats, forhoejelse } = opdelFeriegodtgoerelse(sats.pct, harSjetteFerieuge && sjetteFerieugeOptjenes ? 'Ja' : 'Nej');
         tilfoej('feriegodtgoerelse', 'Feriegodtgørelse', BREDT_GRUNDLAG, [{ betegnelse: 'Feriegodtgørelse', pct: grundsats }], true);
         tilfoej('saerligFeriegodtgoerelse', 'Forhøjelse af ferietillæg', AL_LOEN, [{ ...sats, pct: forhoejelse }]);
@@ -378,8 +382,8 @@ export const resolveOffentligeYdelser = (
       egenSatsMedSjetteFerieuge = gruppe === 'egenSats' && erFeriegodtgoerelseMedSjetteFerieuge(sats.pct);
       // Brugerens egen sats er hele feriegodtgørelsen på lønsedlen, så 6. ferieuge lægges ikke oveni.
       const sjetteFerieuge = ferieform === 'timeloennet' && harSjetteFerieuge && gruppe !== 'egenSats'
-        && slaaSatsOp(omraade.sjetteFerieuge, dato).status !== 'ophoert'
-        ? kraevSats(omraade.sjetteFerieuge, 'ferieydelse', '6. ferieuge')
+        && slaaSatsOp(omraade.sjetteFerieuge, fritvalgsbidragPaa).status !== 'ophoert'
+        ? kraevSats(omraade.sjetteFerieuge, 'ferieydelse', '6. ferieuge', fritvalgsbidragPaa)
         : undefined;
       // Delene har samme grundlag og er én ydelse på lønsedlen. De afrundes derfor samlet.
       tilfoej('feriegodtgoerelse', 'Feriegodtgørelse', BREDT_GRUNDLAG, gruppe === 'egenSats' ? [sats] : [
@@ -391,7 +395,7 @@ export const resolveOffentligeYdelser = (
   }
 
   if (harSjetteFerieuge && !egenSatsMedSjetteFerieuge) {
-    const aarligt = satsHvisYdelsenFindes(fritvalgsordning.aarligt[ferieform], 'Årligt fritvalgsbidrag');
+    const aarligt = satsHvisYdelsenFindes(fritvalgsordning.aarligt[ferieform], 'Årligt fritvalgsbidrag', fritvalgsbidragPaa);
     if (aarligt) {
       tilfoej(
         'aarligtFritvalgsbidrag',
@@ -404,7 +408,7 @@ export const resolveOffentligeYdelser = (
   }
 
   if (ferieform !== 'timeloennet') {
-    const storeBededag = satsHvisYdelsenFindes(omraade.storeBededag, 'Store Bededagstillæg');
+    const storeBededag = satsHvisYdelsenFindes(omraade.storeBededag[ferieform], 'Store Bededagstillæg');
     if (storeBededag) tilfoej('storeBededag', 'Store Bededagstillæg', SAEDVANLIG_LOEN_MED_PENSION, [storeBededag]);
   }
 
@@ -442,7 +446,7 @@ export const hentSkaeringsdatoer = (regelsaet: Regelsaet): readonly ISODateStrin
   const serier: Satsserie[] = [
     ...Object.values(omraade.ferieydelsesgrupper).flatMap((grupper) => grupper.map(({ serie }) => serie)),
     omraade.sjetteFerieuge,
-    omraade.storeBededag,
+    ...Object.values(omraade.storeBededag),
     ...Object.values(omraade.fritvalgsordning.maanedligt),
     ...Object.values(omraade.fritvalgsordning.aarligt),
     ...grupper.flatMap(({ serie, timeloennet }) => (timeloennet ? [serie, timeloennet] : [serie])),

@@ -13,7 +13,7 @@ const FACIT: Readonly<Record<string, readonly [string | undefined, string | unde
   'elektrikeroverenskomsten': ['shSo', 'shSo'],
   'emballageoverenskomsten': [undefined, undefined],
   'faglaerte-overenskomsten': [undefined, undefined],
-  'faellesoverenskomsten-dio-ii': ['shSo', 'shSo'],
+  'faellesoverenskomsten-dio-ii': ['shSo', undefined],
   'glasoverenskomsten': ['shSo', 'shSo'],
   'hoteloverenskomsten': [undefined, undefined],
   'industri-og-vvs-overenskomsten': ['fritvalg', 'fritvalg'],
@@ -28,9 +28,9 @@ const FACIT: Readonly<Record<string, readonly [string | undefined, string | unde
   'metal-transport-overenskomsten': [undefined, undefined],
   'mureroverenskomsten': ['shSo', undefined],
   'postoverenskomsten': [undefined, undefined],
-  'serviceoverenskomsten-sba': ['shSo', 'shSo'],
-  'transportoverenskomsten-atl': ['shSo', 'shSo'],
-  'transportoverenskomsten-dtl': ['shSo', 'shSo'],
+  'serviceoverenskomsten-sba': ['shSo', undefined],
+  'transportoverenskomsten-atl': ['shSo', undefined],
+  'transportoverenskomsten-dtl': ['shSo', undefined],
   'vvs-overenskomsten': ['shSo', 'shSo'],
 };
 

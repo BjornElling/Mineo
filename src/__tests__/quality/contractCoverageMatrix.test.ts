@@ -379,6 +379,7 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/domain/loen/arbejdsgiverAdvarsler.test.ts',
       'src/__tests__/domain/loen/arbejdsgiverNavn.test.ts',
       'src/__tests__/domain/erstatningsopgoerelse/offentligLoenIndependentOracle.test.ts',
+      'src/__tests__/domain/erstatningsopgoerelse/fritvalgsbidragIForventetLoen.test.ts',
       'src/__tests__/domain/aarsloen/aarsloenOffentligeRegler.test.ts',
       'src/__tests__/document/offentligeLoenpakkerDokumenter.test.ts',
     ],

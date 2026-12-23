@@ -106,7 +106,7 @@ describe('løse feriedage bliver i den række, de er skrevet i', () => {
     ];
     expect(dage(rows)).toEqual(['2024-02-12', '2024-02-13']);
     expect(buildTafFerieFravaerSummary(rows, [], samlet).loseFeriedage).toBe(2);
-    const arbejdsdage = buildTafArbejdsdageSetFromRows(rows, [], { authoritativeRanges: samlet });
+    const arbejdsdage = buildTafArbejdsdageSetFromRows(rows, [], samlet);
     expect(arbejdsdage.has(iso('2024-02-05'))).toBe(true);
     expect(arbejdsdage.has(iso('2024-02-12'))).toBe(false);
     expect(arbejdsdage.size).toBe(8);

@@ -99,6 +99,8 @@ export const REGELSAET_30_11: Regelsaet = {
   fritvalg: {
     slags: 'pensionOverTaerskel',
     forvalg: 'gaarTilPension',
+    // Frit valg er ikke blandt de vilkår, timelønnede er omfattet af (OK26 § 36, stk. 1).
+    kunMaanedsloennede: true,
     taerskel: { trin: [{ fraOgMed: iso('2024-04-01'), pct: 15, kilde: ok24('§ 15') }] },
   },
   midlertidigtLoentillaeg: [

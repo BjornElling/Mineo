@@ -1,7 +1,13 @@
 import { persistedDataVersionsBefore } from '../config/persistenceVersion';
 import type { OverenskomstValg } from '../domain/loen/aktivOverenskomst';
 import { harOverenskomstPaaListen } from '../domain/loen/loenpakkeregler';
-import type { AarsloenValues, Arbejdsgiver } from '../schemas/formSchemas';
+import { hasIndtastetLoenoplysninger } from '../domain/standardLoen/loenoplysningerInput';
+import type {
+  AarsloenValues,
+  Arbejdsgiver,
+  PersistedErstatningsopgoerelseValues,
+  PersistedLoenindkomstAnsaettelsesforhold,
+} from '../schemas/formSchemas';
 import type { EoOmlaegningInput, EoOmlaegningResultat } from './eoOmlaegningTyper';
 
 /**
@@ -16,10 +22,19 @@ type Arbejdsgiverfelt = Readonly<{ arbejdsgiver?: Arbejdsgiver | undefined }>;
 
 /**
  * Uden en overenskomst på listen er en ældre sag beregnet efter de private regler, og «Privat» bevarer beregningen. Med en
- * overenskomst på listen gemmes intet; svaret følger af overenskomsten.
+ * overenskomst på listen gemmes intet; svaret følger af overenskomsten. Uden løn er der intet beregnet at bevare, og
+ * programmet skal spørge, når lønnen indtastes.
  */
-const medArbejdsgiver = <T extends Arbejdsgiverfelt>(ejer: T, valg: OverenskomstValg): T =>
-  harOverenskomstPaaListen(valg) ? ejer : { ...ejer, arbejdsgiver: ejer.arbejdsgiver ?? 'Privat' };
+const medArbejdsgiver = <T extends Arbejdsgiverfelt>(ejer: T, valg: OverenskomstValg, harLoen: boolean): T =>
+  !harLoen || harOverenskomstPaaListen(valg) ? ejer : { ...ejer, arbejdsgiver: ejer.arbejdsgiver ?? 'Privat' };
+
+/** Pension kan bruges af sygeferiegodtgørelsen, også når ansættelsesforholdet ingen lønrækker har. */
+const harLoenEllerPension = (af: PersistedLoenindkomstAnsaettelsesforhold): boolean =>
+  hasIndtastetLoenoplysninger(af.indtaegtsoplysningerTableData)
+  || [af.pensionPct, ...af.loenindkomstSatsTableData.map(({ pensionPct }) => pensionPct)].some((sats) => (sats ?? 0) > 0);
+
+const harAngivetLoen = (eo: PersistedErstatningsopgoerelseValues): boolean =>
+  [eo.maanedsloenenUdgoer, eo.maanedsloenenVedDelvisUarbejdsdygtighedUdgoer, eo.dagsloenenUdgoer].some((beloeb) => beloeb !== undefined);
 
 /** Omlægger ansættelsesforhold og angivet løn i en ældre erstatningsopgørelse. Det sker tavst; beløbet er uændret. */
 export const omlaegArbejdsgiver = (input: EoOmlaegningInput): EoOmlaegningResultat => {
@@ -29,11 +44,11 @@ export const omlaegArbejdsgiver = (input: EoOmlaegningInput): EoOmlaegningResult
   return {
     erstatningsopgoerelse: {
       ...eo,
-      loenindkomstAnsaettelsesforhold: eo.loenindkomstAnsaettelsesforhold.map((af) => medArbejdsgiver(af, af)),
+      loenindkomstAnsaettelsesforhold: eo.loenindkomstAnsaettelsesforhold.map((af) => medArbejdsgiver(af, af, harLoenEllerPension(af))),
       eoAngivetLoenLoenudvikling: medArbejdsgiver(angivetLoen, {
         harOverenskomst: angivetLoen.loenudviklingBeregningsgrundlag === 'Overenskomst',
         overenskomstId: angivetLoen.overenskomstId,
-      }),
+      }, harAngivetLoen(eo)),
     },
     rejectedInputs,
   };
@@ -45,5 +60,5 @@ export const omlaegAarsloenArbejdsgiver = (aarsloen: AarsloenValues, sourceVersi
     ? medArbejdsgiver(aarsloen, {
       harOverenskomst: aarsloen.tillaegAngivesSom === 'overenskomst',
       overenskomstId: aarsloen.overenskomstId,
-    })
+    }, hasIndtastetLoenoplysninger(aarsloen.tableData))
     : aarsloen;

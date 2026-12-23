@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { getProductionInputCatalog } from '../../../inputCore/catalog/productionCatalog';
+import { createEmptyStandardLoenRow } from '../../../domain/aarsloen/standardLoenRowInitialValues';
 import { createAarsloenInitialValues } from '../../../domain/aarsloen/aarsloenInitialValues';
 import { omlaegSag } from '../../../persistence/eoOmlaegning';
 import { eoEmploymentFields, eoLoenindkomstSatsFields } from '../../../inputCore/catalog/erstatningsopgoerelseLoenDescriptors';
@@ -1030,6 +1031,7 @@ describe('currentSessionEnvelope', () => {
   it('sætter «Privat» i en ældre sessions ansættelse og Årsløn og bevarer et ubesvaret felt i en ny', () => {
     const { loenindkomstAnsaettelsesforhold: _runtime, ...initial } = createErstatningsopgoerelseInitialValues();
     const afvistPension = serializeFieldAddress(eoEmploymentFields.pensionPct.bind('af-1').address);
+    const loen = { ...createEmptyStandardLoenRow('r1'), col2: { kind: 'number' as const, value: 30_000 } };
     const start = (persistedDataVersion: string) => {
       sessionStorage.setItem(key, JSON.stringify({
         ...(JSON.parse(serializeCurrentEnvelope(createEmptySettledInput())) as Record<string, unknown>),
@@ -1039,9 +1041,12 @@ describe('currentSessionEnvelope', () => {
             erstatningsopgoerelse: {
               ...initial,
               kravPaaTabtArbejdsfortjeneste: 'Ja' as const,
-              loenindkomstAnsaettelsesforhold: [{ ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'af-1', harOverenskomst: false }],
+              maanedsloenenUdgoer: { kind: 'number' as const, value: 30_000 },
+              loenindkomstAnsaettelsesforhold: [{
+                ...createDefaultLoenindkomstAnsaettelsesforhold(), id: 'af-1', harOverenskomst: false, indtaegtsoplysningerTableData: [loen],
+              }],
             },
-            aarsloen: createAarsloenInitialValues(),
+            aarsloen: { ...createAarsloenInitialValues(), tableData: [loen] },
           },
           rejectedInputs: { [afvistPension]: { raw: '10,x', reason: 'format' } },
         },

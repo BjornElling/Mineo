@@ -72,7 +72,7 @@ tillæggene ganges sammen, må aldrig bruges, når de offentlige regler gælder.
 | Pension, fritvalgstillæg og midlertidigt løntillæg | Lp | Efter overenskomsten |
 | Særlig feriegodtgørelse (ferietillæg) | Lp + Li | Til og med 2027 |
 | Feriegodtgørelse | B | Altid. Fra 2028 kun uden løn under ferie |
-| Store Bededagstillæg, kun månedslønnede | Lp + Li + F + C + P | Fra 1. januar 2024, til det er lagt ind i ferietillægget |
+| Store Bededagstillæg, kun månedslønnede | Lp + Li + F + C + P | Fra 1. januar 2024, til det er lagt ind i ferietillægget (§3.2, nr. 6) |
 | Årligt fritvalgsbidrag | B, fra 2028 Lp + Li + P/3 | Fra 1. januar 2027 |
 | Månedligt fritvalgsbidrag med overenskomstens supplement | Lp + Li + P/3 | Fra 1. januar 2028 |
 
@@ -95,8 +95,8 @@ tillæggene ganges sammen, må aldrig bruges, når de offentlige regler gælder.
 4. **6. ferieuge og det årlige bidrag afløser hinanden.** Optjeningen af ugen ophører 31. december 2026, og grundsatsen under sygemelding
    falder samme dag fra 15 til 12,5 %. De to må aldrig indgå for samme dag.
 5. **Brugerens egen feriegodtgørelse på mindst 15 % er hele satsen.** Hverken 6. ferieuge eller det årlige bidrag lægges oveni.
-6. **Store Bededagstillægget ophører, når ferietillægget stiger.** Fortsatte det, blev kompensationen regnet med to gange. Brugerens
-   tilvalg gælder kun private regler.
+6. **Store Bededagstillægget ophører, når kompensationen er lagt ind i ferieydelsen.** Fortsatte det, blev den regnet med to gange. Datoen er
+   derfor data for hver ferieform (`storeBededag`). Brugerens tilvalg gælder kun private regler.
 7. **Sygemeldte med løn under ferie fra 2028 er uafklaret** og spærrer. Aftalerne siger ikke, om fritvalgsbidraget indgår i
    feriegodtgørelsens grundlag.
 
@@ -105,10 +105,11 @@ feriegodtgørelse 1.072,00 kr., i alt 48.648,00 kr. Som sygemeldt er lønpakken 
 
 ### 3.3. Områderne
 
-Beregningsmåden er den samme i kommuner, regioner og staten. Satser og datoer er egne data for hvert område. Staten afviger på tre punkter:
+Beregningsmåden er den samme i kommuner, regioner og staten. Satser og datoer er egne data for hvert område. Staten afviger på fire punkter:
 
 - Ferietillægget har kun én sats, og der er ingen forhøjelse af feriegodtgørelsen.
-- Timelønnede har kun 6. ferieuge, når de har ret til fuld løn under sygdom.
+- Timelønnede har kun 6. ferieuge, når de har ret til fuld løn under sygdom. Det samme gælder det årlige bidrag, der afløser ugen.
+- Månedslønnede uden løn under ferie beholder Store Bededagstillægget til 31. december 2027, fordi intet andet afløser det.
 - Løn under ferie holdes ude af fritvalgsbidragenes grundlag (`udenLoenUnderFerie`).
 
 En sygemeldt statsansat følger samme princip som en kommunalt ansat (§7, nr. 11).
@@ -139,9 +140,11 @@ Overenskomsten er **data**: satser, grundlag, gyldighed og kilde. Beregningen ha
 4. **En ydelse, der ophører, har en sidste dag** og føres aldrig videre som seneste kendte sats. Andre satser føres frem.
 5. **Grundlaget er en type.** En ny ydelse eller et nyt grundlag er data eller én ydelse i opslaget, aldrig en betingelse i beregningen.
 6. **En pensionsgruppe kan have egne regler** for fritvalg, midlertidigt løntillæg, supplement og ferietillæg (`egneRegler`).
-   `medGruppensRegler` lægger dem oven på overenskomstens. Ved «Anden sats» er gruppen ukendt, og kun de fælles regler gælder.
-7. **Dataene valideres ved indlæsning** (`validerOffentligeLoenregler`). Et hul, et overlap, en manglende kilde eller et dobbelt id kaster.
-8. **Et id ændres eller slettes aldrig,** hverken gruppens eller overenskomstens. De gemmes i sagen.
+   `medGruppensRegler` lægger dem oven på overenskomstens. Med «Anden sats» ved pensionen er gruppen ukendt, og kun de fælles regler gælder.
+7. **Timelønnede er ikke omfattet af alle ydelser.** Et fritvalg, der kun gives månedslønnede, har `kunMaanedsloennede`; `medGruppensRegler`
+   fjerner det for timelønnede.
+8. **Dataene valideres ved indlæsning** (`validerOffentligeLoenregler`). Et hul, et overlap, en manglende kilde eller et dobbelt id kaster.
+9. **Et id ændres eller slettes aldrig,** hverken gruppens eller overenskomstens. De gemmes i sagen.
 
 Opskriften på en ny overenskomst står i `docs/vejledninger/tilfoej-overenskomst.md`. Kendte satser for overenskomster, der endnu ikke er i
 programmet, står som et arbejdsgrundlag i `docs/domain/taf/offentlige-overenskomster-arbejdsgrundlag.md`.
@@ -152,12 +155,14 @@ programmet, står som et arbejdsgrundlag i `docs/domain/taf/offentlige-overensko
    gruppes satser frem og tilbage i tiden.
 2. **Et forvalg kræver, at overenskomsten har én almindelig sats.** For ferietillægget må den kun have én sats for ansættelsesformen. Ellers
    er feltet tomt, og det er en manglende indtastning.
-3. **«Anden sats»** er brugerens egen og ens i alle perioder, dog ophører ferietillægget 31. december 2027. En gemt procent uden et valg
-   læses som brugerens egen sats, også når den svarer til en gruppe.
-4. **Når satsen ikke passer,** er udvejene «Anden sats», den generelle KL- eller RLTN-overenskomst med egne satser, eller «Beløb».
+3. **«Anden sats» findes kun ved pensionen** og er brugerens egen sats, som er ens i alle perioder. Det samme gælder pensionen, hvor
+   programmet ingen liste har. Feltet siger det, og info-ikonet henviser til «Manuelt angivet» lønudvikling, når bidraget er steget undervejs.
+4. **Ferietillægget vælges kun blandt aftalernes satser.** Muligheden begynder med procenten og har faggrupperne i parentes. En sag, der
+   allerede har sin egen procent uden et valg af gruppe, beholder den: Den vises som «1,00 % (angivet i sagen)» og kan rettes, og den læses
+   aldrig som en gruppe, selv om tallet er det samme.
+5. **Når satsen ikke passer,** er udvejene «Anden sats» ved pensionen, den generelle KL- eller RLTN-overenskomst, eller «Beløb».
    Overenskomsten bør ikke fravælges, for så gælder den private formel.
-5. **Beskeden om en ukendt sats nævner kun en udvej, feltet har** (`beskrivSatsmangler`). «Anden sats» nævnes for ferieydelsen og for
-   pension fra en liste, men ikke for fritvalg, og kun hvor satslisterne vises.
+6. **Beskeden om en ukendt sats nævner kun en udvej, feltet har** (`beskrivSatsmangler`), og kun hvor satslisterne vises.
 
 ## 5. Advarsler om arbejdsgiveren
 
@@ -168,7 +173,7 @@ får én samlet linje og en ring på hvert felt, der strider. Kun synlige felter
 
 - overenskomsten på listen er offentlig,
 - lønudviklingen følger «KRL satstabel» eller «KL-lønaftaler»,
-- ferietillægget er præcis en sats, et offentligt område har eller har haft (undtagen 1,50 %, som også forekommer privat),
+- ferietillægget er præcis en sats, et offentligt område har eller har haft (undtagen 1,50 og 2,00 %, som også forekommer privat),
 - pensionen er 17 % eller mere, eller
 - arbejdsstedets navn er offentligt.
 
@@ -183,8 +188,8 @@ får én samlet linje og en ring på hvert felt, der strider. Kun synlige felter
 Et privat navn på en offentlig arbejdsgiver eller med en offentlig overenskomst advarer også.
 
 1. **Navne tolkes ét sted** (`tolkArbejdsstedsnavn` i `src/domain/loen/arbejdsgiverNavn.ts`). Hele ord sammenlignes, og en selskabsform går
-   forud: «Region Sjælland Taxa ApS» er privat. En forening eller en fond siger intet om området, og det gør et offentligt navn efter «ved»,
-   «for» eller «af» heller ikke: «Studenterhuset ved Aarhus Universitet» er ikke nødvendigvis statsligt. Er
+   forud: «Region Sjælland Taxa ApS» er privat. Et interessentskab, en forening eller en fond siger intet, for et kommunalt fællesskab er ofte
+   et I/S. Det gør et offentligt navn efter «ved», «for» eller «af» heller ikke: «Studenterhuset ved Aarhus Universitet» er ikke nødvendigvis statsligt. Er
    «Arbejdsgiver» tomt, nævner linjen, hvad navnet tyder på; programmet udfylder ikke feltet.
 2. **En offentlig arbejdsgiver med en privat overenskomst, statistik eller manuel regulering giver ingen advarsel.** Det er almindeligt.
 3. **En fuldt korrekt sag må ikke have advarsler.** Hver regel testes derfor også på den nærmeste rigtige sag.
@@ -194,12 +199,12 @@ Et privat navn på en offentlig arbejdsgiver eller med en offentlig overenskomst
 | Situation | Håndtering |
 |---|---|
 | Lønrække over en skæringsdato | Deles ved datoen |
-| Sagens periode ligger før satserne | Brugeren angiver selv satsen, eller manglen nævnes med periode. Aldrig 0 % |
+| Sagens periode ligger før satserne | Brugeren angiver selv pensionen, eller manglen nævnes med periode. Aldrig 0 % |
 | Den valgte gruppe mangler en sats i en del af perioden | Spærrer med perioden. Hovedgruppens sats bruges aldrig i stedet |
 | Filen har en gruppe, programmet ikke kender | Værdien bevares, og satsen er en mangel |
 | Fra 2028 uden et kendt supplement, herunder uden overenskomst på listen | Spærrer. Den tidligere ordning fortsætter aldrig |
 | Overenskomsten skiftes til en offentlig | Feriesats og satsvalg ryddes, og den nye overenskomsts forvalg gælder. Lønnen bevares |
-| Skift af stilling eller erfaringstrin i perioden | Nyt ansættelsesforhold med den nye gruppe. Hjælpeteksten siger det |
+| Skift af stilling eller løngruppe i perioden | Nyt ansættelsesforhold med den nye gruppe. Hjælpeteksten siger det |
 | Tjenestemand | Pensionen følger ikke satserne. Hjælpeteksten ved overenskomsten siger det |
 | Fyldt 70 år, pensionskarens eller mange rådighedsvagter | «Beløb». Der er ingen aldersberegning og ingen ekstra lønkolonner |
 | Timelønnet i kommune eller region med en egen feriegodtgørelse under 15 % | Gul forklaring om 6. ferieuge og forhøjelsen |
@@ -218,15 +223,17 @@ Afgørelserne er bindende og genåbnes ikke uden ny viden.
 | 4 | Store Bededagstillægget stopper af sig selv | Kompensationen er lagt ind i ferietillægget |
 | 5 | Gemte sager med en offentlig overenskomst overgår tavst til reglerne | Ingen knap, besked, preflight eller gemt metode |
 | 6 | Ingen pension af sygeferiegodtgørelse | Der er ikke fundet hjemmel i aftalerne |
-| 7 | Det årlige bidrag lægges til fra 1. januar 2027 og afløser de 2,5 procentpoint for 6. ferieuge | Det er en opsparing til fridage, og optjeningen begynder da |
+| 7 | Det årlige bidrag lægges til fra 1. januar 2027 og afløser de 2,5 procentpoint for 6. ferieuge. Det indgår både i den løn, skadelidte har fået, og i den løn, skadelidte ville have fået, uanset hvordan lønudviklingen angives (`fritvalgsbidrag.ts`) | Tillæg regnes med, når de optjenes, og det sker løbende. Holder skadelidte fri for bidraget, falder den faktiske løn tilsvarende. En angivet månedsløn eller dagsløn og en manuel lønudvikling ændres ikke |
 | 8 | Seniorbidrag indgår ikke | – |
 | 9 | Satser med flere muligheder vælges på en liste, og programmet følger ændringerne | Satsen afhænger af stillingen, og kilderne dækker ikke alle perioder. En låst sats kunne derfor være forkert |
 | 10 | Lønnen er kun pensionsgivende eller ikke-pensionsgivende, og hver ydelse har kun én sats på ethvert tidspunkt | Programmet kan ikke vide, hvad lønnen består af (§3) |
 | 11 | Statsansatte under sygemelding følger nr. 2, selv om statens sats er én samlet ydelse | Samme juridiske princip |
 | 12 | RLTN-overenskomsten følger regionernes regler, som KL-overenskomsten følger kommunernes | Samme lønpakke med og uden overenskomsten |
-| 13 | En tom pension spærrer, også i gemte sager med KL- eller RLTN-overenskomsten | Næsten alle offentligt ansatte har pension |
+| 13 | En tom pension spærrer, også i gemte sager med KL- eller RLTN-overenskomsten, og et manglende ferietillæg spærrer også i Årsløn | Næsten alle offentligt ansatte har begge dele |
 | 14 | Advarslen om overenskomst og regulering går kun fra privat arbejdsgiver til offentligt grundlag | Den omvendte kombination er almindelig |
-| 15 | «KL-lønaftaler», «KRL satstabel» og statistik er hver især den eneste reguleringssats og anvendes på hele lønnen | `eo-snapshot-contract.md` §1.1 |
+| 15 | «KL-lønaftaler», «KRL satstabel» og statistik er hver især den eneste reguleringssats og anvendes på hele lønnen. Eneste undtagelse er nr. 7. Programmet advarer ikke om, at statistik eller lønaftaler kan være upræcise | `eo-snapshot-contract.md` §1.1 |
+| 16 | Satser, der ændrer sig med alder eller anciennitet, er ikke med: pædagogers pension efter 15 år og medhjælperes ordning fra 55 år. En sats, der kun gælder de første år, skifter ikke af sig selv | Brugeren bruger «Anden sats» eller manuel lønudvikling. Anciennitetstillæg efter skaden har sit eget felt |
+| 17 | Lønandele med deres egen pensionssats, fx aften-, nat- og weekendtillæg, omtales ikke og har ingen felter | Programmet skal være enkelt. Brugeren kan selv beregne en samlet månedsløn og angive den |
 
 ## 8. Forkastede løsninger
 
@@ -268,5 +275,6 @@ Afgørelserne er bindende og genåbnes ikke uden ny viden.
 - `src/__tests__/domain/loen/arbejdsgiverAdvarsler.test.ts` og `src/__tests__/domain/loen/arbejdsgiverNavn.test.ts` (§5)
 - `src/__tests__/domain/erstatningsopgoerelse/offentligLoenIndependentOracle.test.ts` (hele opgørelser regnet uden programmets
   kode og §7, nr. 15)
+- `src/__tests__/domain/erstatningsopgoerelse/fritvalgsbidragIForventetLoen.test.ts` (§7, nr. 7)
 - `src/__tests__/domain/aarsloen/aarsloenOffentligeRegler.test.ts` (Årsløn)
 - `src/__tests__/document/offentligeLoenpakkerDokumenter.test.ts` (PDF og Word mod siden og beviset)

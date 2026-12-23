@@ -6,6 +6,7 @@ import type { EditorLocation } from '../../../inputCore/editor/fieldEditorState'
 import type { FieldRef } from '../../../inputCore/fieldDescriptor';
 import type { FieldWarning } from '../../../inputCore/fieldWarning';
 import type { FieldIssue } from '../../../inputCore/inputIssue';
+import InfoTooltipIcon from '../InfoTooltipIcon';
 import { useFieldLabel } from '../../../inputCore/react/useFieldLabel';
 import type { Fritvalgsvalg } from '../../../data/offentligeLoenregler';
 import type { OffentligSatsvisning } from '../../../domain/loen/loenpakkeOversigt';
@@ -28,71 +29,83 @@ export type OffentligeSatsbindinger = Readonly<{
 export type Feltfeedback = Readonly<{ crossFieldIssue?: FieldIssue; warning?: FieldWarning }>;
 
 const PROCENTFELT_SX = { width: '100px' } as const;
+/** To satser på én linje, når der er plads. Noten hører til sit eget felt, så felterne flugter foroven. */
+const LINJE_SX = { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 5, rowGap: '4px', py: '2px' } as const;
 
-const Note = ({ children }: Readonly<{ children: React.ReactNode }>) => (
-  <Typography sx={{ fontSize: '13px', color: 'var(--color-text-secondary)', textAlign: 'right' }}>{children}</Typography>
+const Sats = ({ label, info, noter = [], children }: Readonly<{
+  label: string;
+  info?: string | undefined;
+  noter?: readonly string[];
+  children: React.ReactNode;
+}>) => (
+  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+    <Typography className="row--text" sx={{ whiteSpace: 'nowrap', lineHeight: '32px' }}>
+      {`${label}:`}
+      {info === undefined ? null : <InfoTooltipIcon title={info} />}
+    </Typography>
+    <Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{children}</Box>
+      {noter.map((note) => (
+        <Typography key={note} sx={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>{note}</Typography>
+      ))}
+    </Box>
+  </Box>
 );
 
-type SatsRowProps<TValg extends string> = Readonly<{
+type SatsfeltProps<TValg extends string> = Readonly<{
   label: string;
   visning: Satsfeltvisning;
   valg?: Binding<TValg>;
+  /** Listens bredde. Den åbne liste er så bred som sin længste tekst. */
+  listebredde?: number;
   procent: Binding<number>;
   feedbackFor: <T>(field: FieldRef<T>) => Feltfeedback;
 }>;
 
-const SatsRow = <TValg extends string>({ label, visning, valg, procent, feedbackFor }: SatsRowProps<TValg>): React.ReactElement => {
-  const noter = visning.slags === 'laast' ? [] : visning.noter;
+const Satsfelt = <TValg extends string>({ label, visning, valg, listebredde, procent, feedbackFor }: SatsfeltProps<TValg>): React.ReactElement => {
   const visProcentfelt = visning.slags === 'aabent' || (visning.slags === 'liste' && visning.visProcentfelt);
   return (
-    <Box className="row--label-right-hover" sx={noter.length === 0 ? undefined : { py: '2px' }}>
-      <Typography className="row--text">{`${label}:`}</Typography>
-      <Box className="row--label-right-hover__content">
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {visning.slags === 'liste' && valg !== undefined ? (
-              <ChoiceField<string>
-                // Listens værdier kommer fra satsvisningen; codecet afgør, hvilke af dem feltet kan gemme.
-                field={valg.field as FieldRef<string | undefined>}
-                location={valg.location}
-                name={valg.name}
-                width={500}
-                placeholder="Vælg sats..."
-                {...(visning.vist === undefined ? {} : { shownValue: visning.vist })}
-                {...feedbackFor(valg.field)}
-              >
-                {visning.muligheder.map(({ vaerdi, tekst }) => <MenuItem key={vaerdi} value={vaerdi}>{tekst}</MenuItem>)}
-              </ChoiceField>
-            ) : null}
-            {visProcentfelt ? (
-              <PercentField
-                field={procent.field}
-                location={procent.location}
-                name={procent.name}
-                {...feedbackFor(procent.field)}
-                sx={PROCENTFELT_SX}
-              />
-            ) : null}
-            {visning.slags === 'laast' ? (
-              <DerivedPercentField
-                value={visning.pct}
-                accessibleName={label}
-                infoTooltipText={visning.forklaring}
-                name={procent.name}
-                sx={PROCENTFELT_SX}
-              />
-            ) : null}
-          </Box>
-          {noter.map((note) => <Note key={note}>{note}</Note>)}
-        </Box>
-      </Box>
-    </Box>
+    <Sats label={label} info={visning.info} {...(visning.slags === 'laast' ? {} : { noter: visning.noter })}>
+      {visning.slags === 'liste' && valg !== undefined ? (
+        <ChoiceField<string>
+          // Listens værdier kommer fra satsvisningen; codecet afgør, hvilke af dem feltet kan gemme.
+          field={valg.field as FieldRef<string | undefined>}
+          location={valg.location}
+          name={valg.name}
+          width={listebredde}
+          placeholder="Vælg sats..."
+          {...(visning.vist === undefined ? {} : { shownValue: visning.vist })}
+          {...feedbackFor(valg.field)}
+        >
+          {visning.muligheder.map(({ vaerdi, tekst }) => <MenuItem key={vaerdi} value={vaerdi}>{tekst}</MenuItem>)}
+        </ChoiceField>
+      ) : null}
+      {visProcentfelt ? (
+        <PercentField
+          field={procent.field}
+          location={procent.location}
+          name={procent.name}
+          {...feedbackFor(procent.field)}
+          sx={PROCENTFELT_SX}
+        />
+      ) : null}
+      {visning.slags === 'laast' ? (
+        <DerivedPercentField
+          value={visning.pct}
+          accessibleName={label}
+          infoTooltipText={visning.forklaring}
+          name={procent.name}
+          sx={PROCENTFELT_SX}
+        />
+      ) : null}
+    </Sats>
   );
 };
 
 /**
- * Satsfelterne, når de offentlige lønregler gælder: én række pr. sats med liste, åbent felt eller låst værdi. Hvad hver række
- * viser, er afgjort i `domain/loen/satsvalg.ts`. Fælles for Lønindkomst, Årsløn og angivet løn.
+ * Satsfelterne, når de offentlige lønregler gælder: en liste, et åbent felt eller en låst værdi for hver sats, samlet på få
+ * linjer som ved en privat arbejdsgiver. Hvad hvert felt viser, er afgjort i `domain/loen/satsvalg.ts`. Fælles for
+ * Lønindkomst, Årsløn og angivet løn.
  */
 const OffentligeSatsfelter = ({ visning, bindinger, feedbackFor }: Readonly<{
   visning: OffentligSatsvisning;
@@ -103,26 +116,31 @@ const OffentligeSatsfelter = ({ visning, bindinger, feedbackFor }: Readonly<{
   const { satsfelter, storeBededag } = visning;
   return (
     <>
-      <SatsRow label="Arbejdsgivers pensionsbidrag" visning={satsfelter.pension} valg={bindinger.pensionSatsvalg} procent={bindinger.pensionPct} feedbackFor={feedbackFor} />
-      <SatsRow label="Fritvalg" visning={satsfelter.fritvalg} valg={bindinger.fritvalgSatsvalg} procent={bindinger.fritvalgPct} feedbackFor={feedbackFor} />
-      <SatsRow label={feriePctLabel} visning={satsfelter.ferieydelse} valg={bindinger.ferietillaegSatsvalg} procent={bindinger.feriePct} feedbackFor={feedbackFor} />
-      {bindinger.shSo === undefined ? null : (
-        <>
-          <SatsRow label="SH/SO-sats" visning={satsfelter.shSo} procent={bindinger.shSo.shSoPct} feedbackFor={feedbackFor} />
-          <Box className="row--label-right-hover">
-            <Typography className="row--text">Store Bededagstillæg:</Typography>
-            <Box className="row--label-right-hover__content">
-              <DerivedPercentField
-                value={storeBededag.pct}
-                accessibleName="Store Bededagstillæg"
-                {...(storeBededag.forklaring === undefined ? {} : { infoTooltipText: storeBededag.forklaring })}
-                name={bindinger.shSo.storeBededagName}
-                sx={PROCENTFELT_SX}
-              />
-            </Box>
-          </Box>
-        </>
-      )}
+      <Box className="row--label-right-hover">
+        <Box sx={LINJE_SX}>
+          <Satsfelt label="Arbejdsgivers pensionsbidrag" visning={satsfelter.pension} valg={bindinger.pensionSatsvalg} listebredde={260} procent={bindinger.pensionPct} feedbackFor={feedbackFor} />
+          <Satsfelt label="Fritvalg" visning={satsfelter.fritvalg} valg={bindinger.fritvalgSatsvalg} listebredde={240} procent={bindinger.fritvalgPct} feedbackFor={feedbackFor} />
+        </Box>
+      </Box>
+      <Box className="row--label-right-hover">
+        <Box sx={LINJE_SX}>
+          <Satsfelt label={feriePctLabel} visning={satsfelter.ferieydelse} valg={bindinger.ferietillaegSatsvalg} listebredde={260} procent={bindinger.feriePct} feedbackFor={feedbackFor} />
+          {bindinger.shSo === undefined ? null : (
+            <>
+              <Satsfelt label="SH/SO-sats" visning={satsfelter.shSo} procent={bindinger.shSo.shSoPct} feedbackFor={feedbackFor} />
+              <Sats label="Store Bededagstillæg">
+                <DerivedPercentField
+                  value={storeBededag.pct}
+                  accessibleName="Store Bededagstillæg"
+                  {...(storeBededag.forklaring === undefined ? {} : { infoTooltipText: storeBededag.forklaring })}
+                  name={bindinger.shSo.storeBededagName}
+                  sx={PROCENTFELT_SX}
+                />
+              </Sats>
+            </>
+          )}
+        </Box>
+      </Box>
     </>
   );
 };

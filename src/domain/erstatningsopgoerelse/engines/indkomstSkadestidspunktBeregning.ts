@@ -77,7 +77,9 @@ export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
   af: LoenindkomstAnsaettelsesforhold,
   entry: IncomeEmployerAmount,
   skadedato: ISODateString | null,
-  loenpakke: Loenpakke
+  loenpakke: Loenpakke,
+  /** Regner lønnen med det årlige fritvalgsbidrag, som det er denne dag (`regulering/fritvalgsbidrag.ts`). */
+  fritvalgsbidragPaa?: ISODateString
 ) => {
   const anvendtReguleringsdato = resolveReguleringsdatoFor(values, af, skadedato);
   const mode = af.tillaegAngivesSom;
@@ -94,7 +96,7 @@ export const resolveBeregningsperiodeEmployerAtReguleringsdato = (
     if (mode === 'beloeb') return baseSatser;
     if (erOffentligtLoenreguleret(af)) {
       const dato = anvendtReguleringsdato ?? values.tafBeregningsperiodeTil;
-      const satser = dato && resolveOffentligeSatserPaaDato(af, values.beregnesUdFra, loenpakke, dato);
+      const satser = dato && resolveOffentligeSatserPaaDato(af, values.beregnesUdFra, loenpakke, dato, fritvalgsbidragPaa);
       // Satskontrollen spærrer beregningen, når en sats mangler på datoen (`offentligeSatsmangler.ts`).
       if (!satser) throw new Error('Indkomsten før skaden kan ikke beregnes: en sats mangler');
       return satser;

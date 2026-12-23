@@ -445,6 +445,9 @@ export const renderOpgorelseSection = (ctx: OpgorelseSectionContext): void => {
     if (model.tabtArbejdsfortjeneste.ferieFravaerLinje) {
       safeAddWrappedText(model.tabtArbejdsfortjeneste.ferieFravaerLinje);
     }
+    if (model.tabtArbejdsfortjeneste.fritvalgsbidragslinje) {
+      safeAddWrappedText(model.tabtArbejdsfortjeneste.fritvalgsbidragslinje);
+    }
 
     // Præcis ÉN linjeafstand efter "Forventet indkomst"-introteksten, uanset hvad der følger.
     // Spacer'en udskydes: den udløses først af det første egentlige indhold (en segmentlinje

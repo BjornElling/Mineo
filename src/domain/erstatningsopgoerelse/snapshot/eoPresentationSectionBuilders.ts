@@ -2,6 +2,7 @@ import type { TafRangeMedTilstand } from '../engines/tafRanges';
 import { buildTilstandLinjer, formatTilstandSuffiks, type TilstandVirkning } from '../helpers/tafTilstandTekst';
 import { EET_KLAGE_FORBEHOLD_LINJE, resolveTafYdelsesforbeholdLinje } from '../helpers/tafForbehold';
 import type { ErstatningsopgoerelseValues, StamdataValues } from '../../../schemas/formSchemas';
+import { resolveFritvalgsbidragslinje } from '../engines/reguleringsPresentation';
 import { resolveStamdataDatoReference } from '../../policies/stamdataCalculations';
 import type { ISODateString } from '../../../types/branded';
 import { isoToDanish } from '../../../types/branded';
@@ -268,6 +269,7 @@ export const buildTabtArbejdsfortjenesteModel = (
       forbeholdLinjer: [],
       differencekravLinje: null,
       ferieFravaerLinje: null,
+      fritvalgsbidragslinje: null,
       tafPerioderLinjer: [],
       tilstandLinjer: [],
       harTafPerioder: false,
@@ -461,6 +463,7 @@ export const buildTabtArbejdsfortjenesteModel = (
     forbeholdLinjer,
     differencekravLinje,
     ferieFravaerLinje,
+    fritvalgsbidragslinje: resolveFritvalgsbidragslinje(tafMonetary.loenudvikling?.beregnedeSegmenter ?? []),
     tafPerioderLinjer,
     tilstandLinjer: buildTilstandLinjer(tafRanges, resolveTilstandVirkning(tafMonetary)),
     harTafPerioder,

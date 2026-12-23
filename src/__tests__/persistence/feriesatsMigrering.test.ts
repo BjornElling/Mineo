@@ -52,6 +52,14 @@ const manuelle = (af: PersistedLoenindkomstAnsaettelsesforhold) => af.loenudvikl
 const VERSIONER_FOER_FERIETILLAEG = PERSISTED_DATA_VERSION_HISTORY.slice(0, PERSISTED_DATA_VERSION_HISTORY.indexOf('3.19'));
 
 describe('omlægning af feriesatser ved løn under ferie', () => {
+  it('regner med 12,5 %, hvor overenskomstens egen sats allerede rummer 6. ferieuge, som før blev talt to gange', () => {
+    const overenskomst = { harOverenskomst: true, overenskomstId: 'laasesmedeoverenskomsten', loenPaaHelligdage: 'Almindelig løn' } as const;
+    const { af } = omlaeg(kort({ ...overenskomst, feriePct: 15 }));
+    expect(resolveAnvendtFeriesats(af, 'Beregningsperiode', 'feriegodtgoerelse')).toBe(12.5);
+    const uden = omlaeg(kort({ feriePct: 15 }));
+    expect(resolveAnvendtFeriesats(uden.af, 'Beregningsperiode', 'feriegodtgoerelse')).toBe(15);
+  });
+
   it.each([
     [12, 0.5, 'Nej'],
     [12.5, 1, 'Nej'],

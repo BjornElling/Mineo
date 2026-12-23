@@ -58,24 +58,15 @@ med supplement for ansatte med løn under ferie. **O** er læst i en færdig OK2
 
 ## 2. Ferietillæg i kommunerne
 
-Den samlede særlige feriegodtgørelse for grupper, der ikke er på programmets liste. Dem skriver brugeren under «Anden sats».
-
-| Overenskomst | Til 30.4.2024 | Fra 1.5.2024 |
-|---|---:|---:|
-| 78.01 | 2,05 | 2,58 |
-| 33.01, protokollat 1 (overenskomsten siger 1.4.2025, bilaget 1.5.2024) | 2,12 | 2,65 |
-| 30.01, 6.30.11 og maskinmestre på 40.41, alle på Frederiksberg | 2,25 | 2,78 |
-| 41.21, 41.41, 41.71, 53.01 og 75.01 | 2,35 | 2,88 |
-| 40.01, 5.40.01/6.40.01, 41.51, 40.31 og 41.01 i København/Frederiksberg samt 40.41 (kort- og landmåling; maskinmestre i København) | 2,45 | 2,98 |
+Alle satserne står i `klFaellesaftaler.ts`. Når en af disse overenskomster lægges ind, gælder:
 
 - Lærernes sats gælder også 50.62, 50.65, 50.72, 50.81 og 52.01. Satsen for 70.01 gælder også 70.21, 71.01 og 71.21, dog ikke kandidater.
 - Praktikanter og studerende i lønnet praktik får 12,50 % og en forhøjelse på 0,45 → 0,98 %.
 - På 40.41 afhænger satsen af stillingen. Der må derfor ikke være et forvalg.
+- 33.01, protokollat 1: Overenskomsten lader satsen stige 1. april 2025, bilaget til 05.11 allerede 1. maj 2024. Programmet følger bilaget.
 
 ## 3. Regioner og staten
 
-- Regionerne har højere ferietillæg for nogle grupper (2,15–2,95 % før 1. maj 2024). De kendes kun fra et bilag fra 2020, og nogle afhænger af
-  ansættelsestiden.
 - I regionerne giver pension over 15 %, der udbetales som løn, også særlig feriegodtgørelse. Det er uafklaret, om der også skal beregnes pension af beløbet.
 - Ingen regional eller statslig overenskomst er lagt ind med egne satser. Akademikeres pension er noteret til 20,57 % i regionerne og 18,07 % i
   staten (december 2026).
@@ -90,10 +81,10 @@ Programmet behandler dem som en mangel eller mærker satsen; ingen af dem må af
 | Får timelønnede 2,35 % i 2027? Aftalen nævner dem ikke | `klFaellesaftaler.ts` og `rltnFaellesaftaler.ts`, mærket `ikkeEntydigt` |
 | 70.01: grænsen for udbetaling som løn 1. april – 31. december 2027 | `70.01.ts`, uafklaret |
 | 70.01: psykomotoriske terapeuter fra 2028 (18,00 eller 19,00 %) | `70.01.ts`, uafklaret |
-| 70.01: kandidaters grænse 2022–2025 (16,40 eller 16,88 %) og ferietillæg i 2016 | `70.01.ts` og `klFaellesaftaler.ts`, uafklaret |
+| 70.01: kandidaters grænse 1. april 2022 – 31. marts 2024 (16,40 eller 16,88 %) | `70.01.ts`, uafklaret |
 | 73.01: timelønnede hjemmehjælpere, sygehjælpere m.fl. 1. april 2025 – 31. marts 2027 (OK24 siger 15,29 %, OK26 14,29 %) | Gruppen findes kun for månedslønnede |
 | Feriegodtgørelse til sygemeldte med løn under ferie fra 2028 | Spærrer i `klRegelsaetOpslag.ts` |
-| Statsligt timelønnede: bidrag fra 2027 og 2028 | `statFaellesaftaler.ts`, uafklaret |
+| Statsligt timelønnede: bidrag fra 2028 | `statFaellesaftaler.ts`, uafklaret |
 
 **Færdige OK26-tekster, der mangler:** 70.01, 31.01, 05.11, 05.12 og 05.17. Når de kommer, genaflæses de satser, der er mærket `forlig`.
 

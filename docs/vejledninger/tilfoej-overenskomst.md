@@ -17,7 +17,7 @@ Private og offentlige overenskomster har hver sin opskrift, fordi lønnen beregn
   direkte SFGG-satser (standard eller differentieret faglært/ufaglært × København/provins).
 - SFGG-ordningen (`sfggPolicy`): følger overenskomsten ferieloven med en referenceperiode (fx «4 uger»), eller
   har den en direkte SFGG-sats? Bortfalder SFGG under arbejdsgiverbetalt sygeløn?
-- Om SH-dage regnes med en afvigende sats (`shDageAlmindeligLoenRegel`: `fritvalgDelta`, `shSoDelta`,
+- Om SH-dage regnes med en afvigende sats (`shDageAlmindeligLoenRegel`: `fritvalgDelta`, `fritvalgDeltaFra`, `shSoDelta`,
   `shSoOverride`).
 - Om en af satserne allerede betaler 6. ferieuge (de fem feriefridage) – helt, eller kun når der ikke er almindelig løn på
   helligdage (`sjetteFerieuge`). Angiv bestemmelsen i en kommentar over feltet.

@@ -1,4 +1,5 @@
 import {
+  resolveFritvalgsbidragslinje,
   resolveReguleringsvaerdierLoenHeader,
   resolveReguleringTillaegsStigninger,
 } from '../../../../domain/erstatningsopgoerelse/engines/reguleringsPresentation';
@@ -544,6 +545,12 @@ export const renderReguleringSection = (ctx: ReguleringSectionContext): void => 
         : 'Regulering foretages på baggrund af den procentuelle udvikling i grundløn.';
       writer.addSectionSpacer();
       safeAddWrappedText(text);
+    }
+
+    const fritvalgsbidragslinje = resolveFritvalgsbidragslinje(perAnsaettelseSegments);
+    if (fritvalgsbidragslinje !== null) {
+      writer.addSectionSpacer();
+      safeAddWrappedText(fritvalgsbidragslinje);
     }
 
     if (ansaettelsesforhold.loenudviklingBeregningsgrundlag === 'KRL satstabel') {

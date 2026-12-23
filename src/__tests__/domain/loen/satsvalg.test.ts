@@ -15,7 +15,7 @@ const HK: Ejer = { harOverenskomst: true, overenskomstId: 'hk-kl-administration-
 const LAERER: Ejer = { harOverenskomst: true, overenskomstId: 'laerer-overenskomsten' };
 const KL: Ejer = { harOverenskomst: true, overenskomstId: 'kl-overenskomst' };
 const uden = (offentligtOmraade: 'Kommune' | 'Region' | 'Stat'): Ejer => ({ harOverenskomst: false, arbejdsgiver: 'Offentlig', offentligtOmraade });
-const DECEMBER_2026 = { dato: iso('2026-12-01'), til: iso('2026-12-31'), svar: 'Ja' } as const;
+const DECEMBER_2026 = { dato: iso('2026-12-01'), til: iso('2026-12-31'), svar: 'Ja', harLoenudvikling: true } as const;
 
 const felter = (ejer: Ejer, kontekst: Parameters<typeof resolveOffentligeSatsfelter>[1] = DECEMBER_2026): OffentligeSatsfelter => {
   const visning = resolveOffentligeSatsfelter(ejer, kontekst);
@@ -43,11 +43,11 @@ describe('satslisterne for en offentligt ansat', () => {
   it('viser overenskomstens forvalg med sats og gruppe', () => {
     const hk = felter(HK);
     expect([hk.pension, hk.fritvalg, hk.ferieydelse].map(vistTekst)).toEqual([
-      '17,00 % – grundløn trin 14–42', '0,00 % – går til pension', '2,48 % – de fleste, bl.a. HK, pædagoger og SOSU-personale',
+      '17,00 % – grundløn trin 14–42', '0,00 % – går til pension', '2,48 % (de fleste, bl.a. HK, pædagoger og SOSU-personale)',
     ]);
     const laerer = felter(LAERER);
     expect([laerer.pension, laerer.fritvalg, laerer.ferieydelse].map(vistTekst)).toEqual([
-      '17,30 % – lærere m.fl.', '1,64 % – udbetales som løn', '2,68 % – lærere',
+      '17,30 % – lærere m.fl.', '1,64 % – udbetales som løn', '2,68 % (lærere og ernæringsprofessionelle)',
     ]);
     // Hver gruppe viser sin egen sats, ikke den valgtes.
     expect(tekst(hk.pension, '30.11-trin-43-49')).toBe('18,71 % – grundløn trin 43–49');
@@ -73,16 +73,26 @@ describe('satslisterne for en offentligt ansat', () => {
     expect(tekst(felter(HK).fritvalg, 'udbetalesSomLoen')).toBe('2,00 % – udbetales som løn');
   });
 
-  it('åbner procentfeltet ved «Anden sats» og siger, hvad der skal skrives', () => {
-    const { pension, ferieydelse } = felter({ ...HK, pensionSatsvalg: 'andenSats', pensionPct: 19, ferietillaegSatsvalg: 'andenSats', feriePct: 1 });
-    expect(pension).toMatchObject({
-      vist: 'andenSats', visProcentfelt: true,
-      noter: [
-        'Angiv hele pensionsbidraget, også den del, der på lønsedlen kan stå som eget bidrag.',
-        'Satsen er den samme i alle perioder.',
-      ],
+  const HELE_BIDRAGET = 'Angiv hele pensionsbidraget, også den del, der på lønsedlen kan stå som eget bidrag.';
+
+  it('åbner procentfeltet ved «Anden sats» til pension og siger, hvad der skal skrives', () => {
+    const ejer: Ejer = { ...HK, pensionSatsvalg: 'andenSats', pensionPct: 19 };
+    expect(felter(ejer).pension).toMatchObject({
+      vist: 'andenSats',
+      visProcentfelt: true,
+      info: `${HELE_BIDRAGET}\nEr bidraget steget undervejs, kan stigningen angives med lønudviklingen «Manuelt angivet».`,
+      noter: ['Satsen er den samme i alle perioder.'],
     });
-    expect(ferieydelse).toMatchObject({
+    // Årsløn har ikke feltet «Lønudvikling».
+    expect(felter(ejer, { ...DECEMBER_2026, harLoenudvikling: false }).pension).toMatchObject({ info: HELE_BIDRAGET });
+  });
+
+  it('har ikke «Anden sats» til ferietillæg, men viser den sats, en sag allerede har', () => {
+    const muligheder = (ejer: Ejer) => liste(felter(ejer).ferieydelse).muligheder;
+    expect(muligheder(HK).some(({ vaerdi }) => vaerdi === 'andenSats')).toBe(false);
+    const tidligere: Ejer = { ...HK, feriePct: 1 };
+    expect(muligheder(tidligere).at(-1)).toEqual({ vaerdi: 'andenSats', tekst: '1,00 % (angivet i sagen)' });
+    expect(felter(tidligere).ferieydelse).toMatchObject({
       vist: 'andenSats', visProcentfelt: true, noter: ['Satsen er den samme i alle perioder til og med 31. december 2027.'],
     });
   });
@@ -91,18 +101,22 @@ describe('satslisterne for en offentligt ansat', () => {
     expect(liste(felter(KL).ferieydelse).vist).toBeUndefined();
     expect(liste(felter(uden('Kommune')).ferieydelse).vist).toBeUndefined();
     // Staten har én sats, så der er intet at vælge mellem.
-    expect(vistTekst(felter(uden('Stat')).ferieydelse)).toMatch(/^2,02 % – /);
+    expect(vistTekst(felter(uden('Stat')).ferieydelse)).toBe('2,02 % (alle statsansatte)');
   });
 
   it('har åbne felter til pension og fritvalg, hvor programmet ikke kender grupperne', () => {
     const { pension, fritvalg } = felter(uden('Region'));
-    expect(pension).toEqual({ slags: 'aabent', noter: ['Angiv hele pensionsbidraget, også den del, der på lønsedlen kan stå som eget bidrag.'] });
+    expect(pension).toEqual({
+      slags: 'aabent',
+      info: `${HELE_BIDRAGET}\nEr bidraget steget undervejs, kan stigningen angives med lønudviklingen «Manuelt angivet».`,
+      noter: ['Satsen er den samme i alle perioder.'],
+    });
     expect(fritvalg).toEqual({ slags: 'aabent', noter: [] });
   });
 
   it('viser feriegodtgørelsens grupper for en timelønnet, og et valg fra månedslønnen følger ikke med', () => {
     const { ferieydelse } = felter({ ...HK, ansaettelsesform: 'Timelønnet', ferietillaegSatsvalg: 'ferietillaeg-laerere' }, { ...DECEMBER_2026, svar: 'Nej' });
-    expect(vistTekst(ferieydelse)).toBe('15,45 % – de fleste timelønnede');
+    expect(vistTekst(ferieydelse)).toBe('15,45 % (de fleste timelønnede)');
     expect(liste(ferieydelse).muligheder.some(({ vaerdi }) => vaerdi === 'ferietillaeg-laerere')).toBe(false);
   });
 
@@ -116,25 +130,18 @@ describe('listerne for de øvrige kommunale faggrupper', () => {
   const paa = (dato: string) => ({ ...DECEMBER_2026, dato: iso(dato), til: iso(dato) });
 
   it.each([
-    // Kun pædagoger med 15 års beskæftigelse har pension over 15 %, der kan udbetales. De øvrige har intet at vælge.
-    ['paedagog', '15,00 % – pædagoger m.fl.', undefined, '2,48 % – de fleste, bl.a. HK, pædagoger og SOSU-personale'],
-    ['paedagogmedhjaelper', '14,16 % – pædagogmedhjælpere', '0,00 % – går til pension', '2,48 % – de fleste, bl.a. HK, pædagoger og SOSU-personale'],
-    ['sosu', '15,29 % – SOSU-hjælpere, SOSU-assistenter m.fl.', '0,00 % – går til pension', '2,48 % – de fleste, bl.a. HK, pædagoger og SOSU-personale'],
+    // Pædagogers pension er ikke over de 15 %, som den skal overstige, for at en del kan udbetales.
+    ['paedagog', '15,00 % – pædagoger m.fl.', undefined, '2,48 % (de fleste, bl.a. HK, pædagoger og SOSU-personale)'],
+    ['paedagogmedhjaelper', '14,16 % – pædagogmedhjælpere', '0,00 % – går til pension', '2,48 % (de fleste, bl.a. HK, pædagoger og SOSU-personale)'],
+    ['sosu', '15,29 % – SOSU-hjælpere, SOSU-assistenter m.fl.', '0,00 % – går til pension', '2,48 % (de fleste, bl.a. HK, pædagoger og SOSU-personale)'],
     // 15,00 %, hvoraf 0,34 % er løn, når den ansatte ikke har valgt andet.
-    ['sygeplejerske', '14,66 % – syge- og sundhedsplejersker', '0,34 % – udbetales som løn', '2,83 % – sygeplejersker m.fl., dog ikke kandidater'],
-    ['akademiker', '21,00 % – akademikere', '0,00 % – går til pension', '2,48 % – de fleste, bl.a. HK, pædagoger og SOSU-personale'],
+    ['sygeplejerske', '14,66 % – syge- og sundhedsplejersker', '0,34 % – udbetales som løn', '2,83 % (sygeplejersker, ergo- og fysioterapeuter, jordemødre m.fl. og deres ledere, dog ikke kandidater)'],
+    ['akademiker', '21,00 % – akademikere', '0,00 % – går til pension', '2,48 % (de fleste, bl.a. HK, pædagoger og SOSU-personale)'],
   ])('%s i december 2026', (navn, pension, fritvalg, ferietillaeg) => {
     const visning = felter(ejer(navn));
     expect([visning.pension, visning.ferieydelse].map(vistTekst)).toEqual([pension, ferietillaeg]);
     if (fritvalg === undefined) expect(visning.fritvalg).toMatchObject({ slags: 'laast', pct: 0 });
     else expect(vistTekst(visning.fritvalg)).toBe(fritvalg);
-  });
-
-  it('åbner fritvalget, når pædagogen har 15 års beskæftigelse', () => {
-    const visning = felter(ejer('paedagog', { pensionSatsvalg: '60.01-15-aar', fritvalgSatsvalg: 'udbetalesSomLoen' }));
-    expect([visning.pension, visning.fritvalg].map(vistTekst)).toEqual([
-      '15,00 % – pædagoger med 15 års beskæftigelse', '2,00 % – udbetales som løn',
-    ]);
   });
 
   it('følger dagen, hvor standarden skifter fra løn til pension', () => {
@@ -146,7 +153,7 @@ describe('listerne for de øvrige kommunale faggrupper', () => {
   it('kandidater på 70.01 får deres eget ferietillæg, men brugerens valg går forud', () => {
     const kandidat = ejer('sygeplejerske', { pensionSatsvalg: '70.01-kandidater' });
     expect(vistTekst(felter(kandidat).pension)).toBe('21,00 % – kandidater (protokollat 5)');
-    expect(vistTekst(felter(kandidat).ferieydelse)).toBe('2,48 % – kandidater i sundhedsfag (70.01, protokollat 5)');
+    expect(vistTekst(felter(kandidat).ferieydelse)).toBe('2,48 % (kandidater i sundhedsfag)');
     expect(vistTekst(felter({ ...kandidat, ferietillaegSatsvalg: 'ferietillaeg-70.01' }).ferieydelse)).toMatch(/^2,83 %/u);
   });
 
@@ -203,11 +210,11 @@ describe('låste felter har en værdi og en forklaring', () => {
   });
 
   it('forklarer Store Bededagstillægget med områdets egne datoer', () => {
-    expect(resolveOffentligStoreBededagForklaring(HK))
+    expect(resolveOffentligStoreBededagForklaring(HK, 'Ja'))
       .toBe('Gives kun fra 1. januar 2024 til 30. april 2024. Derefter indgår det i den særlige feriegodtgørelse.');
-    expect(resolveOffentligStoreBededagForklaring(uden('Stat')))
+    expect(resolveOffentligStoreBededagForklaring(uden('Stat'), 'Ja'))
       .toBe('Gives kun fra 1. januar 2024 til 31. marts 2024. Derefter indgår det i den særlige feriegodtgørelse.');
-    expect(resolveOffentligStoreBededagForklaring({ harOverenskomst: false, arbejdsgiver: 'Privat' })).toBeUndefined();
+    expect(resolveOffentligStoreBededagForklaring({ harOverenskomst: false, arbejdsgiver: 'Privat' }, 'Ja')).toBeUndefined();
   });
 });
 

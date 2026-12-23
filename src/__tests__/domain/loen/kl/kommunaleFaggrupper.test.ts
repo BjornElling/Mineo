@@ -57,9 +57,7 @@ describe('håndregnede facit', () => {
     // Pensionen er 15,00 % (5.400)
     ['pædagog, april 2025', '60.01', '2025-04-01', RASK, loen(36_000), 42_292.8],
     // 6.120 i pension + 15 % af 38.040 (5.706) + 1,48 % (532,80)
-    ['pædagog med 15 år, sygemeldt december 2026', '60.01', '2026-12-01', gruppe('60.01-15-aar', SYG), loen(36_000), 48_358.8],
     // De 2 % over 15 % (720) er løn: 15 % af 36.000 + 720 + 1.800
-    ['pædagog med 15 år, sygemeldt, pension over 15 % som løn', '60.01', '2026-12-01', somLoen(gruppe('60.01-15-aar', SYG)), loen(36_000), 48_430.8],
     // 5.400 + 15,45 % af 37.800 (5.840,10)
     ['pædagog, timelønnet december 2026', '60.01', '2026-12-01', TIMELOENNET, loen(36_000), 47_240.1],
     // 5.400 + 2,42 % (914,76) og 2,35 % (888,30) af 37.800
@@ -138,11 +136,6 @@ describe('pensionen dagen før og dagen efter hver skæringsdato', () => {
   it.each<[string, string, string, string]>([
     ['60.01-almindelig', '2022-04-01', 'ukendt', '14,42/0,00'],
     ['60.01-almindelig', '2025-04-01', '14,42/0,00', '15,00/0,00'],
-    ['60.01-15-aar', '2022-04-01', 'ukendt', '14,42/0,00'],
-    ['60.01-15-aar', '2025-04-01', '14,42/0,00', '17,00/0,00'],
-    ['60.01-15-aar', '2027-04-01', '17,00/0,00', '18,00/0,00'],
-    ['60.01-15-aar-mellemledere-specialister', '2025-04-01', 'ukendt', '15,00/0,00'],
-    ['60.01-15-aar-mellemledere-specialister', '2027-04-01', '15,00/0,00', '18,00/0,00'],
     ['61.01-medhjaelpere', '2024-04-01', 'ukendt', '13,72/0,41'],
     ['61.01-medhjaelpere', '2025-04-01', '13,72/0,41', '14,16/0,41'],
     ['61.01-medhjaelpere', '2026-01-01', '14,16/0,41', '14,16/0,00'],
@@ -151,20 +144,6 @@ describe('pensionen dagen før og dagen efter hver skæringsdato', () => {
     ['61.01-assistenter', '2025-04-01', '13,72/0,41', '14,16/0,41'],
     ['61.01-assistenter', '2026-01-01', '14,16/0,41', '14,16/0,00'],
     ['61.01-assistenter', '2027-04-01', '14,16/0,00', '15,91/0,00'],
-    ['61.01-medhjaelpere-55-pension', '2024-04-01', 'ukendt', '16,01/0,00'],
-    ['61.01-medhjaelpere-55-pension', '2025-04-01', '16,01/0,00', '16,45/0,00'],
-    ['61.01-medhjaelpere-55-pension', '2027-04-01', '16,45/0,00', '17,29/0,00'],
-    ['61.01-medhjaelpere-55-pension', '2028-01-01', '17,29/0,00', '15,00/0,00'],
-    ['61.01-assistenter-55-pension', '2024-04-01', 'ukendt', '16,01/0,00'],
-    ['61.01-assistenter-55-pension', '2025-04-01', '16,01/0,00', '16,45/0,00'],
-    ['61.01-assistenter-55-pension', '2027-04-01', '16,45/0,00', '17,79/0,00'],
-    ['61.01-assistenter-55-pension', '2028-01-01', '17,79/0,00', '15,50/0,00'],
-    ['61.01-medhjaelpere-55-dage', '2024-04-01', 'ukendt', '13,72/0,00'],
-    ['61.01-medhjaelpere-55-dage', '2025-04-01', '13,72/0,00', '14,16/0,00'],
-    ['61.01-medhjaelpere-55-dage', '2027-04-01', '14,16/0,00', '15,00/0,00'],
-    ['61.01-assistenter-55-dage', '2024-04-01', 'ukendt', '13,72/0,00'],
-    ['61.01-assistenter-55-dage', '2025-04-01', '13,72/0,00', '14,16/0,00'],
-    ['61.01-assistenter-55-dage', '2027-04-01', '14,16/0,00', '15,50/0,00'],
     ['73.01-sosu', '2022-04-01', 'ukendt', '14,29/1,29'],
     ['73.01-sosu', '2025-04-01', '14,29/1,29', '15,29/1,29'],
     ['73.01-sosu', '2026-01-01', '15,29/1,29', '15,29/0,00'],
@@ -215,10 +194,6 @@ describe('pensionen dagen før og dagen efter hver skæringsdato', () => {
   });
 
   it.each<[string, string, string, string]>([
-    ['60.01-15-aar', '2025-04-01', '14,42/0,00', '17,00/2,00'],
-    ['60.01-15-aar', '2027-04-01', '17,00/2,00', '18,00/3,00'],
-    ['60.01-15-aar', '2028-01-01', '18,00/3,00', '18,00/0,00'],
-    ['60.01-15-aar-mellemledere-specialister', '2027-04-01', '15,00/0,00', '18,00/3,00'],
     ['61.01-medhjaelpere', '2024-04-01', 'ukendt', '13,72/0,41'],
     ['61.01-medhjaelpere', '2026-01-01', '14,16/0,41', '14,16/0,41'],
     ['61.01-medhjaelpere', '2027-04-01', '14,16/0,41', '15,41/0,41'],
@@ -230,7 +205,8 @@ describe('pensionen dagen før og dagen efter hver skæringsdato', () => {
     ['70.01-sygeplejersker', '2028-01-01', 'ukendt', '16,00/0,00'],
     ['70.01-kandidater', '2018-04-01', 'ukendt', '18,30/1,90'],
     ['70.01-kandidater', '2022-04-01', '18,30/1,90', 'ukendt'],
-    ['70.01-kandidater', '2025-04-01', 'ukendt', '21,00/6,00'],
+    ['70.01-kandidater', '2024-04-01', 'ukendt', '18,78/2,38'],
+    ['70.01-kandidater', '2025-04-01', '18,78/2,38', '21,00/6,00'],
     ['31.01-akademikere', '2024-04-01', 'ukendt', '18,78/2,38'],
     ['31.01-akademikere', '2025-04-01', '18,78/2,38', '21,00/6,00'],
     ['31.01-akademikere', '2028-01-01', '21,00/6,00', '21,00/0,00'],
@@ -262,8 +238,7 @@ describe('de øvrige satser dagen før og dagen efter', () => {
   it.each<[string, Nummer, Ydelsesforhold, GaeldendeYdelse['art'], string, number | undefined, number | undefined]>([
     ['ferietillægget på 73.01', '73.01', RASK, 'saerligFeriegodtgoerelse', '2024-05-01', 1.95, 2.48],
     ['ferietillægget på 70.01', '70.01', RASK, 'saerligFeriegodtgoerelse', '2024-05-01', 2.3, 2.83],
-    ['kandidaternes ferietillæg bliver ukendt', '70.01', gruppe('70.01-kandidater'), 'saerligFeriegodtgoerelse', '2016-01-01', 2.3, undefined],
-    ['kandidaternes ferietillæg bliver kendt igen', '70.01', gruppe('70.01-kandidater'), 'saerligFeriegodtgoerelse', '2017-01-01', undefined, 1.95],
+    ['kandidaternes ferietillæg falder', '70.01', gruppe('70.01-kandidater'), 'saerligFeriegodtgoerelse', '2016-01-01', 2.3, 1.95],
     ['kandidaternes ferietillæg', '70.01', gruppe('70.01-kandidater'), 'saerligFeriegodtgoerelse', '2024-05-01', 1.95, 2.48],
     ['kandidaternes midlertidige tillæg begynder', '70.01', gruppe('70.01-kandidater'), 'midlertidigtLoentillaeg', '2027-04-01', undefined, 2.44],
     ['kandidaternes midlertidige tillæg ophører', '70.01', gruppe('70.01-kandidater'), 'midlertidigtLoentillaeg', '2028-01-01', 2.44, undefined],
@@ -305,11 +280,9 @@ describe('de øvrige satser dagen før og dagen efter', () => {
 describe('ukendte satser er en mangel, aldrig 0 %', () => {
   it.each<[string, Nummer, string, Ydelsesforhold, Satsmangel['felt'], Satsmangel['aarsag']]>([
     ['psykomotorisk terapeut fra 2028', '70.01', '2028-01-01', gruppe('70.01-psykomotoriske-terapeuter'), 'pension', 'uafklaret'],
-    ['kandidat i 2016', '70.01', '2016-06-01', gruppe('70.01-kandidater'), 'ferieydelse', 'uafklaret'],
     ['kandidat, der får pension som løn i 2023', '70.01', '2023-06-01', somLoen(gruppe('70.01-kandidater')), 'fritvalg', 'uafklaret'],
     ['sygeplejerske, der får pension som løn i juni 2027', '70.01', '2027-06-01', somLoen(RASK), 'fritvalg', 'uafklaret'],
     ['timelønnet hjemmehjælper', '73.01', '2026-06-01', gruppe('73.01-hjemmehjaelpere-mfl-maaned', TIMELOENNET), 'pension', 'ukendtGruppe'],
-    ['timelønnet pædagog med 15 år', '60.01', '2026-06-01', gruppe('60.01-15-aar', TIMELOENNET), 'pension', 'ukendtGruppe'],
     ['«Anden sats» på 70.01 uden valgt ferietillæg', '70.01', '2026-06-01', { ...RASK, pension: { valgt: ANDEN_SATS, egenSats: 12 } }, 'ferieydelse', 'ikkeValgt'],
   ])('%s', (_navn, nummer, dato, forhold, felt, aarsag) => {
     expect(mangler(nummer, dato, forhold)).toEqual([expect.objectContaining({ felt, aarsag })]);

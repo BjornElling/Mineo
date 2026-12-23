@@ -23,6 +23,8 @@ import { assertUniform } from './regulering/reguleringFormPrimitives';
 import { FORM_REGISTRY } from './regulering/reguleringFormRegistry';
 import type { FormKonsoliderContext, KildeReguleringsInterval, ResolvedStrategi } from './regulering/reguleringForm';
 import { buildReguleringOpslag, buildUreguleretOpslag, type ReguleringOpslag, type ReguleringOpslagSegment } from './regulering/reguleringOpslag';
+import { klLoenMedFritvalgsbidrag, medFritvalgsbidrag } from './regulering/reguleringsbevis';
+import { buildFritvalgsbidragsforloeb, type Fritvalgsbidragstrin } from './regulering/fritvalgsbidrag';
 import { resolveSfggSource, sfggKildeUsesReferenceperiode } from './sfggKilde';
 
 // =============================================================================
@@ -49,9 +51,7 @@ export const buildTafArbejdsdageSet = (
   values: TafCalculationValues,
   tafRanges: readonly IsoRange[]
 ): ReadonlySet<ISODateString> => {
-  return buildTafArbejdsdageSetFromRows(values.tafPerioder ?? [], values.ferieperioder ?? [], {
-    authoritativeRanges: tafRanges,
-  });
+  return buildTafArbejdsdageSetFromRows(values.tafPerioder ?? [], values.ferieperioder ?? [], tafRanges);
 };
 
 // Scanner hele sættet pr. kald (O(sæt)). Kaldes i segment-løkker, men sættet er præbygget (ikke
@@ -131,8 +131,18 @@ const resolveReguleringsStrategi = (
 };
 
 /** Reguleringsgrundlaget og den uafrundede enhedsløn for én lønpakke. */
-type Loenpakkegrundlag = Readonly<{ grundlag: ResolvedReguleringsgrundlag; baseLoen: number }>;
-type Loenpakkeberegning = Readonly<{ baseLoenRounded: number; opslag: ReguleringOpslag }>;
+type Loenpakkegrundlag = Readonly<{
+  grundlag: ResolvedReguleringsgrundlag;
+  baseLoen: number;
+  /** Se `fritvalgsbidrag.ts`. Tomt, når reguleringen selv rummer bidraget, eller ansættelsen ikke har det. */
+  fritvalgsbidrag?: readonly Fritvalgsbidragstrin[];
+}>;
+type Loenpakkeberegning = Readonly<{
+  baseLoenRounded: number;
+  opslag: ReguleringOpslag;
+  /** Opslagets segmenter med fritvalgsbidraget. Sygeferiegodtgørelsen læser opslaget uden, for bidraget giver ikke feriegodtgørelse. */
+  segmenter: readonly ReguleringOpslagSegment[];
+}>;
 
 /**
  * Opslagets segmenter i de givne perioder. Et KL-trin vises kun på det stykke, hvor trinnet indtræder; et stykke, der
@@ -149,6 +159,29 @@ const beskaerOpslagSegmenter = (
       ? segment.vaerdi
       : { ...segment.vaerdi, regulering: { ...segment.vaerdi.regulering, periodePct: undefined } },
   })));
+
+/** Lægger fritvalgsbidraget oven i formens regulering fra den dag, det gælder. */
+const laegFritvalgsbidragTil = (
+  segmenter: readonly ReguleringOpslagSegment[],
+  forloeb: readonly Fritvalgsbidragstrin[],
+): readonly ReguleringOpslagSegment[] => forloeb.length === 0 ? segmenter : forloeb.flatMap((trin) =>
+  beskaerOpslagSegmenter(segmenter, [trin]).map((segment): ReguleringOpslagSegment => {
+    if (trin.pct === 0) return segment;
+    const { vaerdi } = segment;
+    return {
+      ...segment,
+      vaerdi: {
+        ...vaerdi,
+        regulering: medFritvalgsbidrag(vaerdi.regulering, trin.pct),
+        ...(vaerdi.klKaedeloen === undefined ? {} : {
+          klKaedeloen: {
+            ...vaerdi.klKaedeloen,
+            reguleretLoenOre: klLoenMedFritvalgsbidrag(toKroner(vaerdi.klKaedeloen.reguleretLoenOre), trin.pct),
+          },
+        }),
+      },
+    };
+  })).sort((a, b) => a.fra.localeCompare(b.fra));
 
 type LoenudviklingOptions = Readonly<{
   tafRanges: readonly IsoRange[];
@@ -194,20 +227,18 @@ export const buildLoenudviklingBeregning = (
   // sygeferiegodtgørelsen skal kunne slå op i. TAF-beløbet nedenfor frasorterer først
   // bagefter de trin, der har mængde 0. Reguleringsbeviset følger det anvendte delta til alle visninger;
   // forløbet bærer kun de selvstændige kildeserier.
-  const buildPakke = ({ grundlag, baseLoen }: Loenpakkegrundlag): Loenpakkeberegning => {
+  const buildPakke = ({ grundlag, baseLoen, fritvalgsbidrag = [] }: Loenpakkegrundlag): Loenpakkeberegning => {
     if (!Number.isFinite(baseLoen) || baseLoen <= 0 || tafRanges.length === 0) {
       throw new Error('Loenudvikling kan ikke beregnes: mangler beregningsgrundlag');
     }
     const baseLoenRounded = roundKroner(baseLoen);
-    return {
+    const opslag = buildReguleringOpslag({
+      strategi: grundlag.strategiData,
       baseLoenRounded,
-      opslag: buildReguleringOpslag({
-        strategi: grundlag.strategiData,
-        baseLoenRounded,
-        tafRanges,
-        kildeDaekning: grundlag.kildeDaekning,
-      }),
-    };
+      tafRanges,
+      kildeDaekning: grundlag.kildeDaekning,
+    });
+    return { baseLoenRounded, opslag, segmenter: laegFritvalgsbidragTil(opslag.segmenter, fritvalgsbidrag) };
   };
 
   const buildLoensegment = (
@@ -290,14 +321,14 @@ export const buildLoenudviklingBeregning = (
     });
     const delvisPakke = delvis === undefined || delviseRanges.length === 0 ? undefined : buildPakke(delvis);
     const beregnedeSegmenter = delvisPakke === undefined
-      ? byg(standardPakke, standardPakke.opslag.segmenter)
+      ? byg(standardPakke, standardPakke.segmenter)
       : [
         ...byg(
           standardPakke,
-          beskaerOpslagSegmenter(standardPakke.opslag.segmenter, subtractIsoDateRanges(tafRanges, delviseRanges)),
+          beskaerOpslagSegmenter(standardPakke.segmenter, subtractIsoDateRanges(tafRanges, delviseRanges)),
           'uarbejdsdygtig'
         ),
-        ...byg(delvisPakke, beskaerOpslagSegmenter(delvisPakke.opslag.segmenter, delviseRanges), 'delvist-uarbejdsdygtig'),
+        ...byg(delvisPakke, beskaerOpslagSegmenter(delvisPakke.segmenter, delviseRanges), 'delvist-uarbejdsdygtig'),
       ].sort((a, b) => a.fra.localeCompare(b.fra));
 
     return {
@@ -417,17 +448,25 @@ export const buildLoenudviklingBeregning = (
     for (const employer of income.employers) {
       const ansaettelsesforhold = ansaettelser[employer.index];
       if (!ansaettelsesforhold) continue;
-      const resolvePakke = (loenpakke: Loenpakke): Loenpakkegrundlag => ({
-        grundlag: resolveGrundlag(ansaettelsesforhold, loenpakke),
+      const resolvePakke = (loenpakke: Loenpakke): Loenpakkegrundlag => {
+        const grundlag = resolveGrundlag(ansaettelsesforhold, loenpakke);
         // Grundlønnen bruger samme reguleringsdato-satser som visningen af «Indtægt før skadedatoen».
-        baseLoen: resolveBeregningsperiodeEmployerAtReguleringsdato(
+        const loenIPerioden = (fritvalgsbidragPaa?: ISODateString): number => resolveBeregningsperiodeEmployerAtReguleringsdato(
           values,
           ansaettelsesforhold,
           employer,
           isISODateString(stamdataValues.skadedato) ? stamdataValues.skadedato : null,
-          loenpakke
-        ).breakdown.samlet / divisor,
-      });
+          loenpakke,
+          fritvalgsbidragPaa
+        ).breakdown.samlet;
+        return {
+          grundlag,
+          baseLoen: loenIPerioden() / divisor,
+          fritvalgsbidrag: buildFritvalgsbidragsforloeb({
+            ansaettelsesforhold, strategi: grundlag.strategiData.strategi, tafRanges, loenMedBidragPaa: loenIPerioden,
+          }),
+        };
+      };
       const harToPakker = omregnesFeriesats(ansaettelsesforhold, values.beregnesUdFra);
       const modelForAf = buildFraPakker(
         resolvePakke(loenpakker.standard),

@@ -3,24 +3,25 @@
  *
  * Alle kendetegn står i {@link KENDETEGN}, så et nyt tilføjes ét sted. Hele ord sammenlignes uden hensyn til store og små
  * bogstaver. Navne, der kun ligner, fx «Kommunekemi» og «Region Taxa», rammes derfor ikke. Foreninger og fonde siger intet,
- * og et offentligt navn lige efter «ved», «for» eller «af» er en anden end arbejdsgiveren.
+ * og et offentligt navn lige efter «ved», «for» eller «af» er en anden end arbejdsgiveren. Et interessentskab siger heller
+ * intet, for kommunale fællesskaber er ofte I/S.
  */
 
 import type { OffentligtOmraade } from '../../data/offentligeLoenregler';
 
 const KENDETEGN: Readonly<Record<'Privat' | OffentligtOmraade, readonly string[]>> = {
-  Privat: ['A/S', 'ApS', 'I/S', 'K/S', 'P/S', 'IVS', String.raw`P\.M\.B\.A\.?`],
+  Privat: ['A/S', 'ApS', 'K/S', 'P/S', 'IVS', String.raw`P\.M\.B\.A\.?`],
   Kommune: ['Kommunes?'],
   Region: [
     String.raw`Region\s+(?:Hovedstaden|Sjælland|Østdanmark|Syddanmark|Midtjylland|Nordjylland)s?`,
-    String.raw`(?:Regions|Universitets)hospital\p{L}*`,
+    String.raw`(?:Regions|Universitets?)\s*hospital\p{L}*`,
     'Rigshospitalets?',
   ],
   Stat: [
     String.raw`\p{L}*ministeriets?`,
     // «Bestyrelsen» er ikke en styrelse.
     String.raw`\p{L}*(?<!be)styrelsens?`,
-    'Politi(?:ets?)?', 'Rigspolitiets?', 'Kriminalforsorgens?', 'Universitet(?:et)?s?',
+    'Politi(?:ets?)?', 'Rigspolitiets?', 'Kriminalforsorgens?', String.raw`Universitet(?:et)?s?(?!\s*hospital)`,
     // «Forsvaret for Naturen» er en forening.
     String.raw`Forsvarets?(?!\s+for(?!\p{L}))`,
   ],

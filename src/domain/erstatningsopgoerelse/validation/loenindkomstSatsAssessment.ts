@@ -11,7 +11,7 @@ import {
 } from '../../loen/feriePctYdelse';
 export { FERIE_PCT_ADVARSELSGRAENSE } from '../../loen/feriePctYdelse';
 import { erOffentligtLoenreguleret, harOverenskomstensFerieydelse, type OffentligLoenejer } from '../../loen/offentligeYdelserForSag';
-import { erFeriesatsBrugerens } from '../../loen/loenpakkeregler';
+import { erFeriesatsBrugerens, manglerOffentligtOmraade } from '../../loen/loenpakkeregler';
 import { resolveTimeloennetFeriesatsAdvarsel } from '../../loen/satsvalg';
 import { erFeriePctPaakraevet, feriePctManglerBesked } from '../../loen/feriePctKrav';
 import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
@@ -25,7 +25,9 @@ import {
   resolveFeriesatsSvar,
 } from '../helpers/eoInputRelevance';
 import { TILLAEG_ANGIVES_SOM } from '../../../types/loen';
-import { erLoenindkomstSatsTabelAktiv } from '../helpers/loenindkomstSatsTabel';
+import { erLoenindkomstSatsTabelAktiv, sortDateredeSatsRaekker } from '../helpers/loenindkomstSatsTabel';
+import { harDageMedFeriegodtgoerelse, type LoenpakkeFordelingInput } from '../helpers/loenpakke';
+import { getDayBeforeIso } from '../../../utils/isoDateHelpers';
 import { isLoenindkomstSatsRowEmpty } from '../helpers/rowEmpty';
 
 /**
@@ -84,13 +86,14 @@ type FeriePctRequirementInput = Pick<
  * «Skal feriegodtgørelsen være udfyldt?» for ét ansættelsesforhold – den fælles regel med Årsløn
  * (`domain/loen/feriePctKrav.ts`). Beløb-tilstand angiver tillæggene som beløb i tabellen, så det skjulte
  * procentfelt hverken markeres eller blokerer dér. EO omregner altid satsen, mens skadelidte er uarbejdsdygtig (regel 3).
- * En offentligt ansats overenskomst kan selv give ferieydelsen; så er feltet ikke nødvendigt.
+ * En offentligt ansats overenskomst kan selv give ferieydelsen; så er feltet ikke nødvendigt. Mangler «Offentligt område»,
+ * kan satslisten endnu ikke give satsen, og området har sin egen linje (`helpers/manglendeLoenregelsvar.ts`).
  */
 export const isFeriePctPaakraevet = (
   af: FeriePctRequirementInput,
   beregnesUdFra: ErstatningsopgoerelseValues['beregnesUdFra'],
 ): boolean =>
-  !harOverenskomstensFerieydelse(af, resolveFeriesatsSvar({ beregnesUdFra }, af)) && erFeriePctPaakraevet({
+  !manglerOffentligtOmraade(af) && !harOverenskomstensFerieydelse(af, resolveFeriesatsSvar({ beregnesUdFra }, af)) && erFeriePctPaakraevet({
     satserErIBrug: af.tillaegAngivesSom !== TILLAEG_ANGIVES_SOM.BELOEB,
     loenraekker: af.indtaegtsoplysningerTableData ?? [],
     satsenOpgoeresSomFeriegodtgoerelse: true,
@@ -106,17 +109,20 @@ export type EoFeriesatsFund = Readonly<{ kind: 'deviation' | 'unusual'; message:
  * Med løn under ferie er satsen et ferietillæg, som programmet selv omregner. En sats på 12 % eller mere er derfor en
  * feriegodtgørelse skrevet i det forkerte felt, og omregningen ville tælle den med to gange. Uden løn under ferie er
  * satsen feriegodtgørelsen, og en sats under 12 % modsiger svaret. Begge dele er rødt.
- * Uden et svar omregnes satsen ikke, og programmet ved ikke, hvad der er rigtigt; så advares der kun.
+ * Uden et svar omregnes satsen ikke. Så advares der kun, og kun om et ferietillæg på dage, hvor lønnen skal have
+ * feriegodtgørelse (`kunFerietillaeg`).
  * Satser over 25 % er feltets egen røde grænse (descriptoren), så de når ikke hertil.
  *
  * Offentligt ansattes satser er højere end de private, så dér henviser beskederne til satslisten, og 1 % giver en advarsel.
  *
  * @param svar Hvad satsen er (`resolveFeriesatsSvar`).
+ * @param kunFerietillaeg Er skadelidte delvist uarbejdsdygtig i hele den periode, satsen dækker? Så er et ferietillæg rigtigt.
  */
 export const vurderEoFeriesats = (
   feriePct: number,
   svar: 'Ja' | 'Nej' | undefined,
   offentligeRegler: boolean,
+  kunFerietillaeg = false,
 ): EoFeriesatsFund | undefined => {
   const erFerietillaeg = resolveFerieYdelse(feriePct) === 'ferietillaeg';
   const navngivetSats = `${ferieYdelseNavn(feriePct)} på ${formatPercent(feriePct)}`;
@@ -141,6 +147,10 @@ export const vurderEoFeriesats = (
       : undefined;
   }
   if (erFerietillaeg) {
+    if (svar === undefined && kunFerietillaeg) {
+      const manglendeForhoejelse = offentligeRegler ? resolveManglendeForhoejelseAdvarsel(feriePct) : undefined;
+      return manglendeForhoejelse === undefined ? undefined : { kind: 'unusual', message: manglendeForhoejelse };
+    }
     return svar === 'Nej'
       ? {
         kind: 'deviation',
@@ -179,6 +189,8 @@ export const assessLoenindkomstSatser = (
      * ansættelsesforholdets faste felt (`undefined`).
      */
     feriePctHarFeltfejl?: (satsRaekkeId: string | undefined) => boolean;
+    /** Sagen, som afgør, hvilken feriesats satstabellens rækker skal have. */
+    sag: LoenpakkeFordelingInput;
   }>,
 ): readonly SatsFinding[] => {
   if (af.tillaegAngivesSom === TILLAEG_ANGIVES_SOM.BELOEB) return [];
@@ -198,7 +210,7 @@ export const assessLoenindkomstSatser = (
       severity: kind === 'unusual' ? 'warning' as const : 'error' as const,
       ...(satsRaekkeId === undefined ? {} : { satsRaekkeId }),
     });
-  const vurder = (feriePct: number | undefined, satsRaekkeId: string | undefined): SatsFinding | undefined => {
+  const vurder = (feriePct: number | undefined, satsRaekkeId: string | undefined, kunFerietillaeg = false): SatsFinding | undefined => {
     if (feriePct === undefined) {
       if (options.feriePctHarFeltfejl?.(satsRaekkeId) === true) return undefined;
       if (!isFeriePctPaakraevet(af, options.beregnesUdFra)) return undefined;
@@ -209,7 +221,7 @@ export const assessLoenindkomstSatser = (
         })
         : finding(feriePctManglerBesked(label), 'missing', satsRaekkeId);
     }
-    const fund = vurderEoFeriesats(feriePct, svar, erOffentligtLoenreguleret(af));
+    const fund = vurderEoFeriesats(feriePct, svar, erOffentligtLoenreguleret(af), kunFerietillaeg);
     if (fund !== undefined) return finding(fund.message, fund.kind, satsRaekkeId);
     const advarsel = resolveTimeloennetFeriesatsAdvarsel(af, feriePct);
     return advarsel === undefined ? undefined : finding(advarsel, 'unusual', satsRaekkeId);
@@ -218,10 +230,21 @@ export const assessLoenindkomstSatser = (
   // Ved angivet løn står feriesatsen i hver satsrække; hver række er et komplet sæt, så hver række vurderes. En helt
   // tom række er den tomme indtastningsrække og ikke en manglende sats.
   if (erLoenindkomstSatsTabelAktiv(options.beregnesUdFra)) {
-    return Object.freeze((af.loenindkomstSatsTableData ?? [])
+    const raekker = af.loenindkomstSatsTableData ?? [];
+    const daterede = sortDateredeSatsRaekker(raekker);
+    // En række uden dato har ingen kendt periode og vurderes som en feriegodtgørelse.
+    const kunFerietillaegFor = (raekkeId: string): boolean => {
+      const index = daterede.findIndex(({ row }) => row.id === raekkeId);
+      if (index === -1) return false;
+      const naeste = daterede[index + 1];
+      return !harDageMedFeriegodtgoerelse(
+        options.sag, daterede[index].startDato, naeste === undefined ? undefined : getDayBeforeIso(naeste.startDato),
+      );
+    };
+    return Object.freeze(raekker
       .filter((row) => !isLoenindkomstSatsRowEmpty(row))
       .flatMap((row) => {
-        const fund = vurder(row.feriePct, row.id);
+        const fund = vurder(row.feriePct, row.id, kunFerietillaegFor(row.id));
         return fund === undefined ? [] : [fund];
       }));
   }

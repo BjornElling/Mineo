@@ -101,7 +101,7 @@ export function useLoenindkomstViewModel({ eoValues, eoErrors, stamdataValues }:
       if (manglerLoenraekkerneSatser(eoValues, employment) || findManglendeLoenregelsvarFor(eoValues, employment) !== undefined) {
         mangler.add(employment.id);
       }
-      const fund = assessLoenindkomstSatser(employment, { beregnesUdFra: eoValues.beregnesUdFra });
+      const fund = assessLoenindkomstSatser(employment, { beregnesUdFra: eoValues.beregnesUdFra, sag: eoValues });
       for (const finding of fund) {
         if (finding.kind === 'missing') {
           // En manglende feriesats blokerer i «Fejl og advarsler» uden selv at få en ring.

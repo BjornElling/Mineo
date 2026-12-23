@@ -21,7 +21,7 @@ import {
   type OffentligLoenejer,
   type SatsmangelIPeriode,
 } from '../loen/offentligeYdelserForSag';
-import { hasIndtastetLoenoplysninger } from '../standardLoen/loenoplysningerInput';
+import { harLoenIRaekken, hasIndtastetLoenoplysninger } from '../standardLoen/loenoplysningerInput';
 import { beregnAarsloenLoenpakke, type AarsloenLoenpakke, type AarsloenRaekkeandel } from './aarsloenLoenpakke';
 import { parseAarsloenRowInterval } from './aarsloenRowInterval';
 import { erAarsloenSjetteFerieugeISatsen, resolveAarsloenFuldLoenUnderFerie } from '../policies/aarsloenPolicy';
@@ -130,7 +130,9 @@ export const resolveAarsloenLoenregler = (values: AarsloenValues): AarsloenLoenr
   // Med en overenskomst gælder satserne på reguleringsdatoen for alle rækker. Ellers gælder satserne på rækkens egne dage,
   // og en række uden en brugbar periode følger tabellens seneste dag.
   const satsdato = values.tillaegAngivesSom === 'overenskomst' ? resolveAarsloenSatsdato(values.reguleringsdato) : undefined;
-  const intervaller = values.tableData.flatMap((row) => intervalFor(row) ?? []);
+  // En række uden løn bruger ingen satser og må ikke spærre, fordi satserne ikke kendes i dens periode.
+  const raekkerMedLoen = values.tableData.filter(harLoenIRaekken);
+  const intervaller = (raekkerMedLoen.length > 0 ? raekkerMedLoen : values.tableData).flatMap((row) => intervalFor(row) ?? []);
   const faelles = satsdato ?? (values.tillaegAngivesSom === 'overenskomst'
     ? undefined
     : intervaller.map(({ til }) => til).sort().at(-1));

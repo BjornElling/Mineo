@@ -18,12 +18,10 @@ import type { TafRangeMedTilstand } from '../engines/tafRanges';
 import type { Calculable, LoenudviklingSegment } from '../shared/eoTypes';
 import type { MoneyOre } from '../../money/money';
 import type { OevrigeKravCanonicalInput } from './eoPresentationModel';
-import { isKlNulbasis, reguleringsbevisSchema } from '../engines/regulering/reguleringsbevis';
-import { roundReguleringDeltaPct } from '../engines/reguleringFormulaUtils';
+import { isKlNulbasis, klLoenMedFritvalgsbidrag, reguleringsbevisSchema, resolveAnvendtDeltaPct } from '../engines/regulering/reguleringsbevis';
 import { beregnPakkevaerdi } from '../../loen/loenpakkeregler';
 import { segmentAmountOre } from '../engines/loenudviklingBeregning';
 import { isWithinTolerance } from '../../../utils/numberComparison';
-import { roundByMethod } from '../../../utils/rounding';
 
 const isoDateSchema = isoDateString;
 
@@ -61,9 +59,7 @@ const loenudviklingSegmentSchema = z.discriminatedUnion('kind', [
   const bevis = segment.regulering;
   if (bevis) {
     const rawFactor = isKlNulbasis(bevis) ? 1 : bevis.periodValue / bevis.referenceValue;
-    const expectedDeltaPct = bevis.kind === 'klLoenaftaler'
-      ? roundByMethod(bevis.rawDeltaPct, 8, 'halfAwayFromZero')
-      : roundReguleringDeltaPct(bevis.rawDeltaPct);
+    const expectedDeltaPct = resolveAnvendtDeltaPct(bevis);
     const componentsMatch = (!bevis.referenceComponents || isWithinTolerance(beregnPakkevaerdi(bevis.referenceComponents), bevis.referenceValue))
       && (!bevis.periodComponents || isWithinTolerance(beregnPakkevaerdi(bevis.periodComponents), bevis.periodValue));
     const wageDisplayMatches = (baseValue: number | undefined, supplement: number | undefined, components: typeof bevis.periodComponents): boolean =>
@@ -74,7 +70,7 @@ const loenudviklingSegmentSchema = z.discriminatedUnion('kind', [
     const klLoenMatch = bevis.kind !== 'klLoenaftaler' || (
       segment.reguleretLoenOre !== undefined
       && bevis.referenceValue === toKroner(unitLoenOre)
-      && bevis.periodValue === toKroner(segment.reguleretLoenOre)
+      && klLoenMedFritvalgsbidrag(bevis.periodValue, bevis.fritvalgsbidragPct) === segment.reguleretLoenOre
     );
     if (!componentsMatch || !sourceWageMatches || !klLoenMatch || rawFactor !== bevis.rawFactor
       || !isWithinTolerance((rawFactor - 1) * 100, bevis.rawDeltaPct)

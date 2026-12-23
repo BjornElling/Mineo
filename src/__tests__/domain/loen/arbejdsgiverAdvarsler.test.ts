@@ -68,8 +68,10 @@ describe('angivet som privat, men oplysningerne peger på en offentlig', () => {
     ['et kommunalt ferietillæg', { egneSatser: [{ ferietillaegPct: 2.48 }] }, 'feriePct',
       'ferietillægget på 2,48 % er en kommunal sats.', { egneSatser: [{ ferietillaegPct: 2.47 }] }],
     ['et statsligt ferietillæg', { egneSatser: [{ ferietillaegPct: 2.02 }] }, 'feriePct',
-      // 1,50 % har staten også haft, men satsen forekommer lige så ofte privat.
-      'ferietillægget på 2,02 % er en statslig sats.', { egneSatser: [{ ferietillaegPct: 1.5 }] }],
+      // 1,50 % har staten også haft, og regionernes specialarbejdere har haft 2 %, men satserne forekommer lige så ofte privat.
+      'ferietillægget på 2,02 % er en statslig sats.', { egneSatser: [{ ferietillaegPct: 1.5 }, { ferietillaegPct: 2 }] }],
+    ['ferietillægget for en enkelt faggruppe', { egneSatser: [{ ferietillaegPct: 3.39 }] }, 'feriePct',
+      'ferietillægget på 3,39 % er en regional sats.', { egneSatser: [{ ferietillaegPct: 3.38 }] }],
     ['pension på et offentligt niveau', { egneSatser: [{ pensionPct: 17 }] }, 'pensionPct',
       'pensionen på 17,00 % er på et offentligt niveau.', { egneSatser: [{ pensionPct: 16.99 }] }],
   ])('%s', (_navn, patch, felt, led, naermesteRigtige) => {

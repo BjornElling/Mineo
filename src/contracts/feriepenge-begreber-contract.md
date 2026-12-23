@@ -4,7 +4,7 @@
 **Type:** Tværgående kontrakt
 **Prioritet:** Sideordnet de øvrige tværgående kontrakter. Begrænser enhver domænekontrakt, der producerer
 brugervendt tekst om ferieydelser – herunder `aarsloen-contract.md` og erstatningsopgørelsens kontrakter.
-**Senest verificeret mod kode:** 2026-12-22
+**Senest verificeret mod kode:** 2026-12-23
 
 ---
 
@@ -102,6 +102,8 @@ angivet»), som er satsen fra en senere dato (`src/domain/erstatningsopgoerelse/
    værdi, en tidligere gemt sats på 12 % kan blive til (`schema-evolution.md` §3.1b).
    En feriegodtgørelse i feltet «Ferietillæg» er rød, fordi omregningen ellers ville regne den med to gange. Det gælder også
    over 25 %, hvor beskeden er den samme.
+   Uden et svar er en sats under 12 % kun gul, når skadelidte er fuldt uarbejdsdygtig i mindst en del af den periode, satsen dækker
+   (`harDageMedFeriegodtgoerelse`). Ellers er et ferietillæg rigtigt, og advarslen ville være misvisende.
    For offentligt ansatte henviser beskeden til satslisten i stedet for «typisk 1 %», og et ferietillæg på præcis 1 % er gult, fordi det
    forhøjede ferietillæg så mangler (`resolveManglendeForhoejelseAdvarsel`). Det gælder også Årsløn og satserne ved angivet løn.
 4. **Skiftes svaret, ændres den indtastede sats ikke.** Strider den mod det nye svar, bliver den rød. En tavs omregning

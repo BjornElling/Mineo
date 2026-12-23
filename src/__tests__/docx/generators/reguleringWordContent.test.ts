@@ -79,7 +79,9 @@ describe('regulering → Word-indhold', () => {
   });
 
   it('viser den timelønnedes hele pension og den månedslønnedes delte, og forklarer løntrinnet på 70.01', async () => {
-    const skriv = async (overenskomstId: string, ansaettelsesform: 'Månedslønnet' | 'Timelønnet') => {
+    const skriv = async (
+      overenskomstId: string, ansaettelsesform: 'Månedslønnet' | 'Timelønnet', egnePct: Readonly<{ pensionSatsvalg?: string; pensionPct?: number }> = {},
+    ) => {
       const { documentXml } = await renderWordDocument((session) => generateReguleringDocument(session, {
         overenskomstLabel: 'Overenskomsten',
         loenudviklingBasis: 'Overenskomst',
@@ -90,7 +92,7 @@ describe('regulering → Word-indhold', () => {
         offentligLoenType: 'Månedsløn',
         offentligLoenTrin: 30,
         offentligLoenGruppe: 1,
-        offentligeSatsvalg: { ansaettelsesform },
+        offentligeSatsvalg: { ansaettelsesform, ...egnePct },
         visBrevhoved: false,
       }));
       return xmlToPlainText(documentXml);
@@ -100,6 +102,9 @@ describe('regulering → Word-indhold', () => {
     const time = await skriv('sosu-overenskomsten', 'Timelønnet');
     expect(time).toContain('15,29 %');
     expect(time).not.toContain('Fritvalg');
+    const egenSats = await skriv('sosu-overenskomsten', 'Månedslønnet', { pensionSatsvalg: 'andenSats', pensionPct: 16.11 });
+    expect(egenSats).toContain('AG-pension');
+    expect(egenSats).toContain('16,11 %');
 
     const EGNE_TRIN = 'Overenskomsten har sine egne løntrin.';
     expect(await skriv('sygeplejerske-overenskomsten', 'Månedslønnet')).toContain(EGNE_TRIN);

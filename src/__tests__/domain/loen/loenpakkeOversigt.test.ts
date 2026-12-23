@@ -144,7 +144,7 @@ describe('«Sådan beregnes lønnen»', () => {
   });
 
   it('følger med satsfelterne, som kan vises uden en oversigt', () => {
-    const kontekst = { ...DECEMBER_2026, til: undefined };
+    const kontekst = { ...DECEMBER_2026, til: undefined, harLoenudvikling: true };
     const uafklaret = resolveOffentligSatsvisning({ harOverenskomst: true, overenskomstId: 'kl-overenskomst' }, kontekst);
     expect(uafklaret?.satsfelter.ferieydelse).toMatchObject({ slags: 'liste', vist: undefined });
     expect(uafklaret?.oversigt).toBeUndefined();

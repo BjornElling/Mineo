@@ -124,11 +124,6 @@ describe('validering af regelsæt og områder', () => {
       /to satser for samme ansættelsesform/,
     ],
     [
-      'en grænse, der først kendes efter den dag, valget er indført',
-      medLaerer({ fritvalg: { ...TAERSKEL, indfoert: iso('2024-03-31') } }),
-      /kendt fra den dag, valget er indført/,
-    ],
-    [
       'en standard, der skifter til sig selv',
       medLaerer({ fritvalg: { ...TAERSKEL, forvalgSkifter: { fraOgMed: iso('2026-01-01'), til: 'gaarTilPension' } } }),
       /skifter ikke/,
@@ -169,9 +164,9 @@ describe('programmets data', () => {
       '50.01-laerere', '50.01-93-gruppen', '50.01-erhvervsvejledere',
       '30.11-trin-14-42', '30.11-trin-43-49', '30.11-uu-vejledere', '30.11-forsorgshjem-ledere', '30.11-overfoert-stat-lav',
       '30.11-overfoert-stat-hoej', '30.11-edb-ii', '30.11-edb-iii', '30.11-grafisk', '30.11-elever',
-      '60.01-almindelig', '60.01-15-aar', '60.01-15-aar-mellemledere-specialister',
-      '61.01-medhjaelpere', '61.01-assistenter', '61.01-medhjaelpere-55-pension', '61.01-assistenter-55-pension',
-      '61.01-medhjaelpere-55-dage', '61.01-assistenter-55-dage',
+      '60.01-almindelig',
+      '61.01-medhjaelpere', '61.01-assistenter',
+     
       '73.01-sosu', '73.01-hjemmehjaelpere-mfl-maaned',
       '70.01-sygeplejersker', '70.01-psykomotoriske-terapeuter', '70.01-fodterapeuter', '70.01-oekonomaer',
       '70.01-ernaering-diaetister', '70.01-ernaering-eget-valg', '70.01-ernaeringsassistenter', '70.01-kostfagligt-eneansvarlige',
@@ -181,8 +176,14 @@ describe('programmets data', () => {
     expect(ferieydelsesgrupper.map(({ id }) => id).sort()).toEqual([
       '70.01-paragraf-24-forhoejelse', '70.01-timeloen-forhoejelse',
       'faelles-paragraf-24-forhoejelse', 'faelles-timeloen-forhoejelse',
-      'ferietillaeg-70.01', 'ferietillaeg-70.01-kandidater', 'ferietillaeg-laerere', 'ferietillaeg-standard',
-      'rltn-ferietillaeg-standard', 'rltn-paragraf-24-forhoejelse', 'rltn-timeloen-forhoejelse',
+      'ferietillaeg-70.01', 'ferietillaeg-70.01-kandidater', 'ferietillaeg-beredskab', 'ferietillaeg-frederiksberg',
+      'ferietillaeg-handicapledsagere', 'ferietillaeg-koebenhavn', 'ferietillaeg-laerere', 'ferietillaeg-rengoering',
+      'ferietillaeg-specialarbejdere', 'ferietillaeg-standard',
+      'rltn-ferietillaeg-betjente', 'rltn-ferietillaeg-fotografer', 'rltn-ferietillaeg-laerere', 'rltn-ferietillaeg-neurofysiologi',
+      'rltn-ferietillaeg-piccoloer', 'rltn-ferietillaeg-rengoering', 'rltn-ferietillaeg-servicemedarbejdere',
+      'rltn-ferietillaeg-specialarbejdere', 'rltn-ferietillaeg-standard', 'rltn-ferietillaeg-sundhed-10-aar',
+      'rltn-ferietillaeg-sundhed-7-aar', 'rltn-ferietillaeg-sundhed-8-aar', 'rltn-ferietillaeg-sundhed-alle',
+      'rltn-paragraf-24-forhoejelse', 'rltn-timeloen-forhoejelse', 'rltn-yngre-laeger-forhoejelse',
       'stat-ferietillaeg', 'stat-paragraf-16-valg', 'stat-timeloennet',
     ]);
   });
@@ -202,15 +203,8 @@ describe('programmets data', () => {
     ['30.11-grafisk', '2024-04-01: 18,33 · 2025-04-01: 18,53 · 2027-04-01: 19,53'],
     ['30.11-elever', '2024-04-01: 16,68 · 2025-04-01: 17,00 · 2027-04-01: 18,00'],
     ['60.01-almindelig', '2022-04-01: 14,42F · 2024-04-01: 14,42 · 2025-04-01: 15,00'],
-    // Forliget lader satsen stige «fra 14,42 % til 17,00 %»; gruppen havde altså den almindelige sats før den 1. april 2025.
-    ['60.01-15-aar', '2022-04-01: 14,42F · 2024-04-01: 14,42 · 2025-04-01: 17,00 · 2027-04-01: 18,00'],
-    ['60.01-15-aar-mellemledere-specialister', '2025-04-01: 15,00 · 2027-04-01: 18,00'],
     ['61.01-medhjaelpere', '2024-04-01: 13,72 · 2025-04-01: 14,16 · 2027-04-01: 15,41'],
     ['61.01-assistenter', '2024-04-01: 13,72 · 2025-04-01: 14,16 · 2027-04-01: 15,91'],
-    ['61.01-medhjaelpere-55-pension', '2024-04-01: 16,01 · 2025-04-01: 16,45 · 2027-04-01: 17,29 · 2028-01-01: 15,00'],
-    ['61.01-assistenter-55-pension', '2024-04-01: 16,01 · 2025-04-01: 16,45 · 2027-04-01: 17,79 · 2028-01-01: 15,50'],
-    ['61.01-medhjaelpere-55-dage', '2024-04-01: 13,72 · 2025-04-01: 14,16 · 2027-04-01: 15,00'],
-    ['61.01-assistenter-55-dage', '2024-04-01: 13,72 · 2025-04-01: 14,16 · 2027-04-01: 15,50'],
     ['73.01-sosu', '2022-04-01: 14,29F · 2024-04-01: 14,29 · 2025-04-01: 15,29 · 2027-04-01: 16,00'],
     ['73.01-hjemmehjaelpere-mfl-maaned', '2022-04-01: 14,29F · 2024-04-01: 14,29 · 2027-04-01: 16,00'],
     [
@@ -229,14 +223,33 @@ describe('programmets data', () => {
     ['70.01-tandplejere', '2016-04-01: 14,74F · 2018-04-01: 14,74 · 2025-04-01: 15,01 · 2027-04-01: 17,19F'],
     ['70.01-kandidater', '2016-04-01: 18,30F · 2018-04-01: 18,30 · 2022-04-01: 18,78 · 2025-04-01: 21,00 · 2027-04-01: 21,00F'],
     ['31.01-akademikere', '2022-04-01: 18,78F · 2024-04-01: 18,78 · 2025-04-01: 21,00'],
-    ['ferietillaeg-standard', '2015-04-01: 1,95 · 2024-05-01: 2,48'],
-    ['ferietillaeg-laerere', '2015-04-01: 2,15 · 2024-05-01: 2,68'],
-    ['ferietillaeg-70.01', '2015-04-01: 2,30 · 2024-05-01: 2,83'],
-    ['ferietillaeg-70.01-kandidater', '2015-04-01: 2,30 · 2016-01-01: uafklaret · 2017-01-01: 1,95 · 2024-05-01: 2,48'],
-    ['faelles-paragraf-24-forhoejelse', '2024-04-01: 0,45 · 2024-05-01: 0,98'],
-    ['70.01-paragraf-24-forhoejelse', '2024-04-01: 0,80 · 2024-05-01: 1,33'],
-    ['faelles-timeloen-forhoejelse', '2024-04-01: 0,45'],
-    ['70.01-timeloen-forhoejelse', '2024-04-01: 0,80'],
+    ['ferietillaeg-standard', '2002-05-01: 1,50 · 2009-01-01: 1,95 · 2015-04-01: 1,95 · 2024-05-01: 2,48'],
+    ['ferietillaeg-laerere', '2009-01-01: 2,15 · 2011-04-01: 2,15 · 2015-04-01: 2,15 · 2024-05-01: 2,68'],
+    ['ferietillaeg-70.01', '2013-04-01: 2,30 · 2015-04-01: 2,30 · 2024-05-01: 2,83'],
+    ['ferietillaeg-handicapledsagere', '2009-01-01: 2,05 · 2011-04-01: 2,05 · 2015-04-01: 2,05 · 2024-05-01: 2,58'],
+    ['ferietillaeg-beredskab', '2015-04-01: 2,12 · 2024-05-01: 2,65'],
+    ['ferietillaeg-frederiksberg', '2009-01-01: 2,25 · 2011-04-01: 2,25 · 2015-04-01: 2,25 · 2024-05-01: 2,78'],
+    ['ferietillaeg-rengoering', '2009-01-01: 2,35 · 2011-04-01: 2,35 · 2015-04-01: 2,35 · 2024-05-01: 2,88'],
+    ['ferietillaeg-specialarbejdere', '2009-01-01: 2,45 · 2011-04-01: 2,45 · 2015-04-01: 2,45 · 2024-05-01: 2,98'],
+    ['ferietillaeg-koebenhavn', '2009-01-01: 2,45 · 2011-04-01: 2,45 · 2015-04-01: 2,45 · 2024-05-01: 2,98'],
+    ['rltn-ferietillaeg-standard', '2007-06-01: 1,50 · 2009-01-01: 1,95 · 2020-01-01: 1,95 · 2024-05-01: 2,49F'],
+    ['rltn-ferietillaeg-laerere', '2007-06-01: 1,70 · 2009-01-01: 2,15 · 2024-05-01: 2,69'],
+    ['rltn-ferietillaeg-fotografer', '2007-06-01: 1,80 · 2009-01-01: 2,25 · 2024-05-01: 2,79'],
+    ['rltn-ferietillaeg-rengoering', '2007-06-01: 1,90 · 2009-01-01: 2,35 · 2014-01-01: 2,40 · 2024-05-01: 2,94'],
+    ['rltn-ferietillaeg-servicemedarbejdere', '2007-06-01: 1,85 · 2009-01-01: 2,30 · 2014-01-01: 2,40 · 2024-05-01: 2,94'],
+    ['rltn-ferietillaeg-specialarbejdere', '2007-06-01: 2,00 · 2009-01-01: 2,45 · 2024-05-01: 2,99'],
+    ['rltn-ferietillaeg-betjente', '2007-06-01: 1,60 · 2009-01-01: 2,60 · 2024-05-01: 3,14'],
+    ['rltn-ferietillaeg-neurofysiologi', '2007-06-01: 2,20 · 2009-01-01: 2,65 · 2024-05-01: 3,19'],
+    ['rltn-ferietillaeg-sundhed-10-aar', '2007-06-01: 1,50 · 2009-01-01: 2,85 · 2024-05-01: 3,39'],
+    ['rltn-ferietillaeg-sundhed-alle', '2007-06-01: 1,50 · 2009-01-01: 2,85 · 2024-05-01: 3,39'],
+    ['rltn-ferietillaeg-piccoloer', '2007-06-01: 1,50 · 2009-01-01: 2,95 · 2024-05-01: 3,49'],
+    ['rltn-yngre-laeger-forhoejelse', '2009-01-01: 0,95 · 2024-05-01: 1,49'],
+    ['stat-ferietillaeg', '2005-04-01: 1,50 · 2020-01-01: 1,50 · 2024-04-01: 2,02'],
+    ['ferietillaeg-70.01-kandidater', '2015-04-01: 2,30 · 2016-01-01: 1,95 · 2024-05-01: 2,48'],
+    ['faelles-paragraf-24-forhoejelse', '2015-04-01: 0,45 · 2024-04-01: 0,45 · 2024-05-01: 0,98'],
+    ['70.01-paragraf-24-forhoejelse', '2015-04-01: 0,80 · 2024-04-01: 0,80 · 2024-05-01: 1,33'],
+    ['faelles-timeloen-forhoejelse', '2015-04-01: 0,45 · 2024-04-01: 0,45'],
+    ['70.01-timeloen-forhoejelse', '2015-04-01: 0,80 · 2024-04-01: 0,80'],
   ])('har satserne fra den uafhængige kontrol af kilderne: %s', (id, forventet) => {
     const gruppe = [...pensionsgrupper, ...ferieydelsesgrupper].find((kandidat) => kandidat.id === id);
     expect(visSerie(gruppe?.serie)).toBe(forventet);
@@ -245,14 +258,8 @@ describe('programmets data', () => {
   const SYGEPLEJERSKERS_LAVE = '2016-04-01: 13,60F · 2018-04-01: 13,60 · 2019-04-01: 13,84 · 2022-04-01: 13,93 · 2025-04-01: 14,66';
   it.each<[string, string | undefined, string]>([
     ['60.01-almindelig', undefined, ''],
-    ['60.01-15-aar', 'pension', '2025-04-01: 15,00 · 2026-04-01: 15,00'],
-    ['60.01-15-aar-mellemledere-specialister', 'pension', '2025-04-01: 15,00 · 2026-04-01: 15,00'],
     ['61.01-medhjaelpere', 'løn til 2026-01-01, så pension', '2024-04-01: 13,31 · 2025-04-01: 13,75 · 2027-04-01: 15,00'],
     ['61.01-assistenter', 'løn til 2026-01-01, så pension', '2024-04-01: 13,31 · 2025-04-01: 13,75 · 2027-04-01: 15,00'],
-    ['61.01-medhjaelpere-55-pension', undefined, ''],
-    ['61.01-assistenter-55-pension', undefined, ''],
-    ['61.01-medhjaelpere-55-dage', undefined, ''],
-    ['61.01-assistenter-55-dage', undefined, ''],
     ['73.01-sosu', 'løn til 2026-01-01, så pension', '2022-04-01: 13,00F · 2024-04-01: 13,00 · 2025-04-01: 14,00 · 2027-04-01: 14,71'],
     ['73.01-hjemmehjaelpere-mfl-maaned', 'løn til 2026-01-01, så pension', '2022-04-01: 13,00F · 2024-04-01: 13,00 · 2027-04-01: 14,71'],
     ['70.01-sygeplejersker', 'løn til 2027-04-01, så pension', `${SYGEPLEJERSKERS_LAVE} · 2027-04-01: uafklaret`],
@@ -266,7 +273,7 @@ describe('programmets data', () => {
     ['70.01-ernaeringsteknologer', 'løn til 2027-04-01, så pension', '2021-04-01: 14,03 · 2027-04-01: uafklaret'],
     ['70.01-farmakonomer', 'løn til 2027-04-01, så pension', '2016-04-01: 17,46F · 2018-04-01: 17,46 · 2019-04-01: 17,66 · 2027-04-01: uafklaret'],
     ['70.01-tandplejere', 'løn til 2027-04-01, så pension', '2016-04-01: 14,40F · 2018-04-01: 14,40 · 2025-04-01: 14,67 · 2027-04-01: uafklaret'],
-    ['70.01-kandidater', 'pension', '2018-04-01: 16,40 · 2022-04-01: uafklaret · 2025-04-01: 15,00'],
+    ['70.01-kandidater', 'pension', '2018-04-01: 16,40 · 2022-04-01: uafklaret · 2024-04-01: 16,40 · 2025-04-01: 15,00'],
     ['31.01-akademikere', 'pension', '2024-04-01: 16,40 · 2025-04-01: 15,00'],
   ])('har grænsen for pension udbetalt som løn og standarden for den, der ikke har valgt: %s', (id, standard, forventet) => {
     const { fritvalg } = gaeldende(id, false);
@@ -305,9 +312,7 @@ describe('programmets data', () => {
     ['50.01-laerere', '', 'loenUnderFerie 1,76', 'ferietillaeg-laerere'],
     ['30.11-trin-14-42', 'loenUnderFerie+feriegodtgoerelseEfterValg 1,12 · timeloennet 1,10', 'loenUnderFerie 1,08 · timeloennet 1,08', 'ferietillaeg-standard'],
     ['60.01-almindelig', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
-    ['60.01-15-aar', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
     ['61.01-medhjaelpere', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
-    ['61.01-assistenter-55-pension', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
     ['73.01-sosu', '', 'loenUnderFerie 0,00 · timeloennet 0,00F', 'ferietillaeg-standard'],
     ['70.01-sygeplejersker', '', 'loenUnderFerie 0,35F · timeloennet 0,35F', 'ferietillaeg-70.01'],
     ['70.01-tandplejere', '', 'loenUnderFerie 0,35F · timeloennet 0,35F', 'ferietillaeg-70.01'],
@@ -375,8 +380,8 @@ describe('programmets data', () => {
   });
 
   it('har samme Store Bededagstillæg som lovens tillæg til private', () => {
-    for (const { storeBededag } of Object.values(omraader)) {
-      expect(storeBededag.trin).toEqual([expect.objectContaining({ fraOgMed: STORE_BEDEDAG_START, pct: STORE_BEDEDAG_PCT })]);
+    for (const { trin } of Object.values(omraader).flatMap(({ storeBededag }) => Object.values(storeBededag))) {
+      expect(trin).toEqual([expect.objectContaining({ fraOgMed: STORE_BEDEDAG_START, pct: STORE_BEDEDAG_PCT })]);
     }
   });
 });

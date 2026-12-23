@@ -39,6 +39,7 @@ export const resolveOffentligSatsvisningForKort = (
     dato,
     til: senesteDag(values, stamdata, af),
     svar: resolveFuldLoenUnderFerie(af),
+    harLoenudvikling: true,
     loenpakker: resolveBrugteLoenpakker(resolveLoenpakkeFordeling(values)),
   });
 
@@ -56,6 +57,7 @@ export const resolveOffentligSatsvisningVedAngivetLoen = (
       dato,
       til: senesteDag(values, stamdata, undefined),
       svar: kilde.fuldLoenUnderFerie,
+      harLoenudvikling: true,
       loenpakker: resolveBrugteLoenpakker(resolveLoenpakkeFordeling(values)),
     });
 };

@@ -125,7 +125,7 @@ export const applyAarsloenOverenskomstSatser = (values: AarsloenValues): Aarsloe
     pensionPct: resolveSatsForReguleringsdato(bindings.pensionPct, values.pensionPct),
     storeBededagPct: dato === undefined
       ? undefined
-      : resolveOffentligStoreBededagPct(resolveAarsloenOverenskomstValg(values), dato)
+      : resolveOffentligStoreBededagPct(resolveAarsloenOverenskomstValg(values), dato, values.fuldLoenUnderFerie ? 'Ja' : 'Nej')
         ?? resolveStoreBededagstillaegPct(dato, { loenPaaHelligdage: values.loenPaaHelligdage, beregnStoreBededagstillaeg: values.beregnStoreBededagstillaeg }),
   };
 };

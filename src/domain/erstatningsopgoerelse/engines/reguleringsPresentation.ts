@@ -11,9 +11,9 @@ import {
   resolveStatistikModelId,
 } from '../helpers/eoSharedUtils';
 import { resolveLoenReferencedatoText } from '../helpers/eoDateReferenceText';
-import { formatAsAmount, formatCurrency } from '../../../utils/formatUtils';
+import { formatAsAmount, formatCurrency, joinMedOg } from '../../../utils/formatUtils';
 import { toKroner } from '../../money/money';
-import { formatISOToDanish } from '../../../utils/dateFormatting';
+import { formatIsoDateLong, formatISOToDanish } from '../../../utils/dateFormatting';
 import { isEffectivelyZero, isWithinTolerance, isGreaterThanWithTolerance } from '../../../utils/numberComparison';
 import { isKRLSatstabelId } from '../../../data/krlRates';
 import { STORE_BEDEDAG_START } from '../../../data/indskudteLoentillaeg';
@@ -665,6 +665,9 @@ export const buildReguleringIndexRows = (params: Readonly<{
           bevis.periodValue, bevis.referenceValue, true
         );
       }
+      if (bevis.fritvalgsbidragPct !== undefined) {
+        indeksberegning = `${indeksberegning} x ${formatAsAmount(100 + bevis.fritvalgsbidragPct, 2)} %`;
+      }
     }
     return {
       fraIso: segment.fra, tilIso: segment.til,
@@ -678,6 +681,18 @@ export const buildReguleringIndexRows = (params: Readonly<{
   return mergeConsecutiveRowsWithSameCalculation(rows, {
     preserveStartIsos: new Set([STORE_BEDEDAG_START]),
   });
+};
+
+/** Forklarer fritvalgsbidraget, når det er lagt til lønnen uden om reguleringen (`regulering/fritvalgsbidrag.ts`). */
+export const resolveFritvalgsbidragslinje = (segments: readonly LoenudviklingSegment[]): string | null => {
+  const medBidrag = segments.filter(({ regulering }) => regulering?.fritvalgsbidragPct !== undefined);
+  if (medBidrag.length === 0) return null;
+  const [foerste] = medBidrag.map(({ fra }) => fra).sort();
+  const aendringer = Array.from(new Set(medBidrag.map(({ regulering }) => {
+    const pct = regulering?.fritvalgsbidragPct ?? 0;
+    return `${pct > 0 ? '+' : '-'} ${formatAsAmount(Math.abs(pct), 2)} %`;
+  })));
+  return `Lønnen er fra den ${formatIsoDateLong(foerste)} reguleret med ${joinMedOg(aendringer)} for det årlige fritvalgsbidrag, som afløser 6. ferieuge.`;
 };
 
 /** Forklaringsteksten beskriver kun komponentstigninger, som motoren faktisk anvender mod sin reference. */

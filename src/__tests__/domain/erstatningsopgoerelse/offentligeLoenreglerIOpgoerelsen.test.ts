@@ -94,6 +94,8 @@ describe('manglende svar', () => {
     ['område', { arbejdsgiver: 'Offentlig', feriePct: 1 }, 'offentligtOmraade', 'Offentligt område er ikke valgt – vælg kommune, region eller stat'],
     ['pension', { ...STAT, pensionPct: undefined }, 'pensionPct',
       'Angiv arbejdsgivers pensionsbidrag – skriv 0 %, hvis der ikke er pension. Det gælder 01-06-2026 til 30-06-2026'],
+    // Satslisten kan først give ferietillægget, når området er valgt. Der må ikke stå en linje mere om det.
+    ['område uden ferietillæg', { arbejdsgiver: 'Offentlig' }, 'offentligtOmraade', 'Offentligt område er ikke valgt – vælg kommune, region eller stat'],
     ['ferietillæg', { ...STAT, offentligtOmraade: 'Kommune', navnPaaArbejdssted: 'Aarhus Kommune' }, 'ferietillaegSatsvalg', 'Ferietillæg er ikke valgt'],
   ])('%s spærrer med én linje, der springer til feltet', (_navn, job, maal, tekst) => {
     const { projection, fejl } = project(sag(job));
@@ -110,6 +112,25 @@ describe('manglende svar', () => {
     expect(uden({ tillaegAngivesSom: 'beloeb', loenudviklingBeregningsgrundlag: 'Manuelt angivet' })).toHaveLength(1);
     expect(uden({}, { kravPaaTabtArbejdsfortjeneste: 'Nej' })).toEqual([]);
     expect(uden({ harOverenskomst: true, overenskomstId: 'industri-og-vvs-overenskomsten' })).toEqual([]);
+  });
+
+  it('spørger uden lønrækker, når sygeferiegodtgørelsen får pension', () => {
+    const uden = (kilde: 'Manuelt angivet' | 'Ingen', pensionPct: number | undefined, job: Partial<LoenindkomstAnsaettelsesforhold> = {}) => {
+      const eo = sag({
+        ansatPaaSkadestidspunktet: true, indtaegtsoplysningerTableData: [],
+        loenindkomstSatsTableData: [{ id: 's1', dato: iso('2026-01-01'), feriePct: 12.5, fritvalgPct: undefined, shSoPct: undefined, pensionPct }], ...job,
+      }, { beregnesUdFra: 'Angivet månedsløn', maanedsloenenUdgoer: kr(45_000) });
+      return findManglendeLoenregelsvar({
+        ...eo, sfggAnsaettelsesforhold: eo.sfggAnsaettelsesforhold.map((row) => ({ ...row, sfggBeregningskilde: kilde })),
+      }).map(({ ejerId, felt }) => [ejerId, felt]);
+    };
+    expect(uden('Manuelt angivet', 15)).toEqual([['job', 'arbejdsgiver']]);
+    expect(uden('Manuelt angivet', 15, { arbejdsgiver: 'Offentlig' })).toEqual([['job', 'offentligtOmraade']]);
+    // Uden pension, uden sygeferiegodtgørelse eller med et svar ændrer spørgsmålet intet beløb.
+    expect(uden('Manuelt angivet', undefined)).toEqual([]);
+    expect(uden('Ingen', 15)).toEqual([]);
+    expect(uden('Manuelt angivet', 15, { arbejdsgiver: 'Privat' })).toEqual([]);
+    expect(uden('Manuelt angivet', 15, { tillaegAngivesSom: 'beloeb' })).toEqual([]);
   });
 
   it('ved angivet løn spørges kun, når satserne i den manuelle lønudvikling læses', () => {

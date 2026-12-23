@@ -287,36 +287,9 @@ export const buildTafFerieFravaerSummary = (
 export const buildTafArbejdsdageSetFromRows = (
   rows: ReadonlyArray<TafPeriodeRow>,
   ferieperioder: ReadonlyArray<FerieperiodeRow>,
-  options: Readonly<{ authoritativeRanges?: readonly IsoRange[] }> = {}
+  authoritativeRanges: readonly IsoRange[]
 ): ReadonlySet<ISODateString> => {
-  // undefined = ikke leveret (brug rå TAF-rækker som basis).
-  // [] = leveret men tom (ingen TAF-dage i perioden – returner tomt sæt straks).
-  const authoritativeRanges = options.authoritativeRanges;
-  if (authoritativeRanges !== undefined && authoritativeRanges.length === 0) {
-    return new Set<ISODateString>();
-  }
-  const useAuthoritativeRanges = authoritativeRanges !== undefined && authoritativeRanges.length > 0;
-  const arbejdsdage = new Set<ISODateString>();
-
-  if (useAuthoritativeRanges) {
-    const loseFeriedage = placeLoseFeriedageIRaekkerne(rows, ferieperioder, authoritativeRanges);
-    for (const range of authoritativeRanges) {
-      for (const dato of buildTafArbejdsdageSetForRange(range.fra, range.til, ferieperioder, 0)) {
-        if (!loseFeriedage.has(dato)) arbejdsdage.add(dato);
-      }
-    }
-    return arbejdsdage;
-  }
-
-  for (const row of rows) {
-    const validRange = getValidTafRange(row);
-    if (!validRange) continue;
-    const loseFeriedage = typeof row.loseFeriedage === 'number' ? row.loseFeriedage : 0;
-    const set = buildTafArbejdsdageSetForRange(validRange.fra, validRange.til, ferieperioder, loseFeriedage);
-    for (const dato of set) {
-      arbejdsdage.add(dato);
-    }
-  }
-
-  return arbejdsdage;
+  const loseFeriedage = placeLoseFeriedageIRaekkerne(rows, ferieperioder, authoritativeRanges);
+  return new Set(authoritativeRanges.flatMap(({ fra, til }) =>
+    [...buildTafArbejdsdageSetForRange(fra, til, ferieperioder, 0)].filter((dato) => !loseFeriedage.has(dato))));
 };

@@ -886,6 +886,39 @@ describe('getEffektiveSatserForDato', () => {
     expect(result?.agPension).toBe(0.1115);
   });
 
+  it.each<[string, string, readonly [sh: number, fritvalg: number], readonly [sh: number, fritvalg: number]]>([
+    // Id, dato, sats ved SH-udbetaling (timelønnet) og ved almindelig løn på helligdage (fuldlønnet), aflæst i overenskomsterne.
+    ['transportoverenskomsten-dtl', '01-03-2012', [6.75, 1], [0, 1]],
+    ['transportoverenskomsten-dtl', '01-03-2018', [6.75, 3.4], [0, 3.4]],
+    ['transportoverenskomsten-dtl', '01-03-2024', [6.75, 9], [0, 9]],
+    ['transportoverenskomsten-dtl', '01-03-2027', [6.75, 11], [0, 11]],
+    ['faellesoverenskomsten-dio-ii', '01-03-2014', [6.75, 1.3], [0, 1.3]],
+    ['faellesoverenskomsten-dio-ii', '01-03-2022', [6.75, 7], [0, 7]],
+    ['faellesoverenskomsten-dio-ii', '01-03-2026', [6.75, 10], [0, 10]],
+    ['transportoverenskomsten-atl', '30-06-2023', [6.75, 7], [0, 7]],
+    ['transportoverenskomsten-atl', '01-07-2023', [6.75, 5.9], [0, 6.3]],
+    ['transportoverenskomsten-atl', '01-03-2024', [6.75, 7.6], [0, 8]],
+    ['transportoverenskomsten-atl', '01-03-2026', [6.75, 8.4], [0, 8.9]],
+    ['transportoverenskomsten-atl', '01-03-2027', [6.75, 9.3], [0, 9.8]],
+    ['serviceoverenskomsten-sba', '01-03-2019', [5.25, 4], [0, 4]],
+    ['serviceoverenskomsten-sba', '14-02-2026', [5.25, 9], [0, 9]],
+    ['serviceoverenskomsten-sba', '15-02-2026', [5.25, 10], [0, 10]],
+    ['serviceoverenskomsten-sba', '15-02-2027', [5.25, 11], [0, 11]],
+    ['elektrikeroverenskomsten', '01-03-2025', [6.2, 9], [2.5, 9]],
+    ['elektrikeroverenskomsten', '01-03-2027', [6.2, 11], [2.5, 11]],
+  ])('%s har time- og fuldlønnedes egne satser den %s', (id, dato, shUdbetaling, almindeligLoen) => {
+    const satser = (applyAlmindeligLoenPaaShDageRegel: boolean) => {
+      const sats = getEffektiveSatserForDato({
+        overenskomstId: id as Parameters<typeof getEffektiveSatserForDato>[0]['overenskomstId'],
+        dato: d(dato),
+        applyAlmindeligLoenPaaShDageRegel,
+      });
+      return [sats?.shSoSats, sats?.fritvalg].map((vaerdi) => Number(((vaerdi ?? Number.NaN) * 100).toFixed(4)));
+    };
+    expect(satser(false)).toEqual(shUdbetaling);
+    expect(satser(true)).toEqual(almindeligLoen);
+  });
+
   it('elektrikeroverenskomsten har forventede satser på 01-03-2026', () => {
     const result = getEffektiveSatserForDato({
       overenskomstId: 'elektrikeroverenskomsten' as Parameters<typeof getEffektiveSatserForDato>[0]['overenskomstId'],
@@ -895,7 +928,7 @@ describe('getEffektiveSatserForDato', () => {
 
     expect(result?.grundloen).toBe(142.25);
     expect(result?.shSoSats).toBe(0.062);
-    expect(result?.fritvalg).toBe(0.11);
+    expect(result?.fritvalg).toBe(0.1);
     expect(result?.agPension).toBe(0.11);
   });
 

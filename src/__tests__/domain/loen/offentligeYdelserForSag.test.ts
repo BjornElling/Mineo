@@ -4,6 +4,7 @@ import {
   resolveOffentligeSkaeringsdatoer,
   resolveOffentligStoreBededagPct,
   resolvePensionOgFritvalg,
+  offentligeSatserFraOpslag,
   resolveYdelserForSag,
   type OffentligLoenejer,
 } from '../../../domain/loen/offentligeYdelserForSag';
@@ -50,8 +51,27 @@ describe('de offentlige satser i gemte sager', () => {
   });
 
   it('følger områdets Store Bededagstillæg, som i kommunerne ophører, når det bliver en del af ferietillægget', () => {
-    expect(['2023-12-31', '2024-01-01', '2024-04-30', '2024-05-01'].map((dato) => resolveOffentligStoreBededagPct(KL, iso(dato))))
+    expect(['2023-12-31', '2024-01-01', '2024-04-30', '2024-05-01'].map((dato) => resolveOffentligStoreBededagPct(KL, iso(dato), 'Ja')))
       .toEqual([0, 0.45, 0.45, 0]);
+  });
+
+  it.each<[string, OffentligLoenejer, string, number, number]>([
+    // 12,5 % + 6. ferieuge 2,5 % + forhøjelsen. Fritvalgstillægget er kun for månedslønnede.
+    ['lærer 2023', LAERER, '2023-06-01', 15.45, 0],
+    ['HK 2023', HK, '2023-06-01', 15.45, 0],
+    // 6. ferieuge er afløst af det årlige bidrag på 2,35 %, og det midlertidige tillæg for timelønnede er 1,10 %.
+    ['HK 2027', HK, '2027-06-01', 12.95, 3.45],
+  ])('timelønnet %s: feriegodtgørelse og fritvalg', (_navn, ejer, dato, feriePct, fritvalgPct) => {
+    const opslag = resolveYdelserForSag({ ...ejer, ansaettelsesform: 'Timelønnet' }, iso(dato), 'feriegodtgoerelse', 'Nej');
+    if (opslag === null) throw new Error('forventede offentlige regler');
+    expect(offentligeSatserFraOpslag(opslag)).toMatchObject({ feriePct, fritvalgPct });
+  });
+
+  it('beholder i staten tillægget ved siden af feriegodtgørelsen efter valg, hvor intet andet afløser det', () => {
+    const stat = { harOverenskomst: false, arbejdsgiver: 'Offentlig', offentligtOmraade: 'Stat' } as const;
+    const datoer = ['2024-03-31', '2024-04-01', '2027-12-31'].map(iso);
+    expect(datoer.map((dato) => resolveOffentligStoreBededagPct(stat, dato, 'Ja'))).toEqual([0.45, 0, 0]);
+    expect(datoer.map((dato) => resolveOffentligStoreBededagPct(stat, dato, 'Nej'))).toEqual([0.45, 0.45, 0.45]);
   });
 });
 
@@ -110,18 +130,19 @@ describe('beskeden om en manglende sats', () => {
   const REGION: OffentligLoenejer = { harOverenskomst: false, arbejdsgiver: 'Offentlig', offentligtOmraade: 'Region' };
   const ukendt = (felt: Satsmangel['felt'], aarsag: Satsmangel['aarsag']) => ({ felt, aarsag, forklaring: 'Satsen kendes ikke.', ...dag });
   const VIS_ANDEN_SATS = 'Satsen kendes ikke. Vælg «Anden sats», og angiv satsen. Det gælder 01-06-2016';
+  const ANDEN_FERIESATS = 'Satsen kendes ikke. Vælg en anden sats på listen, eller angiv tillæggene i beløb. Det gælder 01-06-2016';
   const UDEN_UDVEJ = 'Satsen kendes ikke. Det gælder 01-06-2016';
 
   it.each<[string, OffentligLoenejer, Satsmangel['felt'], Satsmangel['aarsag'], boolean, string, string]>([
     ['pension før satserne', HK, 'pension', 'foerSatserne', true, 'pensionPct', VIS_ANDEN_SATS],
     ['ophørt pensionssats', HK, 'pension', 'ophoert', true, 'pensionSatsvalg', VIS_ANDEN_SATS],
-    ['uafklaret ferietillæg', HK, 'ferieydelse', 'uafklaret', true, 'ferietillaegSatsvalg', VIS_ANDEN_SATS],
+    ['uafklaret ferietillæg', HK, 'ferieydelse', 'uafklaret', true, 'ferietillaegSatsvalg', ANDEN_FERIESATS],
     ['listerne vises ikke', HK, 'pension', 'foerSatserne', false, 'pensionPct', UDEN_UDVEJ],
     // Pensionen skrives direkte i feltet, så der er ingen liste.
     ['pension uden liste', REGION, 'pension', 'foerSatserne', true, 'pensionPct', UDEN_UDVEJ],
     ['fritvalg har ikke «Anden sats»', HK, 'fritvalg', 'foerSatserne', true, 'fritvalgSatsvalg', 'Satsen kendes ikke. Vælg «Går til pension». Det gælder 01-06-2016'],
     ['reglerne har intet felt', HK, 'regler', 'uafklaret', true, 'regler', UDEN_UDVEJ],
-  ])('nævner «Anden sats», når feltet har den: %s', (_navn, ejer, felt, aarsag, harSatslister, indtastning, besked) => {
+  ])('siger, hvad brugeren selv kan gøre: %s', (_navn, ejer, felt, aarsag, harSatslister, indtastning, besked) => {
     expect(beskrivSatsmangler(ejer, [ukendt(felt, aarsag)], harSatslister)).toMatchObject([{ felt: indtastning, besked }]);
   });
 

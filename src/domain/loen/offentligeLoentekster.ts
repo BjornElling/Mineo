@@ -9,7 +9,7 @@ export const navnISaetning = (navn: string): string =>
   /^\p{Lu}\p{Ll}/u.test(navn) ? `${navn.charAt(0).toLocaleLowerCase('da-DK')}${navn.slice(1)}` : navn;
 
 const OVERENSKOMST_HJAELP = [
-  'Passer en sats ikke, vælges «Anden sats» ved satsen. Behold overenskomsten, for den bestemmer, hvordan tillæggene beregnes.',
+  'Passer pensionssatserne ikke, vælges «Anden sats» ved pensionen. Behold overenskomsten, for den bestemmer, hvordan tillæggene beregnes.',
   'En tjenestemands pension følger ikke satserne her.',
 ] as const;
 const NYT_ANSAETTELSESFORHOLD = 'Skifter skadelidte stilling eller løngruppe undervejs, oprettes et nyt ansættelsesforhold.';

@@ -197,10 +197,9 @@ test.describe('Erstatningsopgørelse – offentlige lønregler', () => {
     await visFane(page, 'Lønindkomst');
     // Lønnen er 35.000 kr. Hver ydelse er regnet for sig, og skadelidte er uarbejdsdygtig.
     for (const [nummer, navn, pension, fritvalg, ferie, samlet, grupper] of [
-      ['60', 'Pædagogoverenskomsten, 60.01 (BUPL / KL)', '15,00 % – pædagoger m.fl.', null, '2,48 %', '46.280,50',
-        ['17,00 % – pædagoger med 15 års beskæftigelse']],
+      ['60', 'Pædagogoverenskomsten, 60.01 (BUPL / KL)', '15,00 % – pædagoger m.fl.', null, '2,48 %', '46.280,50', []],
       ['61', 'Pædagogmedhjælper- og assistentoverenskomsten, 61.01 (FOA / KL)', '14,16 % – pædagogmedhjælpere', '0,00 % – går til pension',
-        '2,48 %', '45.971,80', ['14,16 % – pædagogiske assistenter', '16,45 % – pædagogmedhjælpere fra 55 år, seniorordning som pension']],
+        '2,48 %', '45.971,80', ['14,16 % – pædagogiske assistenter']],
       ['73', 'SOSU-overenskomsten, 73.01 (FOA / KL)', '15,29 % – SOSU-hjælpere, SOSU-assistenter m.fl.', '0,00 % – går til pension',
         '2,48 %', '46.387,08', ['14,29 % – hjemmehjælpere, sygehjælpere, plejere, plejehjemsassistenter og beskæftigelsesvejledere']],
       ['70', 'Sygeplejerskeoverenskomsten m.fl., 70.01 (Dansk Sygeplejeråd / KL)', '14,66 % – syge- og sundhedsplejersker',

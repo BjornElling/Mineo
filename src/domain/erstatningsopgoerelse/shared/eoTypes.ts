@@ -143,6 +143,7 @@ export type TabtArbejdsfortjenesteModel = Readonly<{
   forbeholdLinjer: readonly string[];
   differencekravLinje: string | null;
   ferieFravaerLinje: string | null;
+  fritvalgsbidragslinje: string | null;
   tafPerioderLinjer: readonly string[];
   /**
    * Forklaringen af tilstanden under perioderne, ét afsnit pr. linje (`helpers/tafTilstandTekst.ts`). Tom, når hele

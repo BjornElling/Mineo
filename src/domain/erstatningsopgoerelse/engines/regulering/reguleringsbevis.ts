@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { isoDateString } from '../../../../schemas/formSchemas/baseSchemas';
 import { pakkekomponenterSchema } from '../../../loen/loenpakkeregler';
+import { roundByMethod } from '../../../../utils/rounding';
+import { fromKroner, roundKroner, toKroner, type MoneyOre } from '../../../money/money';
 import { roundReguleringDeltaPct } from '../reguleringFormulaUtils';
 
 /** Motorens evaluerede grundlag. Visninger formatterer dette uden nye satsvalg. */
@@ -11,7 +13,10 @@ export const reguleringsbevisSchema = z.object({
   periodValue: z.number().finite().nonnegative(),
   rawFactor: z.number().finite().positive(),
   rawDeltaPct: z.number().finite(),
+  /** Den anvendte regulering, herunder {@link fritvalgsbidragPct}, når den findes. */
   appliedDeltaPct: z.number().finite(),
+  /** Lønpakkens ændring ved det årlige fritvalgsbidrag, i de former hvor bidraget ikke allerede er en del af reguleringen. */
+  fritvalgsbidragPct: z.number().finite().optional(),
   referenceDate: isoDateString.optional(),
   periodRateDate: isoDateString.optional(),
   referenceComponents: pakkekomponenterSchema.optional(),
@@ -48,6 +53,9 @@ export const reguleringsbevisSchema = z.object({
   } else if (bevis.referenceComponents || bevis.periodComponents) {
     ctx.addIssue({ code: 'custom', message: 'Formelkomponenter må kun tilhøre en lønpakke' });
   }
+  if (bevis.fritvalgsbidragPct !== undefined && bevis.kind === 'pakke') {
+    ctx.addIssue({ code: 'custom', message: 'En lønpakke rummer selv fritvalgsbidraget' });
+  }
   if (bevis.wageUnit !== undefined && bevis.kind !== 'pakke') {
     ctx.addIssue({ code: 'custom', message: 'En lønenhed må kun tilhøre en lønpakke' });
   }
@@ -58,6 +66,33 @@ export type Reguleringsbevis = Readonly<z.infer<typeof reguleringsbevisSchema>>;
 /** KL-resolverens afrundede nulbasis forbliver nul gennem alle reguleringstrin. */
 export const isKlNulbasis = (bevis: Readonly<{ kind: string; referenceValue: number; periodValue: number }>): boolean =>
   bevis.kind === 'klLoenaftaler' && bevis.referenceValue === 0 && bevis.periodValue === 0;
+
+/** KL-lønaftalers løn med fritvalgsbidraget, afrundet til øre som kædens egne trin. */
+export const klLoenMedFritvalgsbidrag = (loen: number, fritvalgsbidragPct: number | undefined): MoneyOre =>
+  fromKroner(fritvalgsbidragPct === undefined ? loen : roundKroner(loen * (1 + fritvalgsbidragPct / 100)));
+
+/** Den regulering, beviset skal have anvendt, inklusive fritvalgsbidraget. */
+export const resolveAnvendtDeltaPct = (
+  bevis: Pick<Reguleringsbevis, 'kind' | 'referenceValue' | 'periodValue' | 'rawDeltaPct' | 'fritvalgsbidragPct'>,
+): number => {
+  const { fritvalgsbidragPct } = bevis;
+  if (bevis.kind === 'klLoenaftaler') {
+    const rawDeltaPct = fritvalgsbidragPct === undefined || isKlNulbasis(bevis)
+      ? bevis.rawDeltaPct
+      : (toKroner(klLoenMedFritvalgsbidrag(bevis.periodValue, fritvalgsbidragPct)) / bevis.referenceValue - 1) * 100;
+    return roundByMethod(rawDeltaPct, 8, 'halfAwayFromZero');
+  }
+  // Formens egen regulering er afrundet, som den vises, før bidraget lægges til. Så kan indekset efterregnes.
+  const formens = roundReguleringDeltaPct(bevis.rawDeltaPct);
+  return fritvalgsbidragPct === undefined
+    ? formens
+    : roundReguleringDeltaPct(((1 + formens / 100) * (1 + fritvalgsbidragPct / 100) - 1) * 100);
+};
+
+export const medFritvalgsbidrag = (bevis: Reguleringsbevis, fritvalgsbidragPct: number): Reguleringsbevis => {
+  const samlet = { ...bevis, fritvalgsbidragPct };
+  return reguleringsbevisSchema.parse({ ...samlet, appliedDeltaPct: resolveAnvendtDeltaPct(samlet) });
+};
 
 export const buildReguleringsbevis = (
   referenceValue: number,

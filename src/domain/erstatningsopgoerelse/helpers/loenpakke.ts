@@ -97,6 +97,18 @@ export const resolveLoenpakkeFordeling = (values: LoenpakkeFordelingInput): Loen
   };
 };
 
+/** Regnes mindst én af TAF-periodernes dage fra `fra` til og med `til` med feriegodtgørelse? */
+export const harDageMedFeriegodtgoerelse = (
+  values: LoenpakkeFordelingInput,
+  fra: ISODateString,
+  til: ISODateString | undefined,
+): boolean => {
+  const regnesIMaaneder = computeTafBeregningsenhed(values) === TAF_BEREGNES_SOM.MAANEDER;
+  return buildClampedTafRanges(values.tafPerioder ?? [], resolveTafEoPeriodeBounds(values)).some((periode) =>
+    periode.til >= fra && (til === undefined || periode.fra <= til)
+    && !(regnesIMaaneder && periode.tilstand === 'delvist-uarbejdsdygtig'));
+};
+
 /** Lønpakkerne, opgørelsen regner med, og feriegodtgørelsen først. */
 export const resolveBrugteLoenpakker = ({ standard, ferietillaegPerioder }: LoenpakkeFordeling): readonly Loenpakke[] =>
   standard === 'feriegodtgoerelse' && ferietillaegPerioder.length > 0 ? [standard, 'ferietillaeg'] : [standard];

@@ -23,6 +23,9 @@ describe('hvad arbejdsstedets navn siger om arbejdsgiveren', () => {
     ['Universitetet i Aarhus', ['Stat']],
     ['Aarhus Universitetshospital', ['Region']],
     ['Universitetshospitalet i Køge', ['Region']],
+    // Et delt ord er stadig et hospital og ikke et universitet.
+    ['Aarhus Universitets Hospital', ['Region']],
+    ['Aarhus Universitet Hospital', ['Region']],
     // Forholdsordet hører til afdelingen og ikke til arbejdsgiveren.
     ['Ministeriet for Børn og Undervisning', ['Stat']],
     ['Institut for Matematik, Aarhus Universitet', ['Stat']],
@@ -36,7 +39,7 @@ describe('hvad arbejdsstedets navn siger om arbejdsgiveren', () => {
       .toEqual({ arbejdsgiver: 'Offentlig', omraader: ['Kommune', 'Region'] });
   });
 
-  it.each(['Jensen & Co. A/S', 'Tømrer Hansen ApS', 'Vognmand Olsen I/S', 'Kommunekontoret ApS', 'Region Sjælland Taxa ApS'])(
+  it.each(['Jensen & Co. A/S', 'Tømrer Hansen ApS', 'Kommunekontoret ApS', 'Region Sjælland Taxa ApS'])(
     '%s er privat, for selskabsformen går forud', (navn) => {
       expect(tolkArbejdsstedsnavn(navn)).toEqual({ arbejdsgiver: 'Privat' });
     },
@@ -47,6 +50,11 @@ describe('hvad arbejdsstedets navn siger om arbejdsgiveren', () => {
     undefined, '', 'Netto', 'Kommunekemi', 'Region Taxa', 'Regionaltog', 'Bestyrelsen for Ejerforeningen', 'Ministerens Gaard', 'Universitetsboghandlen',
     'Politiken', 'Apsen', 'Forsvarsadvokaterne', 'Privathospitalet', 'HK Kommunal', 'Folkeuniversitetet i Aarhus',
   ])('%s siger intet', (navn) => {
+    expect(tolkArbejdsstedsnavn(navn)).toBeUndefined();
+  });
+
+  // Et interessentskab kan være privat eller et kommunalt fællesskab.
+  it.each(['Vognmand Olsen I/S', 'Hovedstadens Beredskab I/S', 'Affaldsselskabet I/S'])('%s siger intet', (navn) => {
     expect(tolkArbejdsstedsnavn(navn)).toBeUndefined();
   });
 

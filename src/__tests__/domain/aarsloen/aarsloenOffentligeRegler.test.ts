@@ -82,6 +82,23 @@ describe('Årsløn for offentligt ansatte', () => {
     }
   });
 
+  it('spørger kun efter området, når både det og ferietillægget mangler', () => {
+    expect(project({ arbejdsgiver: 'Offentlig', offentligtOmraade: undefined, fuldLoenUnderFerie: false }).fieldIssues.map(({ message }) => message))
+      .toEqual(['Offentligt område er ikke valgt – vælg kommune, region eller stat']);
+  });
+
+  it.each([undefined, 0])('spærres ikke af en række uden løn (%s) fra før de kendte satser', (beloeb) => {
+    const udenLoen: StandardLoenTableRow = {
+      ...raekke(0), id: 'r2', col0_maaned: '1', col1_maaned: '2005', col2: beloeb === undefined ? undefined : { kind: 'number', value: beloeb },
+    };
+    const alene = project(REGION);
+    const medRaekken = project({ ...REGION, tableData: [raekke(40_000), udenLoen] });
+    expect(alene.calculation?.beregnetAarsloen).toBe(49_224);
+    expect(medRaekken.calculation?.beregnetAarsloen).toBe(49_224);
+    // Med løn i rækken er den ukendte sats stadig en spærring.
+    expect(project({ ...REGION, tableData: [raekke(40_000), { ...udenLoen, col2: { kind: 'number', value: 100 } }] }).calculation).toBeNull();
+  });
+
   it('en privat sag er uændret og viser ingen offentlige satsfelter', () => {
     const result = project({ arbejdsgiver: 'Privat', feriePct: 1, pensionPct: 10, beregnStoreBededagstillaeg: false });
     expect(result.offentligSatsvisning).toBeUndefined();
@@ -122,11 +139,11 @@ describe('Årsløn for offentligt ansatte', () => {
       .toBe("Feriegodtgørelse på 12,5 % kan ikke kombineres med fuld løn under ferie – angiv ferietillægget (se satslisten), eller vælg Nej til 'Fuld løn under ferie'");
   });
 
-  it('nævner «Anden sats», når ferietillægget ikke er kendt så langt tilbage', () => {
+  it('siger, hvad brugeren kan gøre, når ferietillægget ikke er kendt så langt tilbage', () => {
     const { fieldIssues } = project({
-      tillaegAngivesSom: 'overenskomst', overenskomstId: 'hk-kl-administration-it', reguleringsdato: iso('2014-05-01'),
+      tillaegAngivesSom: 'overenskomst', overenskomstId: 'laerer-overenskomsten', reguleringsdato: iso('2008-05-01'),
     });
-    expect(fieldIssues.map((issue) => issue.message)).toContainEqual(expect.stringContaining('så langt tilbage. Vælg «Anden sats», og angiv satsen.'));
+    expect(fieldIssues.map((issue) => issue.message)).toContainEqual(expect.stringContaining('så langt tilbage. Vælg en anden sats på listen, eller angiv tillæggene i beløb.'));
   });
 
   it('advarer om en timelønnets for lave feriegodtgørelse uden at kaste på feltets navn', () => {

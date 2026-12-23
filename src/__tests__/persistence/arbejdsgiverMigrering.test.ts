@@ -13,13 +13,17 @@ type AngivetLoen = PersistedErstatningsopgoerelseValues['eoAngivetLoenLoenudvikl
 
 const VERSIONER_FOER_ARBEJDSGIVER = PERSISTED_DATA_VERSION_HISTORY.slice(0, PERSISTED_DATA_VERSION_HISTORY.indexOf('3.20'));
 
+const LOENRAEKKER: Ansaettelse['indtaegtsoplysningerTableData'] = [{ id: 'r1', col0_maaned: '1', col1_maaned: '2024', col2: { kind: 'number', value: 30_000 } }];
+const ANGIVET_LOEN = { maanedsloenenUdgoer: { kind: 'number', value: 30_000 } } as const;
+
 const af = (id: string, patch: Partial<Ansaettelse>): Ansaettelse =>
-  ({ ...createDefaultLoenindkomstAnsaettelsesforhold(), id, ...patch });
+  ({ ...createDefaultLoenindkomstAnsaettelsesforhold(), id, indtaegtsoplysningerTableData: LOENRAEKKER, ...patch });
 
 const sag = (ansaettelser: Ansaettelse[], angivet: Partial<AngivetLoen> = {}): PersistedErstatningsopgoerelseValues => {
   const { loenindkomstAnsaettelsesforhold: _runtime, ...initial } = createErstatningsopgoerelseInitialValues();
   return {
     ...initial,
+    ...ANGIVET_LOEN,
     loenindkomstAnsaettelsesforhold: ansaettelser,
     eoAngivetLoenLoenudvikling: { ...initial.eoAngivetLoenLoenudvikling, ...angivet },
   };
@@ -28,7 +32,7 @@ const sag = (ansaettelser: Ansaettelse[], angivet: Partial<AngivetLoen> = {}): P
 const omlaegEo = (sourceVersion: string, erstatningsopgoerelse: PersistedErstatningsopgoerelseValues) =>
   omlaegArbejdsgiver({ sourceVersion, erstatningsopgoerelse, stamdata: undefined }).erstatningsopgoerelse;
 
-const aarsloen = (patch: Partial<AarsloenValues>): AarsloenValues => ({ ...createAarsloenInitialValues(), ...patch });
+const aarsloen = (patch: Partial<AarsloenValues>): AarsloenValues => ({ ...createAarsloenInitialValues(), tableData: LOENRAEKKER, ...patch });
 
 const ANSAETTELSER = [
   af('uden', { harOverenskomst: false }),
@@ -58,6 +62,20 @@ describe('omlægning af ældre sager til «Arbejdsgiver»', () => {
     ]);
     expect(eoAngivetLoenLoenudvikling.arbejdsgiver).toBe('Privat');
     expect(omlaegAarsloenArbejdsgiver(aarsloen({}), version).arbejdsgiver).toBe('Privat');
+  });
+
+  it('lader «Arbejdsgiver» stå tom, hvor der ikke er indtastet løn', () => {
+    const tom = { indtaegtsoplysningerTableData: [] };
+    const eo = {
+      ...sag([af('tom', tom), af('med-pension', { ...tom, pensionPct: 12 }), af('med-pension-i-tabel', { ...tom, loenindkomstSatsTableData: [{ id: 's', pensionPct: 12 }] })]),
+      maanedsloenenUdgoer: undefined,
+    };
+    const omlagt = omlaegEo('3.18', eo);
+    // Pensionen kan være brugt af sygeferiegodtgørelsen, også uden lønrækker.
+    expect(omlagt.loenindkomstAnsaettelsesforhold.map(({ arbejdsgiver }) => arbejdsgiver)).toEqual([undefined, 'Privat', 'Privat']);
+    expect(omlagt.eoAngivetLoenLoenudvikling.arbejdsgiver).toBeUndefined();
+    expect(omlaegEo('3.18', { ...eo, dagsloenenUdgoer: { kind: 'number', value: 1_500 } }).eoAngivetLoenLoenudvikling.arbejdsgiver).toBe('Privat');
+    expect(omlaegAarsloenArbejdsgiver(aarsloen({ tableData: [] }), '3.18').arbejdsgiver).toBeUndefined();
   });
 
   it.each([PERSISTED_DATA_VERSION, '9.99', '__proto__'])(

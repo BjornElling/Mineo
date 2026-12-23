@@ -138,6 +138,7 @@ const KANDIDATER: Pensionsgruppe = {
             fraOgMed: iso('2022-04-01'),
             uafklaret: 'Kandidaternes grænse for pension udbetalt som løn kan ikke fastslås; kilderne siger både 16,40 % og 16,88 %.',
           },
+          trin(['2024-04-01', 16.4]),
           trin(['2025-04-01', 15]),
         ],
       },

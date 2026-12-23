@@ -2,7 +2,7 @@
 
 **Status:** Normativ kontrakt
 **Type:** Tværgående kontrakt
-**Senest verificeret mod kode:** 2026-12-22
+**Senest verificeret mod kode:** 2026-12-23
 **Formål:** At fastlægge ufravigelige regler og EO-tjekliste for tilføjelse af nye felter til persisterede skemaer, så eksisterende `.eo`-filer fortsat kan indlæses, og ny funktionalitet kobles korrekt til alle relevante led.
 
 ---
@@ -384,9 +384,13 @@ en godkendt default. De gældende er:
    procent. En sats under 12 % er allerede et ferietillæg; den bevares, og uden andre satser gemmes intet valg om 6. ferieuge.
    Da perioderne bliver «Uarbejdsdygtig», stiger kravet i de sager (udviklerens afgørelse). «Nej», satstabellen ved angivet
    løn, tillæg i beløb og en afvist indtastning røres ikke. Svaret gælder, også når det er skjult ved angivet løn.
+   Den ene undtagelse er en overenskomst, hvor 6. ferieuge allerede ligger i en anden sats: Her regnes en gemt sats på 15 % med
+   12,5 %, for ellers var ugen talt med to gange. Kravet falder uden besked (udviklerens afgørelse).
+   En bevaret sats under 0,5 %, fx 0 %, er en rød fejl efter indlæsningen (`feriepenge-begreber-contract.md` §2b).
 
 11. **Arbejdsgiver (filer før 3.20).** `arbejdsgiverMigrering.ts` gemmer «Privat» på ansættelsesforhold, angivet løn og
-   Årsløn, hvor ingen overenskomst på programmets liste gjaldt. En sådan sag er beregnet efter de private regler, og
+   Årsløn, hvor der er tastet løn ind, og ingen overenskomst på programmets liste gjaldt. Et ansættelsesforhold med pension over 0 %
+   tæller også, fordi pensionen kan indgå i sygeferiegodtgørelsen. Et felt, der aldrig er brugt, forbliver tomt. En sådan sag er beregnet efter de private regler, og
    svaret bevarer beregningen. Gjaldt en overenskomst på listen, gemmes intet, for svaret følger af den. Et id,
    programmet ikke kender, og et valg, der er bevaret, men slået fra, tæller ikke. Satser og beløb røres ikke, og der gives
    hverken preflight eller besked. Kildens version alene afgør, om trinnet gælder: i en fil fra 3.20 er et tomt felt et
@@ -399,6 +403,10 @@ sektionsadapteren: den følger med i minProcesrente, som ikke må hente overensk
 Et load-alias kan også ligge i læsningen: en ydelsestype, der er gemt som sin viste label («Kontanthjælp»), forstås
 som nøglen alle steder gennem `canonicalYdelsestypeKey`; filen ændres først, når brugeren vælger en ny type.
 En værdi, som hverken migrering eller codec kan fortolke, bliver rød efter `persistence-contract.md` §6 pkt. 10.
+
+**Løn under ferie i arbejdsdage gælder også ældre filer.** Reglen i `docs/domain/taf/tabt-arbejdsfortjeneste.md` om, at lønnen for feriedage udgår
+ved løn under ferie, ændrer ingen gemt værdi, men beløbet kan falde i en ældre sag, der er opgjort i arbejdsdage. Løse feriedage, som tidligere var
+skjulte og uden virkning, tæller med og giver en rød fejl, når der er flere end rækkens arbejdsdage.
 
 **Nye valideringsregler gælder også ældre filer.** En ny blokerende regel eller advarsel må ramme tidligere gemte
 filer – en ændring, der gælder sagerne, skal også gælde de gemte – men den er en særskilt godkendelsesgate

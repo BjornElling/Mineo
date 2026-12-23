@@ -29,7 +29,7 @@ import { resolveAarsloenFeltadvarsler, type AarsloenFeltadvarsel } from './aarsl
 import { resolveOffentligSatsvisning, type OffentligSatsvisning } from '../loen/loenpakkeOversigt';
 import { resolveAarsloenLoenregler, type AarsloenLoenregler } from './aarsloenLoenregler';
 import { beskrivSatsmangler, erManglendeSatsvalg, erOffentligtLoenreguleret } from '../loen/offentligeYdelserForSag';
-import { erFeriesatsBrugerens, resolveGaeldendeLoenregler } from '../loen/loenpakkeregler';
+import { erFeriesatsBrugerens, manglerOffentligtOmraade, resolveGaeldendeLoenregler } from '../loen/loenpakkeregler';
 import { manglendeLoenregelsvarBesked } from '../loen/loenregelsvar';
 import {
   resolveAarsloenFeriedageOverskriderPeriodenIssue,
@@ -170,6 +170,8 @@ export const resolveAarsloenFeriePctManglerIssue = (
   const fuldLoenUnderFerie = erAarsloenLoenforholdValgRelevante(values, options.omregningAktiveret)
     ? values.fuldLoenUnderFerie
     : aarsloenFuldLoenUnderFerieField.emptyValue;
+  // Mens «Offentligt område» mangler, kan satslisten ikke give satsen; området har sin egen linje.
+  if (values.tillaegAngivesSom === 'procent' && manglerOffentligtOmraade(resolveAarsloenOverenskomstValg(values))) return null;
   const loenregler = resolveAarsloenLoenregler(values);
   if (!erFeriePctPaakraevet({
     satserErIBrug: erAarsloenSatsFelterRelevante(values.tillaegAngivesSom),
@@ -499,7 +501,7 @@ export const buildAarsloenReaderProjection = (reader: InputReader): AarsloenRead
     offentligSatsvisning: loenregler.erOffentlig
       ? resolveOffentligSatsvisning(
         { ...loenregler.ansaettelse, loenPaaHelligdage: values.loenPaaHelligdage },
-        { dato: loenregler.dage?.fra, til: loenregler.dage?.til, svar: loenregler.svar, loenpakker: ['ferietillaeg'] },
+        { dato: loenregler.dage?.fra, til: loenregler.dage?.til, svar: loenregler.svar, harLoenudvikling: false, loenpakker: ['ferietillaeg'] },
       )
       : undefined,
     feltadvarsler,

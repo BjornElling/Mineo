@@ -3,7 +3,10 @@ import {
   assessLoenindkomstSatser,
   isFeriePctPaakraevet,
 } from '../../../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
-import { createDefaultLoenindkomstAnsaettelsesforhold } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
+import {
+  createDefaultLoenindkomstAnsaettelsesforhold,
+  createErstatningsopgoerelseInitialValues,
+} from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { TILLAEG_ANGIVES_SOM } from '../../../types/loen';
 import type { StandardLoenTableRow } from '../../../schemas/formSchemas';
 
@@ -44,7 +47,7 @@ describe('erFeriePctPaakraevet – den fælles regel for begge lønflader', () =
       ...createDefaultLoenindkomstAnsaettelsesforhold(),
       fuldLoenUnderFerie,
       indtaegtsoplysningerTableData: [raekkeMedLoen],
-    }, { beregnesUdFra: 'Beregningsperiode' })[0]?.message;
+    }, { beregnesUdFra: 'Beregningsperiode', sag: createErstatningsopgoerelseInitialValues() })[0]?.message;
     expect(feriePctManglerBesked()).toBe('Feriegodtgørelse/-tillæg er ikke udfyldt');
     expect(besked('Ja')).toBe('Ferietillæg er ikke udfyldt');
     expect(besked('Nej')).toBe('Feriegodtgørelse er ikke udfyldt');

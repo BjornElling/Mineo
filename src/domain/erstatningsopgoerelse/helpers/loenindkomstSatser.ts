@@ -148,14 +148,14 @@ type SatsejerPaaKortet = Pick<
   LoenindkomstAnsaettelsesforhold,
   'harOverenskomst' | 'overenskomstId' | 'loenPaaHelligdage' | 'beregnStoreBededagstillaeg'
   | 'fritvalgPct' | 'shSoPct' | 'storeBededagPct' | 'pensionPct'
-> & Partial<Loenregelfelter>;
+> & Partial<Loenregelfelter> & Partial<Pick<LoenindkomstAnsaettelsesforhold, 'fuldLoenUnderFerie'>>;
 
 /** Kortets Store Bededagstillæg: områdets aftale for en offentligt ansat, ellers brugerens valg. */
 export const resolveAutoStoreBededagPct = (
   af: Pick<SatsejerPaaKortet, 'harOverenskomst' | 'overenskomstId' | 'loenPaaHelligdage' | 'beregnStoreBededagstillaeg'>
-    & Partial<Loenregelfelter>,
+    & Partial<Loenregelfelter> & Partial<Pick<LoenindkomstAnsaettelsesforhold, 'fuldLoenUnderFerie'>>,
   anvendtReguleringsdato: ISODateString | undefined
-): number => (anvendtReguleringsdato && resolveOffentligStoreBededagPct(af, anvendtReguleringsdato))
+): number => (anvendtReguleringsdato && resolveOffentligStoreBededagPct(af, anvendtReguleringsdato, af.fuldLoenUnderFerie))
   ?? resolveStoreBededagPct(af, anvendtReguleringsdato);
 
 /**
@@ -485,9 +485,11 @@ export const resolveOffentligeSatserPaaDato = (
   beregnesUdFra: Beregningsmetode | undefined,
   loenpakke: Loenpakke,
   dato: ISODateString,
+  fritvalgsbidragPaa?: ISODateString,
 ): OffentligeSatser | null => {
   if (af.tillaegAngivesSom === 'beloeb' || resolveOffentligtRegelsaet(af) === undefined) return null;
-  const [segment] = buildOffentligeSatssegmenter(af, beregnesUdFra, konstantLoenpakke(loenpakke), dato, dato);
+  const ejer = fritvalgsbidragPaa === undefined ? af : { ...af, fritvalgsbidragPaa };
+  const [segment] = buildOffentligeSatssegmenter(ejer, beregnesUdFra, konstantLoenpakke(loenpakke), dato, dato);
   return segment?.opslag === undefined ? null : offentligeSatserFraOpslag(segment.opslag);
 };
 

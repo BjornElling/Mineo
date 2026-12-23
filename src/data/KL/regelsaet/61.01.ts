@@ -1,8 +1,8 @@
 /**
  * 61.01 Pædagogmedhjælpere og pædagogiske assistenter (FOA).
  *
- * Pensionen før 1. april 2024 er ukendt. Ansatte fra 55 år har deres egen ordning til og med 2027: De vælger mellem
- * seniordage og en højere pension og kan ikke få en del af pensionen som løn.
+ * Pensionen før 1. april 2024 er ukendt. Ordningen for ansatte fra 55 år, som vælger mellem seniordage og en højere pension, er
+ * bevidst ikke med (`kl-loenberegning-contract.md` §7).
  */
 
 import { toISODateString as iso } from '../../../types/branded';
@@ -22,12 +22,11 @@ const ok24 = (sted: string): Kilde => ({
   status: 'faerdigTekst',
 });
 
-const pension = (fra2024: number, fra2025: number, fra2027: number, fra2028?: number): Satsserie => ({
+const pension = (fra2024: number, fra2025: number, fra2027: number): Satsserie => ({
   trin: [
     { fraOgMed: iso('2024-04-01'), pct: fra2024, kilde: ok24('§ 12, stk. 1') },
     { fraOgMed: iso('2025-04-01'), pct: fra2025, kilde: ok24('§ 12, stk. 1') },
     { fraOgMed: iso('2027-04-01'), pct: fra2027, kilde: ok26('§ 13, stk. 1') },
-    ...(fra2028 === undefined ? [] : [{ fraOgMed: iso('2028-01-01'), pct: fra2028, kilde: ok26('§ 13, stk. 2') }]),
   ],
 });
 
@@ -65,30 +64,6 @@ export const REGELSAET_61_01: Regelsaet = {
         betegnelse: 'Pædagogiske assistenter',
         egneRegler: { fritvalg: FRIT_VALG },
         serie: pension(13.72, 14.16, 15.91),
-      },
-      {
-        id: '61.01-medhjaelpere-55-pension',
-        betegnelse: 'Pædagogmedhjælpere fra 55 år, seniorordning som pension',
-        kunMaanedsloennede: true,
-        serie: pension(16.01, 16.45, 17.29, 15),
-      },
-      {
-        id: '61.01-assistenter-55-pension',
-        betegnelse: 'Pædagogiske assistenter fra 55 år, seniorordning som pension',
-        kunMaanedsloennede: true,
-        serie: pension(16.01, 16.45, 17.79, 15.5),
-      },
-      {
-        id: '61.01-medhjaelpere-55-dage',
-        betegnelse: 'Pædagogmedhjælpere fra 55 år, seniordage',
-        kunMaanedsloennede: true,
-        serie: pension(13.72, 14.16, 15),
-      },
-      {
-        id: '61.01-assistenter-55-dage',
-        betegnelse: 'Pædagogiske assistenter fra 55 år, seniordage',
-        kunMaanedsloennede: true,
-        serie: pension(13.72, 14.16, 15.5),
       },
     ],
   },

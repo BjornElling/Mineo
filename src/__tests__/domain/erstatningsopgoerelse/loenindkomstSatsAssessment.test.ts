@@ -4,10 +4,13 @@ import {
   FERIE_PCT_ADVARSELSGRAENSE,
   isFeriePctPaakraevet,
 } from '../../../domain/erstatningsopgoerelse/validation/loenindkomstSatsAssessment';
-import { createDefaultLoenindkomstAnsaettelsesforhold } from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
+import {
+  createDefaultLoenindkomstAnsaettelsesforhold,
+  createErstatningsopgoerelseInitialValues,
+} from '../../../domain/erstatningsopgoerelse/helpers/erstatningsopgoerelseInitialValues';
 import { TILLAEG_ANGIVES_SOM } from '../../../types/loen';
-import type { LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
-import { loenudviklingBeregningsgrundlagEnum } from '../../../schemas/formSchemas/enumSchemas';
+import type { ErstatningsopgoerelseValues, LoenindkomstAnsaettelsesforhold } from '../../../schemas/formSchemas';
+import { loenudviklingBeregningsgrundlagEnum, type Beregningsmetode } from '../../../schemas/formSchemas/enumSchemas';
 import type { AmountValue } from '../../../schemas/amountExpressionSchema';
 
 /**
@@ -57,8 +60,13 @@ describe('isFeriePctPaakraevet – kravet følger kortet, ikke reguleringsformen
   });
 });
 
-const BP = { beregnesUdFra: 'Beregningsperiode' } as const;
-const ANGIVET = { beregnesUdFra: 'Angivet månedsløn' } as const;
+const TAF_PERIODE = { id: 't1', fra: toISODateString('2024-01-01'), til: toISODateString('2024-12-31') };
+const sagMed = (beregnesUdFra: Beregningsmetode, tafPerioder: ErstatningsopgoerelseValues['tafPerioder']) => ({
+  beregnesUdFra,
+  sag: { ...createErstatningsopgoerelseInitialValues(), beregnesUdFra, tafPerioder },
+});
+const BP = sagMed('Beregningsperiode', []);
+const ANGIVET = sagMed('Angivet månedsløn', [{ ...TAF_PERIODE, tilstand: 'uarbejdsdygtig' }]);
 
 describe('assessLoenindkomstSatser', () => {
   it.each(loenudviklingBeregningsgrundlagEnum.options)(
@@ -179,6 +187,36 @@ describe('assessLoenindkomstSatser', () => {
         + 'uarbejdsdygtig, og ellers ferietillægget med forhøjelse';
       expect(ved(1)).toEqual([['warning', `Ferietillæg på 1 %: ${besked}. 1 % er uden forhøjelsen`]]);
       expect(ved(2.48)).toEqual([['warning', `Ferietillæg på 2,48 %: ${besked}`]]);
+    });
+  });
+
+  describe('ferietillæg i satstabellen ved angivet løn', () => {
+    const DELVIST = { ...TAF_PERIODE, tilstand: 'delvist-uarbejdsdygtig' } as const;
+    const DELVIST_FRA_JULI = [
+      { ...TAF_PERIODE, til: toISODateString('2024-06-30'), tilstand: 'uarbejdsdygtig' },
+      { ...DELVIST, id: 't2', fra: toISODateString('2024-07-01') },
+    ] as const;
+    const fund = (sag: ReturnType<typeof sagMed>, raekker: readonly [string, number][], patch: Partial<LoenindkomstAnsaettelsesforhold> = {}) =>
+      assessLoenindkomstSatser(employment({
+        ...patch,
+        loenindkomstSatsTableData: raekker.map(([dato, feriePct]) => ({ id: dato, dato: toISODateString(dato), feriePct })),
+      }), sag).map(({ satsRaekkeId, kind }) => [satsRaekkeId, kind]);
+
+    it('advarer kun, når skadelidte er uarbejdsdygtig i en del af den periode, rækken dækker', () => {
+      expect(fund(sagMed('Angivet månedsløn', [DELVIST]), [['2024-01-01', 1]])).toEqual([]);
+      expect(fund(sagMed('Angivet månedsløn', [...DELVIST_FRA_JULI]), [['2024-01-01', 1]])).toEqual([['2024-01-01', 'unusual']]);
+      expect(fund(sagMed('Angivet månedsløn', [...DELVIST_FRA_JULI]), [['2024-01-01', 12.5], ['2024-07-01', 1]])).toEqual([]);
+      expect(fund(sagMed('Angivet månedsløn', [...DELVIST_FRA_JULI]), [['2024-01-01', 12.5], ['2024-06-30', 1]])).toEqual([['2024-06-30', 'unusual']]);
+    });
+
+    it('advarer altid ved angivet dagsløn, hvor lønnen har feriegodtgørelse i begge tilstande', () => {
+      expect(fund(sagMed('Angivet dagsløn', [DELVIST]), [['2024-01-01', 1]])).toEqual([['2024-01-01', 'unusual']]);
+    });
+
+    it('advarer stadig en offentligt ansat om et ferietillæg uden forhøjelsen', () => {
+      const offentlig = { harOverenskomst: true, overenskomstId: 'kl-overenskomst' };
+      expect(fund(sagMed('Angivet månedsløn', [DELVIST]), [['2024-01-01', 1]], offentlig)).toEqual([['2024-01-01', 'unusual']]);
+      expect(fund(sagMed('Angivet månedsløn', [DELVIST]), [['2024-01-01', 2.48]], offentlig)).toEqual([]);
     });
   });
 

@@ -11,6 +11,7 @@ import { toISODateString } from '../../types/branded';
 import { FileSelectionError } from '../../utils/fileLoadSource';
 import { logError } from '../../utils/logger';
 import { getProductionInputCatalog } from '../../inputCore/catalog/productionCatalog';
+import { createEmptyStandardLoenRow } from '../../domain/aarsloen/standardLoenRowInitialValues';
 import { createAarsloenInitialValues } from '../../domain/aarsloen/aarsloenInitialValues';
 import { ANDEN_SATS } from '../../domain/loen/kl/klRegelsaetOpslag';
 import { lavOffentligEo, maanedsraekke, regnOffentligEo } from '../domain/erstatningsopgoerelse/helpers/offentligEoSag';
@@ -297,12 +298,17 @@ describe('fileLoad – normalLoadFlow', () => {
       erstatningsopgoerelse: {
         ...createErstatningsopgoerelseInitialValues(),
         kravPaaTabtArbejdsfortjeneste: 'Ja',
+        maanedsloenenUdgoer: { kind: 'number', value: 30_000 },
         loenindkomstAnsaettelsesforhold: [
           { ...af, id: 'uden', harOverenskomst: false, pensionPct: 10, fritvalgPct: 7 },
           { ...af, id: 'laerer', harOverenskomst: true, overenskomstId: 'laerer-overenskomsten', pensionPct: 17.3 },
         ],
       },
-      aarsloen: { ...createAarsloenInitialValues(), pensionPct: 5 },
+      aarsloen: {
+        ...createAarsloenInitialValues(),
+        pensionPct: 5,
+        tableData: [{ ...createEmptyStandardLoenRow('r1'), col2: { kind: 'number', value: 30_000 } }],
+      },
     };
     for (const version of ['3.12', '3.18', '3.19', PERSISTED_DATA_VERSION]) {
       const content = await encryptLoadContainer(data, version);

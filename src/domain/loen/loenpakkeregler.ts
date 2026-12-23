@@ -53,6 +53,12 @@ export const resolveGaeldendeLoenregler = (valg: Arbejdsgivervalg): GaeldendeLoe
   return { slags: 'offentlig', regelsaet: OFFENTLIGE_LOENREGLER.udenOverenskomst[valg.offentligtOmraade] };
 };
 
+/** Er arbejdsgiveren offentlig, mens «Offentligt område», som afgør reglerne, ikke er valgt? */
+export const manglerOffentligtOmraade = (valg: Arbejdsgivervalg): boolean => {
+  const regler = resolveGaeldendeLoenregler(valg);
+  return regler.slags === 'mangler' && regler.felt === 'offentligtOmraade';
+};
+
 /** Det svar, feltet «Arbejdsgiver» viser: brugerens eget eller det, der følger af en overenskomst på listen. */
 export const resolveVistArbejdsgiver = (valg: Arbejdsgivervalg): Arbejdsgiver | undefined => {
   if (valg.arbejdsgiver !== undefined || !harOverenskomstPaaListen(valg)) return valg.arbejdsgiver;
@@ -73,7 +79,7 @@ export type RelevanteLoenregelfelter = Readonly<{
 
 export const resolveRelevanteLoenregelfelter = (valg: Arbejdsgivervalg): RelevanteLoenregelfelter => {
   const regler = resolveGaeldendeLoenregler(valg);
-  const manglerOmraade = regler.slags === 'mangler' && regler.felt === 'offentligtOmraade';
+  const manglerOmraade = manglerOffentligtOmraade(valg);
   const paaListen = harOverenskomstPaaListen(valg);
   const regelsaet = regler.slags === 'offentlig' ? regler.regelsaet : undefined;
   // Pensionsgrupperne kan have hver sin regel. Valget bevares, når brugeren skifter mellem dem.

@@ -70,9 +70,35 @@ const SAGER: readonly Sag[] = [
         eoAngivetLoenLoenudvikling: { ...eoAngivetLoenLoenudvikling, loenudviklingBeregningsgrundlag: 'Overenskomst', arbejdsgiver: 'Privat', overenskomstId: 'industriens-overenskomst' },
       };
     })(),
-    tilstande: [SYG, DELVIST], oere: [105_576_075, 73_003_043],
+    tilstande: [SYG, DELVIST], oere: [100_317_413, 67_744_381],
   },
 ];
+
+describe('angivet månedsløn', () => {
+  it.each([
+    // Et år med 45.000 kr. giver 540.000 kr.; er det delvist, gælder den lavere løn.
+    { tilstande: [SYG, SYG] as const, kr: 540_000 },
+    { tilstande: [DELVIST, DELVIST] as const, kr: 480_000 },
+    { tilstande: [SYG, DELVIST] as const, kr: 510_000 },
+  ])('regner hver periode af lønnen for dens tilstand: $tilstande', ({ tilstande, kr }) => {
+    const { eoAngivetLoenLoenudvikling } = lavOffentligEo({ af: {}, beregningsperiode: ['2023-01', '2023-01'], taf: [] });
+    const { netto, fejl } = regnOffentligEo(lavOffentligEo({
+      af: { harOverenskomst: false, arbejdsgiver: 'Privat' },
+      beregningsperiode: ['2023-01', '2023-12'],
+      taf: [
+        { fra: '2025-01-01', til: '2025-06-30', tilstand: tilstande[0] },
+        { fra: '2025-07-01', til: '2025-12-31', tilstand: tilstande[1] },
+      ],
+      eo: {
+        opgørelseLavetDen: toISODateString('2026-06-01'), beregnesUdFra: 'Angivet månedsløn', angivetMaanedsloenBaseretPaa: 'lønsedler',
+        maanedsloenenUdgoer: { kind: 'number', value: 45_000 }, maanedsloenenVedDelvisUarbejdsdygtighedUdgoer: { kind: 'number', value: 40_000 },
+        eoAngivetLoenLoenudvikling: { ...eoAngivetLoenLoenudvikling, loenudviklingBeregningsgrundlag: 'Ingen' },
+      },
+    }));
+    expect(fejl).toEqual([]);
+    expect(netto?.tabtArbejdsfortjenesteOre).toBe(kr * 100);
+  });
+});
 
 describe('privat ansattes beløb', () => {
   it.each(SAGER)('$navn', ({ af, eo, tilstande, oere }) => {

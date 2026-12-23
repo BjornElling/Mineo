@@ -56,8 +56,8 @@ export type Arbejdsgiverkontrol = Ansaettelsesvalg & Readonly<{
   egneSatser: readonly EgneSatser[];
 }>;
 
-/** Statens tidligere sats forekommer også privat og siger intet om arbejdsgiveren. */
-const OGSAA_PRIVAT_FERIETILLAEG_PCT = 1.5;
+/** Runde satser, som områderne tidligere har haft, forekommer også privat og siger intet om arbejdsgiveren. */
+const OGSAA_PRIVATE_FERIETILLAEG_PCT: readonly number[] = [1.5, 2];
 const OFFENTLIG_PENSION_FRA_PCT = 17;
 const HELT_PENSIONSBIDRAG_FRA_PCT = 12;
 const ELEVPENSION_PCT = 6;
@@ -69,7 +69,7 @@ const OMRAADE_ADJEKTIV: Readonly<Record<OffentligtOmraade, string>> = { Kommune:
 const OMRAADE_NAVN: Readonly<Record<OffentligtOmraade, string>> = { Kommune: 'kommuner', Region: 'regioner', Stat: 'staten' };
 
 /** Hvilke områder har på et tidspunkt haft netop dette ferietillæg? */
-const omraaderMedFerietillaeg = (pct: number): readonly OffentligtOmraade[] => pct === OGSAA_PRIVAT_FERIETILLAEG_PCT
+const omraaderMedFerietillaeg = (pct: number): readonly OffentligtOmraade[] => OGSAA_PRIVATE_FERIETILLAEG_PCT.includes(pct)
   ? []
   : Object.values(OFFENTLIGE_LOENREGLER.omraader)
     .filter(({ ferieydelsesgrupper }) => ferieydelsesgrupper.loenUnderFerie

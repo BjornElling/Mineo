@@ -1,11 +1,12 @@
 /**
  * 60.01 Pædagoger ved daginstitutioner, skolefritidsordninger, klubber m.v. (BUPL).
  *
- * Pensionen før 1. april 2022 er ikke undersøgt samlet og er derfor ukendt.
+ * Pensionen før 1. april 2022 er ikke undersøgt samlet og er derfor ukendt. Den højere pension efter 15 års beskæftigelse er
+ * bevidst ikke med (`kl-loenberegning-contract.md` §7).
  */
 
 import { toISODateString as iso } from '../../../types/branded';
-import type { Kilde, PensionOverTaerskel, Regelsaet, Satstrin } from '../../offentligeLoenregler';
+import type { Kilde, Regelsaet } from '../../offentligeLoenregler';
 import { intetSupplement } from '../klFaellesaftaler';
 
 const ok26 = (sted: string): Kilde => ({
@@ -27,25 +28,6 @@ const forligOk21 = (sted: string): Kilde => ({
   status: 'forlig',
 });
 
-/** Satsen var den samme for alle, indtil 15 års beskæftigelse gav en højere fra 1. april 2025. */
-const FOER_APRIL_2025: readonly [Satstrin, Satstrin] = [
-  { fraOgMed: iso('2022-04-01'), pct: 14.42, kilde: forligOk21('Afsnittet om pension') },
-  { fraOgMed: iso('2024-04-01'), pct: 14.42, kilde: ok24('§ 13, stk. 1') },
-];
-
-const FRITVALG_15_AAR: PensionOverTaerskel = {
-  slags: 'pensionOverTaerskel',
-  forvalg: 'gaarTilPension',
-  indfoert: iso('2025-04-01'),
-  kunMaanedsloennede: true,
-  taerskel: {
-    trin: [
-      { fraOgMed: iso('2025-04-01'), pct: 15, kilde: ok24('§ 15') },
-      { fraOgMed: iso('2026-04-01'), pct: 15, kilde: ok26('§ 16') },
-    ],
-  },
-};
-
 export const REGELSAET_60_01: Regelsaet = {
   id: '60.01',
   navn: 'Pædagoger (60.01)',
@@ -57,30 +39,11 @@ export const REGELSAET_60_01: Regelsaet = {
       {
         id: '60.01-almindelig',
         betegnelse: 'Pædagoger m.fl.',
-        serie: { trin: [...FOER_APRIL_2025, { fraOgMed: iso('2025-04-01'), pct: 15, kilde: ok24('§ 13, stk. 1') }] },
-      },
-      {
-        id: '60.01-15-aar',
-        betegnelse: 'Pædagoger med 15 års beskæftigelse',
-        kunMaanedsloennede: true,
-        egneRegler: { fritvalg: FRITVALG_15_AAR },
         serie: {
           trin: [
-            ...FOER_APRIL_2025,
-            { fraOgMed: iso('2025-04-01'), pct: 17, kilde: ok24('§ 13, stk. 2') },
-            { fraOgMed: iso('2027-04-01'), pct: 18, kilde: ok26('§ 14, stk. 2') },
-          ],
-        },
-      },
-      {
-        id: '60.01-15-aar-mellemledere-specialister',
-        betegnelse: 'Mellemledere og pædagogfaglige specialister med 15 års beskæftigelse',
-        kunMaanedsloennede: true,
-        egneRegler: { fritvalg: FRITVALG_15_AAR },
-        serie: {
-          trin: [
-            { fraOgMed: iso('2025-04-01'), pct: 15, kilde: ok24('§ 13, stk. 1-2') },
-            { fraOgMed: iso('2027-04-01'), pct: 18, kilde: ok26('§ 14, stk. 2') },
+            { fraOgMed: iso('2022-04-01'), pct: 14.42, kilde: forligOk21('Afsnittet om pension') },
+            { fraOgMed: iso('2024-04-01'), pct: 14.42, kilde: ok24('§ 13, stk. 1') },
+            { fraOgMed: iso('2025-04-01'), pct: 15, kilde: ok24('§ 13, stk. 1') },
           ],
         },
       },

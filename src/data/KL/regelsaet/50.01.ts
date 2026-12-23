@@ -68,14 +68,16 @@ export const REGELSAET_50_01: Regelsaet = {
   fritvalg: {
     slags: 'tillaeg',
     forvalg: 'udbetalesSomLoen',
+    // § 25 opregner, hvad timelønnede får af kapitel 2. Frit valg er ikke med.
+    kunMaanedsloennede: true,
     serie: {
       trin: [
         { fraOgMed: iso('2012-01-01'), pct: 0.64, kilde: ikkeGenkontrolleret('Fritvalgstillæg for lærere') },
         { fraOgMed: iso('2014-01-01'), pct: 0.6, kilde: kopi2015('§ 13') },
         { fraOgMed: iso('2016-04-01'), pct: 0.64, kilde: kopi2015('§ 13') },
         { fraOgMed: iso('2019-04-01'), pct: 0.83, kilde: kopi2018('§ 13') },
-        { fraOgMed: iso('2022-04-01'), pct: 1.38, kilde: ok24('§ 13, s. 20') },
-        { fraOgMed: iso('2025-04-01'), pct: 1.64, kilde: ok24('§ 13, s. 20') },
+        { fraOgMed: iso('2022-04-01'), pct: 1.38, kilde: ok24('§ 12, s. 20') },
+        { fraOgMed: iso('2025-04-01'), pct: 1.64, kilde: ok24('§ 12, s. 20') },
       ],
       ophoer: { sidsteDag: iso('2027-12-31'), kilde: ok26('§ 13, s. 22') },
     },

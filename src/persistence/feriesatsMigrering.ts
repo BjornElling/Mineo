@@ -52,8 +52,10 @@ const omlaegAnsaettelsesforhold = (
 
 /**
  * Omlægger en ældre sags feriesatser ved løn under ferie fra feriegodtgørelse til ferietillæg, så sagen regnes med
- * præcis samme sats som før (12,5 % bliver til ferietillæg på 1 % uden ret til 6. ferieuge).
+ * samme sats som før (12,5 % bliver til ferietillæg på 1 % uden ret til 6. ferieuge).
  *
+ * - Undtagelse: Indeholder en privat overenskomst selv betalingen for 6. ferieuge, var ugen talt med to gange i en sats på
+ *   15 %. Den regnes nu med 12,5 %, og kravet falder uden besked (udviklerens afgørelse).
  * - En sats under 12 % er allerede et ferietillæg og bevares. Har kortet ingen sats på 12 % eller mere, gemmes der
  *   intet valg om 6. ferieuge, for filen siger intet om det.
  * - Det gemte svar på «Fuld løn under ferie» gælder, også når det er skjult ved angivet løn, så et senere skift til

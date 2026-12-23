@@ -51,6 +51,10 @@ arbejdsgiverbetalt sygeløn, men før feriesubtraktion til SFGG-segmentering.
 - **«KL-lønaftaler», «KRL satstabel» og de statistiske modeller er hver især den eneste og absolutte reguleringssats** og anvendes på den
   fulde samlede løn: pensionsgivende og ikke-pensionsgivende løn med alle tillæg og pension i satserne på reguleringsdatoen. Nye satser for
   pension, fritvalg eller ferie efter reguleringsdatoen føres ikke med (udviklerens afgørelse). Programmet skriver ingen note eller advarsel om det.
+- **Offentligt ansattes årlige fritvalgsbidrag er den ene undtagelse** (`kl-loenberegning-contract.md` §7, nr. 7). `fritvalgsbidrag.ts` finder de dage,
+  hvor bidraget har afløst 6. ferieuge siden reguleringsdatoen, og lønpakken ganges med den procentvise ændring. Det gælder alle lønudviklinger
+  undtagen «Overenskomst», som selv måler ændringen, og den manuelle. Beviset har ændringen i `fritvalgsbidragPct`; den kanoniske
+  kontrol regner den med, og siden og dokumenterne viser den på en egen linje.
 - Hos offentligt ansatte bærer lønpakkens komponenter de anvendte ydelser (`offentligeYdelser`) med hver sit grundlag. Pakkens værdi
   regnes altid af `beregnPakkevaerdi`, både i motoren, i det kanoniske outputs kontrol og i visningerne. De fem satskolonner
   er da kun til visning, og beløb må ikke regnes ud fra dem.
@@ -127,7 +131,8 @@ Hvilke regler der gælder, og hvordan ydelserne beregnes, står i `kl-loenberegn
   er 0 %.
 - **Et manglende svar på «Arbejdsgiver» eller «Offentligt område»** er en manglende indtastning uden rød ring
   (`helpers/manglendeLoenregelsvar.ts`). Den spærrer kun, når svaret ændrer et beløb: et kort uden løn, et kort med tillæg i «Beløb» uden manuel
-  lønudvikling og en opgørelse uden krav på tabt arbejdsfortjeneste spærres ikke. En tom pension er på samme måde en manglende indtastning; 0 % er et svar.
+  lønudvikling og en opgørelse uden krav på tabt arbejdsfortjeneste spærres ikke. Et kort uden løn spærres dog, når sygeferiegodtgørelsen
+  får pension, for den får kun privat ansatte. Mangler området, kræves ferietillægget ikke samtidig, da satslisten endnu ikke kan give det. En tom pension er på samme måde en manglende indtastning; 0 % er et svar.
 - **Advarsler om arbejdsgiveren** (`domain/loen/arbejdsgiverAdvarsler.ts`) spærrer ikke. Alt, der strider på et ansættelsesforhold, står i én
   linje, som springer til det første felt, og hvert felt har sin gule ring. Kun synlige felter, som beregningen bruger, holdes op mod svaret. En offentlig
   arbejdsgiver med privat overenskomst eller en anden reguleringsform er almindelig og giver ingen advarsel. Kendetegn for navne står samlet i

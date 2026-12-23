@@ -82,8 +82,11 @@ export type Omraaderegler = Readonly<{
   sjetteFerieuge: OphoerendeSatsserie;
   /** Får alle timelønnede ugen kontant, eller kun dem med ret til den? */
   sjetteFerieugeForTimeloennede: 'alle' | 'kunVedRet';
-  /** Lovens tillæg til månedslønnede, indtil det blev lagt ind i ferietillægget. */
-  storeBededag: OphoerendeSatsserie;
+  /**
+   * Lovens tillæg til månedslønnede, indtil kompensationen blev lagt ind i ferieydelsen. Hvor kun ferietillægget steg,
+   * beholder den, der har valgt feriegodtgørelse, tillægget længere.
+   */
+  storeBededag: Readonly<Record<Exclude<Ferieform, 'timeloennet'>, OphoerendeSatsserie>>;
   fritvalgsordning: Readonly<{
     /** Første dag, hvor det månedlige bidrag afløser særlig feriegodtgørelse, forhøjelser og fritvalgstillæg. */
     fraOgMed: ISODateString;
@@ -105,8 +108,6 @@ export type PensionOverTaerskel = Readonly<{
   forvalg: Fritvalgsvalg;
   /** Standarden for den, der ikke har valgt, når overenskomsten ændrer den. */
   forvalgSkifter?: Readonly<{ fraOgMed: ISODateString; til: Fritvalgsvalg }>;
-  /** Første dag, overenskomsten giver valget. Før den går hele bidraget til pension, og grænsen er ikke ukendt. */
-  indfoert?: ISODateString;
   /** Overenskomsten giver ikke timelønnede valget. */
   kunMaanedsloennede?: true;
 }>;
@@ -115,6 +116,8 @@ export type Fritvalgstillaeg = Readonly<{
   slags: 'tillaeg';
   serie: OphoerendeSatsserie;
   forvalg: Fritvalgsvalg;
+  /** Overenskomsten giver ikke timelønnede tillægget. */
+  kunMaanedsloennede?: true;
 }>;
 export type Fritvalgsvalg = 'udbetalesSomLoen' | 'gaarTilPension';
 
@@ -187,7 +190,7 @@ export const medGruppensRegler = (
     erTimeloennet && timeloennet ? { ...gruppe, serie: timeloennet } : gruppe;
   return {
     ...samlet,
-    ...(erTimeloennet && fritvalg?.slags === 'pensionOverTaerskel' && fritvalg.kunMaanedsloennede ? { fritvalg: undefined } : {}),
+    ...(erTimeloennet && fritvalg !== undefined && fritvalg.slags !== 'egenSats' && fritvalg.kunMaanedsloennede ? { fritvalg: undefined } : {}),
     ...(pension.slags === 'satsgrupper'
       ? { pension: { ...pension, grupper: [uden(pension.grupper[0]), ...pension.grupper.slice(1).map(uden)] } }
       : {}),
@@ -278,7 +281,10 @@ const validerOmraade = (omraade: Omraaderegler, brugteIder: Set<string>): void =
   const sted = omraade.omraade;
   const { fritvalgsordning } = omraade;
   validerOphoerende(omraade.sjetteFerieuge, `${sted}, 6. ferieuge`);
-  validerOphoerende(omraade.storeBededag, `${sted}, Store Bededag`);
+  for (const [ferieform, serie] of Object.entries(omraade.storeBededag)) {
+    validerOphoerende(serie, `${sted}, Store Bededag, ${ferieform}`);
+    krav(serie.ophoer !== undefined && serie.ophoer.sidsteDag < fritvalgsordning.fraOgMed, sted, 'Store Bededagstillægget skal ophøre før fritvalgsordningen');
+  }
   for (const ferieform of FERIEFORMER) {
     const grupper = omraade.ferieydelsesgrupper[ferieform];
     validerGrupper(grupper, `${sted}, ${ferieform}`, brugteIder);
@@ -298,9 +304,8 @@ const validerOmraade = (omraade: Omraaderegler, brugteIder: Set<string>): void =
 
 const validerYdelsesregler = (regler: Ydelsesregler, omraade: Omraaderegler, sted: string): void => {
   if (regler.fritvalg?.slags === 'pensionOverTaerskel') {
-    const { taerskel, forvalg, forvalgSkifter, indfoert } = regler.fritvalg;
+    const { taerskel, forvalg, forvalgSkifter } = regler.fritvalg;
     validerSatsserie(taerskel, `${sted}, tærskel`);
-    krav(indfoert === undefined || indfoert === taerskel.trin[0].fraOgMed, sted, 'grænsen skal være kendt fra den dag, valget er indført');
     krav(forvalgSkifter?.til !== forvalg, sted, 'standarden for frit valg skifter ikke til noget andet');
   }
   if (regler.fritvalg?.slags === 'tillaeg') {

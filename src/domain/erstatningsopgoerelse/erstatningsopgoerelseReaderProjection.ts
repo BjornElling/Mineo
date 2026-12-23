@@ -630,6 +630,12 @@ const mergeIssues = (...sets: readonly (readonly FieldIssue[])[]): readonly Fiel
   Object.freeze([...new Set(sets.flat())]);
 
 /**
+ * Motorens input med hver nøgle påkrævet. Et valgfrit felt, som grenen glemmer at læse, ville ellers kompilere og tavst
+ * blive regnet som tomt.
+ */
+type AlleFelter<T> = { [K in keyof Required<T>]: T[K] };
+
+/**
  * Læser de konkrete refs, der bygger hver uafhængig beregningsgrens input. Collection-celler bindes til
  * de aktuelle række-id'er; blockers kan derfor ikke drive fra motorens read-set via et tekst-ID-inventar.
  */
@@ -655,7 +661,7 @@ const buildEoDependencyProjection = (
   // Skadedatoens narrowMin-fejl er en context-fejl, så rækken skal kunne se den canonical dato og samtidig
   // samle grænsefejlen med overlap. S/S-grenen optager derfor dens issue i sin egen gate; andre grene gør ikke.
   const svieSmerte = createTrackedInputReader(reader, { includeContextIssues: true });
-  const svieSmerteValues: SvieSmerteCalculationValues = {
+  const svieSmerteValues: AlleFelter<SvieSmerteCalculationValues> = {
     kravPaaSvieSmerteGodtgoerelse: readOrEmpty(svieSmerte.reader, eoKravPaaSvieSmerteGodtgoerelseField.bind()),
     tidligereSsMax: readOrEmpty(svieSmerte.reader, eoTidligereSsMaxField.bind()),
     vedroererPeriodeFra: readOrEmpty(svieSmerte.reader, eoVedroererPeriodeFraField.bind()),
@@ -680,7 +686,7 @@ const buildEoDependencyProjection = (
   // TAF-rækken skal bruge canonical datoer til at vise overlap sammen med en skadedato-grænsefejl. Fejlen
   // bliver derfor optaget i TAF-grenens gate, så datoen aldrig når en motor eller et dokument.
   const taf = createTrackedInputReader(reader, { includeContextIssues: true });
-  const tafValues: TafCalculationValues = {
+  const tafValues: AlleFelter<TafCalculationValues> = {
     eoNummer: readOrEmpty(taf.reader, eoNummerField.bind()),
     opgørelseLavetDen: readOrEmpty(taf.reader, eoOpgørelseLavetDenField.bind()),
     kravPaaTabtArbejdsfortjeneste: readOrEmpty(taf.reader, eoKravPaaTabtArbejdsfortjenesteField.bind()),
@@ -690,6 +696,10 @@ const buildEoDependencyProjection = (
     oevrigeFravaersdage: readOrEmpty(taf.reader, eoOevrigeFravaersdageField.bind()),
     oevrigeFravaersdageBeskrivelse: readOrEmpty(taf.reader, eoOevrigeFravaersdageBeskrivelseField.bind()),
     maanedsloenenUdgoer: readOrEmpty(taf.reader, eoMaanedsloenenUdgoerField.bind()),
+    maanedsloenenVedDelvisUarbejdsdygtighedUdgoer: readOrEmpty(
+      taf.reader,
+      eoMaanedsloenenVedDelvisUarbejdsdygtighedUdgoerField.bind()
+    ),
     dagsloenenUdgoer: readOrEmpty(taf.reader, eoDagsloenenUdgoerField.bind()),
     beregnesUdFra: readOrEmpty(taf.reader, eoBeregnesUdFraField.bind()),
     tafBeregningsperiodeFra: readOrEmpty(taf.reader, eoTafBeregningsperiodeFraField.bind()),

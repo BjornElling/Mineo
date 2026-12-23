@@ -391,7 +391,8 @@ efter TAF-årene nedreguleres med den årlige satsregulering spejlet fra basiså
   (`assertPrivatOverenskomstFastsaetterTillaeg` i `src/data/overenskomstRates.ts`).
 - **De offentlige overenskomster har deres egne regler.** Ydelserne lægges side om side i stedet for at ganges sammen (§Offentligt
   ansattes lønpakke). Overenskomsterne for de enkelte faggrupper giver selv pension, fritvalg og ferietillæg, og brugeren kan vælge en anden
-  gruppe på listen. KL- og RLTN-overenskomsten dækker mange grupper, så brugeren skriver satserne. En tom pension spærrer; et tomt
+  gruppe på listen. KL- og RLTN-overenskomsten dækker mange grupper, så brugeren skriver pension og fritvalg og vælger
+  ferietillægget efter faggruppen. En tom pension spærrer; et tomt
   fritvalg er intet fritvalg. Pension over en grænse, der udbetales som løn, er en del af bidraget og lægges ikke oveni.
 - **Kommunalt «egetbidrag» er rent teknisk.** Arbejdsgiveren betaler hele pensionsbidraget, også den 1/3, der kaldes
   egetbidrag; AG-pension er derfor det samlede bidrag (`kommunalt-egetbidrag.md`).
@@ -422,7 +423,7 @@ lønnen plus:
 | Feriegodtgørelse under sygemelding, 15 % med 6. ferieuge og fra 2027 12,5 % | `B` | Til og med 2027. Fra 2028 er den uafklaret og spærrer |
 | Forhøjelsen af ferietillægget (satsen minus 1 %) | `Lp + Li` | Sammen med feriegodtgørelsen under sygemelding |
 | Feriegodtgørelse uden løn under ferie, med forhøjelse og for timelønnede 6. ferieuge | `B` | Altid; forhøjelsen til og med 2027 og 6. ferieuge til og med 2026 |
-| Store Bededagstillæg 0,45 %, kun månedslønnede | `Lp + Li + F + C + P` | 1.1.2024 til 30.4.2024; staten til 31.3.2024 |
+| Store Bededagstillæg 0,45 %, kun månedslønnede | `Lp + Li + F + C + P` | 1.1.2024 til 30.4.2024; staten til 31.3.2024, uden løn under ferie til 31.12.2027 |
 | Årligt bidrag 2,35 %, staten 2,6 % | `B`; fra 2028 `Lp + Li + P/3` | Fra 1.1.2027 |
 | Månedligt fritvalgsbidrag | `Lp + Li + P/3` | Fra 1.1.2028 |
 
@@ -496,7 +497,6 @@ beregningsperiodens SH-dage fra – også når sygeferiegodtgørelsen ikke regne
 | `src/domain/erstatningsopgoerelse/helpers/tafBeregningsenhed.ts` | Beregningsenhed: `computeTafBeregningsenhed`, `TAF_BEREGNES_SOM`, `TAF_ARBEJDSDAG_TIL_MAANED_FAKTOR` |
 | `src/domain/erstatningsopgoerelse/engines/periodiseringsMotor.ts` | Central EO-periodiseringsmotor: optælling af måneder (`optaelMaanederPraecis`/`optaelMaanederAfrundet`) og arbejdsdage (`optaelArbejdsdageBreakdown`) samt periodisering af løn og offentlige ydelser |
 | `src/domain/dates/maanedsbroek.ts` | Domæneneutral månedsbrøk for inklusive ISO-datointervaller |
-| `src/domain/erstatningsopgoerelse/engines/tafBeregningsEngine.ts` | Merger overlappende perioder: `buildMergedTafGroups`, `computeTafArbejdsdageAggregation` |
 | `src/domain/erstatningsopgoerelse/engines/tafNettoBeregning.ts` | Netto-TAF: `computeTafNettoBeregning` |
 | `src/domain/erstatningsopgoerelse/validation/tafPeriodConstraints.ts` | Grænser og clamping: `resolveTafCutoffDates`, `resolveTafFejlgivendeBounds`, `resolveTafEoPeriodeBounds`, `resolveTafConstraintBounds`, `clampTafRange` |
 | `src/domain/erstatningsopgoerelse/validation/tafRowRules.ts` | Rækkeregler: maksimum for løse feriedage, periode uden arbejdsdage, rækkenavne |
@@ -542,7 +542,6 @@ SFGG-perioder uden eksplicit kontraktbegrundelse.
 | `src/__tests__/domain/erstatningsopgoerelse/fradragAfFerieVedLoenUnderFerie.test.ts` | Løn under ferie i arbejdsdage: tab, dokumentlinje, årsfordeling, CSV, bilag og graf |
 | `src/__tests__/domain/erstatningsopgoerelse/tafTilstandTekst.test.ts` | Teksterne om tilstanden, ét udfald ad gangen |
 | `src/__tests__/document/tafTilstandDokumenter.test.ts` | Tilstanden i de tre TAF-dokumenter, PDF og Word, og i grafen |
-| `src/__tests__/domain/erstatningsopgoerelse/tafBeregningsEngine.test.ts` | Aggregeret engine, overlap-merging |
 | `src/__tests__/domain/erstatningsopgoerelse/tafRowDerived.test.ts` | Per-række UI-afledninger |
 | `src/__tests__/domain/erstatningsopgoerelse/tafPeriodConstraints.test.ts` | Clamping |
 | `src/__tests__/domain/erstatningsopgoerelse/tafPerYearDerived.test.ts` | TAF fordelt på kalenderår |

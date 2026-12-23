@@ -237,6 +237,9 @@ export const generateTafOpreguleretPaaAarDocument = (
     if (model.tabtArbejdsfortjeneste.ferieFravaerLinje) {
       writer.writeWrappedText(model.tabtArbejdsfortjeneste.ferieFravaerLinje);
     }
+    if (model.tabtArbejdsfortjeneste.fritvalgsbidragslinje) {
+      writer.writeWrappedText(model.tabtArbejdsfortjeneste.fritvalgsbidragslinje);
+    }
   }
 
   const beregningsAar = opreguleret.beregningsAar;

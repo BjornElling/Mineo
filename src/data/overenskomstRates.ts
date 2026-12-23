@@ -15,6 +15,7 @@
  */
 
 import { danishDateToComparableNumber, toDanishDateString, type DanishDateString } from '../types/branded';
+import { roundByMethod } from '../utils/rounding';
 import {
   assertStrictlyMonotonicByDanishDate,
   resolveSeriesCoverageInterval,
@@ -141,6 +142,8 @@ type OffentligOverenskomstMeta = OverenskomstMeta & Readonly<{
 
 type ShDageAlmindeligLoenRegel = Readonly<{
   readonly fritvalgDelta?: number;              // Decimal-procentpoint (0.01 = +1,00 %-point)
+  /** Som `fritvalgDelta`, men kun fra en dato og med forskellig størrelse over tid. Nyeste først. */
+  readonly fritvalgDeltaFra?: ReadonlyArray<Readonly<{ fraOgMed: DanishDateString; delta: number }>>;
   readonly shSoDelta?: number;                  // Decimal-procentpoint (0.01 = +1,00 %-point)
   readonly shSoOverride?: number | null;        // Decimal-procent (0.069 = 6,9 %) eller null
 }>;
@@ -460,15 +463,17 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     // De 6,20 % er til «søgnehelligdage, overenskomstmæssige fridage og feriefridage».
+    // Funktionærlignende får løn på helligdagene og sparer kun de 2,50 % til feriefridage op.
+    shDageAlmindeligLoenRegel: { shSoDelta: -0.037 },
     sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
     satser: satserFromTable(
       { sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
         // fraDato          │ Grundløn         │ SH/SO-sats          │ Fritvalg            │ AG-pens.
         ['01-03-2027',            145.75,             0.062,              0.1100,            0.1100 ],
-        ['01-03-2026',            142.25,             0.062,              0.1100,            0.1100 ],
-        ['01-05-2025',            138.75,             0.062,              0.1000,            0.1100 ],
-        ['01-03-2025',            138.75,             0.062,              0.1000,            0.1000 ],
+        ['01-03-2026',            142.25,             0.062,              0.1000,            0.1100 ],
+        ['01-05-2025',            138.75,             0.062,              0.0900,            0.1100 ],
+        ['01-03-2025',            138.75,             0.062,              0.0900,            0.1000 ],
         ['01-03-2024',            135.00,             0.062,              0.0900,            0.1000 ],
         ['01-06-2023',            130.50,             0.062,              0.0700,            0.1000 ],
         ['01-03-2023',            130.50,             0.062,              0.0700,            0.0800 ],
@@ -587,30 +592,33 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     // § 5, stk. 3: De 6,75 % dækker søgnehelligdage og fem feriefridage.
-    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
+    // § 5, stk. 2: Fuldlønnede holder fri på søgnehelligdage og feriefridage uden afkortning i lønnen og sparer ikke op.
+    shDageAlmindeligLoenRegel: { shSoOverride: 0 },
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false },
+    // Fritvalg er særlig opsparing (§ 7). Satserne før 2014 er ikke læst, men følger DTL's; det samme gælder 2017 og 2018.
     satser: satserFromTable(
-      { fritvalg: 0, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
+      { sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
-        // fraDato          │ Grundløn         │ SH/SO-sats          │ AG-pens.         │ SFGG
-        ['01-03-2027',            162.95,            0.0675,            0.1100,            164.70 ],
-        ['01-03-2026',            158.45,            0.0675,            0.1100,            160.53 ],
-        ['01-05-2025',            153.70,            0.0675,            0.1100,            156.14 ],
-        ['01-03-2025',            153.70,            0.0675,            0.1000,            156.14 ],
-        ['01-03-2024',            148.70,            0.0675,            0.1000,            151.52 ],
-        ['01-06-2023',            142.95,            0.0675,            0.1000,            146.20 ],
-        ['01-03-2023',            142.95,            0.0675,            0.0800,            146.20 ],
-        ['01-03-2022',            136.95,            0.0675,            0.0800,            140.65 ],
-        ['01-03-2021',            133.80,            0.0675,            0.0800,            137.73 ],
-        ['01-03-2020',            130.60,            0.0675,            0.0800,            134.77 ],
-        ['01-03-2019',            127.40,            0.0675,            0.0800,            131.81 ],
-        ['01-03-2018',            124.90,            0.0675,            0.0800,            129.50 ],
-        ['01-03-2017',            122.40,            0.0675,            0.0800,            127.19 ],
-        ['01-03-2016',            119.90,            0.0675,            0.0800,            124.88 ],
-        ['01-03-2015',            117.50,            0.0675,            0.0800,            122.66 ],
-        ['01-03-2014',            115.25,            0.0675,            0.0800,            120.57 ],
-        ['01-03-2013',            113.15,            0.0675,            0.0800,            118.63 ],
-        ['01-03-2012',            111.30,            0.0675,            0.0800,            116.92 ],
-        ['01-03-2011',            109.70,            0.0675,            0.0800,            115.44 ]
+        // fraDato          │ Grundløn         │ SH/SO-sats          │ Fritvalg          │ AG-pens.         │ SFGG
+        ['01-03-2027',            162.95,            0.0675,            0.1100,            0.1100,            164.70 ],
+        ['01-03-2026',            158.45,            0.0675,            0.1000,            0.1100,            160.53 ],
+        ['01-05-2025',            153.70,            0.0675,            0.0900,            0.1100,            156.14 ],
+        ['01-03-2025',            153.70,            0.0675,            0.0900,            0.1000,            156.14 ],
+        ['01-03-2024',            148.70,            0.0675,            0.0900,            0.1000,            151.52 ],
+        ['01-06-2023',            142.95,            0.0675,            0.0700,            0.1000,            146.20 ],
+        ['01-03-2023',            142.95,            0.0675,            0.0700,            0.0800,            146.20 ],
+        ['01-03-2022',            136.95,            0.0675,            0.0700,            0.0800,            140.65 ],
+        ['01-03-2021',            133.80,            0.0675,            0.0600,            0.0800,            137.73 ],
+        ['01-03-2020',            130.60,            0.0675,            0.0500,            0.0800,            134.77 ],
+        ['01-03-2019',            127.40,            0.0675,            0.0400,            0.0800,            131.81 ],
+        ['01-03-2018',            124.90,            0.0675,            0.0340,            0.0800,            129.50 ],
+        ['01-03-2017',            122.40,            0.0675,            0.0270,            0.0800,            127.19 ],
+        ['01-03-2016',            119.90,            0.0675,            0.0200,            0.0800,            124.88 ],
+        ['01-03-2015',            117.50,            0.0675,            0.0170,            0.0800,            122.66 ],
+        ['01-03-2014',            115.25,            0.0675,            0.0130,            0.0800,            120.57 ],
+        ['01-03-2013',            113.15,            0.0675,            0.0100,            0.0800,            118.63 ],
+        ['01-03-2012',            111.30,            0.0675,            0.0100,            0.0800,            116.92 ],
+        ['01-03-2011',            109.70,            0.0675,            0.0100,            0.0800,            115.44 ]
       ]
     ),
   },
@@ -1264,29 +1272,33 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     // § 34-35: SH-opsparingen på 5,25 % er 3,50 % til søgnehelligdage og 1,75 % til feriefridage.
-    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
+    // § 8, stk. 5-6: Funktionærlignende får løn på søgnehelligdage og efter 9 måneder også på feriefridagene og sparer da ikke op.
+    shDageAlmindeligLoenRegel: { shSoOverride: 0 },
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false },
     satser: satserFromTable(
-      { fritvalg: 0, sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
+      { sfgg: null, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
-        // fraDato          │ Grundløn         │ SH/SO-sats          │ AG-pens.
-        ['15-03-2027',            172.00,             0.052,            0.1115 ],
-        ['15-03-2026',            167.50,             0.052,            0.1115 ],
-        ['15-03-2025',            162.75,             0.052,            0.1015 ],
-        ['01-03-2024',            151.28,             0.052,            0.1015 ],
-        ['01-06-2023',            145.53,             0.052,            0.1015 ],
-        ['01-03-2023',            145.53,             0.052,            0.0815 ],
-        ['01-03-2022',            139.53,             0.052,            0.0815 ],
-        ['01-03-2021',            136.38,             0.052,            0.0815 ],
-        ['01-03-2020',            133.18,             0.052,            0.0815 ],
-        ['01-03-2019',            129.98,             0.052,            0.0815 ],
-        ['01-03-2018',            127.48,             0.052,            0.0815 ],
-        ['01-03-2017',            124.98,             0.052,            0.0815 ],
-        ['01-03-2016',            122.48,             0.052,            0.0815 ],
-        ['01-03-2015',            120.08,             0.052,            0.0815 ],
-        ['01-03-2014',            117.83,             0.052,            0.0815 ],
-        ['01-03-2013',            115.73,             0.052,            0.0815 ],
-        ['01-03-2012',            113.88,             0.052,            0.0815 ],
-        ['01-03-2011',            112.28,             0.052,            0.0800 ]
+        // fraDato          │ Grundløn         │ SH/SO-sats          │ Fritvalg            │ AG-pens.
+        ['15-03-2027',            172.00,             0.0525,             0.1100,            0.1115 ],
+        ['15-02-2027',            167.50,             0.0525,             0.1100,            0.1115 ],
+        ['15-03-2026',            167.50,             0.0525,             0.1000,            0.1115 ],
+        ['15-02-2026',            162.75,             0.0525,             0.1000,            0.1015 ],
+        ['15-03-2025',            162.75,             0.0525,             0.0900,            0.1015 ],
+        ['01-03-2024',            151.28,             0.0525,             0.0900,            0.1015 ],
+        ['01-06-2023',            145.53,             0.0525,             0.0700,            0.1015 ],
+        ['01-03-2023',            145.53,             0.0525,             0.0700,            0.0815 ],
+        ['01-03-2022',            139.53,             0.0525,             0.0700,            0.0815 ],
+        ['01-03-2021',            136.38,             0.0525,             0.0600,            0.0815 ],
+        ['01-03-2020',            133.18,             0.0525,             0.0500,            0.0815 ],
+        ['01-03-2019',            129.98,             0.0525,             0.0400,            0.0815 ],
+        ['01-03-2018',            127.48,             0.0525,             0.0340,            0.0815 ],
+        ['01-03-2017',            124.98,             0.0525,             0.0270,            0.0815 ],
+        ['01-03-2016',            122.48,             0.0525,             0.0200,            0.0815 ],
+        ['01-03-2015',            120.08,             0.0525,             0.0170,            0.0815 ],
+        ['01-03-2014',            117.83,             0.0525,             0.0130,            0.0815 ],
+        ['01-03-2013',            115.73,             0.0525,             0.0100,            0.0815 ],
+        ['01-03-2012',            113.88,             0.0525,             0.0100,            0.0815 ],
+        ['01-03-2011',            112.28,             0.0525,             0.0100,            0.0800 ]
       ]
     ),
   },
@@ -1308,30 +1320,39 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     // § 11, stk. 3: De 6,75 % dækker søgnehelligdage og fem feriefridage.
-    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
+    // § 11, stk. 2: Fuldlønnede holder fri på søgnehelligdage og feriefridage uden afkortning i lønnen og sparer ikke op.
+    // Deres særlige løntillæg er til gengæld højere end timelønnedes (§ 8, stk. 1).
+    shDageAlmindeligLoenRegel: {
+      shSoOverride: 0,
+      fritvalgDeltaFra: [{ fraOgMed: d('01-03-2026'), delta: 0.005 }, { fraOgMed: d('01-07-2023'), delta: 0.004 }],
+    },
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false },
+    // Fritvalg er særlig opsparing og fra 1. juli 2023 det særlige løntillæg (§ 8), her timelønnedes sats. Satserne for 2011 og
+    // 2017-2019 er ikke læst, men følger DTL's.
     satser: satserFromTable(
-      { fritvalg: 0, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
+      { sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
-        // fraDato          │ Grundløn         │ SH/SO-sats          │ AG-pens.         │ SFGG
-        ['01-03-2027',            164.15,            0.0675,            0.1100,            164.70 ],
-        ['01-03-2026',            159.65,            0.0675,            0.1100,            160.53 ],
-        ['01-05-2025',            154.90,            0.0675,            0.1100,            156.14 ],
-        ['01-03-2025',            154.90,            0.0675,            0.1000,            156.14 ],
-        ['01-03-2024',            149.90,            0.0675,            0.1000,            151.52 ],
-        ['01-06-2023',            144.15,            0.0675,            0.1000,            146.20 ],
-        ['01-03-2023',            144.15,            0.0675,            0.0800,            146.20 ],
-        ['01-03-2022',            138.15,            0.0675,            0.0800,            140.65 ],
-        ['01-03-2021',            135.00,            0.0675,            0.0800,            137.73 ],
-        ['01-03-2020',            131.80,            0.0675,            0.0800,            134.77 ],
-        ['01-03-2019',            128.60,            0.0675,            0.0800,            131.81 ],
-        ['01-03-2018',            126.10,            0.0675,            0.0800,            129.50 ],
-        ['01-03-2017',            123.60,            0.0675,            0.0800,            127.19 ],
-        ['01-03-2016',            121.10,            0.0675,            0.0800,            124.88 ],
-        ['01-03-2015',            118.70,            0.0675,            0.0800,            122.66 ],
-        ['01-03-2014',            116.45,            0.0675,            0.0800,            120.57 ],
-        ['01-03-2013',            114.35,            0.0675,            0.0800,            118.63 ],
-        ['01-03-2012',            112.50,            0.0675,            0.0800,            116.92 ],
-        ['01-03-2011',            110.90,            0.0675,            0.0800,            115.44 ]
+        // fraDato          │ Grundløn         │ SH/SO-sats          │ Fritvalg          │ AG-pens.         │ SFGG
+        ['01-03-2027',            164.15,            0.0675,            0.0930,            0.1100,            164.70 ],
+        ['01-03-2026',            159.65,            0.0675,            0.0840,            0.1100,            160.53 ],
+        ['01-05-2025',            154.90,            0.0675,            0.0760,            0.1100,            156.14 ],
+        ['01-03-2025',            154.90,            0.0675,            0.0760,            0.1000,            156.14 ],
+        ['01-03-2024',            149.90,            0.0675,            0.0760,            0.1000,            151.52 ],
+        ['01-07-2023',            144.15,            0.0675,            0.0590,            0.1000,            146.20 ],
+        ['01-06-2023',            144.15,            0.0675,            0.0700,            0.1000,            146.20 ],
+        ['01-03-2023',            144.15,            0.0675,            0.0700,            0.0800,            146.20 ],
+        ['01-03-2022',            138.15,            0.0675,            0.0700,            0.0800,            140.65 ],
+        ['01-03-2021',            135.00,            0.0675,            0.0600,            0.0800,            137.73 ],
+        ['01-03-2020',            131.80,            0.0675,            0.0500,            0.0800,            134.77 ],
+        ['01-03-2019',            128.60,            0.0675,            0.0400,            0.0800,            131.81 ],
+        ['01-03-2018',            126.10,            0.0675,            0.0340,            0.0800,            129.50 ],
+        ['01-03-2017',            123.60,            0.0675,            0.0270,            0.0800,            127.19 ],
+        ['01-03-2016',            121.10,            0.0675,            0.0200,            0.0800,            124.88 ],
+        ['01-03-2015',            118.70,            0.0675,            0.0170,            0.0800,            122.66 ],
+        ['01-03-2014',            116.45,            0.0675,            0.0130,            0.0800,            120.57 ],
+        ['01-03-2013',            114.35,            0.0675,            0.0100,            0.0800,            118.63 ],
+        ['01-03-2012',            112.50,            0.0675,            0.0100,            0.0800,            116.92 ],
+        ['01-03-2011',            110.90,            0.0675,            0.0100,            0.0800,            115.44 ]
       ]
     ),
   },
@@ -1353,30 +1374,33 @@ export const overenskomster: ReadonlyArray<Overenskomst> = [
       },
     },
     // § 9, stk. 3: De 6,75 % dækker søgnehelligdage og fem feriefridage.
-    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: true },
+    // § 9, stk. 2: Fuldlønnede holder fri på søgnehelligdage og feriefridage uden afkortning i lønnen og sparer ikke op.
+    shDageAlmindeligLoenRegel: { shSoOverride: 0 },
+    sjetteFerieuge: { indeholdtI: 'shSo', ogsaaVedAlmindeligLoenPaaShDage: false },
+    // Fritvalg er særlig opsparing (§ 4), som er ens for time- og fuldlønnede.
     satser: satserFromTable(
-      { fritvalg: 0, sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
+      { sfggFaglKbh: null, sfggFaglProv: null, sfggUfaglKbh: null, sfggUfaglProv: null },
       [
-        // fraDato          │ Grundløn         │ SH/SO-sats          │ AG-pens.         │ SFGG
-        ['01-03-2027',            164.15,            0.0675,            0.1100,            164.70 ],
-        ['01-03-2026',            159.65,            0.0675,            0.1100,            160.53 ],
-        ['01-05-2025',            154.90,            0.0675,            0.1100,            156.14 ],
-        ['01-03-2025',            154.90,            0.0675,            0.1000,            156.14 ],
-        ['01-03-2024',            149.90,            0.0675,            0.1000,            151.52 ],
-        ['01-06-2023',            144.15,            0.0675,            0.1000,            146.20 ],
-        ['01-03-2023',            144.15,            0.0675,            0.0800,            146.20 ],
-        ['01-03-2022',            138.15,            0.0675,            0.0800,            140.65 ],
-        ['01-03-2021',            135.00,            0.0675,            0.0800,            137.73 ],
-        ['01-03-2020',            131.80,            0.0675,            0.0800,            134.77 ],
-        ['01-03-2019',            128.60,            0.0675,            0.0800,            131.81 ],
-        ['01-03-2018',            126.10,            0.0675,            0.0800,            129.50 ],
-        ['01-03-2017',            123.60,            0.0675,            0.0800,            127.19 ],
-        ['01-03-2016',            121.10,            0.0675,            0.0800,            124.88 ],
-        ['01-03-2015',            118.70,            0.0675,            0.0800,            122.66 ],
-        ['01-03-2014',            116.45,            0.0675,            0.0800,            120.57 ],
-        ['01-03-2013',            114.35,            0.0675,            0.0800,            118.63 ],
-        ['01-03-2012',            112.50,            0.0675,            0.0800,            116.92 ],
-        ['01-03-2011',            110.90,            0.0675,            0.0800,            115.44 ]
+        // fraDato          │ Grundløn         │ SH/SO-sats          │ Fritvalg          │ AG-pens.         │ SFGG
+        ['01-03-2027',            164.15,            0.0675,            0.1100,            0.1100,            164.70 ],
+        ['01-03-2026',            159.65,            0.0675,            0.1000,            0.1100,            160.53 ],
+        ['01-05-2025',            154.90,            0.0675,            0.0900,            0.1100,            156.14 ],
+        ['01-03-2025',            154.90,            0.0675,            0.0900,            0.1000,            156.14 ],
+        ['01-03-2024',            149.90,            0.0675,            0.0900,            0.1000,            151.52 ],
+        ['01-06-2023',            144.15,            0.0675,            0.0700,            0.1000,            146.20 ],
+        ['01-03-2023',            144.15,            0.0675,            0.0700,            0.0800,            146.20 ],
+        ['01-03-2022',            138.15,            0.0675,            0.0700,            0.0800,            140.65 ],
+        ['01-03-2021',            135.00,            0.0675,            0.0600,            0.0800,            137.73 ],
+        ['01-03-2020',            131.80,            0.0675,            0.0500,            0.0800,            134.77 ],
+        ['01-03-2019',            128.60,            0.0675,            0.0400,            0.0800,            131.81 ],
+        ['01-03-2018',            126.10,            0.0675,            0.0340,            0.0800,            129.50 ],
+        ['01-03-2017',            123.60,            0.0675,            0.0270,            0.0800,            127.19 ],
+        ['01-03-2016',            121.10,            0.0675,            0.0200,            0.0800,            124.88 ],
+        ['01-03-2015',            118.70,            0.0675,            0.0170,            0.0800,            122.66 ],
+        ['01-03-2014',            116.45,            0.0675,            0.0130,            0.0800,            120.57 ],
+        ['01-03-2013',            114.35,            0.0675,            0.0100,            0.0800,            118.63 ],
+        ['01-03-2012',            112.50,            0.0675,            0.0100,            0.0800,            116.92 ],
+        ['01-03-2011',            110.90,            0.0675,            0.0100,            0.0800,            115.44 ]
       ]
     ),
   },
@@ -1825,8 +1849,11 @@ const applyShDageAlmindeligLoenRegel = (
   }
 
   let fritvalg = sats.fritvalg;
-  if (regel.fritvalgDelta !== undefined && fritvalg !== null) {
-    fritvalg = Math.max(0, fritvalg + regel.fritvalgDelta);
+  const fritvalgDelta = regel.fritvalgDelta ?? regel.fritvalgDeltaFra?.find(({ fraOgMed }) =>
+    danishDateToComparableNumber(fraOgMed) <= danishDateToComparableNumber(sats.fraDato))?.delta;
+  if (fritvalgDelta !== undefined && fritvalg !== null) {
+    // Summen af to procentsatser har fire decimaler; flydende tal må ikke give en femte.
+    fritvalg = Math.max(0, roundByMethod(fritvalg + fritvalgDelta, 6, 'halfAwayFromZero'));
   }
 
   if (shSoSats === sats.shSoSats && fritvalg === sats.fritvalg) {

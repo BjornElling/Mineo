@@ -2,7 +2,7 @@
  * Statens fælles aftaler (Finansministeriet og centralorganisationerne).
  *
  * Staten har kun én sats for særlig feriegodtgørelse, og den afløser ferielovens ene procent. Der er ingen forhøjelse uden
- * løn under ferie. Satser før 2020 er ikke undersøgt.
+ * løn under ferie. De øvrige satser før 2020 er ikke undersøgt.
  */
 
 import { toISODateString as iso } from '../../types/branded';
@@ -12,6 +12,12 @@ const ferievejledning2019 = (sted: string): Kilde => ({
   dokument: 'Medarbejder- og Kompetencestyrelsens ferievejledning, december 2019',
   sted,
   link: 'https://medst.dk/media/kp4fffy1/ferievejledning-2019.pdf',
+  status: 'faerdigTekst',
+});
+const ferieaftale2005 = (sted: string): Kilde => ({
+  dokument: 'Cirkulære om aftale om ferie, 2005 (Perst.nr. 053-05)',
+  sted,
+  link: 'https://jordemoderforeningen.dk/wp-content/uploads/2022/08/ferieaftalen2.pdf',
   status: 'faerdigTekst',
 });
 const ferieaftale2024 = (sted: string): Kilde => ({
@@ -51,6 +57,8 @@ const AARLIGT_BIDRAG_MAANEDSLOENNET = {
   trin: [{ fraOgMed: iso('2027-01-01'), pct: 2.6, kilde: administrationsgrundlag2026('Om § 5, stk. 1, og ferieaftalens § 12') }],
 } as const;
 
+const STORE_BEDEDAG_TRIN = [{ fraOgMed: iso('2024-01-01'), pct: 0.45, kilde: bededag2023('Afsnit 2') }] as const;
+
 export const STAT_FAELLESAFTALER: Omraaderegler = {
   omraade: 'Stat',
   ferieydelsesgrupper: {
@@ -59,6 +67,7 @@ export const STAT_FAELLESAFTALER: Omraaderegler = {
       betegnelse: 'Alle statsansatte',
       serie: {
         trin: [
+          { fraOgMed: iso('2005-04-01'), pct: 1.5, kilde: ferieaftale2005('§ 13') },
           { fraOgMed: iso('2020-01-01'), pct: 1.5, kilde: ferievejledning2019('Afsnit 5.3') },
           { fraOgMed: iso('2024-04-01'), pct: 2.02, kilde: ferieaftale2024('§ 10') },
         ],
@@ -89,8 +98,9 @@ export const STAT_FAELLESAFTALER: Omraaderegler = {
   },
   sjetteFerieugeForTimeloennede: 'kunVedRet',
   storeBededag: {
-    trin: [{ fraOgMed: iso('2024-01-01'), pct: 0.45, kilde: bededag2023('Afsnit 2') }],
-    ophoer: { sidsteDag: iso('2024-03-31'), kilde: bededag2024('Pkt. 1-2') },
+    loenUnderFerie: { trin: STORE_BEDEDAG_TRIN, ophoer: { sidsteDag: iso('2024-03-31'), kilde: bededag2024('Pkt. 1-2') } },
+    // Tillægget ophørte kun for ansatte med ret til den forhøjede særlige feriegodtgørelse (pkt. 2), og den får de ikke.
+    feriegodtgoerelseEfterValg: { trin: STORE_BEDEDAG_TRIN, ophoer: UDGANG_2027 },
   },
   fritvalgsordning: {
     fraOgMed: iso('2028-01-01'),
@@ -107,12 +117,8 @@ export const STAT_FAELLESAFTALER: Omraaderegler = {
     aarligt: {
       loenUnderFerie: AARLIGT_BIDRAG_MAANEDSLOENNET,
       feriegodtgoerelseEfterValg: AARLIGT_BIDRAG_MAANEDSLOENNET,
-      timeloennet: {
-        trin: [{
-          fraOgMed: iso('2027-01-01'),
-          uafklaret: 'Der er ikke fundet en bestemmelse om, hvad statsligt timelønnede får i stedet for særlige feriedage.',
-        }],
-      },
+      // Kun timelønnede med ret til særlige feriedage (`kunVedRet`) er omfattet af ferieaftalens kapitel 4 og dermed af bidraget.
+      timeloennet: { trin: [{ fraOgMed: iso('2027-01-01'), pct: 2.6, kilde: administrationsgrundlag2026('Om § 5, stk. 1') }] },
     },
     udenLoenUnderFerie: true,
   },

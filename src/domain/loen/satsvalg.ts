@@ -12,7 +12,7 @@ import type { JaNej } from '../../schemas/formSchemas';
 import type { ISODateString } from '../../types/branded';
 import { LOEN_PAA_HELLIGDAGE } from '../../types/loen';
 import { formatIsoDateLong } from '../../utils/dateFormatting';
-import { getDayBeforeIso } from '../../utils/isoDateHelpers';
+import { getDayAfterIso, getDayBeforeIso } from '../../utils/isoDateHelpers';
 import { roundByMethod } from '../../utils/rounding';
 import { erFeriegodtgoerelseMedSjetteFerieuge } from './ferieydelse';
 import { ANDEN_SATS, resolveFerieform, type GaeldendeYdelse, type Satsmangel } from './kl/klRegelsaetOpslag';
@@ -30,7 +30,8 @@ import {
 export type Satsfelt = 'pension' | 'fritvalg' | 'ferieydelse';
 export type Satsmulighed = Readonly<{ vaerdi: string; tekst: string }>;
 
-export type Satsfeltvisning =
+/** `info` er forklaringen bag feltets info-ikon; `noter` står under feltet. */
+export type Satsfeltvisning = Readonly<{ info?: string }> & (
   | Readonly<{
     slags: 'liste';
     muligheder: readonly Satsmulighed[];
@@ -42,16 +43,29 @@ export type Satsfeltvisning =
   }>
   | Readonly<{ slags: 'aabent'; noter: readonly string[] }>
   /** Satsen følger af reglerne. `pct` er `undefined`, når den ikke kendes på datoen. */
-  | Readonly<{ slags: 'laast'; pct: number | undefined; forklaring: string }>;
+  | Readonly<{ slags: 'laast'; pct: number | undefined; forklaring: string }>
+);
 
 export type OffentligeSatsfelter = Readonly<Record<Satsfelt | 'shSo', Satsfeltvisning>>;
 
 const PENSION_ER_HELE_BIDRAGET = 'Angiv hele pensionsbidraget, også den del, der på lønsedlen kan stå som eget bidrag.';
+const STIGNING_ANGIVES_MANUELT = 'Er bidraget steget undervejs, kan stigningen angives med lønudviklingen «Manuelt angivet».';
+const SAMME_SATS_ALTID = 'Satsen er den samme i alle perioder.';
+
+/** Brugerens egen pensionssats. */
+const egenPension = ({ harLoenudvikling }: Satsfeltkontekst): Readonly<{ info: string; noter: readonly string[] }> => ({
+  info: harLoenudvikling ? `${PENSION_ER_HELE_BIDRAGET}\n${STIGNING_ANGIVES_MANUELT}` : PENSION_ER_HELE_BIDRAGET,
+  noter: [SAMME_SATS_ALTID],
+});
 
 const mulighedstekst = (betegnelse: string, pct: number | undefined, dato: ISODateString | undefined): string => {
   if (pct !== undefined) return `${loenPctTekst(pct)} – ${navnISaetning(betegnelse)}`;
   return dato === undefined ? betegnelse : `${betegnelse} (ingen sats på datoen)`;
 };
+
+/** Ferietillægget vælges efter procenten, og faggrupperne er forklaringen. */
+const feriemulighedstekst = (betegnelse: string, pct: number | undefined, dato: ISODateString | undefined): string =>
+  pct === undefined ? mulighedstekst(betegnelse, pct, dato) : `${loenPctTekst(pct)} (${navnISaetning(betegnelse)})`;
 
 const sumPct = (ydelser: readonly GaeldendeYdelse[], arter: readonly GaeldendeYdelse['art'][]): number =>
   roundByMethod(ydelser.filter(({ art }) => arter.includes(art)).reduce((sum, { pct }) => sum + pct, 0), 6, 'halfAwayFromZero');
@@ -81,6 +95,8 @@ export type Satsfeltkontekst = Readonly<{
   /** Sagens sidste dag. Ændringer frem til den nævnes under feltet. */
   til: ISODateString | undefined;
   svar: JaNej;
+  /** Har fladen feltet «Lønudvikling», hvor en stigning kan angives? Det har Årsløn ikke. */
+  harLoenudvikling: boolean;
 }>;
 
 const aendringer = (
@@ -115,9 +131,9 @@ const pensionsfelt = (ejer: OffentligLoenejer, kontekst: Satsfeltkontekst, grupp
     ],
     vist,
     visProcentfelt: erAndenSats || foerSatserne,
-    noter: erAndenSats
-      ? [PENSION_ER_HELE_BIDRAGET, 'Satsen er den samme i alle perioder.']
-      : [...(foerSatserne ? [PENSION_ER_HELE_BIDRAGET] : []), ...aendringer('pension', ejer, kontekst)],
+    ...(erAndenSats
+      ? egenPension(kontekst)
+      : { noter: aendringer('pension', ejer, kontekst), ...(foerSatserne ? { info: PENSION_ER_HELE_BIDRAGET } : {}) }),
   };
 };
 
@@ -171,13 +187,17 @@ const feriefelt = (ejer: OffentligLoenejer, kontekst: Satsfeltkontekst): Satsfel
     muligheder: [
       ...grupper.map(({ id, betegnelse }) => ({
         vaerdi: id,
-        tekst: mulighedstekst(
+        tekst: feriemulighedstekst(
           betegnelse,
           satsPaa('ferieydelse', { ...ejer, ferietillaegSatsvalg: id }, kontekst.svar, kontekst.dato),
           kontekst.dato,
         ),
       })),
-      { vaerdi: ANDEN_SATS, tekst: 'Anden sats' },
+      // Kun en sag, der allerede har sin egen sats, viser den.
+      ...(erAndenSats ? [{
+        vaerdi: ANDEN_SATS,
+        tekst: ejer.feriePct === undefined ? 'Angivet i sagen' : `${loenPctTekst(ejer.feriePct)} (angivet i sagen)`,
+      }] : []),
     ],
     vist: erAndenSats ? ANDEN_SATS : erValgt ? ejer.ferietillaegSatsvalg : forvalgt,
     visProcentfelt: erAndenSats,
@@ -217,7 +237,7 @@ export const resolveOffentligeSatsfelter = (
   });
   return {
     pension: pension.slags === 'egenSats'
-      ? { slags: 'aabent', noter: [PENSION_ER_HELE_BIDRAGET] }
+      ? { slags: 'aabent', ...egenPension(kontekst) }
       : pensionsfelt(
         ejer,
         kontekst,
@@ -237,12 +257,15 @@ export const resolveOffentligeSatsfelter = (
 };
 
 /** Store Bededagstillægget vises låst for offentligt ansatte. */
-export const resolveOffentligStoreBededagForklaring = (ejer: OffentligLoenejer): string | undefined => {
+export const resolveOffentligStoreBededagForklaring = (ejer: OffentligLoenejer, svar: JaNej): string | undefined => {
   const regelsaet = resolveOffentligtRegelsaet(ejer);
   if (regelsaet === undefined) return undefined;
-  const { trin: [foerste], ophoer } = OFFENTLIGE_LOENREGLER.omraader[regelsaet.omraade].storeBededag;
-  return `Gives kun fra ${formatIsoDateLong(foerste.fraOgMed)} til ${formatIsoDateLong(ophoer.sidsteDag)}. `
-    + 'Derefter indgår det i den særlige feriegodtgørelse.';
+  const { storeBededag, fritvalgsordning } = OFFENTLIGE_LOENREGLER.omraader[regelsaet.omraade];
+  const { trin: [foerste], ophoer } = storeBededag[svar === 'Ja' ? 'loenUnderFerie' : 'feriegodtgoerelseEfterValg'];
+  const afloeser = getDayAfterIso(ophoer.sidsteDag) === fritvalgsordning.fraOgMed
+    ? 'Derefter afløses det af fritvalgsbidraget.'
+    : 'Derefter indgår det i den særlige feriegodtgørelse.';
+  return `Gives kun fra ${formatIsoDateLong(foerste.fraOgMed)} til ${formatIsoDateLong(ophoer.sidsteDag)}. ${afloeser}`;
 };
 
 /** Timelønnedes feriegodtgørelse er højere end grundsatsen, hvor alle har ret til 6. ferieuge. */

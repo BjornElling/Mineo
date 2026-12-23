@@ -291,7 +291,7 @@ describe('manglende satser er en tilstand, aldrig 0', () => {
     ['en gruppe, der begynder senere', HK, '2025-03-31', { ...RASK, pension: { valgt: '30.11-uu-vejledere' } }, 'pension', 'foerSatserne'],
     ['en gruppe, programmet ikke kender', HK, '2026-12-01', { ...RASK, pension: { valgt: '30.11-ukendt' } }, 'pension', 'ukendtGruppe'],
     ['et ferietillæg, området ikke har', LAERER, '2026-12-01', { ...RASK, ferieydelse: { valgt: 'rltn-ferietillaeg-standard' } }, 'ferieydelse', 'ukendtGruppe'],
-    ['ferietillæg før 2015', LAERER, '2015-03-31', { ...RASK, pension: { valgt: ANDEN_SATS, egenSats: 17 } }, 'ferieydelse', 'foerSatserne'],
+    ['ferietillæg før 2009', LAERER, '2008-12-31', { ...RASK, pension: { valgt: ANDEN_SATS, egenSats: 17 } }, 'ferieydelse', 'foerSatserne'],
     ['tom pension', Kommune, '2026-12-01', { ...RASK, ferieydelse: { valgt: 'ferietillaeg-standard' } }, 'pension', 'ikkeValgt'],
     ['«Anden sats» uden et tal', HK, '2026-12-01', { ...RASK, pension: { valgt: ANDEN_SATS } }, 'pension', 'ikkeValgt'],
     ['ferietillæg uden forvalg i kommunen', KL, '2026-12-01', { ...RASK, pension: { egenSats: 17 } }, 'ferieydelse', 'ikkeValgt'],

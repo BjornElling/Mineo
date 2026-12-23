@@ -40,10 +40,12 @@ export type OffentligLoenejer = Arbejdsgivervalg & Readonly<{
   shSoPct?: number | undefined;
   /** Se {@link medReguleringssatser}. Er aldrig et felt i sagen. */
   maalerKunStigningen?: true;
+  /** Se `Ydelsesforhold`. Er aldrig et felt i sagen. */
+  fritvalgsbidragPaa?: ISODateString;
 }>;
 
-/** Valgene, som pension og fritvalg afhænger af. */
-export type OffentligeSatsvalg = Pick<OffentligLoenejer, 'ansaettelsesform' | 'pensionSatsvalg' | 'fritvalgSatsvalg'>;
+/** Valgene og de egne satser, som pension og fritvalg afhænger af. */
+export type OffentligeSatsvalg = Pick<OffentligLoenejer, 'ansaettelsesform' | 'pensionSatsvalg' | 'fritvalgSatsvalg' | 'pensionPct' | 'fritvalgPct'>;
 
 /** Valgene, der afgør reglerne. `null`, når de private gælder; så er de uden betydning. */
 export const resolveLoenregelfelter = (ejer: OffentligLoenejer): readonly unknown[] | null =>
@@ -117,6 +119,7 @@ const ydelserFor = (
     fritvalgPct: ejer.fritvalgPct ?? (svar === undefined ? 0 : undefined),
     shSoPct: ejer.shSoPct,
     maalerKunStigningen: ejer.maalerKunStigningen,
+    fritvalgsbidragPaa: ejer.fritvalgsbidragPaa,
   });
 };
 
@@ -274,8 +277,12 @@ export const resolvePensionOgFritvalg = (
 };
 
 /** Områdets Store Bededagstillæg på datoen; brugerens valg gælder kun privatansatte. `undefined`, når de private regler gælder. */
-export const resolveOffentligStoreBededagPct = (ejer: OffentligLoenejer, dato: ISODateString): number | undefined => {
-  const opslag = resolveYdelserForSag(ejer, dato, 'ferietillaeg', undefined);
+export const resolveOffentligStoreBededagPct = (
+  ejer: OffentligLoenejer,
+  dato: ISODateString,
+  svar: Feriesatssvar,
+): number | undefined => {
+  const opslag = resolveYdelserForSag(ejer, dato, 'ferietillaeg', svar);
   return opslag === null
     ? undefined
     : samletPct(opslag.status === 'ok' ? opslag.ydelser : opslag.kendteYdelser, ['storeBededag']);
@@ -361,9 +368,8 @@ const udvejstekst = (ejer: OffentligLoenejer, { felt, aarsag }: Pick<Satsmangel,
     // Valget af udbetaling er brugerens; uden det går hele bidraget til pension.
     return regelsaet.fritvalg?.slags === 'pensionOverTaerskel' && aarsag !== 'ophoert' ? ' Vælg «Går til pension».' : '';
   }
-  return felt === 'ferieydelse' || (felt === 'pension' && regelsaet.pension.slags === 'satsgrupper')
-    ? ' Vælg «Anden sats», og angiv satsen.'
-    : '';
+  if (felt === 'ferieydelse') return ' Vælg en anden sats på listen, eller angiv tillæggene i beløb.';
+  return felt === 'pension' && regelsaet.pension.slags === 'satsgrupper' ? ' Vælg «Anden sats», og angiv satsen.' : '';
 };
 
 /**

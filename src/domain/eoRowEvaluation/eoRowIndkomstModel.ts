@@ -191,7 +191,7 @@ export const buildIndkomstSectionStatuses = (
       id: af.id,
       arbejdsstedNavnDisplay: arbejdsstedNavn !== '' ? arbejdsstedNavn : '-',
       arbejdsstedNavnStatus: arbejdsstedNavn !== '' ? 'ok' : (values.beregnesUdFra === 'Beregningsperiode' ? 'warning' : 'ok'),
-      satsFund: assessLoenindkomstSatser(af, { beregnesUdFra: values.beregnesUdFra, feriePctHarFeltfejl }),
+      satsFund: assessLoenindkomstSatser(af, { beregnesUdFra: values.beregnesUdFra, feriePctHarFeltfejl, sag: values }),
     };
   });
 };
