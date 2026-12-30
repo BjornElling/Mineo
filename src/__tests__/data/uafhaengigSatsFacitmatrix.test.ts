@@ -148,6 +148,7 @@ describe('uafhængig facitmatrix for rate- og satsregistre', () => {
     // gælder på den faste halvårsgrænse, så 2015-01-01 er fortsat 0,20 pct.
     assertDateFacit(referenceRates, [
       ['2026-07-01', 2.0],
+      ['2027-01-01', 2.5],
       ['2015-01-01', 0.2],
       ['2005-01-01', 2.15],
     ]);
