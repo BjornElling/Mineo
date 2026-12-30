@@ -4,6 +4,7 @@
 import { generateKRLDocument } from '../../document/generators/krl/krlDocument';
 import { createRealPdfDocumentSessionForTest } from '../utils/pdf/createPdfDocumentSession';
 import { extractPdfText } from '../utils/pdf/pdfTextExtractor';
+import { buildDocumentFooterText } from '../../document/layout/documentFooterImage';
 import { renderWordDocument, xmlToPlainText } from '../docx/generators/wordContentHarness';
 
 const expectedRows = [
@@ -29,7 +30,8 @@ const wordTextWithBoundaries = (documentXml: string): string => normalizeText(
 const removePdfFooter = (text: string): string => normalizeText(text)
   // Den snævre PDF-textparser kan placere footerens brand/version midt i
   // tekstsekvensen ved sideskift. Alle forekomster fjernes før kanalpariteten.
-  .replace(/\s+mineo\.dk\s+\/\/\s+\S+/g, '')
+  .replaceAll(buildDocumentFooterText(), '')
+  .replace(/\s+/g, ' ')
   .trim();
 
 const withDocumentUnavailable = async <T>(run: () => Promise<T>): Promise<T> => {

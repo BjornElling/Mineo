@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /// <reference types="vitest/globals" />
 
+import { buildDocumentFooterText } from '../../document/layout/documentFooterImage';
 import { renderWordDocument, xmlToPlainText } from '../docx/generators/wordContentHarness';
 import { createRealPdfDocumentSessionForTest } from '../utils/pdf/createPdfDocumentSession';
 import { extractPdfText } from '../utils/pdf/pdfTextExtractor';
@@ -38,7 +39,7 @@ const normalizeChannelText = (text: string): string => text
   .replace(/\u2212/g, '-')
   .replace(/\u2264/g, '<=')
   .replace(/\s+/g, ' ')
-  .replace(/\s*mineo\.dk\s*\/\/\s*\S+\s*$/, '')
+  .replace(buildDocumentFooterText(), '')
   .trim();
 
 const normalizeWordText = (documentXml: string): string => normalizeChannelText(

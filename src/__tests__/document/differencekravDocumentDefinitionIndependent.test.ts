@@ -30,6 +30,7 @@ import type {
   DocumentGenerationSession,
   DocumentRenderRequest,
 } from '../../document/documentGenerationSession';
+import { buildDocumentFooterText } from '../../document/layout/documentFooterImage';
 import { renderWordDocument, xmlToPlainText } from '../docx/generators/wordContentHarness';
 import { createRealPdfDocumentSessionForTest } from '../utils/pdf/createPdfDocumentSession';
 import { extractPdfText } from '../utils/pdf/pdfTextExtractor';
@@ -42,7 +43,8 @@ const normalizeChannelText = (text: string): string => text
   .replace(/\u2212/g, '-')
   .replace(/\u2264/g, '<=')
   .replace(/\u2013/g, '-')
-  .replace(/mineo\.dk\s*\/\/\s*\S+/g, '')
+  .replace(/\s+/g, ' ')
+  .replaceAll(buildDocumentFooterText(), '')
   .replace(/\s+/g, ' ')
   .trim();
 

@@ -12,7 +12,7 @@
  * dokument-generering, og canvas-rendering ellers gentages pr. side.
  */
 
-import { VERSION } from '../../config/buildInfo';
+import { DISPLAY_VERSION } from '../../config/buildInfo';
 import { getDocumentFooterBrand } from '../documentBrand';
 
 const FOOTER_IMAGE_WIDTH_MM = 5.2;
@@ -40,7 +40,7 @@ export const clearDocumentFooterImageCacheForTests = (): void => {
 };
 
 /** Footerens tekst: "<brand> // <version>". Eneste kilde til footer-strengen. */
-export const buildDocumentFooterText = (): string => `${getDocumentFooterBrand()} // ${VERSION}`;
+export const buildDocumentFooterText = (): string => `${getDocumentFooterBrand()} // ${DISPLAY_VERSION}`;
 
 /**
  * Bygger (eller henter fra cache) versions-footeren som roteret JPEG-billede.

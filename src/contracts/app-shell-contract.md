@@ -3,7 +3,7 @@
 **Status:** Gældende arkitektur (normativ)
 **Type:** Tværgående kontrakt
 **Prioritet:** Selvstændig tværgående kontrakt for det øverste runtime-lag (app-entry, bootstrap, multi-app-isolation). Ligger *over* sidekomponent-laget: `page-component-contract.md §3.1` er underordnet denne kontrakt for alt der angår app-entry, device-gate-placering og shell-ansvar. Berører ikke beregnings-, form- eller persistence-*indhold* og overlapper derfor ikke de øvrige tværgående kontrakter – men den ejer den *namespace-isolation*, der holder to app-varianters persistence adskilt (jf. `persistence-contract.md`).
-**Senest verificeret mod kode:** 2026-12-19
+**Senest verificeret mod kode:** 2026-12-31
 
 ## 1. Omfang
 
@@ -203,13 +203,14 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
     maksimal højde; den scroller kun internt i popup'en, hvis dens valgmængde er længere.
 
 12. **Versionsvisningen har to led med hver sin rolle.** Brugeren ser «Aktuel version: 1.0 (2026.11.1234.9c0b359)»
-    på Om-siden og på siden for ikke-understøttede enheder. Udgivelsesversionen kommer fra `package.json` via
+    på Om-siden og på siden for ikke-understøttede enheder, og dokumenternes bundlinje bærer samme tekst efter
+    sidens navn («mineo.dk // 1.0 (…)», «minprocesrente.dk // 1.0 (…)»). Udgivelsesversionen kommer fra `package.json` via
     `VITE_APP_RELEASE` (`scripts/generate-build-info.mjs`) → `BUILD_INFO.release` → `DISPLAY_VERSION` i
     `src/config/buildInfo.ts`; en patch på 0 udelades (`formatReleaseVersion`: `1.0.0` → `1.0`). Parentesen er
     byggenummeret `VERSION` (år.måned.commitantal.hash7). Mangler udgivelsesversionen, vises kun byggenummeret.
-    Alt maskinelt bruger byggenummeret uændret: fejlrapporten, `.eo`-filens `appVersion`, dokumenternes bundlinje
-    og opdateringskontrollen (§2.8). Udgivelsesversionen må aldrig erstatte det dér, fordi flere builds deler
-    samme udgivelsesversion.
+    Alt maskinelt bruger byggenummeret uændret: fejlrapporten, `.eo`-filens `appVersion`
+    og opdateringskontrollen (§2.8). Udgivelsesversionen må aldrig stå uden byggenummeret, heller ikke i
+    bundlinjen, fordi flere builds deler samme udgivelsesversion.
 
 13. **Ét navn i to sammenhænge.** Programmet hedder «Mineo» i løbende tekst og overskrifter og «minEO.dk», hvor det
     står blandt søskendesiderne (bundlinjen, login og siden for ikke-understøttede enheder, jf. §5.5). Det er ikke en
@@ -256,6 +257,7 @@ Den informative uddybning af device-gatens motivation ligger i `AGENTS.md` ("Des
 - `e2e/shell-shortcuts-and-not-found.spec.ts` (den fulde rejse i en rigtig browser: 404-siden beholder sidemenuen og sagens indhold, en ukendt adresse rammer login-siden, og shellens globale genveje respekterer overlayet – herunder at browserens egen tekstfortrydelse virker i et åbent felt, hvad jsdom pr. konstruktion ikke kan måle).
 - `src/__tests__/utils/uiScale.test.ts` (policygrænser, historieløs skala, det samlede pladsregnskab med sidemenuen, menuskalaens grænser, ikonaksen og DOM-måling).
 - `src/__tests__/config/buildInfo.test.ts` (`DISPLAY_VERSION` med og uden udgivelsesversion; en patch på 0 udelades).
+- `src/__tests__/document/layout/documentFooterText.test.ts` (dokumenternes bundlinje bærer udgivelsesversion og byggenummer i begge app-varianter).
 - `e2e/minimum-viewport-shell.spec.ts` og `e2e/content-scale.spec.ts` (menuens minimumsgeometri og loft mod arbejdsfladens skala, ens gutter hele vejen rundt, popup-lagets skala, den ubeskårne arbejdsflade ved 1280 CSS-px og resize-state).
 - `src/__tests__/quality/contentBoxWidthSingleSource.test.ts` (indholdsboksens bredde i CSS og skaleringens pladsregnskab i TypeScript kan ikke falde ud af sync).
 

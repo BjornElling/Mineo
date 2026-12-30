@@ -52,9 +52,7 @@ const normalizeWordText = (documentXml: string): string => normalizePdfText(
 );
 
 const removePdfFooter = (text: string): string => normalizePdfText(
-  text
-    .replace(normalizePdfText(buildDocumentFooterText()), '')
-    .replace(/\s*mineo\.dk\s*\/\/\s*\S+\s*$/, '')
+  normalizePdfText(text).replaceAll(buildDocumentFooterText(), '')
 );
 
 const stamdata: StamdataValues = {
