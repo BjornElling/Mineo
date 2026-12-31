@@ -30,8 +30,11 @@ test.describe('Lazy chunk recovery', { tag: BROWSER_LANE_TAG }, () => {
     });
     await expect(recoveryNotice).toBeVisible();
     // Genindlæsning kan afbryde en igangværende fontdownload, som Firefox så logger som
-    // NS_BINDING_ABORTED. Lad fontindlæsningen afslutte, før testen klikker «Genindlæs nu».
+    // NS_BINDING_ABORTED. `document.fonts.ready` alene er ikke nok: den er også opfyldt, FØR en vægt er
+    // taget i brug, og den kan så begynde at hente lige inden klikket. Derfor hentes alle erklærede
+    // skrifter færdig, før testen klikker «Genindlæs nu».
     await page.evaluate(async () => {
+      await Promise.all([...document.fonts].map((font) => font.load()));
       await document.fonts.ready;
     });
     await expect.poll(() => page.evaluate(() => (

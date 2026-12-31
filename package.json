@@ -109,10 +109,10 @@
     "check": "npm run verify:release"
   },
   "overrides": {
-    "minimatch": "11.0.10",
+    "minimatch": "11.0.31",
     "qs": "6.17.1",
     "miniflare": {
-      "ws": "8.23.1"
+      "ws": "8.23.4"
     }
   },
   "browserslist": {

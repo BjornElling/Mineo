@@ -159,7 +159,8 @@ const buildLegacyInspectionCase = (scenario: LegacyInspectionScenario) => {
       oevrigtFravaerUdenLoen: 'Nej' as const,
       loenindkomstAnsaettelsesforhold: caseFixture.data.erstatningsopgoerelse.loenindkomstAnsaettelsesforhold.map((employment) => ({
         ...employment,
-        ...(scenario === 'absence-red' ? { loenPaaHelligdage: 'Ingen' as const } : {}),
+        // Ferien i beregningsperioden fradrages og vises kun, når lønnen ikke dækker ferie.
+        ...(scenario === 'absence-red' ? { loenPaaHelligdage: 'Ingen' as const, fuldLoenUnderFerie: 'Nej' as const } : {}),
         ...(scenario === 'absence-red' ? {
           loenperiode: 'maaned' as const,
           indtaegtsoplysningerTableData: (employment.indtaegtsoplysningerTableData ?? []).slice(0, 1).map((row) => ({
