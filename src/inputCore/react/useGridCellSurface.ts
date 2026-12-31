@@ -383,7 +383,11 @@ export const useGridCellSurface = <T, TEntity = unknown>(
           // no-op
         }
       }
-      requestAnimationFrame(() => getEditingElement()?.select());
+      requestAnimationFrame(() => {
+        // Cellen kan være forladt i mellemtiden (Tab lige efter dobbeltklikket). I Safari flytter `select()`
+        // også fokus og ville da trække brugeren tilbage til cellen.
+        if (latest.current.controller.isOpen) getEditingElement()?.select();
+      });
     },
     acceptAutofillSuggestion,
   }), [acceptAutofillSuggestion, getEditingElement, gridApi]);

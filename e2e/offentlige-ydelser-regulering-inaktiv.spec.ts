@@ -19,8 +19,10 @@ test.describe('Offentlige ydelser – regulering følger beregningsgrundlaget', 
     const inactiveColor = await label.evaluate(element => getComputedStyle(element).color);
     // Årsagen står på selve kontrollen (§10.5); info-ikonet forklarer altid reguleringen.
     const switchHoverTarget = page.locator('.mineo-disabled-hover-target').filter({ has: toggle });
+    // Et forrige tooltip kan stadig tone ud, når det næste vises; opslaget vælger derfor efter teksten.
+    const tooltip = (text: string) => page.getByRole('tooltip').filter({ hasText: text });
     await switchHoverTarget.hover();
-    await expect(page.getByRole('tooltip')).toHaveText(inactiveText);
+    await expect(tooltip(inactiveText)).toHaveText(inactiveText);
     await page.screenshot({ path: testInfo.outputPath('regulering-inaktiv.png') });
 
     // Et klik på den inaktive toggle ryster den (page-component-contract §11.1b). MUI giver den
@@ -44,7 +46,7 @@ test.describe('Offentlige ydelser – regulering følger beregningsgrundlaget', 
     await expect(toggle).toBeEnabled();
     expect(await label.evaluate(element => getComputedStyle(element).color)).not.toBe(inactiveColor);
     await label.getByRole('img').hover();
-    await expect(page.getByRole('tooltip')).toHaveText(activeText);
+    await expect(tooltip(activeText)).toHaveText(activeText);
     await page.screenshot({ path: testInfo.outputPath('regulering-aktiv.png') });
     await toggle.uncheck();
 
@@ -52,7 +54,7 @@ test.describe('Offentlige ydelser – regulering følger beregningsgrundlaget', 
     await expect(toggle).toBeDisabled();
     await expect(toggle).not.toBeChecked();
     await switchHoverTarget.hover();
-    await expect(page.getByRole('tooltip')).toHaveText(inactiveText);
+    await expect(tooltip(inactiveText)).toHaveText(inactiveText);
     await setVerbatimFieldValueAndSettle(inputs.nth(1), '31-12-2022');
     await expect(toggle).toBeEnabled();
     await expect(toggle).not.toBeChecked();
