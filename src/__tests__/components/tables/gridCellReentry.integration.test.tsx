@@ -300,6 +300,34 @@ describe('grid-celle: den faktiske to-trins-KLIK-vej', () => {
   });
 });
 
+describe('grid-celle: forsinket markering efter dobbeltklik', () => {
+  it('trækker ikke fokus tilbage, når cellen er forladt inden næste frame', async () => {
+    renderGrid();
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+    const runFrame = () => act(() => { frames.splice(0).forEach((callback) => callback(0)); });
+    // Safari flytter fokus til feltet, når `select()` kaldes; jsdom gør det ikke.
+    const select = vi.spyOn(HTMLInputElement.prototype, 'select')
+      .mockImplementation(function focusLikeSafari(this: HTMLInputElement) { this.focus(); });
+
+    act(() => gridController?.openEditing(AMOUNT_CELL, 'doubleClick'));
+    runFrame();
+    expect(select).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(amountInput());
+
+    await act(async () => {
+      editorHandle(AMOUNT_CELL).commitCurrent();
+      await Promise.resolve();
+    });
+    const nextCell = screen.getByRole('combobox');
+    act(() => nextCell.focus());
+    runFrame();
+
+    expect(document.activeElement).toBe(nextCell);
+    expect(select).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('grid dropdown-celle', () => {
   it('er registreret som editor i grid-core, så navigationen kan nå den', () => {
     // Dropdown-cellen skal deltage i den samme celleregistrering som tekstcellerne; ellers springer
