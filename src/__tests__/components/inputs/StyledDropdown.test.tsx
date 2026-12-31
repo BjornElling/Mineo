@@ -3,6 +3,7 @@
 import React from 'react';
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Dialog } from '@mui/material';
 import StyledDropdown from '../../../components/inputs/StyledDropdown';
 
 type DemoValue = 'A' | 'B' | 'C';
@@ -38,6 +39,35 @@ const ControlledDropdown = ({
 const MenuOption = <T extends string | number>({ children }: { value: T; disabled?: boolean; children: React.ReactNode }) => <>{children}</>;
 
 describe('StyledDropdown', () => {
+  it('skjuler hverken feltet eller siden for skærmlæsere, mens menuen er åben', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<ControlledDropdown />);
+    const bodyChildren = document.body.childElementCount;
+
+    const input = screen.getByRole('combobox');
+    await user.click(input);
+
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(input).toHaveFocus();
+    expect(input.closest('[aria-hidden="true"]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Næste felt' })).toBeInTheDocument();
+
+    unmount();
+    expect(document.body.childElementCount).toBeLessThanOrEqual(bodyChildren);
+  });
+
+  it('holder menuen læsbar for skærmlæsere inde i en dialog', async () => {
+    const user = userEvent.setup();
+    render(<Dialog open><ControlledDropdown /></Dialog>);
+
+    const input = screen.getByRole('combobox');
+    await user.click(input);
+
+    // `getByRole` finder kun elementer, der ikke er skjult for skærmlæsere.
+    expect(screen.getByRole('option', { name: 'Beta' })).toBeInTheDocument();
+    expect(input.closest('[aria-hidden="true"]')).toBeNull();
+  });
+
   it('lukker ikke på blur til element inde i listbox', async () => {
     const user = userEvent.setup();
     render(<ControlledDropdown />);
