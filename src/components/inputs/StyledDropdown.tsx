@@ -14,6 +14,7 @@ import {
 } from './dropdownInteractionCore';
 import { resolveAccessibleName } from './accessibleName';
 import { visuallyHiddenStyle } from '../shared/visuallyHiddenStyle';
+import { usePopupPortalHost } from './usePopupPortalHost';
 import type { FieldWarning } from '../../inputCore/fieldWarning';
 
 /**
@@ -207,6 +208,7 @@ const StyledDropdownInner = <TValue extends StyledDropdownValue>(
   const [highlightedIndex, setHighlightedIndex] = React.useState(-1);
   const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
 
+  const getPortalHost = usePopupPortalHost();
   const anchorRef = React.useRef<HTMLDivElement | null>(null);
   const inputElementRef = React.useRef<HTMLInputElement | null>(null);
   const listboxRef = React.useRef<HTMLDivElement | null>(null);
@@ -860,12 +862,11 @@ const StyledDropdownInner = <TValue extends StyledDropdownValue>(
         disableAutoFocus
         disableEnforceFocus
         disableRestoreFocus
-        // Slå modal-backdrop fra for at undgå aria-hidden-advarsel.
-        // MUI Modal sætter aria-hidden="true" på root-elementet, hvilket er ugyldigt når inputtet beholder fokus.
-        // hideBackdrop fjerner backdrop-overlay (kun visuel ændring, funktionalitet bevares).
+        // MUI Modal sætter `aria-hidden` på alt andet i menuens beholder. Lå menuen direkte i body, blev hele
+        // appen – også inputtet, der beholder fokus – skjult for skærmlæsere, mens menuen er åben.
+        container={getPortalHost}
         hideBackdrop
-        // Slå modal scroll lock fra - vi bruger ikke backdrop, så scroll lock er unødvendigt.
-        // Dette forhindrer aria-hidden manipulation på root-elementet.
+        // Uden backdrop er scroll lock unødvendigt.
         disableScrollLock
         slotProps={{
           paper: {
