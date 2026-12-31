@@ -96,7 +96,7 @@ describe('calculationDataCatalog', () => {
       // Faglærte-overenskomstens fritvalg er 0, ikke null. Emballageoverenskomsten (fra 01-03-2017) er med.
       // Hver private overenskomst angiver, om 6. ferieuge er indeholdt i dens satser (`sjetteFerieuge`).
       overenskomster: '61fc0c63b3410b62c0d912e1051edc9b958087129ffb75ed54f17a4845cfd6af',
-      procesrenter: 'cc7eab66d41839b6996a2cca1eb7866434ad1ca07f3b4e102c71f3c687602150',
+      procesrenter: 'cf1893311ebf4178590d41e97b4adb0ffa37c0e21139dfcdea347993ada8e719',
       'statistiske-loenindeks': 'df2ee1847d5944a7b601e4ad702f0d108adbf4a355cf9cd424666fe2931fd4af',
       sygedagpenge: '451da9513aa79a496d801bf369480e5dd3efc316129ab75db401c87faa34e2f3',
     });

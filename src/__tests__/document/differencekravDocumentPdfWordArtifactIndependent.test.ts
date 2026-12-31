@@ -5,6 +5,7 @@ import { fromKroner } from '../../domain/money/money';
 import type { EetDifferencekravComputation } from '../../domain/erhvervsevnetab/eetDifferencekravCalculation';
 import { generateDifferencekravDocument } from '../../document/generators/differencekrav/differencekravDocument';
 import { toISODateString } from '../../types/branded';
+import { buildDocumentFooterText } from '../../document/layout/documentFooterImage';
 import { renderWordDocument, xmlToPlainText } from '../docx/generators/wordContentHarness';
 import { createRealPdfDocumentSessionForTest } from '../utils/pdf/createPdfDocumentSession';
 import { extractPdfText } from '../utils/pdf/pdfTextExtractor';
@@ -80,7 +81,7 @@ const normalizeText = (text: string): string => text
   .trim();
 
 const removeFooter = (text: string): string => normalizeText(
-  text.replace(/\s*mineo\.dk\s*\/\/\s*\S+\s*$/, '')
+  text.replace(buildDocumentFooterText(), '')
 );
 
 const normalizeWordText = (documentXml: string): string => normalizeText(

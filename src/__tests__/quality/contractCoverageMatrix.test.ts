@@ -354,6 +354,7 @@ const COVERAGE_MATRIX: readonly CoverageEntry[] = [
       'src/__tests__/schemas/pwaFileOpenRequestSchema.test.ts',
       'scripts/verify-build-artifacts.mjs',
       'src/__tests__/config/buildInfo.test.ts',
+      'src/__tests__/document/layout/documentFooterText.test.ts',
     ],
   },
   {
