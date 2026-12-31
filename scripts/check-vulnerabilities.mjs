@@ -47,7 +47,23 @@ const REGISTRY_FAILURE_PATTERNS = [
   /network|socket hang up|request to .* failed/i,
 ];
 
-const isRegistryFailure = (output) => REGISTRY_FAILURE_PATTERNS.some((pattern) => pattern.test(output));
+/** Overskriften på en gennemført rapport: står den i svaret, har registret svaret. */
+const AUDIT_REPORT_HEADING = /^# npm audit report\b/m;
+
+/** npm's egne meldinger. Kun de kan fortælle, at opslaget mislykkedes. */
+const NPM_MESSAGE_LINE = /^npm (?:error|warn|ERR!|WARN)\b/;
+
+/**
+ * Mønstrene prøves aldrig på rapportens indhold: en advisory-titel er fri tekst og kan selv nævne «network»
+ * eller «503». Blev den læst som en registerfejl, ville et ægte fund passere gaten med en advarsel.
+ */
+const isRegistryFailure = (output) => {
+  if (AUDIT_REPORT_HEADING.test(output)) return false;
+  return output
+    .split(/\r?\n/)
+    .filter((line) => NPM_MESSAGE_LINE.test(line))
+    .some((line) => REGISTRY_FAILURE_PATTERNS.some((pattern) => pattern.test(line)));
+};
 
 /**
  * Advisories, som udgiveren har TRUKKET TILBAGE, men som npm-registrets audit-database endnu melder.
